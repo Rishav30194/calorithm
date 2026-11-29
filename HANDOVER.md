@@ -7,38 +7,28 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-11-29): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.27.0** once PR #77 deploys (tag
-`v0.27.0`). Phases 1 to 11 and 14 to 19 are done, each with the user's iPhone check; phase 20
-waits for its iPhone check; phase 13 is parked; phase 12 waits for the user's MacroFactor
-subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and `docs/architecture.md`
-needed no change for phase 20. Update them when a phase changes what users get.
-Foods from a barcode scan or a nutrition label log one serving without the amount step
-(decision 0031); the user is fine with that.
+`https://rishav30194.github.io/calorithm/` as **0.27.0** (tag `v0.27.0`). Phases 1 to 11 and
+14 to 20 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits for
+the user's MacroFactor subscription. The hosted project has migrations through
+`20261129020000`, and `min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and
+`docs/architecture.md` needed no change for phase 20. Update them when a phase changes what
+users get. Foods from a barcode scan or a nutrition label log one serving without the amount
+step (decision 0031); the user is fine with that.
 
-1. **Phase 20 (progress views) is built and merged** (2026-11-29, PRs #74 to #77, 0.24.0 to
-   0.27.0, decision 0037); it closes after the user's iPhone check. What's in it:
-   - a **Progress** tab (fourth of five) with **This week** (kcal and protein per day against
-     that day's targets, with the average of logged days), **Last 30 days** (bars against the
-     target and maintenance lines, with paired average differences and **Show each day**),
-     and **Habits** (weigh-in and marked-complete calendars over the 30 days up to today);
-   - weight ranges (1W to All) on the **Weight** tab, with the average and the change over the
-     range, replacing **Show all weigh-ins**.
-   For the iPhone check: the target and maintenance lines on **Last 30 days** (no browser
-   test has a check-in), the habit calendars, the range buttons, and that the Progress tab
-   loads offline once visited. Then mark phase 20 done in `docs/phases.md`. Known limit: the
-   chosen weight range isn't remembered between visits. The progress browser tests use
-   `wednesdayFor` slots 0 to 7 and clear each window first (`clearDaysOf`).
-   Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the
-   user's iPhone check passed: the week strip, swiping, the title's date field, eaten and
-   left, selecting to copy, move, remove, or make a recipe, and copying a day.
-   Phase 18 is done (2026-11-29, 0.19.0, decision 0035). Known limit: the switch at a reached
-   goal writes the whole local profile row, as every profile save does.
-2. Phases done in recent sessions, for reference: 17 (moving around and editing the log,
-   0.20.0 to 0.23.0, decision 0036), 18 (goal weight and maintenance mode,
-   0.19.0, decision 0035), 19 (higher-calorie days, 0.13.0, decision 0033),
-   15 (the plate and meal suggestions, 0.15.0), and 16 (quick add and recipes as ingredients,
-   0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
+1. **No phase is in progress.** Phase 20 (progress views) is done (2026-11-29, 0.24.0 to
+   0.27.0, #74 to #77, decision 0037), with the user's iPhone check passed: the Progress tab
+   (this week, the last 30 days against target and maintenance, habit calendars) and weight
+   ranges on the Weight tab. Known limit: the chosen weight range isn't remembered between
+   visits. The progress browser tests use `wednesdayFor` slots 0 to 7 and clear each window
+   first (`clearDaysOf`). What's left: phase 12 (MacroFactor review) waits for the
+   subscription, phase 13 (label photos) is parked, and the package updates in item 5 are
+   due; ask the user which comes next.
+2. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
+   decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
+   18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
+   reached goal writes the whole local profile row, as every profile save does), 19
+   (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
+   and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
 3. **Phase 13 (nutrition label photos) is parked** at the user's request. It works on the
    iPhone but needs a close photo and sometimes misses fat, carbs, protein, or the serving
    size. Plan when resumed: the user puts 5 to 10 failing photos in `~/Downloads/labels`
