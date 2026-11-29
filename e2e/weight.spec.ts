@@ -123,6 +123,13 @@ test('weigh-ins show the trend, the chart, and a summary', async ({ page }) => {
   const chart = page.getByRole('region', { name: 'Weight chart' })
   await expect(chart).toContainText('weigh-ins between 80 kg and 81 kg')
 
+  // The ranges start at 3 months; a week holds both weigh-ins too.
+  await expect(page.getByRole('radio', { name: '3 months' })).toBeChecked()
+  await page.getByText('1W', { exact: true }).click()
+  await expect(page.getByRole('radio', { name: '1 week' })).toBeChecked()
+  await expect(page.getByText('Average 80.5 kg')).toBeVisible()
+  await expect(page.getByText('Down 0.1 kg over this range')).toBeVisible()
+
   // Editing a listed weigh-in changes it in place.
   await page
     .getByRole('button', { name: `Edit weigh-in for ${await shortDay(page, yesterday)}` })
