@@ -402,6 +402,17 @@ export const strings = {
       'Your calorie target is at your calorie floor, so this week every day gets the same target, with no higher-calorie days.',
     weekTrimmed: (extra: string) =>
       `Your calorie floor allows ${extra} extra on each higher-calorie day at this target, less than you set.`,
+    goal: 'Goal',
+    towardGoal: (target: string, rate: string) => `Heading for ${target} at ${rate} a week.`,
+    projected: (date: string) => `Projected to reach it around ${date}.`,
+    goalReached: (target: string, low: string, high: string) =>
+      `You’ve reached your goal of ${target}. From now on the check-in keeps your trend weight between ${low} and ${high}. You can change this in Settings.`,
+    maintaining: (trend: string, low: string, high: string) =>
+      `Your trend weight of ${trend} is between ${low} and ${high}, so your calorie target is your maintenance.`,
+    returningDown: (trend: string, high: string, rate: string) =>
+      `Your trend weight of ${trend} is above ${high}, so this week’s target brings it back slowly, at ${rate} a week.`,
+    returningUp: (trend: string, low: string, rate: string) =>
+      `Your trend weight of ${trend} is below ${low}, so this week’s target brings it back slowly, at ${rate} a week.`,
     skipped: (complete: string) =>
       `Skipped this week: only ${complete} of the last 7 days are marked complete, and the check-in needs at least 4. Your targets stay the same.`,
     noWeighIns: 'Weigh in first: the check-in needs at least one weigh-in.',
@@ -446,6 +457,18 @@ export const strings = {
     gain: 'Gain weight',
     goalAmount: (unit: string) => `Amount a week (${unit})`,
     goalHint: 'The check-in caps the rate at 1% of your trend weight a week.',
+    goalWeight: (unit: string) => `Goal weight (${unit})`,
+    keepWeight: (unit: string) => `Weight to keep (${unit})`,
+    keepWeightHint:
+      'The check-in keeps your trend weight within 1.5% of this, and at least 1 kg (2.2 lb), either side.',
+    goalPreview: 'With this goal',
+    previewKcal: (kcal: string) => `About ${kcal} a day, from your latest maintenance estimate.`,
+    previewDate: (weight: string, date: string) => `Projected to reach ${weight} around ${date}.`,
+    previewBand: (low: string, high: string) =>
+      `Your trend weight stays between ${low} and ${high}.`,
+    previewLater: 'Your daily calories and projected date show here after your first check-in.',
+    previewIncomplete: 'Enter your goal and a weight to see your daily calories here.',
+    previewNoTrend: 'Weigh in to see your daily calories and projected date here.',
     protein: 'Protein (g per kg of body weight)',
     calorieFloor: 'Calorie floor (kcal)',
     calorieFloorHint: 'Your calorie target never goes below this.',
@@ -469,6 +492,14 @@ export const strings = {
         kg: 'Enter an amount above 0, up to 2 kg a week.',
         lb: 'Enter an amount above 0, up to 4.4 lb a week.',
       },
+      targetWeight: {
+        kg: 'Enter a weight from 20 to 400 kg.',
+        lb: 'Enter a weight from 44.1 to 881.8 lb.',
+      },
+      targetWeightBelow: (trend: string) =>
+        `To lose weight, pick a goal below your trend weight of ${trend}.`,
+      targetWeightAbove: (trend: string) =>
+        `To gain weight, pick a goal above your trend weight of ${trend}.`,
       protein: 'Pick a setting from the list.',
       calorieFloor: 'Enter a whole number from 1000 to 3000.',
       calorieDays: 'Enter a whole number from 1 to 5000.',

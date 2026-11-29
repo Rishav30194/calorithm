@@ -2,6 +2,7 @@ import { z } from 'zod/mini'
 
 import { profileSettings } from '@/data/profile'
 import type { CalorieDays } from '@/domain/calorieDays'
+import { goalAhead } from '@/domain/goal'
 import type { ActivityLevel, Sex } from '@/domain/maintenance'
 import { roundTo } from '@/domain/nutrition'
 import {
@@ -14,7 +15,7 @@ import {
   type ProfileSettings,
   profileErrors,
 } from '@/domain/profile'
-import type { WeightUnit } from '@/domain/weight'
+import { fromKg, toKg, type WeightUnit } from '@/domain/weight'
 
 import { editableNumber, toNumber } from '../food/forms'
 
@@ -28,6 +29,8 @@ export type ProfileFormValues = {
   activityLevel: ActivityLevel | ''
   goalDirection: GoalDirection
   goalAmount: string
+  // The goal weight for losing or gaining, or the weight to keep (decision 0035).
+  targetWeight: string
   proteinGPerKg: string
   calorieFloorKcal: string
   // Higher-calorie days (decision 0033): the chosen weekdays as a mask, Monday as bit 0.
@@ -36,7 +39,17 @@ export type ProfileFormValues = {
 }
 
 export type ProfileFormErrors = Partial<
-  Record<'height' | 'birthDate' | 'goalRate' | 'protein' | 'calorieFloor' | 'calorieDays', true>
+  Record<
+    | 'height'
+    | 'birthDate'
+    | 'goalRate'
+    | 'targetWeight'
+    | 'targetWeightBehind'
+    | 'protein'
+    | 'calorieFloor'
+    | 'calorieDays',
+    true
+  >
 >
 
 export type ProfileFormResult =
@@ -79,6 +92,31 @@ const parseGoalRate = (values: ProfileFormValues, unit: WeightUnit): number => {
   return kg === 0 ? Number.NaN : kg
 }
 
+// Required with any goal; NaN fails the profile's range check.
+const parseTargetWeight = (values: ProfileFormValues, unit: WeightUnit): number => {
+  const value = parsed(amount, toNumber(values.targetWeight))
+  return Number.isNaN(value) ? value : roundTo(toKg(value, unit), 2)
+}
+
+const goalFields = ['goalDirection', 'goalAmount', 'targetWeight'] as const
+
+// The goal as typed, in stored units, for the form's preview; null while either part is
+// incomplete or out of range.
+export const typedGoal = (
+  values: ProfileFormValues,
+  unit: WeightUnit,
+): { goalRateKgPerWeek: number; targetWeightKg: number } | null => {
+  const goalRateKgPerWeek = parseGoalRate(values, unit)
+  const targetWeightKg = parseTargetWeight(values, unit)
+  const errors = profileErrors(
+    { ...profileSettings(null), goalRateKgPerWeek, targetWeightKg },
+    '9999-12-31',
+  )
+  return errors.length === 0 && !Number.isNaN(targetWeightKg)
+    ? { goalRateKgPerWeek, targetWeightKg }
+    : null
+}
+
 // No days chosen saves no extra. With days chosen the extra must be at least 1 kcal; NaN fails
 // the profile's range check.
 const parseCalorieDays = (values: ProfileFormValues): CalorieDays => {
@@ -100,8 +138,7 @@ const errorFor: Record<ProfileField, keyof ProfileFormErrors | null> = {
   proteinGPerKg: 'protein',
   calorieFloorKcal: 'calorieFloor',
   calorieDays: 'calorieDays',
-  // The form doesn't edit it until phase 18, PR 3.
-  targetWeightKg: null,
+  targetWeightKg: 'targetWeight',
   // Sex and activity come from fixed choices.
   sex: null,
   activityLevel: null,
@@ -125,8 +162,10 @@ const changedSettings = (
   if (changed(values, shown, ['sex'])) changes.sex = values.sex || null
   if (changed(values, shown, ['activityLevel']))
     changes.activityLevel = values.activityLevel || null
-  if (changed(values, shown, ['goalDirection', 'goalAmount'])) {
+  // The rate and the weight are saved together, so one can't be checked against a stale other.
+  if (changed(values, shown, goalFields)) {
     changes.goalRateKgPerWeek = parseGoalRate(values, unit)
+    changes.targetWeightKg = parseTargetWeight(values, unit)
   }
   if (changed(values, shown, ['proteinGPerKg'])) {
     changes.proteinGPerKg = parsed(protein, Number(values.proteinGPerKg || Number.NaN))
@@ -140,11 +179,13 @@ const changedSettings = (
   return changes
 }
 
+// `trendWeightKg` is today's trend; a goal weight must lie ahead of it (decision 0035).
 export const parseProfileForm = (
   values: ProfileFormValues,
   shown: ProfileFormValues,
   unit: WeightUnit,
   today: string,
+  trendWeightKg: number | null = null,
 ): ProfileFormResult => {
   const changes = changedSettings(values, shown, unit)
 
@@ -154,8 +195,23 @@ export const parseProfileForm = (
     const error = errorFor[field]
     if (field in changes && error !== null) errors[error] = true
   }
+  const { goalRateKgPerWeek: rate, targetWeightKg: target } = changes
+  if (
+    trendWeightKg !== null &&
+    rate !== undefined &&
+    typeof target === 'number' &&
+    !errors.goalRate &&
+    !errors.targetWeight &&
+    !goalAhead(trendWeightKg, rate, target)
+  ) {
+    errors.targetWeightBehind = true
+  }
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, changes }
 }
+
+// Kilograms show with two decimals and pounds with one, as entered.
+export const targetWeightText = (kg: number, unit: WeightUnit, locale: string): string =>
+  editableNumber(roundTo(fromKg(kg, unit), unit === 'kg' ? 2 : 1), locale)
 
 // Stored settings as form text, in the profile's units and the locale's decimal mark.
 export const profileFormValues = (
@@ -174,6 +230,10 @@ export const profileFormValues = (
     activityLevel: settings.activityLevel ?? '',
     goalDirection: goal.direction,
     goalAmount: goal.direction === 'maintain' ? '' : editableNumber(goal.amount, locale),
+    targetWeight:
+      settings.targetWeightKg === null
+        ? ''
+        : targetWeightText(settings.targetWeightKg, unit, locale),
     proteinGPerKg: String(settings.proteinGPerKg),
     calorieFloorKcal: String(settings.calorieFloorKcal),
     higherDays: settings.calorieDays?.days ?? 0,

@@ -2,7 +2,15 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { addDays, daysBetween } from './dates'
-import { maintenanceBand, planGoal, projectedGoalDate, returnRate } from './goal'
+import {
+  effectiveRate,
+  goalAhead,
+  goalPreview,
+  maintenanceBand,
+  planGoal,
+  projectedGoalDate,
+  returnRate,
+} from './goal'
 
 // Weights and rates in whole hundredths, across every value the tables accept.
 const weightKg = fc.integer({ min: 2000, max: 40000 }).map((h) => h / 100)
@@ -197,6 +205,116 @@ describe('projectedGoalDate', () => {
           expect(daysBetween('2026-11-29', fastDate)).toBeGreaterThanOrEqual(1)
         },
       ),
+    )
+  })
+})
+
+describe('goalAhead', () => {
+  it('needs a loss goal below the trend and a gain goal above it', () => {
+    expect(goalAhead(80, -0.5, 75)).toBe(true)
+    expect(goalAhead(80, -0.5, 80)).toBe(false)
+    expect(goalAhead(80, -0.5, 85)).toBe(false)
+    expect(goalAhead(70, 0.25, 75)).toBe(true)
+    expect(goalAhead(70, 0.25, 65)).toBe(false)
+  })
+
+  it('accepts any weight to keep', () => {
+    expect(goalAhead(80, 0, 70)).toBe(true)
+    expect(goalAhead(80, 0, 90)).toBe(true)
+  })
+
+  it('never gives a goal the check-in reads as already reached', () => {
+    fc.assert(
+      fc.property(weightKg, rateKgPerWeek, weightKg, (trend, rate, target) => {
+        fc.pre(rate !== 0 && goalAhead(trend, rate, target))
+        expect(
+          planGoal({ trendWeightKg: trend, goalRateKgPerWeek: rate, targetWeightKg: target }).mode,
+        ).toBe('toward_goal')
+      }),
+    )
+  })
+})
+
+describe('goalPreview', () => {
+  const base = {
+    today: '2026-11-29',
+    maintenanceKcal: 2500,
+    trendWeightKg: 80,
+    goalRateKgPerWeek: -0.5,
+    targetWeightKg: 75,
+    calorieFloorKcal: 1200,
+  }
+
+  // Hand-computed: 2,500 − 0.5 × 1,100 = 1,950 kcal; 5 kg at 0.5 kg a week is 70 days.
+  it('gives the daily kcal and the projected date toward a goal', () => {
+    expect(goalPreview(base)).toEqual({
+      mode: 'toward_goal',
+      kcal: 1950,
+      projectedDate: addDays('2026-11-29', 70),
+    })
+  })
+
+  // Hand-computed: 1% of 80 kg caps the rate at 0.8 kg a week; 5 kg takes 43.75, so 44 days.
+  it('projects at the capped rate', () => {
+    expect(goalPreview({ ...base, goalRateKgPerWeek: -2 })).toMatchObject({
+      kcal: 2500 - 880,
+      projectedDate: addDays('2026-11-29', 44),
+    })
+  })
+
+  it('gives maintenance and no date while keeping a weight', () => {
+    expect(goalPreview({ ...base, goalRateKgPerWeek: 0, targetWeightKg: 80 })).toEqual({
+      mode: 'maintaining',
+      kcal: 2500,
+      projectedDate: null,
+    })
+  })
+
+  // Hand-computed: 1,200 − 1,500 is 300 kcal a day under maintenance, 0.27 kg a week; 5 kg
+  // takes 129.6, so 130 days.
+  it('applies the calorie floor, and projects at the rate the floor leaves', () => {
+    expect(goalPreview({ ...base, maintenanceKcal: 1500, goalRateKgPerWeek: -0.8 })).toEqual({
+      mode: 'toward_goal',
+      kcal: 1200,
+      projectedDate: addDays('2026-11-29', 130),
+    })
+  })
+
+  it('has no date when the floor leaves no deficit', () => {
+    expect(
+      goalPreview({ ...base, maintenanceKcal: 1100, goalRateKgPerWeek: -0.5 }).projectedDate,
+    ).toBeNull()
+  })
+
+  it('moves the date later as the rate slows', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 80 }), fc.integer({ min: 1, max: 80 }), (a, b) => {
+        const [slow, fast] = a <= b ? [a, b] : [b, a]
+        const at = (h: number) =>
+          goalPreview({ ...base, goalRateKgPerWeek: -h / 100 }).projectedDate
+        const slowDate = at(slow)
+        const fastDate = at(fast)
+        if (slowDate === null || fastDate === null) throw new Error('expected a date')
+        expect(daysBetween(fastDate, slowDate)).toBeGreaterThanOrEqual(0)
+      }),
+    )
+  })
+})
+
+describe('effectiveRate', () => {
+  // Hand-computed: 300 kcal a day is 300 × 7 ÷ 7,700 = 0.2727, so −0.27 kg a week.
+  it('is the rate a target gives, in hundredths toward zero', () => {
+    expect(effectiveRate(1200, 1500)).toBe(-0.27)
+    expect(effectiveRate(2750, 2500)).toBe(0.22)
+    expect(effectiveRate(2500, 2500)).toBe(0)
+  })
+
+  it('is the applied rate when no floor applies', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1500, max: 4000 }), rateKgPerWeek, (maintenance, rate) => {
+        const kcal = Math.round(maintenance + (rate * 7700) / 7)
+        expect(Math.abs(effectiveRate(kcal, maintenance) - rate)).toBeLessThanOrEqual(0.01)
+      }),
     )
   })
 })

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
+import type { GoalBasis } from '@/data/checkins'
 import type { SaveProfileResult } from '@/data/profile'
 import type { WeekPlan } from '@/domain/calorieDays'
 import type { ProfileSettings } from '@/domain/profile'
@@ -25,11 +26,15 @@ const defaults: ProfileSettings = {
   targetWeightKg: null,
 }
 
+const noBasis: GoalBasis = { maintenanceKcal: null, trendWeightKg: null, floorKcal: 1200 }
+const basis: GoalBasis = { maintenanceKcal: 2500, trendWeightKg: 80, floorKcal: 1200 }
+
 const setup = (
   settings: ProfileSettings = defaults,
   unit: WeightUnit = 'kg',
   result: SaveProfileResult = { ok: true },
   plan: WeekPlan | null = null,
+  basis: GoalBasis = noBasis,
 ) => {
   const onSave = vi.fn(async () => result)
   render(
@@ -39,6 +44,7 @@ const setup = (
       today={today}
       locale="en-GB"
       plan={plan}
+      basis={basis}
       onSave={onSave}
     />,
   )
@@ -54,6 +60,7 @@ describe('ProfileForm', () => {
     await user.click(screen.getByLabelText(text.activityLevels.light))
     await user.click(screen.getByLabelText(text.lose))
     await user.type(screen.getByLabelText(text.goalAmount('kg')), '0.4')
+    await user.type(screen.getByLabelText(text.goalWeight('kg')), '70')
     await user.selectOptions(screen.getByLabelText(text.protein), '2')
     await user.clear(screen.getByLabelText(text.calorieFloor))
     await user.type(screen.getByLabelText(text.calorieFloor), '1400')
@@ -66,6 +73,7 @@ describe('ProfileForm', () => {
         sex: 'female',
         activityLevel: 'light',
         goalRateKgPerWeek: -0.4,
+        targetWeightKg: 70,
         proteinGPerKg: 2,
         calorieFloorKcal: 1400,
       },
@@ -226,5 +234,130 @@ describe('ProfileForm higher-calorie days', () => {
     const { user } = setup()
     await user.click(screen.getByRole('checkbox', { name: 'Saturday' }))
     expect(screen.getByRole('region', { name: text.week })).toHaveTextContent(text.weekLater)
+  })
+})
+
+// Phase 18 (decision 0035).
+describe('ProfileForm goal weight', () => {
+  it('needs a goal weight to lose, and refuses one above the trend', async () => {
+    const { onSave, user } = setup(defaults, 'kg', { ok: true }, null, basis)
+    await user.click(screen.getByLabelText(text.lose))
+    await user.type(screen.getByLabelText(text.goalAmount('kg')), '0.5')
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(screen.getByLabelText(text.goalWeight('kg'))).toHaveAccessibleDescription(
+      text.errors.targetWeight.kg,
+    )
+
+    await user.type(screen.getByLabelText(text.goalWeight('kg')), '85')
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(screen.getByLabelText(text.goalWeight('kg'))).toHaveAccessibleDescription(
+      text.errors.targetWeightBelow('80 kg'),
+    )
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  // Hand-computed: 2,500 − 0.5 × 1,100 = 1,950 kcal; 5 kg at 0.5 kg a week is 70 days from
+  // 21 November 2026, 30 January 2027; at 0.25 kg a week, 140 days, 10 April 2027.
+  it('shows the daily kcal and the projected date as the goal changes', async () => {
+    const { onSave, user } = setup(defaults, 'kg', { ok: true }, null, basis)
+    await user.click(screen.getByLabelText(text.lose))
+    await user.type(screen.getByLabelText(text.goalAmount('kg')), '0.5')
+    await user.type(screen.getByLabelText(text.goalWeight('kg')), '75')
+    const outlook = screen.getByRole('region', { name: text.goalPreview })
+    expect(outlook).toHaveTextContent(text.previewKcal('1,950 kcal'))
+    expect(outlook).toHaveTextContent(text.previewDate('75 kg', '30 January 2027'))
+
+    await user.clear(screen.getByLabelText(text.goalAmount('kg')))
+    await user.type(screen.getByLabelText(text.goalAmount('kg')), '0.25')
+    expect(outlook).toHaveTextContent(text.previewDate('75 kg', '10 April 2027'))
+
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(onSave).toHaveBeenCalledWith({ goalRateKgPerWeek: -0.25, targetWeightKg: 75 }, today)
+  })
+
+  // Hand-computed: the band around 80 kg is 78.8 to 81.2 kg.
+  it('starts keeping a weight at the trend weight, with no projected date', async () => {
+    const { onSave, user } = setup(
+      { ...defaults, goalRateKgPerWeek: -0.5, targetWeightKg: 75 },
+      'kg',
+      { ok: true },
+      null,
+      basis,
+    )
+    await user.click(screen.getByLabelText(text.maintain))
+    expect(screen.getByLabelText(text.keepWeight('kg'))).toHaveValue('80')
+    const outlook = screen.getByRole('region', { name: text.goalPreview })
+    expect(outlook).toHaveTextContent(text.previewKcal('2,500 kcal'))
+    expect(outlook).toHaveTextContent(text.previewBand('78.8 kg', '81.2 kg'))
+    expect(outlook).not.toHaveTextContent('Projected')
+
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(onSave).toHaveBeenCalledWith({ goalRateKgPerWeek: 0, targetWeightKg: 80 }, today)
+  })
+
+  it('fills in the trend weight for keeping a weight saved without one', async () => {
+    const { onSave, user } = setup(defaults, 'kg', { ok: true }, null, basis)
+    expect(screen.getByLabelText(text.keepWeight('kg'))).toHaveValue('80')
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(onSave).toHaveBeenCalledWith({ goalRateKgPerWeek: 0, targetWeightKg: 80 }, today)
+  })
+
+  it('brings back the saved goal weight after trying another direction', async () => {
+    const { user } = setup(
+      { ...defaults, goalRateKgPerWeek: -0.5, targetWeightKg: 75 },
+      'kg',
+      { ok: true },
+      null,
+      basis,
+    )
+    await user.click(screen.getByLabelText(text.maintain))
+    await user.click(screen.getByLabelText(text.lose))
+    expect(screen.getByLabelText(text.goalWeight('kg'))).toHaveValue('75')
+  })
+
+  // Hand-computed: 80.14 kg shows as 176.7 lb, which would read back as 80.15 kg.
+  it('saves an untouched trend weight exactly, in pounds', async () => {
+    const { onSave, user } = setup(
+      { ...defaults, goalRateKgPerWeek: -0.5, targetWeightKg: 75 },
+      'lb',
+      { ok: true },
+      null,
+      { ...basis, trendWeightKg: 80.14 },
+    )
+    await user.click(screen.getByLabelText(text.maintain))
+    expect(screen.getByLabelText(text.keepWeight('lb'))).toHaveValue('176.7')
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(onSave).toHaveBeenCalledWith({ goalRateKgPerWeek: 0, targetWeightKg: 80.14 }, today)
+  })
+
+  // Hand-computed: 2,500 − 0.8 × 1,100 = 1,620, under a typed floor of 1,700.
+  it('previews with a floor typed in the form', async () => {
+    const { user } = setup(
+      { ...defaults, goalRateKgPerWeek: -0.8, targetWeightKg: 75 },
+      'kg',
+      { ok: true },
+      null,
+      basis,
+    )
+    const outlook = screen.getByRole('region', { name: text.goalPreview })
+    expect(outlook).toHaveTextContent(text.previewKcal('1,620 kcal'))
+    await user.clear(screen.getByLabelText(text.calorieFloor))
+    await user.type(screen.getByLabelText(text.calorieFloor), '1700')
+    expect(outlook).toHaveTextContent(text.previewKcal('1,700 kcal'))
+  })
+
+  it('says what the preview needs', async () => {
+    const { user } = setup(defaults, 'kg', { ok: true }, null, basis)
+    await user.click(screen.getByLabelText(text.lose))
+    expect(screen.getByRole('region', { name: text.goalPreview })).toHaveTextContent(
+      text.previewIncomplete,
+    )
+  })
+
+  it('says the preview comes after the first check-in', () => {
+    setup()
+    expect(screen.getByRole('region', { name: text.goalPreview })).toHaveTextContent(
+      text.previewLater,
+    )
   })
 })

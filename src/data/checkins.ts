@@ -9,7 +9,8 @@ import {
 import { addDays } from '@/domain/dates'
 import { goalModes } from '@/domain/goal'
 import type { DayIntake } from '@/domain/maintenance'
-import { sumNutrients } from '@/domain/nutrition'
+import { roundTo, sumNutrients } from '@/domain/nutrition'
+import { trend } from '@/domain/trend'
 import type { WeightUnit } from '@/domain/weight'
 
 import { checkinId } from './dayId'
@@ -17,7 +18,7 @@ import type { LocalDb } from './db'
 import { entriesBetween } from './log'
 import { profileSettings, readProfile } from './profile'
 import { type Clock, visibleRows, writeRow } from './repository'
-import { type CheckinRow, checkinsSpec, daysSpec } from './tables'
+import { type CheckinRow, checkinsSpec, daysSpec, profileSpec } from './tables'
 import { weighIns } from './weights'
 
 // The adaptive window reads at most 28 days before yesterday, and the week check 7.
@@ -138,7 +139,53 @@ export const saveCheckin = async (
   userId: string,
   fields: CheckinFields,
 ): Promise<void> => {
-  await writeRow(db, checkinsSpec, await checkinRow(userId, fields), clock)
+  const row = await checkinRow(userId, fields)
+  const target = fields.targetWeightKg
+  const reached = fields.status === 'updated' && fields.goalMode === 'goal_reached'
+  if (!reached || target === null) {
+    await writeRow(db, checkinsSpec, row, clock)
+    return
+  }
+  // A reached goal switches the profile to keeping that weight (decision 0035), in the same
+  // transaction, so the next check-in can't head for the goal again.
+  await db.transaction('rw', [db.rows('checkins'), db.rows('profile'), db.outbox], async () => {
+    await writeRow(db, checkinsSpec, row, clock)
+    const profile = await readProfile(db, userId)
+    // Only while the profile still holds the goal this check-in planned from, so a goal changed
+    // since is kept.
+    if (profile && profile.target_weight_kg === target && profile.goal_rate_kg_per_week !== 0) {
+      await writeRow(
+        db,
+        profileSpec,
+        { ...profile, goal_rate_kg_per_week: 0, target_weight_kg: target },
+        clock,
+      )
+    }
+  })
+}
+
+export type GoalBasis = {
+  // The latest check-in's estimate; null before the first.
+  maintenanceKcal: number | null
+  // Today's trend weight, rounded as stored; null before the first weigh-in.
+  trendWeightKg: number | null
+  floorKcal: number
+}
+
+// What the profile form previews a goal from: the latest estimate, today's trend, and the
+// profile's floor, which the next check-in uses.
+export const goalBasis = async (db: LocalDb, userId: string, today: string): Promise<GoalBasis> => {
+  const [latest, profile, weights] = await Promise.all([
+    latestCheckin(db),
+    readProfile(db, userId),
+    weighIns(db),
+  ])
+  const trendKg = trend(weights, today, today)[0]?.trendKg
+  return {
+    maintenanceKcal: latest?.maintenanceKcal ?? null,
+    trendWeightKg: trendKg === undefined ? null : roundTo(trendKg, 2),
+    floorKcal: profileSettings(profile).calorieFloorKcal,
+  }
 }
 
 // Each day's logged kcal and whether it's marked complete, for the days before today.

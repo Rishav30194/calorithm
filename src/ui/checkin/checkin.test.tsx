@@ -248,3 +248,88 @@ describe('TargetProgress', () => {
     )
   })
 })
+
+// Phase 18 (decision 0035): the trend is 82 kg.
+describe('CheckinView goal', () => {
+  const goalText = () => screen.getByRole('region', { name: text.goal })
+
+  it('shows nothing without a target weight', () => {
+    setup(due(updated))
+    expect(screen.queryByRole('region', { name: text.goal })).not.toBeInTheDocument()
+  })
+
+  // Hand-computed: 7 kg at 0.5 kg a week is 98 days from 21 November 2026, 27 February 2027.
+  it('shows the goal, the rate, and the projected date', () => {
+    setup(due({ ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }))
+    expect(goalText()).toHaveTextContent(text.towardGoal('75 kg', '0.5 kg'))
+    expect(goalText()).toHaveTextContent(text.projected('27 February 2027'))
+  })
+
+  // Hand-computed: the band around 80 kg is 78.8 to 81.2 kg, and 82 kg is above it.
+  it('explains a slow rate back to the band, then holding inside it', () => {
+    const returning = {
+      ...updated,
+      goalMode: 'returning' as const,
+      targetWeightKg: 80,
+      goalRateRequestedKgPerWeek: -0.2,
+      goalRateAppliedKgPerWeek: -0.2,
+    }
+    const { unmount } = render(
+      <CheckinView state={due(returning)} locale="en-GB" onSave={vi.fn()} />,
+    )
+    expect(goalText()).toHaveTextContent(text.returningDown('82 kg', '81.2 kg', '0.2 kg'))
+    unmount()
+
+    const inside = {
+      ...returning,
+      goalMode: 'maintaining' as const,
+      targetWeightKg: 81,
+      goalRateRequestedKgPerWeek: 0,
+      goalRateAppliedKgPerWeek: 0,
+    }
+    setup(due(inside))
+    // Hand-computed: the band around 81 kg is 79.78 to 82.22 kg, shown with one decimal.
+    expect(goalText()).toHaveTextContent(text.maintaining('82 kg', '79.8 kg', '82.2 kg'))
+    expect(goalText()).not.toHaveTextContent('Projected')
+  })
+
+  it('says when the goal is reached', () => {
+    setup(
+      due({
+        ...updated,
+        goalMode: 'goal_reached',
+        targetWeightKg: 82.5,
+        goalRateRequestedKgPerWeek: 0,
+        goalRateAppliedKgPerWeek: 0,
+      }),
+    )
+    // Hand-computed: 1.5% of 82.5 kg is 1.24 kg, so 81.26 to 83.74 kg.
+    expect(goalText()).toHaveTextContent(text.goalReached('82.5 kg', '81.3 kg', '83.7 kg'))
+  })
+})
+
+describe('CheckinView goal under the floor or in a skipped week', () => {
+  // Hand-computed: 1,850 − 2,400 is 550 kcal under maintenance, 0.5 kg a week, unchanged;
+  // at a floor of 2,100, 300 kcal under, 0.27 kg a week, and 7 kg takes 181.5, so 182 days
+  // from 21 November 2026, 22 May 2027.
+  it('projects at the rate the floor leaves', () => {
+    setup(
+      due({
+        ...updated,
+        goalMode: 'toward_goal',
+        targetWeightKg: 75,
+        calorieFloorKcal: 2100,
+        kcalTarget: 2100,
+        floorApplied: true,
+      }),
+    )
+    const goal = screen.getByRole('region', { name: text.goal })
+    expect(goal).toHaveTextContent(text.towardGoal('75 kg', '0.27 kg'))
+    expect(goal).toHaveTextContent(text.projected('22 May 2027'))
+  })
+
+  it('shows no goal section in a skipped week', () => {
+    setup(due({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }))
+    expect(screen.queryByRole('region', { name: text.goal })).not.toBeInTheDocument()
+  })
+})

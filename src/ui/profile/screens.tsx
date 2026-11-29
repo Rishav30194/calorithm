@@ -1,4 +1,4 @@
-import { useWeekPlan } from '@/data/checkinHooks'
+import { useGoalBasis, useWeekPlan } from '@/data/checkinHooks'
 import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { strings } from '@/strings'
 
@@ -11,8 +11,11 @@ export const ProfileSettingsScreen = ({ locale }: { locale: string }) => {
   const state = useProfileView()
   const save = useSaveProfile()
   const plan = useWeekPlan()
-  // The week plan sets the extra's limit, so the form waits for it as for the profile.
-  if (plan === undefined) return <p className="text-muted">{strings.loading}</p>
+  const basis = useGoalBasis(today)
+  // The week plan sets the extra's limit and the basis the goal preview, so the form waits for
+  // both as for the profile.
+  if (plan === undefined || basis === undefined)
+    return <p className="text-muted">{strings.loading}</p>
   switch (state.kind) {
     case 'loading':
       return <p className="text-muted">{strings.loading}</p>
@@ -42,6 +45,7 @@ export const ProfileSettingsScreen = ({ locale }: { locale: string }) => {
           today={today}
           locale={locale}
           plan={plan}
+          basis={basis}
           onSave={save}
         />
       )

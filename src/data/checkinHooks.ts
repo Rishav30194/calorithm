@@ -4,7 +4,14 @@ import { useCallback } from 'react'
 import { type CalorieDays, type DayTargets, dayTargets, type WeekPlan } from '@/domain/calorieDays'
 import type { CheckinFields } from '@/domain/checkin'
 
-import { type CheckinState, checkinState, saveCheckin, weekPlan } from './checkins'
+import {
+  type CheckinState,
+  checkinState,
+  type GoalBasis,
+  goalBasis,
+  saveCheckin,
+  weekPlan,
+} from './checkins'
 import { useData } from './DataProvider'
 import { profileSettings, readProfile } from './profile'
 
@@ -49,4 +56,10 @@ export const useCalorieDays = (): CalorieDays | undefined => {
 export const useTargets = (date: string): DayTargets | null | undefined => {
   const plan = useWeekPlan()
   return plan ? dayTargets(plan, date) : plan
+}
+
+// What the profile form previews a goal from (decision 0035); undefined while loading.
+export const useGoalBasis = (today: string): GoalBasis | undefined => {
+  const { ctx, userId } = useData()
+  return useLiveQuery(() => goalBasis(ctx.db, userId, today), [ctx.db, userId, today])
 }
