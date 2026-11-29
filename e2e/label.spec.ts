@@ -40,7 +40,6 @@ test('pasted label text fills the food form, and the food is saved and logged', 
   await expect(page.getByRole('region', { name: 'Lunch' })).toContainText(name)
 })
 
-// A label drawn in the browser as a PNG, so real text recognition reads a real image.
 // Decision 0040: Live Text's Copy All, then Paste. Synthetic text laid out as Live Text copies
 // a US panel, one item a line.
 test('Paste reads copied label text into the food form in one tap', async ({ page, context }) => {

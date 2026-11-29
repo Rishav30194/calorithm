@@ -775,8 +775,10 @@ Phase 12 waits for the user's MacroFactor subscription, so this phase runs first
 - [x] A photo of a real label on the iPhone fills the four numbers, or leaves unread ones
   empty for the user to type. Met through Live Text and **Paste** (decision 0040), checked by
   the user on the iPhone 2026-11-29.
-- [x] Text recognition loads on demand and leaves first-load JavaScript within budget.
-- [x] End-to-end tests cover paste, and a photo built from a generated label image.
+- [x] Text recognition loads on demand and leaves first-load JavaScript within budget. (The
+  in-app recognition was removed in 0.31.0, decision 0041; Live Text reads the label now.)
+- [x] End-to-end tests cover paste, and a photo built from a generated label image. (The
+  photo test went with photo reading in 0.31.0; the tests cover typed text and **Paste**.)
 
 **Plan:**
 - PR 1 (0.8.0): the parser, test first; **Read nutrition label** with **Paste label text**

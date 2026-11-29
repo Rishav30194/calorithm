@@ -5,9 +5,8 @@ works offline. Every week it estimates your maintenance calories from what you a
 your weight trended, then sets your kcal and protein targets for the next week.
 
 **Status:** live at [rishav30194.github.io/calorithm](https://rishav30194.github.io/calorithm/)
-for invited accounts; sign-ups are off. Phases 1 to 11, 14 to 16, and 19 are done, phase 13 (reading
-label photos) is parked, and phase 12 (a review against MacroFactor) is on hold; see
-[the phase plan](docs/phases.md).
+for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 20 are done, and phase 12 (a
+review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 
 ## Features
 
