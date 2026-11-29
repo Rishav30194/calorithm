@@ -173,6 +173,13 @@ const energy = (lines: string[], column: number, columns: number): number | null
   return kj === null ? null : kj / KJ_PER_KCAL
 }
 
+// No nutrient weighs more than the serving, nor more than 100 g per 100 g or ml.
+const gramsMaxFor = (basis: LabelBasis | null): number =>
+  Math.min(basis?.size ?? MAX_GRAMS, MAX_GRAMS)
+
+const kcalMaxFor = (basis: LabelBasis | null): number =>
+  basis?.size === 100 ? MAX_KCAL_PER_100 : MAX_KCAL
+
 const within = (value: number | null, max: number): number | null =>
   value !== null && Number.isFinite(value) && value >= 0 && value <= max ? value : null
 
@@ -245,11 +252,9 @@ export const parseNutritionLabel = (text: string): LabelReading => {
   const column = header?.column ?? 0
   const columns = header?.columns ?? 1
 
-  const per100 = basis?.size === 100
-  const gramsMax = per100 ? 100 : Math.min(basis?.size ?? MAX_GRAMS, MAX_GRAMS)
   const grams = (matches: (name: string) => boolean) =>
-    hundredths(within(gramsRow(lines, matches, column, columns), gramsMax))
-  const kcal = within(energy(lines, column, columns), per100 ? MAX_KCAL_PER_100 : MAX_KCAL)
+    hundredths(within(gramsRow(lines, matches, column, columns), gramsMaxFor(basis)))
+  const kcal = within(energy(lines, column, columns), kcalMaxFor(basis))
 
   return {
     basis,
@@ -262,29 +267,27 @@ export const parseNutritionLabel = (text: string): LabelReading => {
 
 // One reading from several of the same photo, read in different ways (decision 0039): a value
 // they agree on, or that only one gives, is kept; one they disagree on is left empty, since
-// at least one of them misread it.
+// at least one of them misread it. Readings that name different bases read different columns
+// or misread one, so nothing is kept. Beside a per-100 basis, a reading that found none may
+// have read the serving column, so it's ignored.
 export const mergeReadings = (readings: readonly LabelReading[]): LabelReading => {
-  const agreed = <T>(values: readonly (T | null)[], same: (a: T, b: T) => boolean): T | null => {
-    const given = values.filter((value): value is T => value !== null)
+  const empty: LabelReading = { basis: null, kcal: null, proteinG: null, carbsG: null, fatG: null }
+  const bases = readings.flatMap((reading) => (reading.basis ? [reading.basis] : []))
+  const [basis = null] = bases
+  if (bases.some((one) => one.size !== basis?.size || one.unit !== basis.unit)) return empty
+  const trusted =
+    basis?.size === 100 ? readings.filter((reading) => reading.basis !== null) : readings
+  const agreed = (key: 'kcal' | 'proteinG' | 'carbsG' | 'fatG'): number | null => {
+    const given = trusted.flatMap((reading) => (reading[key] === null ? [] : [reading[key]]))
     const [first] = given
-    return first !== undefined && given.every((value) => same(value, first)) ? first : null
+    return first !== undefined && given.every((value) => value === first) ? first : null
   }
-  const number = (key: 'kcal' | 'proteinG' | 'carbsG' | 'fatG') =>
-    agreed(
-      readings.map((reading) => reading[key]),
-      (a, b) => a === b,
-    )
-  const basis = agreed(
-    readings.map((reading) => reading.basis),
-    (a, b) => a.size === b.size && a.unit === b.unit,
-  )
-  // A reading that missed the serving couldn't check its nutrients against it, so the merged
-  // serving checks them again: no nutrient weighs more than the serving.
-  const gramsMax = Math.min(basis?.size ?? MAX_GRAMS, MAX_GRAMS)
-  const grams = (key: 'proteinG' | 'carbsG' | 'fatG') => within(number(key), gramsMax)
+  // A reading that missed the serving couldn't check its values against it, so the merged
+  // basis checks them again.
+  const grams = (key: 'proteinG' | 'carbsG' | 'fatG') => within(agreed(key), gramsMaxFor(basis))
   return {
     basis,
-    kcal: number('kcal'),
+    kcal: within(agreed('kcal'), kcalMaxFor(basis)),
     proteinG: grams('proteinG'),
     carbsG: grams('carbsG'),
     fatG: grams('fatG'),

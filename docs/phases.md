@@ -853,6 +853,10 @@ alone gained nothing in the browser:
   "39" through). The canvas scales the photo with `imageSmoothingQuality = 'high'`: at the
   default, two modes filled 21 right but 2 wrong. When neither reading finds a value, the
   text box gets the longer text. In Chromium on a Mac a photo takes about 4 seconds.
+  After `/code-review`: readings that name different bases give nothing, a reading with no
+  basis is ignored beside one per 100 g (it may have read the serving column), kcal is
+  capped per 100 g after merging, and the parser and the merge share `gramsMaxFor` and
+  `kcalMaxFor`. Still 18 right and 0 wrong on the photos.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 

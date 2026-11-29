@@ -120,10 +120,13 @@ export const LabelPanel = ({
       setPhotoFailed(true)
       return
     }
-    setLabelText(
-      recognized.reduce((longest, text) => (text.length > longest.length ? text : longest), ''),
-    )
-    showReading(mergeReadings(recognized.map(parseNutritionLabel)))
+    const merged = mergeReadings(recognized.map(parseNutritionLabel))
+    if (valuesRead(merged) === 0) {
+      setLabelText(
+        recognized.reduce((longest, text) => (text.length > longest.length ? text : longest), ''),
+      )
+    }
+    showReading(merged)
   }
 
   const photoHintId = useId()
