@@ -41,6 +41,7 @@ const profile = (overrides: Partial<ProfileRow> = {}): ProfileRow => ({
   calorie_floor_kcal: 1200,
   higher_kcal_days: null,
   higher_kcal_extra: null,
+  target_weight_kg: null,
   updated_at: new Date().toISOString(),
   client_updated_at: nextTime(),
   deleted_at: null,

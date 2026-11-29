@@ -93,6 +93,7 @@ describe('LocalDb', () => {
       units: 'imperial',
       higher_kcal_days: null,
       higher_kcal_extra: null,
+      target_weight_kg: null,
     })
     expect(await after.outbox.count()).toBe(1)
     await after.table('log_entries').put({ id: 'l1', date: '2026-11-20' })
@@ -124,6 +125,7 @@ describe('LocalDb', () => {
       units: 'imperial',
       higher_kcal_days: null,
       higher_kcal_extra: null,
+      target_weight_kg: null,
     })
     // Later versions add fields to log entries; this case checks only that its data survived.
     expect(await after.table('log_entries').get('l1')).toMatchObject({
@@ -167,7 +169,13 @@ describe('LocalDb', () => {
     before.close()
 
     const after = open('calorithm-test-upgrade-v5')
-    expect(await after.table('checkins').get('c1')).toEqual({ id: 'c1', date: '2026-11-20' })
+    // Version 11 gives check-ins no goal mode.
+    expect(await after.table('checkins').get('c1')).toEqual({
+      id: 'c1',
+      date: '2026-11-20',
+      goal_mode: null,
+      target_weight_kg: null,
+    })
     await after.meta.put({ key: 'lastExportDay', value: '2026-11-21' })
     expect(await after.meta.get('lastExportDay')).toEqual({
       key: 'lastExportDay',
@@ -305,9 +313,36 @@ describe('LocalDb', () => {
       units: 'metric',
       higher_kcal_days: null,
       higher_kcal_extra: null,
+      target_weight_kg: null,
     })
     // An older version dropped the columns from the profile it pulled, so it's read again.
     expect(await after.sync_state.get('profile')).toMatchObject({ cursor: null })
+    expect(await after.sync_state.get('foods')).toMatchObject({ cursor })
+  })
+
+  it('gives the profile and check-ins no goal weight, and pulls both again, when upgraded to version 11', async () => {
+    const before = open('calorithm-test-upgrade-v11', schemaVersions.slice(0, 10))
+    await before.table('profile').put({ id: 'u1', units: 'metric' })
+    await before.table('checkins').put({ id: 'c1', date: '2026-11-20' })
+    const cursor = { updatedAt: '2026-11-29T10:00:00.000000+00:00', id: 'u1' }
+    await before.table('sync_state').bulkPut([
+      { table: 'profile', cursor, lastPullAt: 1, unreadable: [] },
+      { table: 'checkins', cursor, lastPullAt: 1, unreadable: [] },
+      { table: 'foods', cursor, lastPullAt: 1, unreadable: [] },
+    ])
+    before.close()
+
+    const after = open('calorithm-test-upgrade-v11')
+    expect(await after.table('profile').get('u1')).toMatchObject({ target_weight_kg: null })
+    expect(await after.table('checkins').get('c1')).toEqual({
+      id: 'c1',
+      date: '2026-11-20',
+      goal_mode: null,
+      target_weight_kg: null,
+    })
+    // Older versions dropped the columns from the rows they pulled, so both are read again.
+    expect(await after.sync_state.get('profile')).toMatchObject({ cursor: null })
+    expect(await after.sync_state.get('checkins')).toMatchObject({ cursor: null })
     expect(await after.sync_state.get('foods')).toMatchObject({ cursor })
   })
 

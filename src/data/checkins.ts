@@ -7,6 +7,7 @@ import {
   toPrevious,
 } from '@/domain/checkin'
 import { addDays } from '@/domain/dates'
+import { goalModes } from '@/domain/goal'
 import type { DayIntake } from '@/domain/maintenance'
 import { sumNutrients } from '@/domain/nutrition'
 import type { WeightUnit } from '@/domain/weight'
@@ -46,7 +47,8 @@ export const checkinRow = async (userId: string, fields: CheckinFields): Promise
   calorie_floor_kcal: fields.calorieFloorKcal,
   floor_applied: fields.floorApplied,
   rate_capped: fields.rateCapped,
-  // goalMode and targetWeightKg get columns in phase 18, PR 2, with a round-trip test.
+  goal_mode: fields.goalMode,
+  target_weight_kg: fields.targetWeightKg,
   updated_at: '',
   client_updated_at: '',
   deleted_at: null,
@@ -62,11 +64,21 @@ const isMethod = (value: string | null): value is CheckinFields['method'] =>
 const isSkipReason = (value: string | null): value is CheckinFields['skipReason'] =>
   value === null || value === 'too_few_complete_days'
 
+const isGoalMode = (value: string | null): value is CheckinFields['goalMode'] =>
+  value === null || (goalModes as readonly string[]).includes(value)
+
 // Null for a row whose status, method, or reason this version doesn't know. checkinsSpec
 // already refuses those, so only a row that skipped the spec could reach this.
 export const fieldsFromRow = (row: CheckinRow): CheckinFields | null => {
-  const { status, method, skip_reason: skipReason } = row
-  if (!isStatus(status) || !isMethod(method) || !isSkipReason(skipReason)) return null
+  const { status, method, skip_reason: skipReason, goal_mode: goalMode } = row
+  if (
+    !isStatus(status) ||
+    !isMethod(method) ||
+    !isSkipReason(skipReason) ||
+    !isGoalMode(goalMode)
+  ) {
+    return null
+  }
   return {
     date: row.date,
     status,
@@ -89,9 +101,8 @@ export const fieldsFromRow = (row: CheckinRow): CheckinFields | null => {
     calorieFloorKcal: row.calorie_floor_kcal,
     floorApplied: row.floor_applied,
     rateCapped: row.rate_capped,
-    // Stored from phase 18, PR 2 (decision 0035).
-    goalMode: null,
-    targetWeightKg: null,
+    goalMode,
+    targetWeightKg: row.target_weight_kg,
   }
 }
 
@@ -184,8 +195,7 @@ export const checkinState = async (
     },
     settings: {
       goalRateKgPerWeek: settings.goalRateKgPerWeek,
-      // Read from the profile from phase 18, PR 2 (decision 0035).
-      targetWeightKg: null,
+      targetWeightKg: settings.targetWeightKg,
       proteinGPerKg: settings.proteinGPerKg,
       calorieFloorKcal: settings.calorieFloorKcal,
     },

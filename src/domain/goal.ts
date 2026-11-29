@@ -5,7 +5,9 @@ const BAND_SHARE = 0.015
 const MIN_BAND_HALF_WIDTH = 100
 const RETURN_RATE_SHARE = 0.0025
 
-export type GoalMode = 'toward_goal' | 'goal_reached' | 'maintaining' | 'returning'
+export const goalModes = ['toward_goal', 'goal_reached', 'maintaining', 'returning'] as const
+
+export type GoalMode = (typeof goalModes)[number]
 
 const hundredths = (value: number): number => Math.round(value * 100)
 

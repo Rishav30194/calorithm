@@ -25,6 +25,7 @@ const newProfile = (userId: string): ProfileRow => ({
   calorie_floor_kcal: 1200,
   higher_kcal_days: null,
   higher_kcal_extra: null,
+  target_weight_kg: null,
   updated_at: '',
   client_updated_at: '',
   deleted_at: null,
@@ -105,6 +106,7 @@ export const profileSettings = (row: ProfileRow | null): ProfileSettings => {
       profile.higher_kcal_days === null || profile.higher_kcal_extra === null
         ? null
         : { days: profile.higher_kcal_days, extraKcal: profile.higher_kcal_extra },
+    targetWeightKg: profile.target_weight_kg,
   }
 }
 
@@ -139,6 +141,7 @@ export const saveProfileSettings = async (
     row.higher_kcal_days = changes.calorieDays.days
     row.higher_kcal_extra = changes.calorieDays.extraKcal
   }
+  if (typeof changes.targetWeightKg === 'number') row.target_weight_kg = changes.targetWeightKg
   await writeRow(ctx.db, profileSpec, row, ctx.clock)
   return { ok: true }
 }

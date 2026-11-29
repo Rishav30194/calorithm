@@ -157,6 +157,7 @@ describe('profileFormValues', () => {
       proteinGPerKg: 1.8,
       calorieFloorKcal: 1200,
       calorieDays: null,
+      targetWeightKg: null,
     } as const
     expect(profileFormValues(settings, 'lb', 'en-US')).toEqual({
       ...imperial,
@@ -181,6 +182,7 @@ describe('profileFormValues', () => {
       proteinGPerKg: 2.1,
       calorieFloorKcal: 1500,
       calorieDays: null,
+      targetWeightKg: null,
     } as const
     expect(
       parseProfileForm(profileFormValues(settings, 'kg', 'en-US'), blank, 'kg', today),
@@ -230,6 +232,7 @@ describe('higher-calorie days', () => {
       goalRateKgPerWeek: 0,
       proteinGPerKg: 1.8,
       calorieFloorKcal: 1200,
+      targetWeightKg: null,
     }
     expect(
       profileFormValues({ ...settings, calorieDays: { days: 96, extraKcal: 400 } }, 'kg', 'en-GB'),

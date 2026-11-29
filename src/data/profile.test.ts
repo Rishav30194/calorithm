@@ -25,6 +25,7 @@ const serverProfile = (overrides: Partial<ProfileRow> = {}): ProfileRow => ({
   calorie_floor_kcal: 1500,
   higher_kcal_days: null,
   higher_kcal_extra: null,
+  target_weight_kg: null,
   ...overrides,
 })
 
@@ -101,6 +102,7 @@ describe('profileSettings', () => {
       proteinGPerKg: 1.8,
       calorieFloorKcal: 1200,
       calorieDays: null,
+      targetWeightKg: null,
     })
   })
 
@@ -114,10 +116,14 @@ describe('profileSettings', () => {
       proteinGPerKg: 2,
       calorieFloorKcal: 1500,
       calorieDays: null,
+      targetWeightKg: null,
     })
     expect(
       profileSettings(serverProfile({ higher_kcal_days: 96, higher_kcal_extra: 400 })),
     ).toMatchObject({ calorieDays: { days: 96, extraKcal: 400 } })
+    expect(profileSettings(serverProfile({ target_weight_kg: 70 }))).toMatchObject({
+      targetWeightKg: 70,
+    })
   })
 
   it('treats a sex or activity level this version doesn’t know as not set', () => {
@@ -141,6 +147,7 @@ describe('saveProfileSettings', () => {
     proteinGPerKg: 1.6,
     calorieFloorKcal: 1300,
     calorieDays: { days: 96, extraKcal: 400 },
+    targetWeightKg: 62,
   }
 
   it('writes every setting and keeps the units, through the outbox', async () => {
@@ -159,9 +166,20 @@ describe('saveProfileSettings', () => {
       calorie_floor_kcal: 1300,
       higher_kcal_days: 96,
       higher_kcal_extra: 400,
+      target_weight_kg: 62,
       client_updated_at: clock().toISOString(),
     })
     expect(await db.outbox.count()).toBe(1)
+  })
+
+  it('never clears a stored target weight', async () => {
+    await remote.upsert('profile', [serverProfile({ target_weight_kg: 70 })])
+
+    expect(
+      await saveProfileSettings(ctx, userId, { ...settings, targetWeightKg: null }, today),
+    ).toEqual({ ok: true })
+
+    expect(await readProfile(db, userId)).toMatchObject({ target_weight_kg: 70 })
   })
 
   it('clears body fields set to empty', async () => {

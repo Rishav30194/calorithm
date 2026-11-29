@@ -3,7 +3,9 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { MAX_HIGHER_DAYS_MASK, MAX_HIGHER_KCAL_EXTRA } from '@/domain/calorieDays'
 import { limits } from '@/domain/limits'
+import { TARGET_WEIGHT_KG_MAX, TARGET_WEIGHT_KG_MIN } from '@/domain/profile'
 import type { Database, TablesInsert } from './database.types'
+import { profileSpec } from './tables'
 
 // Checks each value in src/domain/limits.ts against the database's CHECK constraints: the
 // limit itself is accepted and the next step past it refused. Runs against local Supabase
@@ -198,5 +200,22 @@ describe('limits match the database', () => {
     expect(await profileCode(MAX_HIGHER_DAYS_MASK + 1, 0)).toBe('23514')
     expect(await profileCode(0, MAX_HIGHER_KCAL_EXTRA)).toBeNull()
     expect(await profileCode(0, MAX_HIGHER_KCAL_EXTRA + 1)).toBe('23514')
+  })
+
+  it('the target weight on the profile', async () => {
+    const targetCode = async (kg: number): Promise<string | null> => {
+      const { error } = await client.from('profile').upsert({
+        id: userId,
+        user_id: userId,
+        target_weight_kg: kg,
+        client_updated_at: new Date().toISOString(),
+        schema_version: profileSpec.schemaVersion,
+      })
+      return error ? error.code : null
+    }
+    expect(await targetCode(TARGET_WEIGHT_KG_MIN)).toBeNull()
+    expect(await targetCode(TARGET_WEIGHT_KG_MIN - 0.01)).toBe('23514')
+    expect(await targetCode(TARGET_WEIGHT_KG_MAX)).toBeNull()
+    expect(await targetCode(TARGET_WEIGHT_KG_MAX + 0.01)).toBe('23514')
   })
 })

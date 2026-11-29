@@ -22,6 +22,7 @@ const defaults: ProfileSettings = {
   proteinGPerKg: 1.8,
   calorieFloorKcal: 1200,
   calorieDays: null,
+  targetWeightKg: null,
 }
 
 const setup = (

@@ -243,7 +243,7 @@ describe('goal weight and maintenance mode', () => {
     expect(result.checkin.kcalTarget).toBe(result.checkin.maintenanceKcal)
   })
 
-  it('copies the mode through a skipped week, reporting a reached goal once', () => {
+  it('copies the mode through a skipped week', () => {
     const days = completeDays(28, 2200).map((day, i) =>
       i >= 25 ? day : { ...day, complete: i < 21 },
     )
@@ -258,7 +258,7 @@ describe('goal weight and maintenance mode', () => {
     const afterReached = runCheckin(input({ previous: reached, days }))
     expect(afterReached).toMatchObject({
       kind: 'ready',
-      checkin: { status: 'skipped', goalMode: 'maintaining', targetWeightKg: 75 },
+      checkin: { status: 'skipped', goalMode: 'goal_reached', targetWeightKg: 75 },
     })
     if (afterReached.kind !== 'ready') throw new Error('expected a check-in')
     satisfiesTableRules(afterReached.checkin)

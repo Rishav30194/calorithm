@@ -2,7 +2,9 @@ import { z } from 'zod/mini'
 
 import { MAX_HIGHER_DAYS_MASK, MAX_HIGHER_KCAL_EXTRA } from '@/domain/calorieDays'
 import { EARLIEST_DAY } from '@/domain/dates'
+import { goalModes } from '@/domain/goal'
 import { limits } from '@/domain/limits'
+import { TARGET_WEIGHT_KG_MAX, TARGET_WEIGHT_KG_MIN } from '@/domain/profile'
 
 import type { Tables } from './database.types'
 
@@ -81,6 +83,12 @@ export type ProfileRow = Tables<'profile'>
 // profile without the columns reads as not set.
 const optionalInt = (max: number) => z._default(z.nullable(z.int().check(...between(0, max))), null)
 
+// Goal weight and maintenance mode (decision 0035): not set (null) on rows saved before it.
+const targetWeight = z._default(
+  z.nullable(z.number().check(...between(TARGET_WEIGHT_KG_MIN, TARGET_WEIGHT_KG_MAX), decimals(2))),
+  null,
+)
+
 const profileSchema = z
   .object({
     ...syncColumns,
@@ -94,13 +102,14 @@ const profileSchema = z
     calorie_floor_kcal: z.number(),
     higher_kcal_days: optionalInt(MAX_HIGHER_DAYS_MASK),
     higher_kcal_extra: optionalInt(MAX_HIGHER_KCAL_EXTRA),
+    target_weight_kg: targetWeight,
   })
   .check(z.refine((row) => (row.higher_kcal_days === null) === (row.higher_kcal_extra === null)))
 
 export const profileSpec: TableSpec<ProfileRow> = {
   name: 'profile',
-  schemaVersion: 2,
-  addedColumns: { 2: ['higher_kcal_days', 'higher_kcal_extra'] },
+  schemaVersion: 3,
+  addedColumns: { 2: ['higher_kcal_days', 'higher_kcal_extra'], 3: ['target_weight_kg'] },
   parse: parser(profileSchema),
 }
 
@@ -246,6 +255,18 @@ type CheckinFields = Omit<CheckinRow, keyof SyncRow>
 // Hundredths as integers, so the rate cap compares exactly.
 const hundredths = (value: number): number => Math.round(value * 100)
 
+// The goal mode's rules (decision 0035): the rate it requests, and toward the target weight.
+const goalModeRulesHold = (row: CheckinFields, requested: number): boolean => {
+  if ((row.goal_mode === null) !== (row.target_weight_kg === null)) return false
+  if (row.goal_mode === null || row.target_weight_kg === null) return true
+  if (row.goal_mode === 'maintaining' || row.goal_mode === 'goal_reached') return requested === 0
+  return (
+    requested !== 0 &&
+    Math.sign(requested) ===
+      Math.sign(hundredths(row.target_weight_kg) - hundredths(row.trend_weight_kg))
+  )
+}
+
 // The cross-column CHECK constraints in the checkins migration, in the same order.
 const checkinRulesHold = (row: CheckinFields): boolean => {
   const updated = row.status === 'updated'
@@ -277,7 +298,8 @@ const checkinRulesHold = (row: CheckinFields): boolean => {
     Math.abs(applied) <= Math.abs(requested) &&
     Math.abs(applied) * 100 <= hundredths(row.trend_weight_kg) &&
     Math.sign(applied) * Math.sign(requested) >= 0 &&
-    row.rate_capped === (applied !== requested)
+    row.rate_capped === (applied !== requested) &&
+    goalModeRulesHold(row, requested)
   )
 }
 
@@ -306,12 +328,16 @@ const checkinSchema = z
     calorie_floor_kcal: z.int().check(...between(1000, 3000)),
     floor_applied: z.boolean(),
     rate_capped: z.boolean(),
+    goal_mode: z._default(z.nullable(z.enum(goalModes)), null),
+    target_weight_kg: targetWeight,
   })
   .check(z.refine(checkinRulesHold))
 
 export const checkinsSpec: TableSpec<CheckinRow> = {
   name: 'checkins',
-  schemaVersion: 1,
+  // Version 2 adds goal_mode and target_weight_kg. They aren't in addedColumns: null is a
+  // check-in without a goal mode, so push always sends them (decision 0035).
+  schemaVersion: 2,
   parse: parser(checkinSchema),
 }
 

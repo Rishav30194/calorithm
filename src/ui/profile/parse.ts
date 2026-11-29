@@ -100,6 +100,8 @@ const errorFor: Record<ProfileField, keyof ProfileFormErrors | null> = {
   proteinGPerKg: 'protein',
   calorieFloorKcal: 'calorieFloor',
   calorieDays: 'calorieDays',
+  // The form doesn't edit it until phase 18, PR 3.
+  targetWeightKg: null,
   // Sex and activity come from fixed choices.
   sex: null,
   activityLevel: null,

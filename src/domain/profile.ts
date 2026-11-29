@@ -16,6 +16,9 @@ export type ProfileSettings = {
   calorieFloorKcal: number
   // Null until first saved (decision 0033); no days chosen is { days: 0, extraKcal: 0 }.
   calorieDays: CalorieDays | null
+  // A goal weight with a goal rate, or the weight to keep with a rate of 0; null until first
+  // saved (decision 0035).
+  targetWeightKg: number | null
 }
 
 export type ProfileField = keyof ProfileSettings
@@ -27,6 +30,8 @@ export const EARLIEST_BIRTH_DATE = '1900-01-01'
 export const GOAL_RATE_KG_MAX = 2
 export const CALORIE_FLOOR_MIN = 1000
 export const CALORIE_FLOOR_MAX = 3000
+export const TARGET_WEIGHT_KG_MIN = 20
+export const TARGET_WEIGHT_KG_MAX = 400
 export const proteinOptions = [1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2] as const
 
 const CM_PER_INCH = 2.54
@@ -77,6 +82,13 @@ export const profileErrors = (settings: ProfileSettings, today: string): Profile
     )
   ) {
     errors.push('calorieDays')
+  }
+  const target = settings.targetWeightKg
+  if (
+    target !== null &&
+    !(between(target, TARGET_WEIGHT_KG_MIN, TARGET_WEIGHT_KG_MAX) && hasDecimals(target, 2))
+  ) {
+    errors.push('targetWeightKg')
   }
   return errors
 }

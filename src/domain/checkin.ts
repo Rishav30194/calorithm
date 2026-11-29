@@ -101,9 +101,6 @@ export const runCheckin = (input: CheckinInput): CheckinOutcome => {
         kind: 'ready',
         checkin: {
           ...previous,
-          // A skipped week after a reached goal maintains; saving the reached check-in switches
-          // the profile to a rate of 0 at the goal (decision 0035), so later weeks maintain too.
-          goalMode: previous.goalMode === 'goal_reached' ? 'maintaining' : previous.goalMode,
           date: today,
           status: 'skipped',
           skipReason: estimate.reason,
