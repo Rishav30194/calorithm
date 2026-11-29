@@ -706,6 +706,30 @@ export const strings = {
     nothingThisWeek: 'Nothing logged this week yet.',
     // Only days still ahead are logged, and the average counts up to today.
     nothingSoFar: 'Nothing logged up to today yet.',
+    intake: 'Last 30 days',
+    intakeNone: 'Nothing logged in the 30 days before today.',
+    intakeAverage: (kcal: string, days: string, one: boolean) =>
+      one
+        ? `Average ${kcal} over ${days} logged day.`
+        : `Average ${kcal} over ${days} logged days.`,
+    // amount is a formatted kcal; the line is "target" or "maintenance".
+    under: (amount: string, line: string) => `${amount} under ${line} on average`,
+    over: (amount: string, line: string) => `${amount} over ${line} on average`,
+    on: (line: string) => `On ${line} on average`,
+    targetLine: 'target',
+    maintenanceLine: 'maintenance',
+    noCheckinYet: 'Your target and maintenance show here after your first check-in.',
+    intakeChartSummary: (from: string, to: string) =>
+      `Bar chart of kcal eaten each day from ${from} to ${to}, with the target and maintenance as lines. The table under “Show each day” lists the same values.`,
+    legendEaten: 'Eaten',
+    legendTarget: 'Target',
+    legendMaintenance: 'Maintenance',
+    showDays: 'Show each day',
+    date: 'Date',
+    eatenColumn: 'Eaten',
+    targetColumn: 'Target',
+    maintenanceColumn: 'Maintenance',
+    noValue: 'None',
   },
 
   signOutWarning: {

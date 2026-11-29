@@ -21,7 +21,7 @@ const openProgress = async (page: Page, today: string) => {
   await expect(page.getByRole('heading', { name: 'This week', level: 2 })).toBeVisible()
 }
 
-const logToday = async (page: Page, name: string, kcal: string) => {
+const logOn = async (page: Page, day: string | null, name: string, kcal: string) => {
   await page.goto('./#/log/foods/new')
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Serving size').fill('40')
@@ -32,7 +32,7 @@ const logToday = async (page: Page, name: string, kcal: string) => {
   await page.getByLabel('Fat per serving (g)').fill('8')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
-  await page.goto('./#/log')
+  await page.goto(day ? `./#/log/day/${day}` : './#/log')
   await page.getByRole('button', { name: 'Add to Breakfast' }).click()
   const picker = page.getByRole('dialog', { name: 'Add to Breakfast' })
   await picker.getByLabel('Search foods and recipes').fill(name)
@@ -50,10 +50,12 @@ test('the progress tab is in the bottom navigation', async ({ page }) => {
   expect(box?.height).toBeGreaterThanOrEqual(44)
 })
 
-test('an empty week says nothing is logged yet', async ({ page }) => {
+test('an empty week and month say nothing is logged, with no chart', async ({ page }) => {
   await openProgress(page, randomWednesday())
   await expect(page.getByText('Nothing logged this week yet.')).toBeVisible()
   await expect(page.getByRole('row')).toHaveCount(8)
+  await expect(page.getByText('Nothing logged in the 30 days before today.')).toBeVisible()
+  await expect(page.getByRole('main').locator('svg')).toHaveCount(0)
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -63,7 +65,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('shows a logged day and the average, with no axe violations', async ({ page }) => {
       const today = randomWednesday()
       await openProgress(page, today)
-      await logToday(page, unique('Poha'), '310')
+      await logOn(page, null, unique('Poha'), '310')
       await page.goto('./#/progress')
 
       const row = page.locator('tr[aria-current="date"]')
@@ -71,6 +73,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(row).toContainText('12.5 g')
       await expect(page.getByText('Average of 1 logged day.')).toBeVisible()
       await expect(page.getByRole('rowheader', { name: 'Average' })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+  })
+}
+
+const dayBefore = (day: string): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`the last 30 days in the ${colorScheme} theme`, () => {
+    test.use({ colorScheme })
+
+    test('shows the average, the chart, and each day, with no axe violations', async ({ page }) => {
+      const today = randomWednesday()
+      await openProgress(page, today)
+      await logOn(page, dayBefore(today), unique('Upma'), '420')
+      await page.goto('./#/progress')
+
+      const intake = page.getByRole('region', { name: 'Last 30 days' })
+      await expect(intake.getByText('Average 420 kcal over 1 logged day.')).toBeVisible()
+      await expect(intake.locator('svg rect')).toHaveCount(1)
+      await intake.getByText('Show each day', { exact: true }).click()
+      await expect(intake.getByRole('row')).toHaveCount(31)
+      await expect(intake.getByRole('row').nth(1)).toContainText('420')
       await expectNoAxeViolations(page)
     })
   })

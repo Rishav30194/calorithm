@@ -1,10 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import { addDays } from '@/domain/dates'
 import type { DayProgress } from '@/domain/progress'
 import { weekDays } from '@/domain/week'
 import { strings } from '@/strings'
 
+import { IntakeView } from './IntakeView'
 import { WeekProgress } from './WeekProgress'
 
 const text = strings.progress
@@ -19,6 +22,7 @@ const week = (overrides: Partial<Record<string, Partial<DayProgress>>> = {}): Da
     proteinG: 0,
     targetKcal: null,
     targetProteinG: null,
+    maintenanceKcal: null,
     ...overrides[date],
   }))
 
@@ -68,5 +72,66 @@ describe('WeekProgress', () => {
     expect(rows()[2]).toHaveTextContent('Tue 241,500 kcal80 g')
     expect(screen.queryByText(/^of /)).not.toBeInTheDocument()
     expect(screen.getByText(text.averageOver('1', true))).toBeInTheDocument()
+  })
+})
+
+const month = (overrides: Partial<Record<string, Partial<DayProgress>>> = {}): DayProgress[] =>
+  Array.from({ length: 30 }, (_, i) => addDays(today, i - 30)).map((date) => ({
+    date,
+    logged: false,
+    kcal: 0,
+    proteinG: 0,
+    targetKcal: null,
+    targetProteinG: null,
+    maintenanceKcal: null,
+    ...overrides[date],
+  }))
+
+describe('IntakeView', () => {
+  it('says nothing is logged, with no chart, for an empty month', () => {
+    const { container } = render(<IntakeView days={month()} today={today} locale="en-GB" />)
+    expect(screen.getByText(text.intakeNone)).toBeInTheDocument()
+    expect(container.querySelector('svg')).toBeNull()
+  })
+
+  it('shows the average and waits for a check-in before comparing', () => {
+    render(
+      <IntakeView
+        days={month({ '2026-11-20': { logged: true, kcal: 1800 } })}
+        today={today}
+        locale="en-GB"
+      />,
+    )
+    expect(screen.getByText(text.intakeAverage('1,800 kcal', '1', true))).toBeInTheDocument()
+    expect(screen.getByText(text.noCheckinYet)).toBeInTheDocument()
+  })
+
+  // Hand-computed: (1800 − 2000 + 2300 − 2000) / 2 = 50 over; against maintenance
+  // (1800 − 2500 + 2300 − 2500) / 2 = −450.
+  it('compares the logged days with their target and maintenance, and lists each day', async () => {
+    const lines = { targetKcal: 2000, maintenanceKcal: 2500 }
+    render(
+      <IntakeView
+        days={month({
+          '2026-11-20': { logged: true, kcal: 1800, ...lines },
+          '2026-11-21': lines,
+          '2026-11-24': { logged: true, kcal: 2300, ...lines },
+        })}
+        today={today}
+        locale="en-GB"
+      />,
+    )
+    expect(screen.getByText(text.intakeAverage('2,050 kcal', '2', false))).toBeInTheDocument()
+    expect(screen.getByText(text.over('50 kcal', text.targetLine))).toBeInTheDocument()
+    expect(screen.getByText(text.under('450 kcal', text.maintenanceLine))).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText(text.showDays))
+    const table = screen.getByRole('table')
+    const [, newest] = within(table).getAllByRole('row')
+    expect(newest).toHaveTextContent('Tue 24 Nov2,3002,0002,500')
+    expect(within(table).getByRole('row', { name: /Sat 21 Nov/ })).toHaveTextContent(
+      `Sat 21 Nov${text.notLogged}2,0002,500`,
+    )
+    expect(within(table).getAllByRole('row')).toHaveLength(31)
   })
 })

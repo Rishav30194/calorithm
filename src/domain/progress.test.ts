@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { averageIntake, type DayProgress } from './progress'
+import { averageIntake, type DayProgress, intakeScaleTop, intakeSummary } from './progress'
 
 const blank = (date: string): DayProgress => ({
   date,
@@ -10,6 +10,7 @@ const blank = (date: string): DayProgress => ({
   proteinG: 0,
   targetKcal: null,
   targetProteinG: null,
+  maintenanceKcal: null,
 })
 
 const logged = (
@@ -18,7 +19,16 @@ const logged = (
   proteinG: number,
   targetKcal: number | null = null,
   targetProteinG: number | null = null,
-): DayProgress => ({ date, logged: true, kcal, proteinG, targetKcal, targetProteinG })
+  maintenanceKcal: number | null = null,
+): DayProgress => ({
+  date,
+  logged: true,
+  kcal,
+  proteinG,
+  targetKcal,
+  targetProteinG,
+  maintenanceKcal,
+})
 
 const today = '2026-11-25'
 
@@ -94,6 +104,7 @@ const progressDay: fc.Arbitrary<DayProgress> = fc.record({
   proteinG: fc.integer({ min: 0, max: 5000 }).map((tenths) => tenths / 10),
   targetKcal: fc.option(fc.integer({ min: 1000, max: 6000 })),
   targetProteinG: fc.option(fc.integer({ min: 0, max: 5000 }).map((tenths) => tenths / 10)),
+  maintenanceKcal: fc.option(fc.integer({ min: 1000, max: 6000 })),
 })
 
 describe('averageIntake properties', () => {
@@ -116,6 +127,91 @@ describe('averageIntake properties', () => {
         expect(average?.proteinG).toBeLessThanOrEqual(Math.max(...protein))
         const untargeted = counted.some((one) => one.targetKcal === null)
         expect(average?.targetKcal === null).toBe(untargeted)
+      }),
+    )
+  })
+})
+
+describe('intakeSummary', () => {
+  it('is empty with no logged day before today', () => {
+    expect(intakeSummary([blank('2026-11-23'), logged(today, 2000, 100, 2000)], today)).toEqual({
+      loggedDays: 0,
+      averageKcal: null,
+      vsTarget: null,
+      vsMaintenance: null,
+    })
+  })
+
+  // Hand-computed: the average of 1800, 2300, and 2001 is 2033.67, so 2,034. Against the
+  // target, (−200 + 300) / 2 = 50 over 2 days; against maintenance, (2001 − 2500) on 1 day.
+  it('averages the logged days before today, and each day’s difference from its own lines', () => {
+    const days = [
+      logged('2026-11-20', 1800, 0, 2000),
+      blank('2026-11-21'),
+      logged('2026-11-22', 2300, 0, 2000),
+      logged('2026-11-24', 2001, 0, null, null, 2500),
+      logged(today, 9000, 0, 2000, null, 2500),
+    ]
+    expect(intakeSummary(days, today)).toEqual({
+      loggedDays: 3,
+      averageKcal: 2034,
+      vsTarget: { kcal: 50, days: 2 },
+      vsMaintenance: { kcal: -499, days: 1 },
+    })
+  })
+
+  it('rounds the average difference to whole kcal', () => {
+    const days = [logged('2026-11-23', 2001, 0, 2000), logged('2026-11-24', 2002, 0, 2000)]
+    expect(intakeSummary(days, today).vsTarget).toEqual({ kcal: 2, days: 2 })
+  })
+})
+
+describe('intakeSummary properties', () => {
+  it('counts each logged day before today once, and differences only days with the line', () => {
+    fc.assert(
+      fc.property(fc.array(progressDay), day, (days, d) => {
+        const counted = days.filter((one) => one.logged && one.date < d)
+        const summary = intakeSummary(days, d)
+        expect(summary.loggedDays).toBe(counted.length)
+        expect(summary.averageKcal === null).toBe(counted.length === 0)
+        const targeted = counted.filter((one) => one.targetKcal !== null)
+        expect(summary.vsTarget?.days ?? 0).toBe(targeted.length)
+        if (summary.vsTarget) {
+          const gaps = targeted.map((one) => one.kcal - (one.targetKcal ?? 0))
+          expect(summary.vsTarget.kcal).toBeGreaterThanOrEqual(Math.floor(Math.min(...gaps)))
+          expect(summary.vsTarget.kcal).toBeLessThanOrEqual(Math.ceil(Math.max(...gaps)))
+          expect(Number.isInteger(summary.vsTarget.kcal)).toBe(true)
+        }
+        const maintained = counted.filter((one) => one.maintenanceKcal !== null)
+        expect(summary.vsMaintenance?.days ?? 0).toBe(maintained.length)
+      }),
+    )
+  })
+})
+
+describe('intakeScaleTop', () => {
+  it('is 500 kcal for an empty or all-zero range, so the chart never divides by zero', () => {
+    expect(intakeScaleTop([])).toBe(500)
+    expect(intakeScaleTop([blank('2026-11-23'), logged('2026-11-24', 0, 0)])).toBe(500)
+  })
+
+  it('rounds the highest intake, target, or maintenance up to the next 500 kcal', () => {
+    expect(intakeScaleTop([logged('2026-11-23', 1800, 0, 2000, null, 2499)])).toBe(2500)
+    expect(intakeScaleTop([logged('2026-11-23', 2500, 0, 2000)])).toBe(2500)
+    expect(intakeScaleTop([logged('2026-11-23', 2501, 0)])).toBe(3000)
+  })
+
+  it('is at least every value shown, for any days', () => {
+    fc.assert(
+      fc.property(fc.array(progressDay), (days) => {
+        const top = intakeScaleTop(days)
+        expect(top % 500).toBe(0)
+        expect(top).toBeGreaterThan(0)
+        for (const one of days) {
+          expect(top).toBeGreaterThanOrEqual(one.kcal)
+          expect(top).toBeGreaterThanOrEqual(one.targetKcal ?? 0)
+          expect(top).toBeGreaterThanOrEqual(one.maintenanceKcal ?? 0)
+        }
       }),
     )
   })

@@ -23,12 +23,13 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
      before **Settings**, loaded on demand) and **This week**. Committed, `check:full`
      passed (first-load 191.5 kB of 200 kB), `/code-review` findings fixed. Not pushed; the
      user asks for push, PR, and merge.
-   - Next, PR 2 (0.25.0): intake against targets and maintenance over the 30 days before
-     today. `progressDays` in `src/data/checkins.ts` gives each day its kcal, protein, and
-     targets; add the maintenance estimate of the check-in in effect. PR 3 (0.26.0): habits
-     grids; `progressDays` has `logged`, but the grids need weigh-ins and the complete flag
-     separately. PR 4 (0.27.0): weight ranges, replacing `WINDOW_DAYS` in
-     `src/ui/weight/WeightView.tsx`.
+   - **PR 2 (0.25.0), branch `feature/phase-20-intake`, stacked on PR 1**: **Last 30 days**,
+     the intake chart against the target and maintenance. Not pushed. The browser tests'
+     seed user has no check-in in its random past weeks, so the target and maintenance lines
+     are checked by unit tests only; check them on the iPhone, where check-ins exist.
+   - Next, PR 3 (0.26.0): habits grids; `progressDays` has `logged`, but the grids need
+     weigh-ins and the complete flag separately. PR 4 (0.27.0): weight ranges, replacing
+     `WINDOW_DAYS` in `src/ui/weight/WeightView.tsx`.
    - Charts need text alternatives; the week view uses a table, and the week strip's rings
      (`WeekStrip.tsx`) show the `aria-hidden` graphic with a named item.
    Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the

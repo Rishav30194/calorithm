@@ -1300,7 +1300,18 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   `averageIntake` in `src/domain/progress.ts` averages the logged days up to today, and their
   targets only when every one of them has a target. A day logged ahead counts once it's today;
   until then the summary reads "Nothing logged up to today yet." The screen shows loading
-  until the live query's week matches today's, so a Monday rollover never shows last week. **This week** (`src/ui/progress/WeekProgress.tsx`) is a
+  until the live query's week matches today's, so a Monday rollover never shows last week.
+- PR 2: `progressDays` also gives each day the maintenance estimate of the check-in in
+  effect. `intakeSummary` in `src/domain/progress.ts` averages the logged days before today
+  and each day's difference from its own target and maintenance, over the days that had one
+  (a paired difference, so days without the line are left out rather than hiding it);
+  `intakeScaleTop` rounds the highest value shown up to the next 500 kcal, at least 500.
+  **Last 30 days** (`src/ui/progress/IntakeView.tsx`) shows the summary, then the 30 days
+  before today as bars, with the target as a solid stepped line and maintenance as a dashed
+  one (`src/ui/progress/intakeChart.ts`, unit tested), broken where a day has none. An
+  unlogged day is a gap, not a bar of 0. The chart is `aria-hidden`; a screen-reader summary
+  names the range and points to **Show each day**, a table of every day's eaten, target, and
+  maintenance. With nothing logged, the section shows only a message, no chart. **This week** (`src/ui/progress/WeekProgress.tsx`) is a
   table, Monday to Sunday, so the table is its own text alternative; each amount has an
   `aria-hidden` bar, red only for kcal past the target. A past day with nothing logged reads
   "Not logged"; a day ahead shows only its targets. **Progress** is the fourth of five tabs,
