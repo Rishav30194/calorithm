@@ -20,7 +20,7 @@ import type { LocalDb } from './db'
 import { entriesBetween } from './log'
 import { profileSettings, readProfile } from './profile'
 import { type Clock, visibleRows, writeRow } from './repository'
-import { type CheckinRow, checkinsSpec, daysSpec, profileSpec } from './tables'
+import { type CheckinRow, checkinsSpec, daysSpec, profileSpec, weightsSpec } from './tables'
 import { weighIns } from './weights'
 
 // The adaptive window reads at most 28 days before yesterday, and the week check 7.
@@ -220,6 +220,20 @@ const completeFlags = async (
   return complete
 }
 
+// The days between first and last with a weigh-in.
+const weighInDays = async (db: LocalDb, first: string, last: string): Promise<Set<string>> => {
+  const dates = new Set<string>()
+  for (const raw of await db
+    .rows('weights')
+    .where('date')
+    .between(first, last, true, true)
+    .toArray()) {
+    const row = weightsSpec.parse(raw)
+    if (row && row.deleted_at === null) dates.add(row.date)
+  }
+  return dates
+}
+
 // Each day's logged kcal and whether it's marked complete, for the days before today.
 const intakeDays = async (db: LocalDb, today: string): Promise<DayIntake[]> => {
   const first = addDays(today, -INTAKE_DAYS)
@@ -285,11 +299,12 @@ export const progressDays = async (
   first: string,
   last: string,
 ): Promise<DayProgress[]> => {
-  const [entries, complete, checkins, profile] = await Promise.all([
+  const [entries, complete, checkins, profile, weighed] = await Promise.all([
     entriesBetween(db, first, last),
     completeFlags(db, first, last),
     readableCheckins(db),
     readProfile(db, userId),
+    weighInDays(db, first, last),
   ])
   const settings = profileSettings(profile)
   const byDate = new Map<string, typeof entries>()
@@ -319,6 +334,8 @@ export const progressDays = async (
             ),
       targetProteinG: checkin?.proteinTargetG ?? null,
       maintenanceKcal: checkin?.maintenanceKcal ?? null,
+      complete: complete.get(date) === true,
+      weighedIn: weighed.has(date),
     }
   })
 }

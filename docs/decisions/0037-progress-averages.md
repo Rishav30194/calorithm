@@ -18,7 +18,9 @@ the new tab.
 An average counts only logged days: a day with at least one entry, or a day marked complete
 with nothing on it (eating nothing counts as zero). An unlogged day shows as "Not logged" or a
 gap, never as zero. **This week** counts today, since the week is still in progress. The
-30-day views cover the 30 days before today, so a half-logged today doesn't pull them down.
+30-day intake view covers the 30 days before today, so a half-logged today doesn't pull it
+down. The habits grids count rather than average, so they cover the 30 days up to and
+including today, and a weigh-in this morning shows at once.
 A day's targets come from the check-in in effect that day (decision 0036), and an average
 target shows only when every day averaged has one, so a week that starts before the first
 check-in compares intake with no target rather than with some days' target. The 30-day

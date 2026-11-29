@@ -1,7 +1,14 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-
-import { averageIntake, type DayProgress, intakeScaleTop, intakeSummary } from './progress'
+import { addDays, daysBetween, weekdayOf } from './dates'
+import {
+  averageIntake,
+  calendarWeeks,
+  type DayProgress,
+  habitCounts,
+  intakeScaleTop,
+  intakeSummary,
+} from './progress'
 
 const blank = (date: string): DayProgress => ({
   date,
@@ -11,6 +18,8 @@ const blank = (date: string): DayProgress => ({
   targetKcal: null,
   targetProteinG: null,
   maintenanceKcal: null,
+  complete: false,
+  weighedIn: false,
 })
 
 const logged = (
@@ -28,6 +37,8 @@ const logged = (
   targetKcal,
   targetProteinG,
   maintenanceKcal,
+  complete: false,
+  weighedIn: false,
 })
 
 const today = '2026-11-25'
@@ -105,6 +116,8 @@ const progressDay: fc.Arbitrary<DayProgress> = fc.record({
   targetKcal: fc.option(fc.integer({ min: 1000, max: 6000 })),
   targetProteinG: fc.option(fc.integer({ min: 0, max: 5000 }).map((tenths) => tenths / 10)),
   maintenanceKcal: fc.option(fc.integer({ min: 1000, max: 6000 })),
+  complete: fc.boolean(),
+  weighedIn: fc.boolean(),
 })
 
 describe('averageIntake properties', () => {
@@ -211,6 +224,83 @@ describe('intakeScaleTop', () => {
           expect(top).toBeGreaterThanOrEqual(one.kcal)
           expect(top).toBeGreaterThanOrEqual(one.targetKcal ?? 0)
           expect(top).toBeGreaterThanOrEqual(one.maintenanceKcal ?? 0)
+        }
+      }),
+    )
+  })
+})
+
+describe('calendarWeeks', () => {
+  // 2026-11-01 is a Sunday and 2026-11-04 a Wednesday.
+  it('lays the days out Monday to Sunday, with no day outside the range', () => {
+    expect(calendarWeeks('2026-11-01', '2026-11-04')).toEqual([
+      [null, null, null, null, null, null, '2026-11-01'],
+      ['2026-11-02', '2026-11-03', '2026-11-04', null, null, null, null],
+    ])
+  })
+
+  it('is empty when the range is', () => {
+    expect(calendarWeeks('2026-11-04', '2026-11-03')).toEqual([])
+  })
+
+  it('holds every day once, each in its weekday’s column', () => {
+    fc.assert(
+      fc.property(day, fc.integer({ min: 0, max: 400 }), (first, length) => {
+        const last = addDays(first, length)
+        const weeks = calendarWeeks(first, last)
+        const shown = weeks.flat().filter((one) => one !== null)
+        expect(shown).toHaveLength(daysBetween(first, last) + 1)
+        expect(shown[0]).toBe(first)
+        expect(shown.at(-1)).toBe(last)
+        for (const week of weeks) {
+          expect(week).toHaveLength(7)
+          week.forEach((one, column) => {
+            if (one !== null) expect(weekdayOf(one)).toBe(column)
+          })
+        }
+      }),
+    )
+  })
+})
+
+describe('habitCounts', () => {
+  const mark = (date: string, complete: boolean, weighedIn: boolean): DayProgress => ({
+    ...blank(date),
+    complete,
+    weighedIn,
+  })
+
+  // 2026-11-25 is a Wednesday: this week so far is Monday 23 to Wednesday 25.
+  it('counts this week up to today, and the whole range up to today', () => {
+    const days = [
+      mark('2026-11-20', true, true),
+      mark('2026-11-22', true, false),
+      mark('2026-11-23', false, true),
+      mark('2026-11-24', true, true),
+      mark(today, false, true),
+      mark('2026-11-26', true, true),
+    ]
+    expect(habitCounts(days, today)).toEqual({
+      weighedIn: { week: 3, range: 4 },
+      complete: { week: 1, range: 3 },
+    })
+  })
+
+  it('is zero for no days', () => {
+    expect(habitCounts([], today)).toEqual({
+      weighedIn: { week: 0, range: 0 },
+      complete: { week: 0, range: 0 },
+    })
+  })
+
+  it('never counts more than 7 this week, nor more in the week than in the range', () => {
+    fc.assert(
+      fc.property(fc.array(progressDay), day, (days, d) => {
+        const unique = [...new Map(days.map((one) => [one.date, one])).values()]
+        const counts = habitCounts(unique, d)
+        for (const habit of [counts.weighedIn, counts.complete]) {
+          expect(habit.week).toBeLessThanOrEqual(7)
+          expect(habit.week).toBeLessThanOrEqual(habit.range)
         }
       }),
     )

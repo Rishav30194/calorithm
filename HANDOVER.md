@@ -30,9 +30,11 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
      `/code-review` findings fixed (8edf466): the progress browser tests now use a fixed past
      week per test and project and clear its window first (`clearDaysOf` in
      `e2e/database.ts`), so later PRs' progress tests should do the same with new slots.
-   - Next, PR 3 (0.26.0): habits grids; `progressDays` has `logged`, but the grids need
-     weigh-ins and the complete flag separately. PR 4 (0.27.0): weight ranges, replacing
-     `WINDOW_DAYS` in `src/ui/weight/WeightView.tsx`.
+   - **PR 3 (0.26.0), branch `feature/phase-20-habits`, stacked on PR 2**: **Habits**, the
+     weigh-in and marked-complete calendars over the 30 days up to today. Not pushed.
+   - Next, PR 4 (0.27.0): weight ranges (1 week to all) on the **Weight** tab, replacing
+     `WINDOW_DAYS` in `src/ui/weight/WeightView.tsx`, with the average and the change over
+     the range. Progress browser tests use slots 0 to 7 of `wednesdayFor`.
    - Charts need text alternatives; the week view uses a table, and the week strip's rings
      (`WeekStrip.tsx`) show the `aria-hidden` graphic with a named item.
    Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the

@@ -736,6 +736,16 @@ export const strings = {
     targetColumn: 'Target',
     maintenanceColumn: 'Maintenance',
     noValue: 'None',
+    habits: 'Habits',
+    weighInsHabit: 'Weigh-ins',
+    completeHabit: 'Days marked complete',
+    thisWeek: (count: string) => `${count} of 7 this week`,
+    lastDays: (count: string, total: string) => `${count} of the last ${total} days`,
+    weighedIn: (day: string) => `${day}, weighed in`,
+    notWeighedIn: (day: string) => `${day}, no weigh-in`,
+    markedComplete: (day: string) => `${day}, marked complete`,
+    notMarkedComplete: (day: string) => `${day}, not marked complete`,
+    today: ', today',
   },
 
   signOutWarning: {
