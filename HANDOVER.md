@@ -20,7 +20,7 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
    PR 1 (week strip, swipe, and the title's date field, 0.20.0) is committed on
    `feature/phase-17-week-strip`, not pushed; `/code-review` ran and its findings are fixed.
    PR 2 (eaten and left, 0.21.0) is committed on `feature/phase-17-eaten-left`, stacked on
-   it. Next: PR 3 (select, copy, move, remove), PR 4 (make a recipe, copy
+   it, and PR 3 (select, copy, move, remove, 0.22.0) on `feature/phase-17-select`. Next: PR 4 (make a recipe, copy
    a day), each on a branch stacked on the last. The iOS edge-swipe guard is unverified on a
    device. Then phase 20.
    Phase 18 is done (2026-11-29, 0.19.0, decision 0035). Known limit: the switch at a reached

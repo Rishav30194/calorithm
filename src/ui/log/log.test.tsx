@@ -13,6 +13,7 @@ import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
 import { dayTitle, LogDay } from './LogDay'
 import { LogPicker } from './LogPicker'
+import { ToDialog } from './ToDialog'
 import { useSwipe } from './useSwipe'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
@@ -1279,5 +1280,155 @@ describe('useSwipe', () => {
     swipe(-80)
     expect(left).not.toHaveBeenCalled()
     expect(right).not.toHaveBeenCalled()
+  })
+})
+
+// Phase 17: selecting entries.
+describe('LogDay selection', () => {
+  const tea = entry({ id: 'e2', name: 'Tea', meal: 'snacks' })
+  const day: DayView = {
+    byMeal: { ...emptyMeals, breakfast: [entry()], snacks: [tea] },
+    mealTotals: { breakfast: zero, lunch: zero, dinner: zero, snacks: zero },
+    total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
+    complete: false,
+  }
+  const selection = (ids: ReadonlySet<string> | null) => ({
+    ids,
+    onStart: vi.fn(),
+    onDone: vi.fn(),
+    onToggle: vi.fn(),
+    onCopy: vi.fn(),
+    onMove: vi.fn(),
+    onRemove: vi.fn(async () => true),
+  })
+  const renderSelecting = (state: ReturnType<typeof selection>) =>
+    render(
+      <LogDay
+        date="2026-11-21"
+        today="2026-11-21"
+        day={day}
+        locale="en-GB"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+        selection={state}
+      />,
+    )
+
+  it('starts selecting from the Select action', async () => {
+    const state = selection(null)
+    renderSelecting(state)
+    await userEvent.setup().click(screen.getByRole('button', { name: text.select }))
+    expect(state.onStart).toHaveBeenCalled()
+  })
+
+  it('turns entries into checkboxes, with the actions off until one is ticked', async () => {
+    const state = selection(new Set())
+    renderSelecting(state)
+    expect(screen.queryByRole('button', { name: /^Oats/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.addTo(text.meals.breakfast) })).toBeNull()
+    expect(screen.getByRole('button', { name: text.copyTo })).toBeDisabled()
+    expect(screen.getByRole('button', { name: text.moveTo })).toBeDisabled()
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: /^Tea/ }))
+    expect(state.onToggle).toHaveBeenCalledWith('e2')
+  })
+
+  it('copies and moves, and asks before removing', async () => {
+    const user = userEvent.setup()
+    const state = selection(new Set(['e1', 'e2']))
+    renderSelecting(state)
+    const bar = screen.getByRole('region', { name: text.selection })
+    expect(bar).toHaveTextContent(text.selected('2', false))
+    expect(screen.getByRole('checkbox', { name: /^Tea/ })).toBeChecked()
+    await user.click(within(bar).getByRole('button', { name: text.copyTo }))
+    await user.click(within(bar).getByRole('button', { name: text.moveTo }))
+    expect(state.onCopy).toHaveBeenCalled()
+    expect(state.onMove).toHaveBeenCalled()
+
+    await user.click(within(bar).getByRole('button', { name: text.remove }))
+    expect(bar).toHaveTextContent(text.removeConfirm('2', false))
+    expect(state.onRemove).not.toHaveBeenCalled()
+    await user.click(within(bar).getByRole('button', { name: text.remove }))
+    expect(state.onRemove).toHaveBeenCalled()
+  })
+
+  it('says when an entry changed elsewhere before removing', async () => {
+    const user = userEvent.setup()
+    const state = { ...selection(new Set(['e1'])), onRemove: vi.fn(async () => false) }
+    renderSelecting(state)
+    await user.click(screen.getByRole('button', { name: text.remove }))
+    await user.click(screen.getByRole('button', { name: text.remove }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.selectionChanged)
+  })
+})
+
+describe('ToDialog', () => {
+  it('moves to the chosen day and meal', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn(async () => true)
+    const onClose = vi.fn()
+    render(
+      <ToDialog
+        action="move"
+        count={3}
+        date="2026-11-21"
+        meal="breakfast"
+        from={[{ date: '2026-11-21', meal: 'breakfast' }]}
+        locale="en-GB"
+        onSubmit={onSubmit}
+        onClose={onClose}
+      />,
+    )
+    expect(screen.getByRole('dialog', { name: text.to.moveTitle('3', false) })).toBeInTheDocument()
+    await user.clear(screen.getByLabelText(text.to.date))
+    await user.type(screen.getByLabelText(text.to.date), '2026-11-22')
+    await user.selectOptions(screen.getByLabelText(text.to.meal), 'dinner')
+    await user.click(screen.getByRole('button', { name: text.to.move }))
+    expect(onSubmit).toHaveBeenCalledWith({ date: '2026-11-22', meal: 'dinner' })
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('keeps the dialog open and says why when an entry is gone', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToDialog
+        action="copy"
+        count={1}
+        date="2026-11-21"
+        meal="lunch"
+        from={[{ date: '2026-11-21', meal: 'lunch' }]}
+        locale="en-GB"
+        onSubmit={vi.fn(async () => false)}
+        onClose={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: text.to.copy }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.selectionChanged)
+  })
+})
+
+describe('ToDialog moving in place', () => {
+  it('refuses to move entries into the meal they’re all in', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToDialog
+        action="move"
+        count={2}
+        date="2026-11-21"
+        meal="breakfast"
+        from={[
+          { date: '2026-11-21', meal: 'breakfast' },
+          { date: '2026-11-21', meal: 'breakfast' },
+        ]}
+        locale="en-GB"
+        onSubmit={vi.fn(async () => true)}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: text.to.move })).toBeDisabled()
+    expect(screen.getByText(text.to.alreadyThere)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText(text.to.meal), 'lunch')
+    expect(screen.getByRole('button', { name: text.to.move })).toBeEnabled()
   })
 })

@@ -15,6 +15,7 @@ import { useData } from './DataProvider'
 import type { CatalogCopy, FoodInput } from './foods'
 import {
   changeServings,
+  copyEntriesTo,
   copyMealTo,
   dayComplete,
   entriesOn,
@@ -25,10 +26,12 @@ import {
   logQuickAdd,
   logScannedFood,
   logSource,
+  moveEntriesTo,
   type PlateItem,
   type QuickAdd,
   type QuickPicks,
   quickPicks,
+  removeEntries,
   removeEntry,
   setDayComplete,
 } from './log'
@@ -97,6 +100,10 @@ export type LogActions = {
   changeServings: (id: string, servings: number) => Promise<boolean>
   remove: (id: string) => Promise<void>
   copyMeal: (from: Slot, to: Slot) => Promise<number>
+  // Phase 17: entries selected on the log. False when any of them is gone.
+  copyEntries: (ids: readonly string[], to: Slot) => Promise<boolean>
+  moveEntries: (ids: readonly string[], to: Slot) => Promise<boolean>
+  removeEntries: (ids: readonly string[]) => Promise<boolean>
   setComplete: (date: string, complete: boolean) => Promise<void>
 }
 
@@ -135,6 +142,10 @@ export const useLogActions = (): LogActions => {
       remove: (id) => synced(removeEntry(ctx.db, ctx.clock, id)),
       copyMeal: async (from, to) =>
         (await synced(copyMealTo(ctx.db, ctx.clock, userId, { from, to }))).length,
+      copyEntries: async (ids, to) =>
+        (await synced(copyEntriesTo(ctx.db, ctx.clock, userId, ids, to))).ok,
+      moveEntries: async (ids, to) => (await synced(moveEntriesTo(ctx.db, ctx.clock, ids, to))).ok,
+      removeEntries: async (ids) => (await synced(removeEntries(ctx.db, ctx.clock, ids))).ok,
       setComplete: (date, complete) =>
         synced(setDayComplete(ctx.db, ctx.clock, userId, date, complete)),
     }

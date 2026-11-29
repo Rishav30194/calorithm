@@ -11,6 +11,7 @@ import { strings } from '@/strings'
 
 import { macroText } from '../macros'
 import { routeHref } from '../routes'
+import { SelectionBar } from './SelectionBar'
 import { type ShownTargets, TargetProgress } from './TargetProgress'
 import { WeekStrip } from './WeekStrip'
 
@@ -18,8 +19,8 @@ type Props = {
   date: string
   today: string
   day: DayView
-  // The latest check-in's targets, with this weekday's kcal (decision 0033), shown on today
-  // only; null before the first, undefined while loading.
+  // The targets of the check-in in effect that day (decision 0036), with this weekday's kcal
+  // (decision 0033), shown on today only; null before the first, undefined while loading.
   targets?: ShownTargets | null | undefined
   // The day's week for the strip; undefined while loading.
   week?: readonly WeekDay[] | undefined
@@ -30,9 +31,35 @@ type Props = {
   onSetComplete: (complete: boolean) => Promise<void>
   // Eaten or left on the target bars, and its change; eaten without a toggle when left out.
   targetView?: { view: TargetView; onChange: (view: TargetView) => void }
+  // Phase 17: entries selected to copy, move, or remove; no Select action when left out.
+  selection?: Selection
   // Told when the day field opens or closes, so a swipe can't move the day under it.
   onPickingChange?: (picking: boolean) => void
 }
+
+export type Selection = {
+  // Null while not selecting.
+  ids: ReadonlySet<string> | null
+  onStart: () => void
+  onDone: () => void
+  onToggle: (id: string) => void
+  onCopy: () => void
+  onMove: () => void
+  onRemove: () => Promise<boolean>
+}
+
+// An entry's name, and its servings and nutrients, as both the button and the checkbox show it.
+const EntryText = ({ entry, locale }: { entry: LoggedEntry; locale: string }) => (
+  <>
+    <span className="font-medium">{entry.name}</span>
+    <span className="text-sm text-muted">
+      {strings.log.entryDetail(
+        strings.log.servings(formatAmount(entry.servings, locale), entry.servings === 1),
+        macroText(entry, locale),
+      )}
+    </span>
+  </>
+)
 
 export const dayTitle = (date: string, today: string, locale: string): string => {
   if (date === today) return strings.log.today
@@ -59,6 +86,7 @@ export const LogDay = ({
   onSetComplete,
   onPickingChange,
   targetView,
+  selection,
 }: Props) => {
   const text = strings.log
   const completeId = useId()
@@ -83,6 +111,7 @@ export const LogDay = ({
   const [complete, setCompleteShown] = useState(day.complete)
   useEffect(() => setCompleteShown(day.complete), [day.complete])
   const allEntries = meals.flatMap((meal) => day.byMeal[meal])
+  const selecting = selection?.ids ?? null
 
   const setComplete = async (value: boolean) => {
     setCompleteShown(value)
@@ -178,7 +207,26 @@ export const LogDay = ({
         {missingCarbsOrFat(allEntries) && (
           <p className="text-sm text-muted">{text.missingCarbsOrFat}</p>
         )}
-        {/* The targets are the latest check-in's, so only today is measured against them. */}
+        {selection && selection.ids === null && allEntries.length > 0 && (
+          <button
+            type="button"
+            onClick={selection.onStart}
+            className="min-h-11 self-end rounded-lg border border-border px-4 font-medium"
+          >
+            {text.select}
+          </button>
+        )}
+        {selection?.ids && (
+          <SelectionBar
+            count={selection.ids.size}
+            locale={locale}
+            onCopy={selection.onCopy}
+            onMove={selection.onMove}
+            onRemove={selection.onRemove}
+            onDone={selection.onDone}
+          />
+        )}
+        {/* Bars measure the day still being eaten; past days show in the week strip's rings. */}
         {date === today && targets !== undefined && (
           <TargetProgress
             total={day.total}
@@ -206,41 +254,51 @@ export const LogDay = ({
               <ul className="flex flex-col divide-y divide-border border-y border-border">
                 {entries.map((entry) => (
                   <li key={entry.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenEntry(entry)}
-                      className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left"
-                    >
-                      <span className="font-medium">{entry.name}</span>
-                      <span className="text-sm text-muted">
-                        {text.entryDetail(
-                          text.servings(formatAmount(entry.servings, locale), entry.servings === 1),
-                          macroText(entry, locale),
-                        )}
-                      </span>
-                    </button>
+                    {selecting ? (
+                      <label className="flex min-h-14 w-full items-center gap-3 py-2">
+                        <input
+                          type="checkbox"
+                          checked={selecting.has(entry.id)}
+                          onChange={() => selection?.onToggle(entry.id)}
+                          className="size-5 shrink-0 accent-accent"
+                        />
+                        <span className="flex flex-col">
+                          <EntryText entry={entry} locale={locale} />
+                        </span>
+                      </label>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onOpenEntry(entry)}
+                        className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left"
+                      >
+                        <EntryText entry={entry} locale={locale} />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                aria-label={text.addTo(name)}
-                onClick={() => onAdd(meal)}
-                className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text"
-              >
-                {text.add}
-              </button>
-              <button
-                type="button"
-                aria-label={text.copyFromLabel(name)}
-                onClick={() => onCopy(meal)}
-                className="min-h-11 rounded-lg border border-border px-4 font-medium"
-              >
-                {text.copyFrom}
-              </button>
-            </div>
+            {!selecting && (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  aria-label={text.addTo(name)}
+                  onClick={() => onAdd(meal)}
+                  className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text"
+                >
+                  {text.add}
+                </button>
+                <button
+                  type="button"
+                  aria-label={text.copyFromLabel(name)}
+                  onClick={() => onCopy(meal)}
+                  className="min-h-11 rounded-lg border border-border px-4 font-medium"
+                >
+                  {text.copyFrom}
+                </button>
+              </div>
+            )}
           </section>
         )
       })}
