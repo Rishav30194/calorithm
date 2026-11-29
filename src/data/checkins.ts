@@ -6,10 +6,11 @@ import {
   runCheckin,
   toPrevious,
 } from '@/domain/checkin'
-import { addDays } from '@/domain/dates'
+import { addDays, daysBetween } from '@/domain/dates'
 import { goalModes } from '@/domain/goal'
 import type { DayIntake } from '@/domain/maintenance'
 import { roundTo, sumNutrients } from '@/domain/nutrition'
+import type { DayProgress } from '@/domain/progress'
 import { trend } from '@/domain/trend'
 import { checkinInEffect, weekDays } from '@/domain/week'
 import type { WeightUnit } from '@/domain/weight'
@@ -201,11 +202,12 @@ export const goalBasis = async (db: LocalDb, userId: string, today: string): Pro
   }
 }
 
-// Each day's logged kcal and whether it's marked complete, for the days before today.
-const intakeDays = async (db: LocalDb, today: string): Promise<DayIntake[]> => {
-  const first = addDays(today, -INTAKE_DAYS)
-  const last = addDays(today, -1)
-  const entries = await entriesBetween(db, first, last)
+// Whether each stored day in the range is marked complete.
+const completeFlags = async (
+  db: LocalDb,
+  first: string,
+  last: string,
+): Promise<Map<string, boolean>> => {
   const complete = new Map<string, boolean>()
   for (const raw of await db
     .rows('days')
@@ -215,6 +217,17 @@ const intakeDays = async (db: LocalDb, today: string): Promise<DayIntake[]> => {
     const day = daysSpec.parse(raw)
     if (day && day.deleted_at === null) complete.set(day.date, day.complete)
   }
+  return complete
+}
+
+// Each day's logged kcal and whether it's marked complete, for the days before today.
+const intakeDays = async (db: LocalDb, today: string): Promise<DayIntake[]> => {
+  const first = addDays(today, -INTAKE_DAYS)
+  const last = addDays(today, -1)
+  const [entries, complete] = await Promise.all([
+    entriesBetween(db, first, last),
+    completeFlags(db, first, last),
+  ])
   const dates = new Set([...complete.keys(), ...entries.map((entry) => entry.date)])
   return [...dates].sort().map((date) => ({
     date,
@@ -263,25 +276,33 @@ export const checkinState = async (
   return { latest, due, unit, outcome }
 }
 
-export type WeekDay = { date: string; kcal: number; targetKcal: number | null }
-
-// Each day of the day's week, Monday to Sunday: its logged kcal, and its kcal target from the
-// check-in in effect that day, split by the profile's higher-calorie days (decision 0036).
-export const weekSummary = async (db: LocalDb, userId: string, day: string): Promise<WeekDay[]> => {
-  const days = weekDays(day)
-  const first = days[0] ?? day
-  const last = days[6] ?? day
-  const [entries, checkins, profile] = await Promise.all([
+// Every day from first to last: what was logged, and its targets from the check-in in effect
+// that day, the kcal split by the profile's higher-calorie days now (decision 0036).
+export const progressDays = async (
+  db: LocalDb,
+  userId: string,
+  first: string,
+  last: string,
+): Promise<DayProgress[]> => {
+  const [entries, complete, checkins, profile] = await Promise.all([
     entriesBetween(db, first, last),
+    completeFlags(db, first, last),
     readableCheckins(db),
     readProfile(db, userId),
   ])
   const settings = profileSettings(profile)
-  return days.map((date) => {
+  const byDate = new Map<string, typeof entries>()
+  for (const entry of entries) byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry])
+  return Array.from({ length: daysBetween(first, last) + 1 }, (_, i) => {
+    const date = addDays(first, i)
+    const logged = byDate.get(date) ?? []
+    const totals = sumNutrients(logged)
     const checkin = checkinInEffect(checkins, date)
     return {
       date,
-      kcal: sumNutrients(entries.filter((entry) => entry.date === date)).kcal,
+      logged: logged.length > 0 || complete.get(date) === true,
+      kcal: totals.kcal,
+      proteinG: totals.proteinG,
       targetKcal:
         checkin === null
           ? null
@@ -291,6 +312,16 @@ export const weekSummary = async (db: LocalDb, userId: string, day: string): Pro
               Math.max(checkin.calorieFloorKcal, settings.calorieFloorKcal),
               settings.calorieDays ?? { days: 0, extraKcal: 0 },
             ),
+      targetProteinG: checkin?.proteinTargetG ?? null,
     }
   })
+}
+
+export type WeekDay = { date: string; kcal: number; targetKcal: number | null }
+
+// Each day of the day's week, Monday to Sunday, for the log's strip.
+export const weekSummary = async (db: LocalDb, userId: string, day: string): Promise<WeekDay[]> => {
+  const days = weekDays(day)
+  const week = await progressDays(db, userId, days[0] ?? day, days[6] ?? day)
+  return week.map(({ date, kcal, targetKcal }) => ({ date, kcal, targetKcal }))
 }

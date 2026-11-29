@@ -4,7 +4,7 @@ import { z } from 'zod/mini'
 import { EARLIEST_DAY, isDay } from '@/domain/dates'
 
 // Hash routes (#/weight): GitHub Pages serves one file, so a refresh on any screen still works.
-export const tabs = ['log', 'weight', 'checkin', 'settings'] as const
+export const tabs = ['log', 'weight', 'checkin', 'progress', 'settings'] as const
 
 export type Tab = (typeof tabs)[number]
 
@@ -19,6 +19,7 @@ export type Route =
   | FoodRoute
   | { tab: 'weight'; screen: 'weight' }
   | { tab: 'checkin'; screen: 'checkin' }
+  | { tab: 'progress'; screen: 'progress' }
   | { tab: 'settings'; screen: 'settings' }
 
 const tabSchema = z.enum(tabs)
@@ -65,6 +66,8 @@ export const parseRoute = (hash: string): Route => {
       return { tab, screen: 'weight' }
     case 'checkin':
       return { tab, screen: 'checkin' }
+    case 'progress':
+      return { tab, screen: 'progress' }
     case 'settings':
       return { tab, screen: 'settings' }
   }

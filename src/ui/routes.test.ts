@@ -45,6 +45,7 @@ describe('parseRoute', () => {
       { tab: 'log', screen: 'recipe', id },
       { tab: 'weight', screen: 'weight' },
       { tab: 'checkin', screen: 'checkin' },
+      { tab: 'progress', screen: 'progress' },
       { tab: 'settings', screen: 'settings' },
     ]
     for (const route of routes) expect(parseRoute(routeHref(route))).toEqual(route)

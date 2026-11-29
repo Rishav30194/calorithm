@@ -1262,7 +1262,7 @@ passed, and `min_app_version` is 0.19.0
 
 ## Phase 20 — Progress views
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** see the week, the month, and your logging habits at a glance.
 
@@ -1285,4 +1285,21 @@ passed, and `min_app_version` is 0.19.0
   chart without a message).
 - [ ] Charts have text alternatives, and axe passes in both themes at 360 pixels.
 
-**Implementation notes:** none yet.
+**Plan (2026-11-29):** four stacked PRs, one view each, every number from
+`src/domain/progress.ts` (decision 0037: averages count only logged days). The weight chart with
+its ranges stays on the **Weight** tab (the user's choice); **Progress** holds the other three.
+1. The **Progress** tab, loaded on demand, and **This week** (0.24.0).
+2. Intake against targets and maintenance, over the 30 days before today (0.25.0).
+3. Habits: the weigh-in and marked-complete grids (0.26.0).
+4. Weight ranges on the Weight tab (0.27.0).
+
+**Implementation notes:**
+- PR 1: `progressDays` in `src/data/checkins.ts` gives every day in a range its kcal and
+  protein, whether it's logged (an entry, or marked complete), and its kcal and protein
+  targets from the check-in in effect (decision 0036); `weekSummary` now reads through it.
+  `averageIntake` in `src/domain/progress.ts` averages the logged days up to today, and the
+  targets of those that have one. **This week** (`src/ui/progress/WeekProgress.tsx`) is a
+  table, Monday to Sunday, so the table is its own text alternative; each amount has an
+  `aria-hidden` bar, red only for kcal past the target. A past day with nothing logged reads
+  "Not logged"; a day ahead shows only its targets. **Progress** is the fourth of five tabs,
+  before **Settings**.

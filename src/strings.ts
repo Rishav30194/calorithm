@@ -36,6 +36,7 @@ export const strings = {
     log: 'Log',
     weight: 'Weight',
     checkin: 'Check-in',
+    progress: 'Progress',
     settings: 'Settings',
   },
   navigation: 'Main',
@@ -689,6 +690,20 @@ export const strings = {
         'Couldn’t confirm your password with the server. Check your device’s date and time, then try again. Nothing was deleted.',
       unknown: 'Couldn’t delete your account. Try again.',
     },
+  },
+
+  progress: {
+    week: 'This week',
+    day: 'Day',
+    kcal: 'Calories',
+    protein: 'Protein',
+    ofTarget: (target: string) => `of ${target}`,
+    target: (target: string) => `Target ${target}`,
+    notLogged: 'Not logged',
+    average: 'Average',
+    averageOver: (days: string, one: boolean) =>
+      one ? `Average of ${days} logged day.` : `Average of ${days} logged days.`,
+    nothingThisWeek: 'Nothing logged this week yet.',
   },
 
   signOutWarning: {
