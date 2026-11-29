@@ -27,6 +27,9 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
      the intake chart against the target and maintenance. Not pushed. The browser tests'
      seed user has no check-in in its random past weeks, so the target and maintenance lines
      are checked by unit tests only; check them on the iPhone, where check-ins exist.
+     `/code-review` findings fixed (8edf466): the progress browser tests now use a fixed past
+     week per test and project and clear its window first (`clearDaysOf` in
+     `e2e/database.ts`), so later PRs' progress tests should do the same with new slots.
    - Next, PR 3 (0.26.0): habits grids; `progressDays` has `logged`, but the grids need
      weigh-ins and the complete flag separately. PR 4 (0.27.0): weight ranges, replacing
      `WINDOW_DAYS` in `src/ui/weight/WeightView.tsx`.
