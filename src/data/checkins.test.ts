@@ -415,6 +415,7 @@ describe('progressDays', () => {
         proteinG: 0,
         targetKcal: null,
         targetProteinG: null,
+        maintenanceKcal: null,
       },
       {
         date: '2026-11-17',
@@ -423,6 +424,7 @@ describe('progressDays', () => {
         proteinG: 10,
         targetKcal: null,
         targetProteinG: null,
+        maintenanceKcal: null,
       },
       {
         date: '2026-11-18',
@@ -431,6 +433,7 @@ describe('progressDays', () => {
         proteinG: 0,
         targetKcal: null,
         targetProteinG: null,
+        maintenanceKcal: null,
       },
       {
         date: '2026-11-19',
@@ -439,6 +442,7 @@ describe('progressDays', () => {
         proteinG: 0,
         targetKcal: null,
         targetProteinG: null,
+        maintenanceKcal: null,
       },
     ])
   })
@@ -477,6 +481,21 @@ describe('progressDays', () => {
       150.5,
       150.5,
     ])
+  })
+
+  it('takes each day’s maintenance estimate from the check-in in effect that day', async () => {
+    await saveCheckin(db, time.clock, userId, {
+      ...fields,
+      date: '2026-11-14',
+      maintenanceKcal: 2600,
+    })
+    await saveCheckin(db, time.clock, userId, {
+      ...fields,
+      date: '2026-11-16',
+      maintenanceKcal: 2550,
+    })
+    const days = await progressDays(db, userId, '2026-11-13', '2026-11-16')
+    expect(days.map((day) => day.maintenanceKcal)).toEqual([null, 2600, 2600, 2550])
   })
 
   it('leaves out a removed entry and a day unmarked again', async () => {

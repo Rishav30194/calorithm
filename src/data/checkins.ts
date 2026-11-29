@@ -276,8 +276,9 @@ export const checkinState = async (
   return { latest, due, unit, outcome }
 }
 
-// Every day from first to last: what was logged, and its targets from the check-in in effect
-// that day, the kcal split by the profile's higher-calorie days now (decision 0036).
+// Every day from first to last: what was logged, and its targets and maintenance estimate from
+// the check-in in effect that day, the kcal target split by the profile's higher-calorie days
+// now (decision 0036).
 export const progressDays = async (
   db: LocalDb,
   userId: string,
@@ -317,6 +318,7 @@ export const progressDays = async (
               settings.calorieDays ?? { days: 0, extraKcal: 0 },
             ),
       targetProteinG: checkin?.proteinTargetG ?? null,
+      maintenanceKcal: checkin?.maintenanceKcal ?? null,
     }
   })
 }

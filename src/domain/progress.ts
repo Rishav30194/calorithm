@@ -10,6 +10,8 @@ export type DayProgress = {
   proteinG: number
   targetKcal: number | null
   targetProteinG: number | null
+  // The check-in's maintenance estimate in effect that day; null before the first.
+  maintenanceKcal: number | null
 }
 
 export type AverageIntake = {
@@ -46,4 +48,49 @@ export const averageIntake = (
     targetKcal: kcalTargets.length < all ? null : roundKcal(mean(kcalTargets)),
     targetProteinG: proteinTargets.length < all ? null : roundProtein(mean(proteinTargets)),
   }
+}
+
+export type Difference = {
+  // The average of eaten minus the line, in whole kcal: below 0 is under it.
+  kcal: number
+  // The logged days that had the line.
+  days: number
+}
+
+export type IntakeSummary = {
+  loggedDays: number
+  averageKcal: number | null
+  vsTarget: Difference | null
+  vsMaintenance: Difference | null
+}
+
+const difference = (pairs: readonly (readonly [number, number | null])[]): Difference | null => {
+  const gaps = pairs.flatMap(([eaten, line]) => (line === null ? [] : [eaten - line]))
+  return gaps.length === 0 ? null : { kcal: roundKcal(mean(gaps)), days: gaps.length }
+}
+
+// The logged days before today (decision 0037: a half-logged today would pull the averages
+// down): their average kcal, and each day's difference from its own target and maintenance,
+// averaged over the days that had one. Each difference pairs a day with its own line, so
+// days without one are left out rather than hiding the comparison.
+export const intakeSummary = (days: readonly DayProgress[], today: string): IntakeSummary => {
+  const counted = days.filter((day) => day.logged && day.date < today)
+  return {
+    loggedDays: counted.length,
+    averageKcal: counted.length === 0 ? null : roundKcal(mean(counted.map((day) => day.kcal))),
+    vsTarget: difference(counted.map((day) => [day.kcal, day.targetKcal] as const)),
+    vsMaintenance: difference(counted.map((day) => [day.kcal, day.maintenanceKcal] as const)),
+  }
+}
+
+const SCALE_STEP = 500
+
+// The top of the intake chart: the highest kcal, target, or maintenance shown, rounded up to
+// the next 500, and never 0, so an empty range still has a scale.
+export const intakeScaleTop = (days: readonly DayProgress[]): number => {
+  const highest = Math.max(
+    0,
+    ...days.flatMap((day) => [day.kcal, day.targetKcal ?? 0, day.maintenanceKcal ?? 0]),
+  )
+  return Math.max(SCALE_STEP, Math.ceil(highest / SCALE_STEP) * SCALE_STEP)
 }

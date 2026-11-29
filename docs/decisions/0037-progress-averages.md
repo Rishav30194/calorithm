@@ -21,7 +21,10 @@ gap, never as zero. **This week** counts today, since the week is still in progr
 30-day views cover the 30 days before today, so a half-logged today doesn't pull them down.
 A day's targets come from the check-in in effect that day (decision 0036), and an average
 target shows only when every day averaged has one, so a week that starts before the first
-check-in compares intake with no target rather than with some days' target. The weight chart
+check-in compares intake with no target rather than with some days' target. The 30-day
+differences from the target and maintenance pair each logged day with its own line and average
+over the days that had one, since a paired difference doesn't mix days; when that's fewer than
+all the logged days, the screen says how many ("from 3 of 20 logged days"). The weight chart
 with its ranges stays on the **Weight** tab, next to the weigh-ins it draws (the user's choice,
 2026-11-29); the **Progress** tab holds the week, intake, and habits views.
 
@@ -31,6 +34,7 @@ with its ranges stays on the **Weight** tab, next to the weigh-ins it draws (the
 |---|---|
 | Count every day, unlogged ones as zero | Every missed day reads as a fast and drags the average down |
 | Count only days marked complete | Most logged days aren't marked; the week would often show no average |
+| Hide a 30-day difference unless every logged day had the line | A first check-in inside the 30 days would hide the comparison for up to a month |
 | Leave today out of **This week** | On Monday the week would show nothing until Tuesday |
 | Move the weight chart to **Progress** | Separates the chart from the weigh-ins it draws and the form that adds them |
 
