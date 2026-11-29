@@ -181,6 +181,80 @@ Fat 3 g 12 g`
     })
   })
 
+  // Phase 13, round 2: misreads seen when reading real label photos, written as synthetic text.
+  it('reads a serving weight followed by a slash, as in "(28g/about 1/4 cup)"', () => {
+    const text = 'Nutrition Facts\nServing size 1oz (28g/about 1/4 cup)\nCalories 160\nProtein 5g'
+    expect(parseNutritionLabel(text).basis).toEqual({ size: 28, unit: 'g' })
+  })
+
+  it('reads the serving weight beside "1 oz" read as "10z"', () => {
+    const text = 'Nutrition Facts\nServing size 10z(28g/about % cup)\nCalories 170'
+    expect(parseNutritionLabel(text).basis).toEqual({ size: 28, unit: 'g' })
+  })
+
+  it('reads a serving weight in grams spelled out', () => {
+    const text = 'NUTRITION FACTS\nServing Size: 1 Rounded Scoop (35 grams)\nCALORIES 130'
+    expect(parseNutritionLabel(text).basis).toEqual({ size: 35, unit: 'g' })
+  })
+
+  it('reads "Serv. size" and a garbled "Serving", and a weight on the next line', () => {
+    expect(parseNutritionLabel('Serv. size: 1 oz\n(28g / about 1/4 cup),').basis).toEqual({
+      size: 28,
+      unit: 'g',
+    })
+    expect(parseNutritionLabel('aid size 1 0z (28g/about 1/4 cup)').basis).toEqual({
+      size: 28,
+      unit: 'g',
+    })
+  })
+
+  it('leaves a carbs value larger than the serving empty, as when "7g" reads as "70"', () => {
+    const text = 'Nutrition Facts\nServing size 10z(28g/about % cup)\nTotal Carbohydrate 70 2%'
+    expect(parseNutritionLabel(text).carbsG).toBeNull()
+  })
+
+  it('reads protein with its first letter lost', () => {
+    const text = 'Nutrition Facts\nServing size 2 Tbsp (32g)\nrotein 8g'
+    expect(parseNutritionLabel(text).proteinG).toBe(8)
+  })
+
+  it('reads a label written as a paragraph, taking a nutrient named mid-line', () => {
+    const text = `Nutrition Facts
+Servings: 27,
+Serv. size: 1 oz
+(28g / about 1/4 cup),
+Calories 160,
+Total Fat 14g (18% DV),
+Sat. Fat 2.5g (13% DV), Trans
+Fat 0g, Cholest. 0mg (0% DV),
+Total Carb. 9g (3% DV),
+Fiber <1g (3% DV), Total Sugars
+1g (Incl. 0g Added Sugars,
+0% DV), Protein 5g, Vit. D`
+    expect(parseNutritionLabel(text)).toEqual({
+      basis: { size: 28, unit: 'g' },
+      kcal: 160,
+      proteinG: 5,
+      carbsG: 9,
+      fatG: 14,
+    })
+  })
+
+  // "Calories per gram: Fat 9 • Carbohydrate 4 • Protein 4" closes some US panels.
+  it('takes a mid-line nutrient only with a gram unit, never from the calories-per-gram line', () => {
+    const text = `Nutrition Facts
+Serving Size: 1 Scoop (35 grams)
+Calories 130
+Calories per gram:
+Fat 9 • Carbohydrate 4 • Protein 4`
+    expect(parseNutritionLabel(text)).toMatchObject({ proteinG: null, carbsG: null, fatG: null })
+  })
+
+  it('never takes saturated fat written "Sat. Fat" as total fat', () => {
+    const text = 'Nutrition Facts\nServing size (28g)\nSat. Fat 2.5g (13% DV)'
+    expect(parseNutritionLabel(text).fatG).toBeNull()
+  })
+
   it('refuses per-100 g values no food can have, as a misread digit can make', () => {
     const label = 'Per 100 g\nEnergy 950 kcal\nProtein 120 g\nFat 59 g\nCarbohydrate 40 g'
     expect(parseNutritionLabel(label)).toMatchObject({ kcal: null, proteinG: null, fatG: 59 })

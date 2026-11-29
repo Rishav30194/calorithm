@@ -46,11 +46,13 @@ const nameOf = (line: string): string => line.split(/[<\d]/)[0]?.toLowerCase() ?
 
 const isEnergy = (name: string) =>
   /energy|calories|kcal|\bkj\b/.test(name) && !/from fat/.test(name)
-const isProtein = (name: string) => /protein/.test(name)
+// "rotein": text recognition sometimes loses the P. "Sat." is saturated fat, never the total.
+const isProtein = (name: string) => /rotein/.test(name)
 const isCarbs = (name: string) =>
   /carbohydrate|\bcarbs?\b/.test(name) && !/sugar|fib|starch|polyol|of which/.test(name)
 const isFat = (name: string) =>
-  /\bfats?\b/.test(name) && !/saturat|trans|mono|poly|of which|from fat|cholesterol/.test(name)
+  /\bfats?\b/.test(name) &&
+  !/saturat|\bsat\b|trans|mono|poly|of which|from fat|cholesterol/.test(name)
 
 // The header naming the per-100 column: how many "per …" columns it names, and which one is
 // per 100 g or 100 ml. A "Serving size 100 g" line is a serving, not a header.
@@ -74,10 +76,16 @@ const per100Header = (lines: string[]) => {
   return null
 }
 
-const servingBasis = (text: string): LabelBasis | null => {
+// The serving weight: in brackets, as in "1 oz (28g/about 1/4 cup)" or "(35 grams)", or right
+// after "size". It's looked for from a line naming the size ("Serving size", "Serv. size", or a
+// misread such as "aid size") through the next line, where a narrow label wraps it.
+const servingBasis = (lines: string[]): LabelBasis | null => {
+  const at = lines.findIndex((line) => /\bsize\b/i.test(line))
+  if (at < 0) return null
+  const text = lines.slice(at, at + 2).join(' ')
   const match =
-    /serving size[^\n]*?\(\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\s*\)/i.exec(text) ??
-    /serving size\s*:?\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i.exec(text)
+    /\(\s*(\d+(?:[.,]\d+)?)\s*(g|grams?|ml)\b/i.exec(text) ??
+    /\bsize\s*:?\s*(\d+(?:[.,]\d+)?)\s*(g|grams?|ml)\b/i.exec(text)
   if (!match) return null
   const size = toNumber(match[1] ?? '', false)
   return size > 0 ? { size, unit: match[2]?.toLowerCase() === 'ml' ? 'ml' : 'g' } : null
@@ -90,6 +98,19 @@ const pick = (amounts: Amount[], column: number, columns: number): number | null
   return amounts[columns > 1 ? column : 0]?.value ?? null
 }
 
+// A label written as a paragraph names nutrients mid-line ("0% DV), Protein 5g, Vit. D"). Its
+// parts between commas, brackets, and bullets are read as rows, but only for one column and
+// only with a gram unit, so a stray number after a name isn't taken.
+const midLineGrams = (line: string, matches: (name: string) => boolean): number | null => {
+  for (const part of line.split(/[,;•()]/).slice(1)) {
+    const name = nameOf(part)
+    if (!matches(name)) continue
+    const first = amountsIn(part.slice(name.length), false)[0]
+    if (first?.unit === 'g' && first.value !== null) return first.value
+  }
+  return null
+}
+
 // The first row for the nutrient that gives a value; a claim such as "Low fat" gives none.
 const gramsRow = (
   lines: string[],
@@ -99,12 +120,17 @@ const gramsRow = (
 ): number | null => {
   for (const line of lines) {
     const name = nameOf(line)
-    if (!matches(name) || !/\d/.test(line)) continue
-    const amounts = amountsIn(line.slice(name.length), false).filter(
-      (amount) => amount.unit === '' || amount.unit === 'g',
-    )
-    const value = pick(amounts, column, columns)
-    if (value !== null) return value
+    if (matches(name) && /\d/.test(line)) {
+      const amounts = amountsIn(line.slice(name.length), false).filter(
+        (amount) => amount.unit === '' || amount.unit === 'g',
+      )
+      const value = pick(amounts, column, columns)
+      if (value !== null) return value
+    }
+    if (columns === 1) {
+      const value = midLineGrams(line, matches)
+      if (value !== null) return value
+    }
   }
   return null
 }
@@ -167,8 +193,11 @@ export const parseNutritionLabel = (text: string): LabelReading => {
   const header = per100Header(all)
   const title = all.findIndex((line) => TITLE.test(line))
   const starts = [header?.index ?? -1, title].filter((index) => index >= 0)
-  const lines = all.slice(starts.length > 0 ? Math.min(...starts) : 0)
-  const basis: LabelBasis | null = header ? { size: 100, unit: header.unit } : servingBasis(text)
+  const from = starts.length > 0 ? Math.min(...starts) : 0
+  // "Calories per gram: Fat 9 • Carbohydrate 4 • Protein 4" closes some US panels.
+  const end = all.findIndex((line, index) => index >= from && /calories per gram/i.test(line))
+  const lines = all.slice(from, end < 0 ? undefined : end)
+  const basis: LabelBasis | null = header ? { size: 100, unit: header.unit } : servingBasis(all)
   const column = header?.column ?? 0
   const columns = header?.columns ?? 1
 
