@@ -1054,8 +1054,9 @@ meal without editing the recipe.
 
 ## Phase 18 — Goal weight and maintenance mode
 
-**Status:** In progress: PRs 1 to 3 built (0.19.0), not yet merged; the minimum version
-release follows once 0.19.0 is on every device
+**Status:** In progress: PRs 1 to 3 merged (#64 to #66) and deployed in 0.19.0, and the
+user's iPhone check passed (2026-11-29); the minimum version release (plan step 4) follows
+once 0.19.0 is on every device
 
 **Goal:** aim at a weight, see when you'll reach it, then hold it there.
 

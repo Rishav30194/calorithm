@@ -9,8 +9,8 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (session ended 2026-11-29): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.19.0** (tag `v0.19.0`, once the deploy
 tags it). Phases 1 to 11, 14
-to 16, and 19 are done, each with the user's iPhone check; phase 18 is deployed and waits for
-its iPhone check; phase 13 is parked; phase 12 waits
+to 16, and 19 are done, each with the user's iPhone check; phase 18 is deployed and passed its
+iPhone check (2026-11-29), with only its minimum version release left; phase 13 is parked; phase 12 waits
 for the user's MacroFactor subscription. The hosted project has migrations through
 `20261129010001`, and `min_app_version` is 0.17.0. The README, `PLAN.md`, and
 `docs/architecture.md` match 0.19.0 (2026-11-29); update them when a phase changes what users
@@ -22,9 +22,10 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
    and PR 3 (screens) are merged. The hosted project has migrations through
    `20261129010001` (applied by the user 2026-11-29; the columns were confirmed through the
    public API, the constraints only by the user's `migration list --remote`).
-   Next: the user's iPhone check of the profile form's goal weight and preview and the
-   check-in's **Goal** section. Then, once 0.19.0 is on every device, a release raising
-   `min_app_version` to 0.19.0 (plan step 4), and close the phase. Then phases 17 and 20.
+   The user's iPhone check passed (2026-11-29). Next: once the user confirms every device
+   runs 0.19.0, a migration raising `min_app_version` to 0.19.0 (plan step 4, as phase 16's
+   `20261122080000` did), which the user applies; then close the phase. Then phases 17 and
+   20.
    Known limit: the profile switch at a reached goal writes the whole local profile row, as
    every profile save does, so a change from another device not yet pulled can be lost.
 2. Phases done this session, for reference: 19 (higher-calorie days, 0.13.0, decision 0033),
