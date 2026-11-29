@@ -24,3 +24,6 @@ export const isDay = (value: string): boolean =>
 
 // The day of the week, from Monday as 0 to Sunday as 6.
 export const weekdayOf = (day: string): number => (new Date(toUtc(day)).getUTCDay() + 6) % 7
+
+// The Monday on or before the day, which starts its week.
+export const weekStart = (day: string): string => addDays(day, -weekdayOf(day))

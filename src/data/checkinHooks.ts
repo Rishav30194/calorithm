@@ -10,7 +10,9 @@ import {
   type GoalBasis,
   goalBasis,
   saveCheckin,
+  type WeekDay,
   weekPlan,
+  weekSummary,
 } from './checkins'
 import { useData } from './DataProvider'
 import { profileSettings, readProfile } from './profile'
@@ -62,4 +64,10 @@ export const useTargets = (date: string): DayTargets | null | undefined => {
 export const useGoalBasis = (today: string): GoalBasis | undefined => {
   const { ctx, userId } = useData()
   return useLiveQuery(() => goalBasis(ctx.db, userId, today), [ctx.db, userId, today])
+}
+
+// The day's week for the log's strip (decision 0036); undefined while loading.
+export const useWeekSummary = (date: string): WeekDay[] | undefined => {
+  const { ctx, userId } = useData()
+  return useLiveQuery(() => weekSummary(ctx.db, userId, date), [ctx.db, userId, date])
 }

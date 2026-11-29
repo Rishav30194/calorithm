@@ -23,6 +23,8 @@ label photos) is parked, and phase 12 (a review against MacroFactor) is on hold;
 - **Barcode scanning:** scan a packaged food to fill it in from Open Food Facts.
 - **Nutrition labels:** paste a label's text, or read a photo of it on the device, to fill
   in the food form.
+- **Week strip:** the log shows the week, each day's kcal against its target as a ring; tap a
+  day or swipe to move between days.
 - **Weight trend:** daily weigh-ins with a smoothed trend line that ignores day-to-day water
   swings.
 - **Adaptive targets:** a weekly check-in estimates maintenance from your own data and adjusts

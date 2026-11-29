@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { useTargets } from '@/data/checkinHooks'
+import { useTargets, useWeekSummary } from '@/data/checkinHooks'
 import { useFoods, useRecipes } from '@/data/foodHooks'
 import type { LoggedEntry } from '@/data/log'
 import {
@@ -11,7 +11,7 @@ import {
   useMealCount,
   useQuickPicks,
 } from '@/data/logHooks'
-import { addDays, isDay } from '@/domain/dates'
+import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import type { Meal } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
@@ -20,8 +20,9 @@ import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
 import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
-import { LogDay } from './LogDay'
+import { dayHref, LogDay } from './LogDay'
 import { LogPicker } from './LogPicker'
+import { useSwipe } from './useSwipe'
 
 type Dialog =
   | { kind: 'none' }
@@ -113,23 +114,37 @@ const Copy = ({
 const Day = ({ date, today, locale }: { date: string; today: string; locale: string }) => {
   const day = useDay(date)
   const targets = useTargets(date)
+  const week = useWeekSummary(date)
   const actions = useLogActions()
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
+  const [picking, setPicking] = useState(false)
   const close = () => setDialog({ kind: 'none' })
+  // A swipe moves a day, never while a dialog or the day field is open; the day links do the
+  // same.
+  const go = (to: string) => window.location.assign(dayHref(to, today))
+  const swipe = useSwipe(
+    dialog.kind === 'none' && !picking,
+    () => go(addDays(date, 1)),
+    () => {
+      if (date > EARLIEST_DAY) go(addDays(date, -1))
+    },
+  )
   if (!day) return <p className="text-muted">{strings.loading}</p>
 
   return (
-    <>
+    <div {...swipe} className="touch-pan-y touch-pinch-zoom">
       <LogDay
         date={date}
         today={today}
         day={day}
         targets={targets}
+        week={week}
         locale={locale}
         onAdd={(meal) => setDialog({ kind: 'add', meal })}
         onCopy={(meal) => setDialog({ kind: 'copy', meal })}
         onOpenEntry={(entry) => setDialog({ kind: 'entry', entry })}
         onSetComplete={(complete) => actions.setComplete(date, complete)}
+        onPickingChange={setPicking}
       />
       {dialog.kind === 'add' && (
         <Picker date={date} meal={dialog.meal} locale={locale} onClose={close} />
@@ -160,7 +175,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           {strings.logLinks.recipes}
         </a>
       </nav>
-    </>
+    </div>
   )
 }
 

@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import type { WeekDay } from '@/data/checkins'
 import type { FoodView, RecipeView } from '@/data/foods'
 import type { LoggedEntry, QuickPicks } from '@/data/log'
 import type { CatalogState, DayView, PlateOutcome } from '@/data/logHooks'
@@ -11,6 +13,7 @@ import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
 import { dayTitle, LogDay } from './LogDay'
 import { LogPicker } from './LogPicker'
+import { useSwipe } from './useSwipe'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
 beforeAll(() => {
@@ -1121,5 +1124,160 @@ describe('dayTitle', () => {
     expect(dayTitle('2026-11-21', '2026-11-21', 'en-US')).toBe(text.today)
     expect(dayTitle('2026-11-20', '2026-11-21', 'en-US')).toBe(text.yesterday)
     expect(dayTitle('2026-11-18', '2026-11-21', 'en-US')).toBe('Wednesday, November 18')
+  })
+})
+
+// Phase 17: the week strip and picking a day. 2026-11-21 is a Saturday.
+describe('LogDay week strip', () => {
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
+  const week: WeekDay[] = [
+    { date: '2026-11-16', kcal: 1800, targetKcal: 2000 },
+    { date: '2026-11-17', kcal: 2300, targetKcal: 2000 },
+    { date: '2026-11-18', kcal: 0, targetKcal: 2000 },
+    { date: '2026-11-19', kcal: 0, targetKcal: 1900 },
+    { date: '2026-11-20', kcal: 0, targetKcal: 1900 },
+    { date: '2026-11-21', kcal: 300, targetKcal: 1900 },
+    { date: '2026-11-22', kcal: 0, targetKcal: null },
+  ]
+  const day: DayView = {
+    byMeal: emptyMeals,
+    mealTotals: { breakfast: zero, lunch: zero, dinner: zero, snacks: zero },
+    total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
+    complete: false,
+  }
+  const renderStrip = (date = '2026-11-21') =>
+    render(
+      <LogDay
+        date={date}
+        today="2026-11-21"
+        day={day}
+        week={week}
+        locale="en-GB"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+      />,
+    )
+
+  it('names each day with its kcal against its target, and marks today', () => {
+    renderStrip()
+    const strip = screen.getByRole('navigation', { name: text.week })
+    const links = within(strip).getAllByRole('link')
+    expect(links).toHaveLength(7)
+    expect(links[1]).toHaveAccessibleName(`Tue 17${text.weekDay('2,300 kcal', '2,000 kcal')}`)
+    expect(links[5]).toHaveAccessibleName(
+      `Sat 21${text.weekDay('300 kcal', '1,900 kcal')}${text.weekToday}`,
+    )
+    expect(links[5]).toHaveAttribute('aria-current', 'date')
+    expect(links[6]).toHaveAccessibleName(`Sun 22${text.weekDayNoTarget('0 kcal')}`)
+    expect(links[0]).toHaveAttribute('href', '#/log/day/2026-11-16')
+    expect(links[5]).toHaveAttribute('href', '#/log')
+  })
+
+  it('opens any day from the title', async () => {
+    const user = userEvent.setup()
+    renderStrip()
+    await user.click(screen.getByRole('button', { name: `${text.today}${text.pickDayName}` }))
+    const field = screen.getByLabelText(text.dayField)
+    await user.clear(field)
+    await user.type(field, '2026-10-02')
+    await user.click(screen.getByRole('button', { name: text.show }))
+    expect(window.location.hash).toBe('#/log/day/2026-10-02')
+    expect(screen.queryByLabelText(text.dayField)).not.toBeInTheDocument()
+  })
+
+  it('offers no day before 2000-01-01 as a link', () => {
+    render(
+      <LogDay
+        date="2000-01-01"
+        today="2026-11-21"
+        day={day}
+        week={[
+          { date: '1999-12-27', kcal: 0, targetKcal: null },
+          { date: '1999-12-28', kcal: 0, targetKcal: null },
+          { date: '1999-12-29', kcal: 0, targetKcal: null },
+          { date: '1999-12-30', kcal: 0, targetKcal: null },
+          { date: '1999-12-31', kcal: 0, targetKcal: null },
+          { date: '2000-01-01', kcal: 0, targetKcal: null },
+          { date: '2000-01-02', kcal: 0, targetKcal: null },
+        ]}
+        locale="en-GB"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+      />,
+    )
+    expect(
+      within(screen.getByRole('navigation', { name: text.week })).getAllByRole('link'),
+    ).toHaveLength(2)
+  })
+})
+
+// A touch area for the swipe tests.
+const Swipeable = ({
+  enabled,
+  left,
+  right,
+  children,
+}: {
+  enabled: boolean
+  left: () => void
+  right: () => void
+  children?: ReactNode
+}) => (
+  <div data-testid="area" {...useSwipe(enabled, left, right)}>
+    {children}
+  </div>
+)
+
+describe('useSwipe', () => {
+  const swipe = (dx: number, dy = 0, pointerType = 'touch') => {
+    const area = screen.getByTestId('area')
+    fireEvent.pointerDown(area, { pointerType, clientX: 200, clientY: 200, pointerId: 1 })
+    fireEvent.pointerUp(area, { pointerType, clientX: 200 + dx, clientY: 200 + dy, pointerId: 1 })
+  }
+
+  it('moves on a sideways touch swipe, in either direction', () => {
+    const left = vi.fn()
+    const right = vi.fn()
+    render(<Swipeable enabled left={left} right={right} />)
+    swipe(-80)
+    swipe(90, 10)
+    expect(left).toHaveBeenCalledTimes(1)
+    expect(right).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a swipe from a form field or a screen edge', () => {
+    const left = vi.fn()
+    render(
+      <Swipeable enabled left={left} right={vi.fn()}>
+        <input aria-label="field" />
+      </Swipeable>,
+    )
+    const area = screen.getByTestId('area')
+    const field = screen.getByLabelText('field')
+    fireEvent.pointerDown(field, { pointerType: 'touch', clientX: 200, clientY: 200, pointerId: 1 })
+    fireEvent.pointerUp(area, { pointerType: 'touch', clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerDown(area, { pointerType: 'touch', clientX: 10, clientY: 200, pointerId: 2 })
+    fireEvent.pointerUp(area, { pointerType: 'touch', clientX: 120, clientY: 200, pointerId: 2 })
+    expect(left).not.toHaveBeenCalled()
+  })
+
+  it('ignores short, mostly vertical, mouse, and disabled swipes', () => {
+    const left = vi.fn()
+    const right = vi.fn()
+    const { rerender } = render(<Swipeable enabled left={left} right={right} />)
+    swipe(-40)
+    swipe(-80, 60)
+    swipe(-80, 0, 'mouse')
+    rerender(<Swipeable enabled={false} left={left} right={right} />)
+    swipe(-80)
+    expect(left).not.toHaveBeenCalled()
+    expect(right).not.toHaveBeenCalled()
   })
 })

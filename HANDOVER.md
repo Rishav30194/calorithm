@@ -15,14 +15,15 @@ for the user's MacroFactor subscription. The hosted project has migrations throu
 get. Foods from a barcode scan or a nutrition label log one serving without the amount step
 (decision 0031); the user is fine with that.
 
-1. **Next phase: 17 (log navigation and selection)**, then 20 (progress views, on a new
-   **Progress** tab). Both are written in `docs/phases.md`. The user's "start phase N"
-   approves that phase's written scope; write the PR plan into the phase first.
-   Phase 18 is done (2026-11-29, 0.19.0, decision 0035): goal weight, keeping a weight inside
-   a band, and the switch at a reached goal. The hosted project has migrations through
-   `20261129020000`, which raised `min_app_version` to 0.19.0. Known limit: the switch at a
-   reached goal writes the whole local profile row, as every profile save does, so a change
-   from another device not yet pulled can be lost.
+1. **Phase 17 (moving around and editing the log) is in progress** (started 2026-11-29).
+   The plan (four stacked PRs) is in `docs/phases.md`; ring targets follow decision 0036.
+   PR 1 (week strip, swipe, and the title's date field, 0.20.0) is committed on
+   `feature/phase-17-week-strip`, not pushed; `/code-review` ran and its findings are fixed.
+   Next: PR 2 (eaten and left), PR 3 (select, copy, move, remove), PR 4 (make a recipe, copy
+   a day), each on a branch stacked on the last. The iOS edge-swipe guard is unverified on a
+   device. Then phase 20.
+   Phase 18 is done (2026-11-29, 0.19.0, decision 0035). Known limit: the switch at a reached
+   goal writes the whole local profile row, as every profile save does.
 2. Phases done in recent sessions, for reference: 18 (goal weight and maintenance mode,
    0.19.0, decision 0035), 19 (higher-calorie days, 0.13.0, decision 0033),
    15 (the plate and meal suggestions, 0.15.0), and 16 (quick add and recipes as ingredients,
