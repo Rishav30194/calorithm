@@ -21,8 +21,8 @@ step (decision 0031); the user is fine with that.
    ranges on the Weight tab. Known limit: the chosen weight range isn't remembered between
    visits. The progress browser tests use `wednesdayFor` slots 0 to 7 and clear each window
    first (`clearDaysOf`). What's left: phase 12 (MacroFactor review) waits for the
-   subscription, phase 13 (label photos) is parked, and the package updates in item 5 are
-   due; ask the user which comes next.
+   subscription, phase 13 (label photos) is parked, and package updates wait for March 2027
+   (item 5); ask the user what comes next.
 2. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
    decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
    18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
@@ -43,14 +43,16 @@ step (decision 0031); the user is fine with that.
    signing out with changes that haven't synced (for example, log an entry offline, then
    sign out). **Export data** in settings and **Import data** passed on the user's iPhone
    (2026-11-22).
-5. **Package updates are due** (checked 2026-11-29 with `npm outdated`; none installed, since
-   upgrades need the user's approval): `@axe-core/playwright` 4.14.1, Biome 2.6.9,
-   `@playwright/test` 1.65.1, `@supabase/supabase-js` 2.119.2, Testing Library `jest-dom`
-   8.0.0 (a major) and `user-event` 14.6.13, `@types/node` 26.6.11, `@types/react` 19.3.3,
-   Vitest and `@vitest/coverage-v8` 5.1.2, `barcode-detector` 3.2.5, fast-check 4.11.0, the
-   Supabase CLI 3.4.0, and Vite 8.4.0. Check each release is at least 7 days old before
-   proposing it, and propose `jest-dom` 8 on its own. `tesseract.js-core` shows 6.1.2 as
-   "latest", which is older than the installed 7.0.0: leave it.
+5. **Package updates run every 3 months** (decision 0038); the next is early March 2027.
+   Between those, run `npm audit --omit=dev` once a month and update a shipped package at
+   once if it reports one. Baseline on 2026-11-29: 0 vulnerabilities; next check early
+   January 2027. On 2026-11-29, `npm outdated` listed 15 newer versions, none needed:
+   `@axe-core/playwright` 4.14.1, Biome 2.6.9, `@playwright/test` 1.65.1,
+   `@supabase/supabase-js` 2.119.2, Testing Library `jest-dom` 8.0.0 (a major, on its own)
+   and `user-event` 14.6.13, `@types/node` 26.6.11, `@types/react` 19.3.3, Vitest and
+   `@vitest/coverage-v8` 5.1.2, `barcode-detector` 3.2.5, fast-check 4.11.0, the Supabase CLI
+   3.4.0, and Vite 8.4.0. `tesseract.js-core` shows 6.1.2 as "latest", which is older than
+   the installed 7.0.0: leave it.
 6. **Phase 12** (review against MacroFactor) stays on hold until the user has the
    subscription.
 
@@ -186,6 +188,6 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - npm 11 holds back `fsevents`'s install script; it's optional and not needed.
 - 4 moderate `npm audit` findings sit in `vite-plugin-pwa`'s build-time dependencies (`glob`
   and `minimatch` through `workbox-build`). npm's only fix is a breaking downgrade. Shipped
-  packages audit clean, and CI audits only those.
-- Package versions stay pinned until the user approves an upgrade; Next, item 5, lists the
-  ones due on 2026-11-29.
+  packages audit clean (2026-11-29), and CI audits only those.
+- Package versions stay pinned until the user approves an upgrade; updates follow the
+  schedule in decision 0038 (Next, item 5).
