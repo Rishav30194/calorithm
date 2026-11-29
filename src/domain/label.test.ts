@@ -202,6 +202,13 @@ Fat 3 g 12 g`
       size: 28,
       unit: 'g',
     })
+    // Text recognition can read the label's border as a bar before the bracket.
+    expect(
+      parseNutritionLabel('| Serv. size: 1 oz all 25\n| (28g / about 1/4 cup), Nd').basis,
+    ).toEqual({
+      size: 28,
+      unit: 'g',
+    })
     expect(parseNutritionLabel('aid size 1 0z (28g/about 1/4 cup)').basis).toEqual({
       size: 28,
       unit: 'g',
@@ -253,6 +260,39 @@ Fat 9 • Carbohydrate 4 • Protein 4`
   it('never takes saturated fat written "Sat. Fat" as total fat', () => {
     const text = 'Nutrition Facts\nServing size (28g)\nSat. Fat 2.5g (13% DV)'
     expect(parseNutritionLabel(text).fatG).toBeNull()
+  })
+
+  it('reads the serving line after a packaging word such as "Family size"', () => {
+    const text = 'FAMILY SIZE\nNutrition Facts\nServing size 1 bar (40g)\nCalories 200\nProtein 5g'
+    expect(parseNutritionLabel(text).basis).toEqual({ size: 40, unit: 'g' })
+  })
+
+  it('never takes a bracketed nutrient on the next line as the serving weight', () => {
+    const text = 'Nutrition Facts\nServ. size: 1 bar,\nTotal Fat (9g), Protein 20g'
+    expect(parseNutritionLabel(text).basis).toBeNull()
+  })
+
+  it('never reads trans or saturated fat wrapped onto the next line as total fat', () => {
+    const misread = 'Nutrition Facts\nServing size (28g)\nTotal Fot 14g,'
+    expect(
+      parseNutritionLabel(`${misread}\nSat. Fat 2.5g (13% DV), Trans\nFat 0g, Cholest. 0mg`).fatG,
+    ).toBeNull()
+    expect(parseNutritionLabel(`${misread}\nSaturated\nFat 2.5g 13%`).fatG).toBeNull()
+  })
+
+  it('ends the table at a misread calories-per-gram line, or the 9, 4, 4 line itself', () => {
+    const top = 'Nutrition Facts\nServing size (35g)\nCalories 130'
+    expect(
+      parseNutritionLabel(`${top}\nCalories per qram:\nFat 9 • Carbohydrate 4 • Protein 4`),
+    ).toMatchObject({ fatG: null, carbsG: null, proteinG: null })
+    expect(parseNutritionLabel(`${top}\nFat 9 • Carbohydrate 4 • Protein 4`).fatG).toBeNull()
+    expect(parseNutritionLabel(`${top}, Protein 5g. Calories per gram: Fat 9`).proteinG).toBe(5)
+  })
+
+  it('prefers a nutrient’s own row over an earlier mid-line mention', () => {
+    const text =
+      'Nutrition Facts\nCalories 2,000, Total Fat Less than 65g\nServing size (55g)\nTotal Fat 8g'
+    expect(parseNutritionLabel(text).fatG).toBe(8)
   })
 
   it('refuses per-100 g values no food can have, as a misread digit can make', () => {

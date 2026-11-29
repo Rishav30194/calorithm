@@ -839,7 +839,12 @@ beside the table is merged into it and rows are lost. The user chose option B:
   one-column label, a nutrient named mid-line ("0% DV), Protein 5g") is read from the parts
   between commas, brackets, and bullets, only with a gram unit. The table ends at a
   "Calories per gram" line. A value larger than the serving was already refused; with the
-  serving now read, "7g" misread as "70" stays empty.
+  serving now read, "7g" misread as "70" stays empty. After `/code-review`: serving lines
+  are tried before other "size" lines (a "Family size" claim), the next line counts only
+  when it starts with a bracket or number (after a border read as "|"), a fat qualifier left
+  at a line's end ("Trans", "Saturated") joins the next line, the table ends at a misread
+  footer ("per qram") or the 9, 4, 4 line, cut mid-line if needed, and a nutrient's own row
+  wins over a mid-line mention.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 
