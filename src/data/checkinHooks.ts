@@ -3,12 +3,14 @@ import { useCallback } from 'react'
 
 import { type CalorieDays, type DayTargets, dayTargets, type WeekPlan } from '@/domain/calorieDays'
 import type { CheckinFields } from '@/domain/checkin'
+import type { DayProgress } from '@/domain/progress'
 
 import {
   type CheckinState,
   checkinState,
   type GoalBasis,
   goalBasis,
+  progressDays,
   saveCheckin,
   type WeekDay,
   weekPlan,
@@ -71,4 +73,13 @@ export const useGoalBasis = (today: string): GoalBasis | undefined => {
 export const useWeekSummary = (date: string): WeekDay[] | undefined => {
   const { ctx, userId } = useData()
   return useLiveQuery(() => weekSummary(ctx.db, userId, date), [ctx.db, userId, date])
+}
+
+// Every day from first to last for the progress views (phase 20); undefined while loading.
+export const useProgressDays = (first: string, last: string): DayProgress[] | undefined => {
+  const { ctx, userId } = useData()
+  return useLiveQuery(
+    () => progressDays(ctx.db, userId, first, last),
+    [ctx.db, userId, first, last],
+  )
 }

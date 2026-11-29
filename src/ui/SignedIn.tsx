@@ -28,6 +28,8 @@ const loadWeightScreen = () =>
   lazy(() => import('./weight/screens').then((module) => ({ default: module.WeightScreen })))
 const loadCheckinScreen = () =>
   lazy(() => import('./checkin/screens').then((module) => ({ default: module.CheckinScreen })))
+const loadProgressScreen = () =>
+  lazy(() => import('./progress/screens').then((module) => ({ default: module.ProgressScreen })))
 const loadBackupScreen = () =>
   lazy(() => import('./backup/screens').then((module) => ({ default: module.BackupScreen })))
 const loadProfileScreen = () =>
@@ -97,6 +99,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
   const [LogScreen, setLogScreen] = useState(loadLogScreen)
   const [WeightScreen, setWeightScreen] = useState(loadWeightScreen)
   const [CheckinScreen, setCheckinScreen] = useState(loadCheckinScreen)
+  const [ProgressScreen, setProgressScreen] = useState(loadProgressScreen)
   if (status.state === 'update_required') return <UpdateRequired onUpdate={onUpdate} />
   return (
     <Shell
@@ -122,6 +125,13 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
         <ScreenErrorBoundary onRetry={() => setCheckinScreen(() => loadCheckinScreen())}>
           <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
             <CheckinScreen locale={navigator.language} />
+          </Suspense>
+        </ScreenErrorBoundary>
+      }
+      progressScreen={
+        <ScreenErrorBoundary onRetry={() => setProgressScreen(() => loadProgressScreen())}>
+          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+            <ProgressScreen locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
       }

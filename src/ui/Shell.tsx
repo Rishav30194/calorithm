@@ -19,6 +19,7 @@ type Props = {
   logScreen?: (date: string | null) => ReactNode
   weightScreen?: ReactNode
   checkinScreen?: ReactNode
+  progressScreen?: ReactNode
 }
 
 const Settings = ({ email, signOut, settings }: Props) => {
@@ -86,6 +87,8 @@ const screen = (route: Route, props: Props) => {
       return props.weightScreen ?? null
     case 'checkin':
       return props.checkinScreen ?? null
+    case 'progress':
+      return props.progressScreen ?? null
     case 'settings':
       return <Settings {...props} />
   }
@@ -107,7 +110,7 @@ export const Shell = (props: Props) => {
         aria-label={strings.navigation}
         className="fixed inset-x-0 bottom-0 border-t border-border bg-bg pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="mx-auto grid max-w-lg grid-cols-4">
+        <ul className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((name) => (
             <li key={name}>
               <a

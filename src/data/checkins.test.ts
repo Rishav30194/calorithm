@@ -12,13 +12,14 @@ import {
   fieldsFromRow,
   goalBasis,
   latestCheckin,
+  progressDays,
   saveCheckin,
   weekPlan,
   weekSummary,
 } from './checkins'
 import { checkinId } from './dayId'
 import type { LocalDb } from './db'
-import { logFood, setDayComplete } from './log'
+import { logFood, removeEntry, setDayComplete } from './log'
 import { saveProfileSettings } from './profile'
 import type { SyncContext } from './sync/push'
 import { FakeRemote } from './sync/testing/fakeRemote'
@@ -397,6 +398,102 @@ describe('weekSummary', () => {
     await saveProfileSettings(ctx(), userId, { calorieDays: { days: 96, extraKcal: 350 } }, today)
     const week = await weekSummary(db, userId, today)
     expect(week.map((day) => day.targetKcal)).toEqual([1860, 1860, 1860, 1860, 1860, 2350, 2350])
+  })
+})
+
+// Phase 20: the progress views' days.
+describe('progressDays', () => {
+  it('gives every day in the range, marking only days with entries or marked complete', async () => {
+    await logFood(db, time.clock, userId, { date: '2026-11-17', meal: 'lunch', food, servings: 2 })
+    await setDayComplete(db, time.clock, userId, '2026-11-18', true)
+    const days = await progressDays(db, userId, '2026-11-16', '2026-11-19')
+    expect(days).toEqual([
+      {
+        date: '2026-11-16',
+        logged: false,
+        kcal: 0,
+        proteinG: 0,
+        targetKcal: null,
+        targetProteinG: null,
+      },
+      {
+        date: '2026-11-17',
+        logged: true,
+        kcal: 2200,
+        proteinG: 10,
+        targetKcal: null,
+        targetProteinG: null,
+      },
+      {
+        date: '2026-11-18',
+        logged: true,
+        kcal: 0,
+        proteinG: 0,
+        targetKcal: null,
+        targetProteinG: null,
+      },
+      {
+        date: '2026-11-19',
+        logged: false,
+        kcal: 0,
+        proteinG: 0,
+        targetKcal: null,
+        targetProteinG: null,
+      },
+    ])
+  })
+
+  it('takes each day’s targets from the check-in in effect that day', async () => {
+    await saveCheckin(db, time.clock, userId, {
+      ...fields,
+      date: '2026-11-14',
+      kcalTarget: 2000,
+      proteinTargetG: 140,
+    })
+    await saveCheckin(db, time.clock, userId, {
+      ...fields,
+      date: '2026-11-19',
+      kcalTarget: 1900,
+      proteinTargetG: 150.5,
+    })
+    const days = await progressDays(db, userId, '2026-11-13', '2026-11-20')
+    expect(days.map((day) => day.targetKcal)).toEqual([
+      null,
+      2000,
+      2000,
+      2000,
+      2000,
+      2000,
+      1900,
+      1900,
+    ])
+    expect(days.map((day) => day.targetProteinG)).toEqual([
+      null,
+      140,
+      140,
+      140,
+      140,
+      140,
+      150.5,
+      150.5,
+    ])
+  })
+
+  it('leaves out a removed entry and a day unmarked again', async () => {
+    const entry = await logFood(db, time.clock, userId, {
+      date: '2026-11-17',
+      meal: 'lunch',
+      food,
+      servings: 1,
+    })
+    await removeEntry(db, time.clock, entry.id)
+    await setDayComplete(db, time.clock, userId, '2026-11-18', true)
+    await setDayComplete(db, time.clock, userId, '2026-11-18', false)
+    const days = await progressDays(db, userId, '2026-11-17', '2026-11-18')
+    expect(days.map(({ logged, kcal, proteinG }) => ({ logged, kcal, proteinG }))).toEqual([
+      { logged: false, kcal: 0, proteinG: 0 },
+      { logged: false, kcal: 0, proteinG: 0 },
+    ])
   })
 })
 

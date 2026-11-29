@@ -56,3 +56,4 @@ change a decision, write a new record that supersedes the old one.
 | [0034](0034-quick-add-entries-without-a-source.md) | Quick adds as log entries with no food or recipe | Accepted |
 | [0035](0035-goal-weight-and-maintenance-band.md) | Goal weight and a maintenance band, chosen at each check-in | Accepted |
 | [0036](0036-week-strip-targets.md) | Each day in the week strip measured against the check-in in effect that day | Accepted |
+| [0037](0037-progress-averages.md) | Progress averages count only logged days | Accepted |

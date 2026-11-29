@@ -6,7 +6,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (session ended 2026-11-29): the app is live at
+Where things stand (2026-11-29): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.23.0** (tag `v0.23.0`). Phases 1 to
 11 and 14 to 19 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits
 for the user's MacroFactor subscription. The hosted project has migrations through
@@ -15,23 +15,22 @@ for the user's MacroFactor subscription. The hosted project has migrations throu
 get. Foods from a barcode scan or a nutrition label log one serving without the amount step
 (decision 0031); the user is fine with that.
 
-1. **Next phase: 20 (progress views, on a new Progress tab)**, written in `docs/phases.md`.
-   The user's "start phase N" approves that phase's written scope; write the PR plan into the
-   phase first. Phase 12 (MacroFactor review) still waits for the subscription, and phase 13
-   (label photos) stays parked. Pointers for phase 20:
-   - A past day's targets come from the check-in in effect that day (decision 0036):
-     `checkinInEffect` in `src/domain/week.ts` and `weekSummary` in `src/data/checkins.ts`
-     already give each day of a week its kcal and kcal target; "This week" and the 30-day
-     intake bars should build on them, not on the latest check-in.
-   - The weight chart shows a fixed 90 days (`WINDOW_DAYS` in
-     `src/ui/weight/WeightView.tsx`, whose table can also list every weigh-in); the phase's
-     "90-day switch" means that window, which the new ranges replace.
-   - A fifth tab changes `tabs` in `src/ui/routes.ts` and the bottom navigation; check it at
-     360 pixels with 44-pixel targets, and load the screen on demand (191.3 kB of the 200 kB
-     first-load budget is used).
-   - Charts need text alternatives; the week strip's rings (`WeekStrip.tsx`) show one way:
-     the graphic is `aria-hidden` and each item's name carries the numbers, starting with
-     its visible text so axe's `label-content-name-mismatch` passes.
+1. **Phase 20 (progress views) is in progress**: the plan of four stacked PRs is in
+   `docs/phases.md`, and decision 0037 sets the averaging rules (only logged days count; an
+   average target shows only when every averaged day has one). The weight chart's ranges stay
+   on the **Weight** tab (the user's choice, 2026-11-29).
+   - **PR 1 (0.24.0), branch `feature/phase-20-week`**: the **Progress** tab (fourth of five,
+     before **Settings**, loaded on demand) and **This week**. Committed, `check:full`
+     passed (first-load 191.5 kB of 200 kB), `/code-review` findings fixed. Not pushed; the
+     user asks for push, PR, and merge.
+   - Next, PR 2 (0.25.0): intake against targets and maintenance over the 30 days before
+     today. `progressDays` in `src/data/checkins.ts` gives each day its kcal, protein, and
+     targets; add the maintenance estimate of the check-in in effect. PR 3 (0.26.0): habits
+     grids; `progressDays` has `logged`, but the grids need weigh-ins and the complete flag
+     separately. PR 4 (0.27.0): weight ranges, replacing `WINDOW_DAYS` in
+     `src/ui/weight/WeightView.tsx`.
+   - Charts need text alternatives; the week view uses a table, and the week strip's rings
+     (`WeekStrip.tsx`) show the `aria-hidden` graphic with a named item.
    Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the
    user's iPhone check passed: the week strip, swiping, the title's date field, eaten and
    left, selecting to copy, move, remove, or make a recipe, and copying a day.
@@ -138,7 +137,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 191.3 kB of the 200 kB budget (0.23.0, 2026-11-29); the log,
+- First-load JavaScript is 191.5 kB of the 200 kB budget (0.24.0 branch, 2026-11-29); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;

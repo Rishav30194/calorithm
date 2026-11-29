@@ -1,0 +1,43 @@
+# 0037. Progress averages count only logged days
+
+- **Status:** Accepted
+- **Date:** 2026-11-29
+- **Supersedes:** none
+
+## Context
+
+Phase 20's progress views show averages: the week's kcal and protein, and over 30 days the
+average difference from the target and the maintenance estimate. Most people miss logging
+some days. Treating a missed day as zero eaten would make every average look like a deficit,
+and the check-in already counts only days marked complete for the maintenance estimate.
+Phase 20 also gives the weight chart ranges, and the scope left open whether the chart moves to
+the new tab.
+
+## Decision
+
+An average counts only logged days: a day with at least one entry, or a day marked complete
+with nothing on it (eating nothing counts as zero). An unlogged day shows as "Not logged" or a
+gap, never as zero. **This week** counts today, since the week is still in progress. The
+30-day views cover the 30 days before today, so a half-logged today doesn't pull them down.
+A day's targets come from the check-in in effect that day (decision 0036), and an average
+target shows only when every day averaged has one, so a week that starts before the first
+check-in compares intake with no target rather than with some days' target. The weight chart
+with its ranges stays on the **Weight** tab, next to the weigh-ins it draws (the user's choice,
+2026-11-29); the **Progress** tab holds the week, intake, and habits views.
+
+## Alternatives
+
+| Option | Why not |
+|---|---|
+| Count every day, unlogged ones as zero | Every missed day reads as a fast and drags the average down |
+| Count only days marked complete | Most logged days aren't marked; the week would often show no average |
+| Leave today out of **This week** | On Monday the week would show nothing until Tuesday |
+| Move the weight chart to **Progress** | Separates the chart from the weigh-ins it draws and the form that adds them |
+
+## Consequences
+
+- Averages match what the user ate on the days they logged, not how often they logged; the
+  habits grid shows how often.
+- A partly logged day counts in full, so a forgotten dinner lowers the average. The habits
+  grid's "marked complete" count shows how many days are whole.
+- Revisit if the user wants averages over complete days only, as the check-in uses.
