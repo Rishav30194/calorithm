@@ -259,3 +259,34 @@ export const parseNutritionLabel = (text: string): LabelReading => {
     fatG: grams(isFat),
   }
 }
+
+// One reading from several of the same photo, read in different ways (decision 0039): a value
+// they agree on, or that only one gives, is kept; one they disagree on is left empty, since
+// at least one of them misread it.
+export const mergeReadings = (readings: readonly LabelReading[]): LabelReading => {
+  const agreed = <T>(values: readonly (T | null)[], same: (a: T, b: T) => boolean): T | null => {
+    const given = values.filter((value): value is T => value !== null)
+    const [first] = given
+    return first !== undefined && given.every((value) => same(value, first)) ? first : null
+  }
+  const number = (key: 'kcal' | 'proteinG' | 'carbsG' | 'fatG') =>
+    agreed(
+      readings.map((reading) => reading[key]),
+      (a, b) => a === b,
+    )
+  const basis = agreed(
+    readings.map((reading) => reading.basis),
+    (a, b) => a.size === b.size && a.unit === b.unit,
+  )
+  // A reading that missed the serving couldn't check its nutrients against it, so the merged
+  // serving checks them again: no nutrient weighs more than the serving.
+  const gramsMax = Math.min(basis?.size ?? MAX_GRAMS, MAX_GRAMS)
+  const grams = (key: 'proteinG' | 'carbsG' | 'fatG') => within(number(key), gramsMax)
+  return {
+    basis,
+    kcal: number('kcal'),
+    proteinG: grams('proteinG'),
+    carbsG: grams('carbsG'),
+    fatG: grams('fatG'),
+  }
+}

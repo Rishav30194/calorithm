@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { parseNutritionLabel } from './label'
+import { type LabelReading, mergeReadings, parseNutritionLabel } from './label'
 
 // Synthetic labels in each layout the parser reads; the values are made up.
 const usPanel = `Nutrition Facts
@@ -351,5 +351,75 @@ Fat 9 • Carbohydrate 4 • Protein 4`
         }
       }),
     )
+  })
+})
+
+describe('mergeReadings', () => {
+  const empty: LabelReading = { basis: null, kcal: null, proteinG: null, carbsG: null, fatG: null }
+  const serving = { size: 28, unit: 'g' } as const
+
+  it('keeps values the readings agree on, and a value only one reading has', () => {
+    expect(
+      mergeReadings([
+        { basis: serving, kcal: 160, proteinG: 5, carbsG: null, fatG: 14 },
+        { basis: serving, kcal: 160, proteinG: null, carbsG: 9, fatG: null },
+      ]),
+    ).toEqual({ basis: serving, kcal: 160, proteinG: 5, carbsG: 9, fatG: 14 })
+  })
+
+  it('leaves a value empty when the readings disagree, as a misread would', () => {
+    expect(
+      mergeReadings([
+        { ...empty, kcal: 100, basis: serving },
+        { ...empty, kcal: 10, basis: { size: 28, unit: 'ml' } },
+      ]),
+    ).toEqual(empty)
+  })
+
+  it('is empty for no readings, and the reading itself for one', () => {
+    expect(mergeReadings([])).toEqual(empty)
+    const one = { basis: serving, kcal: 1, proteinG: 2, carbsG: 3, fatG: 4 }
+    expect(mergeReadings([one])).toEqual(one)
+  })
+
+  it('only ever returns a value some reading gave, and never one two readings disagree on', () => {
+    const value = fc.option(fc.integer({ min: 0, max: 3 }))
+    const reading = fc.record({
+      basis: fc.option(
+        fc.record({ size: fc.constantFrom(28, 30), unit: fc.constantFrom<'g' | 'ml'>('g', 'ml') }),
+      ),
+      kcal: value,
+      proteinG: value,
+      carbsG: value,
+      fatG: value,
+    })
+    fc.assert(
+      fc.property(fc.array(reading, { maxLength: 4 }), (readings) => {
+        const merged = mergeReadings(readings)
+        for (const key of ['kcal', 'proteinG', 'carbsG', 'fatG'] as const) {
+          const given = readings.map((one) => one[key]).filter((one) => one !== null)
+          const agree = given.length > 0 && given.every((one) => one === given[0])
+          expect(merged[key]).toBe(agree ? given[0] : null)
+        }
+      }),
+    )
+  })
+})
+
+describe('mergeReadings and the serving cap', () => {
+  // One reading missed the serving size, so its misread protein ("3g" as "39") passed; the
+  // other read the 30 g serving, which no nutrient can exceed.
+  it('refuses a merged nutrient larger than the merged serving', () => {
+    const merged = mergeReadings([
+      { basis: null, kcal: null, proteinG: 39, carbsG: 16, fatG: 8 },
+      { basis: { size: 30, unit: 'g' }, kcal: 140, proteinG: null, carbsG: 16, fatG: null },
+    ])
+    expect(merged).toEqual({
+      basis: { size: 30, unit: 'g' },
+      kcal: 140,
+      proteinG: null,
+      carbsG: 16,
+      fatG: 8,
+    })
   })
 })

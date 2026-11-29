@@ -153,7 +153,7 @@ describe('LabelPanel errors', () => {
 describe('LabelPanel photos', () => {
   const photo = new File(['photo'], 'label.jpg', { type: 'image/jpeg' })
   const renderWith = (
-    readPhoto: (photo: Blob, onProgress: (p: number) => void) => Promise<string>,
+    readPhoto: (photo: Blob, onProgress: (p: number) => void) => Promise<string[]>,
   ) =>
     render(
       <LabelPanel
@@ -167,10 +167,10 @@ describe('LabelPanel photos', () => {
     )
 
   it('reads a photo’s text into the form, showing progress meanwhile', async () => {
-    let finish: (text: string) => void = () => {}
+    let finish: (texts: string[]) => void = () => {}
     const readPhoto = vi.fn((_photo: Blob, onProgress: (p: number) => void) => {
       onProgress(0.4)
-      return new Promise<string>((resolve) => (finish = resolve))
+      return new Promise<string[]>((resolve) => (finish = resolve))
     })
     renderWith(readPhoto)
 
@@ -178,12 +178,12 @@ describe('LabelPanel photos', () => {
     expect(readPhoto).toHaveBeenCalledWith(photo, expect.any(Function), expect.any(AbortSignal))
     expect(screen.getByRole('status')).toHaveTextContent(text.reading('40%'))
 
-    finish(label)
+    finish([label, label])
     expect(await screen.findByLabelText(editor.kcal)).toHaveValue('373')
   })
 
-  it('puts a photo’s text in the box when it holds no values, for correcting', async () => {
-    renderWith(vi.fn(async () => 'Nutrition information Protein'))
+  it('puts the longer text in the box when neither reading holds values, for correcting', async () => {
+    renderWith(vi.fn(async () => ['Protein', 'Nutrition information Protein']))
     await userEvent.upload(screen.getByLabelText(text.photo), photo)
 
     expect(await screen.findByLabelText(text.text)).toHaveValue('Nutrition information Protein')
@@ -196,7 +196,7 @@ describe('LabelPanel photos', () => {
     let signal: AbortSignal | undefined
     const readPhoto = vi.fn((_photo: Blob, _onProgress: (p: number) => void, s: AbortSignal) => {
       signal = s
-      return new Promise<string>(() => {})
+      return new Promise<string[]>(() => {})
     })
     const { unmount } = render(
       <LabelPanel
@@ -215,6 +215,21 @@ describe('LabelPanel photos', () => {
     expect(signal?.aborted).toBe(false)
     unmount()
     expect(signal?.aborted).toBe(true)
+  })
+
+  // Decision 0039: two readings of one photo, merged.
+  it('fills the form from both readings, leaving a value they disagree on empty', async () => {
+    const block =
+      'Nutrition Facts\nServing size 1 oz (28g)\nCalories 160\nTotal Fat 14g\nTotal Carbohydrate 9g'
+    const sparse = 'Nutrition Facts\nCalories 160\nTotal Carbohydrate 19g\nProtein 5g'
+    renderWith(vi.fn(async () => [block, sparse]))
+    await userEvent.upload(screen.getByLabelText(text.photo), photo)
+
+    expect(await screen.findByLabelText(editor.kcal)).toHaveValue('160')
+    expect(screen.getByLabelText(editor.servingSize)).toHaveValue('28')
+    expect(screen.getByLabelText(editor.fatG)).toHaveValue('14')
+    expect(screen.getByLabelText(editor.proteinG)).toHaveValue('5')
+    expect(screen.getByLabelText(editor.carbsG)).toHaveValue('')
   })
 
   it('says when the photo can’t be read, and keeps pasting available', async () => {

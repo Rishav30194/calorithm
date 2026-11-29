@@ -29,18 +29,18 @@ step (decision 0031); the user is fine with that.
    (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
    and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
 3. **Phase 13 (nutrition label photos) resumed 2026-11-29, round 2** (plan in
-   `docs/phases.md`). The user's 7 label photos (US panels) are in `~/Downloads/labels`,
-   which macOS blocks for this editor; Finder (through `osascript`) copied them into the
-   session scratchpad, where a Node script scored the app's engine and parser on them. Never
-   commit them or put them in tests. Measured: the app read 11 of 35 values right; full
-   resolution, grayscale, and contrast didn't help; parser fixes reach 15; reading in page
-   modes 6 and 11 and merging field by field reaches 27; cropping to the table 30; none of
-   these gave a wrong value. The user chose parser fixes plus two modes.
-   - **PR 3 (0.28.0), branch `feature/phase-13-parser`**: the parser fixes. Not pushed.
-   - Next, PR 4 (0.29.0): two page modes and the field-by-field merge, decision 0039. Then
-     the user's iPhone check, which also decides on a crop step.
+   `docs/phases.md`, decision 0039). The user's 7 label photos (US panels) are in
+   `~/Downloads/labels`, which macOS blocks for this editor; Finder (through `osascript`)
+   copied them into the session scratchpad. Never commit them or put them in tests. Run
+   through the app in Chromium: the shipped reader filled 9 of 35 values right and 5 wrong;
+   round 2 fills 18 right and 0 wrong. A Node measurement predicted better and proved wrong:
+   measure in the browser (a throwaway Playwright spec copied into `e2e/`, run, and deleted).
+   - **PR 3 (0.28.0), branch `feature/phase-13-two-modes`** (includes the parser commits from
+     `feature/phase-13-parser`, which won't get its own PR): parser fixes, two page modes
+     merged, the cap rechecked, high smoothing. Not pushed.
+   - Next: the user's iPhone check (reading time, and whether a crop step is worth it).
    - The photos' JPEGs carry EXIF orientation 6; the browser rotates by it, so any local
-     copy must be rotated and stripped of its EXIF before measuring, or it reads sideways.
+     copy must be rotated and stripped of its EXIF before measuring outside the browser.
 4. Optional iPhone check: **Export changes** in the sign-out warning. It shows only when
    signing out with changes that haven't synced (for example, log an entry offline, then
    sign out). **Export data** in settings and **Import data** passed on the user's iPhone

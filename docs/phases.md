@@ -786,15 +786,15 @@ Phase 12 waits for the user's MacroFactor subscription, so this phase runs first
   iPhone.
 
 **Round 2 plan (2026-11-29):** measured on 7 of the user's label photos (US panels, kept
-on the Mac and never committed) with the app's engine and parser in Node, scoring serving
-size, kcal, fat, carbs, and protein (35 values). The app read 11 right and 0 wrong. Full
-resolution, grayscale, and contrast didn't help; the misses come from layout, where text
-beside the table is merged into it and rows are lost. The user chose option B:
-- PR 3 (0.28.0): parser fixes for the misreads seen (15 right, 0 wrong).
-- PR 4 (0.29.0): read each photo in two page modes and merge the readings field by field
-  (27 right, 0 wrong); decision 0039.
-- Then the user's iPhone check, which also decides whether a crop step (30 right on the
-  photos, cropped by hand) is worth building.
+on the Mac and never committed), run through the app in Chromium, scoring serving size, kcal,
+fat, carbs, and protein (35 values). The shipped reader filled 9 right and 5 wrong. A first
+measurement in Node predicted far better and proved wrong, so only browser runs count. The
+user chose parser fixes plus reading in two modes (option B); one PR, since the parser fixes
+alone gained nothing in the browser:
+- PR 3 (0.28.0): parser fixes, two page modes merged field by field, the serving cap
+  checked again after merging, and high smoothing when scaling the photo (18 right, 0
+  wrong); decision 0039.
+- Then the user's iPhone check, which also decides whether a crop step is worth building.
 
 **Implementation notes:**
 - PR 1 (0.8.0): `parseNutritionLabel` (`src/domain/label.ts`, decision 0030) reads a row
@@ -832,7 +832,7 @@ beside the table is merged into it and rows are lost. The user chose option B:
   progress and stops the worker; the text box and photo button wait while a photo is read.
 - The browser test draws a label on a canvas and runs real recognition on it in both
   projects, and checks no request leaves the machine.
-- PR 3 (0.28.0): the serving weight is read from the first line naming a size ("Serving
+- PR 3 (0.28.0), parser: the serving weight is read from the first line naming a size ("Serving
   size", "Serv. size", or a misread such as "aid size") and the line after it, in brackets
   even when a slash follows ("(28g/about 1/4 cup)"), in grams spelled out ("(35 grams)"), or
   right after "size". "rotein" counts as protein, and "Sat. Fat" never as total fat. For a
@@ -845,6 +845,14 @@ beside the table is merged into it and rows are lost. The user chose option B:
   at a line's end ("Trans", "Saturated") joins the next line, the table ends at a misread
   footer ("per qram") or the 9, 4, 4 line, cut mid-line if needed, and a nutrient's own row
   wins over a mid-line mention.
+- PR 3 (0.28.0), reading (decision 0039): `labelReader.ts` reads the photo in page mode 6
+  (one block) and then 11 (scattered text) with one worker, progress running across both,
+  and returns both texts. `mergeReadings` in `src/domain/label.ts` keeps a value both
+  readings agree on or only one gives, leaves one they disagree on empty, and checks the
+  nutrients against the merged serving again (a reading that missed the serving let protein
+  "39" through). The canvas scales the photo with `imageSmoothingQuality = 'high'`: at the
+  default, two modes filled 21 right but 2 wrong. When neither reading finds a value, the
+  text box gets the longer text. In Chromium on a Mac a photo takes about 4 seconds.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 

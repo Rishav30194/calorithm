@@ -1,7 +1,7 @@
 import { type ChangeEvent, type FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 import type { FoodInput } from '@/data/foods'
-import { type LabelReading, parseNutritionLabel } from '@/domain/label'
+import { type LabelReading, mergeReadings, parseNutritionLabel } from '@/domain/label'
 import { strings } from '@/strings'
 
 import { emptyFoodValues, FoodForm } from '../food/FoodForm'
@@ -20,7 +20,8 @@ type Props = {
   backLabel?: string
   // After the food is logged, the picker closes.
   onDone: () => void
-  // Reads a photo's text, stopping when the signal aborts; tests pass their own.
+  // Reads a photo's text, once per way of reading it, stopping when the signal aborts; tests
+  // pass their own.
   readPhoto?: ReadPhoto
 }
 
@@ -28,7 +29,7 @@ type ReadPhoto = (
   photo: Blob,
   onProgress: (progress: number) => void,
   signal: AbortSignal,
-) => Promise<string>
+) => Promise<string[]>
 
 const readWithTesseract: ReadPhoto = async (photo, onProgress, signal) => {
   const { readLabelPhoto } = await import('./labelReader')
@@ -87,8 +88,7 @@ export const LabelPanel = ({
     [],
   )
 
-  const readText = (value: string) => {
-    const reading = parseNutritionLabel(value)
+  const showReading = (reading: LabelReading) => {
     if (valuesRead(reading) === 0) {
       setError(text.nothingRead)
       return
@@ -99,10 +99,11 @@ export const LabelPanel = ({
 
   const read = (event: FormEvent) => {
     event.preventDefault()
-    readText(labelText)
+    showReading(parseNutritionLabel(labelText))
   }
 
-  // The photo's text goes into the text box, so a misread can be corrected and read again.
+  // The form gets the readings merged (decision 0039). When they read nothing, the text box
+  // gets the longer text, so a misread can be corrected and read again.
   const choosePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
     const photo = event.target.files?.[0]
     event.target.value = ''
@@ -119,8 +120,10 @@ export const LabelPanel = ({
       setPhotoFailed(true)
       return
     }
-    setLabelText(recognized)
-    readText(recognized)
+    setLabelText(
+      recognized.reduce((longest, text) => (text.length > longest.length ? text : longest), ''),
+    )
+    showReading(mergeReadings(recognized.map(parseNutritionLabel)))
   }
 
   const photoHintId = useId()
