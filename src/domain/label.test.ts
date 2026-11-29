@@ -295,6 +295,102 @@ Fat 9 • Carbohydrate 4 • Protein 4`
     expect(parseNutritionLabel(text).fatG).toBe(8)
   })
 
+  // Layouts seen in Live Text's Copy All text, written as synthetic look-alikes.
+  it('reads rows copied before the title, with an explicit gram unit', () => {
+    const text = `% Daily Value**
+Total Fat 2.5g
+4%
+Total Carbohydrate 6g
+2%
+Protein 22g
+44%
+NUTRITION FACTS
+Serving Size:
+1 Scoop (32 grams)
+CALORIES
+120`
+    expect(parseNutritionLabel(text)).toEqual({
+      basis: { size: 32, unit: 'g' },
+      kcal: 120,
+      proteinG: 22,
+      carbsG: 6,
+      fatG: 2.5,
+    })
+  })
+
+  it('never joins a sentence onto a value row, as the daily-calories footnote', () => {
+    const text =
+      'Nutrition Facts\nServing size (32g)\nCALORIES\n120\n2000 calories a day is used for general nutrition advice.'
+    expect(parseNutritionLabel(text).kcal).toBe(120)
+  })
+
+  it('reads a kcal value copied on the line before "Calories"', () => {
+    const text =
+      'Nutrition Facts\nServing size 1 oz (28g)\nAmount per serving\n150\nCalories\n\n% Daily Value*\nTotal Fat 9g'
+    expect(parseNutritionLabel(text).kcal).toBe(150)
+  })
+
+  it('reads kcal from the only lone number when the values were copied as a column', () => {
+    const text = `Nutrition Facts
+Serving size
+3/4 cup (170g)
+Amount per serving
+Calories
+Total Fat 0g
+Total Carbohydrate 8g
+Protein 15g
+Vitamin D 0mcg 0%
+110
+% Daily Value*
+0%
+3%
+30%`
+    expect(parseNutritionLabel(text)).toMatchObject({ kcal: 110, proteinG: 15 })
+  })
+
+  it('leaves kcal empty when several lone numbers could be it', () => {
+    const text =
+      'Nutrition Facts\nServing size (170g)\nCalories\nTotal Fat 0g\n110\n25\n% Daily Value*'
+    expect(parseNutritionLabel(text).kcal).toBeNull()
+  })
+
+  // Review of the Live Text layouts: cases each rule must not misread.
+  it('never takes a daily-value footnote before the title as a row', () => {
+    const text =
+      'Total Fat Less than 65g\nNutrition Facts\nServing size (300g)\nCalories 120\nTotal Fat <0.5g\nProtein 3g'
+    expect(parseNutritionLabel(text).fatG).toBeNull()
+  })
+
+  it('reads rows before the title only once a serving size is read', () => {
+    const text = 'Total Carbohydrate 300g\nNutrition Facts\nCalories 120\nTotal Carbohydrate <1g'
+    expect(parseNutritionLabel(text).carbsG).toBeNull()
+  })
+
+  it('never reads a claim and a value on the next line before the title as a row', () => {
+    const text =
+      'High protein\n22g\nNutrition Facts\nServing size (300g)\nCalories 100\nProtein 2.5 mg'
+    expect(parseNutritionLabel(text).proteinG).toBeNull()
+  })
+
+  it('joins value lines with whole-word units or a DV tag onto their row', () => {
+    const top = 'Nutrition Facts\nServing size (300g)\nCalories 100'
+    expect(parseNutritionLabel(`${top}\nProtein\n22 grams`).proteinG).toBe(22)
+    expect(parseNutritionLabel(`${top}\nTotal Fat\n9g 12% DV`).fatG).toBe(9)
+    expect(parseNutritionLabel('Typical values\nEnergy\n373 Calories\nProtein 2g').kcal).toBe(373)
+  })
+
+  it('never takes the servings per container as kcal', () => {
+    const text =
+      'Nutrition Facts\nServing Size 1 cup (240mL)\nServings Per Container 12\nCalories\nTotal Fat 2g'
+    expect(parseNutritionLabel(text).kcal).toBeNull()
+  })
+
+  it('takes a lone number as kcal only between "Calories" and "% Daily Value"', () => {
+    const text =
+      'Nutrition Facts\nServing size (240g)\nCalories\nTotal Fat 1g\nbased on a\n2000\ncalorie diet'
+    expect(parseNutritionLabel(text).kcal).toBeNull()
+  })
+
   it('refuses per-100 g values no food can have, as a misread digit can make', () => {
     const label = 'Per 100 g\nEnergy 950 kcal\nProtein 120 g\nFat 59 g\nCarbohydrate 40 g'
     expect(parseNutritionLabel(label)).toMatchObject({ kcal: null, proteinG: null, fatG: 59 })
@@ -329,6 +425,12 @@ Fat 9 • Carbohydrate 4 • Protein 4`
       `Nutritional information per 100 g\nEnergy (kcal) ${v.kcal}\nProtein (g) ${v.proteinG}\nCarbohydrate (g) ${v.carbsG}\nTotal Sugars (g) 0.3\nTotal Fat (g) ${v.fatG}\nSaturated Fat (g) 0.1`,
     us: (v) =>
       `Nutrition Facts\nServing size 1 bar (40g)\nCalories ${v.kcal}\nTotal Fat ${v.fatG}g 5%\nSaturated Fat 0.1g 1%\nTotal Carbohydrate ${v.carbsG}g 9%\nTotal Sugars 0.2g\nProtein ${v.proteinG}g`,
+    // Live Text's Copy All: the rows before the title, and kcal on its own line.
+    liveTextRowsFirst: (v) =>
+      `% Daily Value*\nTotal Fat ${v.fatG}g\n5%\nTotal Carbohydrate ${v.carbsG}g\n9%\nProtein ${v.proteinG}g\nNutrition Facts\nServing Size:\n1 bar (40 grams)\nCalories\n${v.kcal}`,
+    // Live Text's Copy All: the values as a column after the names.
+    liveTextColumn: (v) =>
+      `Nutrition Facts\nServing size\n1 bar (40g)\nAmount per serving\nCalories\nTotal Fat ${v.fatG}g\nTotal Carbohydrate ${v.carbsG}g\nProtein ${v.proteinG}g\n${v.kcal}\n% Daily Value*\n5%\n9%`,
   }
 
   it('reads back any values written in each layout', () => {

@@ -878,6 +878,22 @@ rows rebuilt from word positions reached 25. The user chose Live Text and Paste 
   `/code-review`: while a paste waits on Safari's prompt, every other way in is held (as
   during a photo read), each action clears the last one's message, and the fallback
   wording works with a mouse too.
+- PR 5 (0.30.0): on the iPhone, pasting still missed on every photo. Live Text's own
+  transcript on the Mac (VisionKit `ImageAnalyzer`, what Copy All copies) read 29 of 35
+  values through the parser, with 1 wrong: it copies rows before the title, a value on the
+  line before "Calories", and values as a column after the names. The parser now joins only
+  value lines onto a row (so "2000 calories a day…" isn't), reads rows before the title as a
+  fallback with an explicit gram amount, and gives a "Calories" line with no number the bare
+  number on the line before it, or else the table's only lone number. Live Text's transcript
+  then reads 35 of 35; the photo path reads 19 right and 0 wrong in the browser. After
+  `/code-review`: rows before the title come from the lines as copied (never joined), only
+  once a serving size is read, only as a name followed by values with a gram amount, and
+  never with "less than" and the like (a daily-value footnote); value lines may use whole-word
+  units ("22 grams") and a "% DV" tag; the line before an empty "Calories" counts only as a
+  bare number or "Amount per serving" with one (not "Servings Per Container 12"); and the
+  lone number must sit between "Calories" and "% Daily Value". Both layouts joined the
+  property test. A joined row still takes every value line after it, as two-column tables
+  need (pre-existing).
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 
