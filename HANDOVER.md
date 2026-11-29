@@ -37,7 +37,8 @@ step (decision 0031); the user is fine with that.
    measure in the browser (a throwaway Playwright spec copied into `e2e/`, run, and deleted).
    - **PR 3 (0.28.0), branch `feature/phase-13-two-modes`** (includes the parser commits from
      `feature/phase-13-parser`, which won't get its own PR): parser fixes, two page modes
-     merged, the cap rechecked, high smoothing. Not pushed.
+     merged, the cap rechecked, high smoothing. `/code-review` findings fixed in both
+     rounds; `check:full` passed. Not pushed.
    - Next: the user's iPhone check (reading time, and whether a crop step is worth it).
    - The photos' JPEGs carry EXIF orientation 6; the browser rotates by it, so any local
      copy must be rotated and stripped of its EXIF before measuring outside the browser.

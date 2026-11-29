@@ -26,8 +26,8 @@ only one gives, is kept; a value they disagree on is left empty. Readings that n
 different bases give nothing, and beside a per-100 basis a reading that found none is
 ignored, since it may have read the serving column. The merged basis checks the values again,
 so a reading that missed the serving can't pass a nutrient heavier than it, or kcal over 900
-per 100 g. The photo is scaled down with the canvas's high smoothing quality. In the browser this
-fills 18 of the 35 values with none wrong.
+per 100 g. The photo is scaled down with the canvas's high smoothing quality. In the browser
+this fills 18 of the 35 values with none wrong.
 
 ## Alternatives
 
