@@ -7,27 +7,24 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (session ended 2026-11-29): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.19.0** (tag `v0.19.0`, once the deploy
-tags it). Phases 1 to 11, 14
-to 16, and 19 are done, each with the user's iPhone check; phase 18 is deployed and waits for
-its iPhone check; phase 13 is parked; phase 12 waits
+`https://rishav30194.github.io/calorithm/` as **0.19.0** (tag `v0.19.0`). Phases 1 to
+11, 14 to 16, 18, and 19 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits
 for the user's MacroFactor subscription. The hosted project has migrations through
-`20261129010001`, and `min_app_version` is 0.17.0. The README, `PLAN.md`, and
+`20261129020000`, and `min_app_version` is 0.19.0. The README, `PLAN.md`, and
 `docs/architecture.md` match 0.19.0 (2026-11-29); update them when a phase changes what users
 get. Foods from a barcode scan or a nutrition label log one serving without the amount step
 (decision 0031); the user is fine with that.
 
-1. **Phase 18 (goal weight and maintenance mode) is deployed as 0.19.0** (2026-11-29). Plan
-   in `docs/phases.md`; rules in decision 0035. PR 1 (#64, calculation), PR 2 (#65, schema),
-   and PR 3 (screens) are merged. The hosted project has migrations through
-   `20261129010001` (applied by the user 2026-11-29; the columns were confirmed through the
-   public API, the constraints only by the user's `migration list --remote`).
-   Next: the user's iPhone check of the profile form's goal weight and preview and the
-   check-in's **Goal** section. Then, once 0.19.0 is on every device, a release raising
-   `min_app_version` to 0.19.0 (plan step 4), and close the phase. Then phases 17 and 20.
-   Known limit: the profile switch at a reached goal writes the whole local profile row, as
-   every profile save does, so a change from another device not yet pulled can be lost.
-2. Phases done this session, for reference: 19 (higher-calorie days, 0.13.0, decision 0033),
+1. **Next phase: 17 (log navigation and selection)**, then 20 (progress views, on a new
+   **Progress** tab). Both are written in `docs/phases.md`. The user's "start phase N"
+   approves that phase's written scope; write the PR plan into the phase first.
+   Phase 18 is done (2026-11-29, 0.19.0, decision 0035): goal weight, keeping a weight inside
+   a band, and the switch at a reached goal. The hosted project has migrations through
+   `20261129020000`, which raised `min_app_version` to 0.19.0. Known limit: the switch at a
+   reached goal writes the whole local profile row, as every profile save does, so a change
+   from another device not yet pulled can be lost.
+2. Phases done in recent sessions, for reference: 18 (goal weight and maintenance mode,
+   0.19.0, decision 0035), 19 (higher-calorie days, 0.13.0, decision 0033),
    15 (the plate and meal suggestions, 0.15.0), and 16 (quick add and recipes as ingredients,
    0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
 3. **Phase 13 (nutrition label photos) is parked** at the user's request. It works on the

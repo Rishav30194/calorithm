@@ -1054,8 +1054,8 @@ meal without editing the recipe.
 
 ## Phase 18 — Goal weight and maintenance mode
 
-**Status:** In progress: PRs 1 to 3 built (0.19.0), not yet merged; the minimum version
-release follows once 0.19.0 is on every device
+**Status:** Done (2026-11-29): deployed in 0.19.0 (#64 to #66), the user's iPhone check
+passed, and `min_app_version` is 0.19.0
 
 **Goal:** aim at a weight, see when you'll reach it, then hold it there.
 
@@ -1138,6 +1138,9 @@ release follows once 0.19.0 is on every device
   goal in the same transaction, only while the profile still holds that goal. Like every
   profile save, the switch writes the whole local row, so a change made on another device and
   not yet pulled can be overwritten.
+- Step 4: migration `20261129020000_min_app_version_0_19_0`, applied by the user once they
+  confirmed every device ran 0.19.0 (2026-11-29). An older app now stops syncing and asks
+  for the update.
 
 ## Phase 19 — Higher-calorie days
 
