@@ -227,10 +227,10 @@ export const strings = {
       stepPaste: 'Come back here and tap Paste.',
       paste: 'Paste',
       pasteFailed:
-        'Couldn’t read what you copied. Press and hold the box below, choose Paste, then Read label.',
+        'Couldn’t read what you copied. Paste it into the box below yourself, then select Read label.',
       pasteEmpty: 'Nothing is copied yet. Copy the label’s text first, then tap Paste.',
       text: 'Label text',
-      textHint: 'If Paste doesn’t work, press and hold here and choose Paste.',
+      textHint: 'If Paste doesn’t work, paste the text here yourself.',
       read: 'Read label',
       nothingRead:
         'No nutrition values found in that text. Check it’s the nutrition label, or enter the food by hand.',

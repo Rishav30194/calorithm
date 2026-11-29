@@ -41,7 +41,7 @@ step (decision 0031); the user is fine with that.
    - **Round 3, PR 4 (0.29.0), branch `feature/phase-13-paste`**: Live Text and **Paste**
      first, photo reading as the fallback (decision 0040). Apple's Vision on the Mac read the
      photos into 34 of 35 values (script: `swift` with `VNRecognizeTextRequest`, orientation
-     from the file). Not pushed.
+     from the file). `check:full` passed and `/code-review` findings are fixed. Not pushed.
    - Next: the user's iPhone check: does Copy All's text fill all four numbers? If a label
      misses, get the copied text and fix the parser with it (synthetic look-alike in tests).
    - The photos' JPEGs carry EXIF orientation 6; the browser rotates by it, so any local

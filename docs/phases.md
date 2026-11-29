@@ -874,7 +874,10 @@ rows rebuilt from word positions reached 25. The user chose Live Text and Paste 
   refused read says to press and hold the box and paste; an empty clipboard says to copy
   first. The text box and **Read label** follow, then **Photo of label**, now a secondary
   button whose hint says it misses more values. The browser test grants Chromium clipboard
-  access and pastes synthetic text laid out as Live Text copies a US panel.
+  access and pastes synthetic text laid out as Live Text copies a US panel. After
+  `/code-review`: while a paste waits on Safari's prompt, every other way in is held (as
+  during a photo read), each action clears the last one's message, and the fallback
+  wording works with a mouse too.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 

@@ -266,7 +266,7 @@ describe('LabelPanel paste', () => {
     expect(within(steps).getByRole('button', { name: text.paste })).toBeInTheDocument()
   })
 
-  it('reads the copied label into the form in one tap, keeping the text', async () => {
+  it('reads the copied label into the form in one tap', async () => {
     const readClipboard = vi.fn(async () => label)
     renderWith(readClipboard)
     await userEvent.click(screen.getByRole('button', { name: text.paste }))
@@ -281,6 +281,27 @@ describe('LabelPanel paste', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(text.pasteFailed)
     expect(screen.getByLabelText(text.text)).toBeEnabled()
+  })
+
+  it('holds every other way in while Safari’s paste prompt waits', async () => {
+    let finish: (text: string) => void = () => {}
+    renderWith(vi.fn(() => new Promise<string>((resolve) => (finish = resolve))))
+    await userEvent.click(screen.getByRole('button', { name: text.paste }))
+
+    expect(screen.getByRole('button', { name: text.paste })).toBeDisabled()
+    expect(screen.getByLabelText(text.photo)).toBeDisabled()
+    expect(screen.getByLabelText(text.text)).toBeDisabled()
+    finish(label)
+    expect(await screen.findByLabelText(editor.kcal)).toHaveValue('373')
+  })
+
+  it('clears a refused paste’s message once the text is typed in', async () => {
+    renderWith(vi.fn(async () => Promise.reject(new Error('denied'))))
+    await userEvent.click(screen.getByRole('button', { name: text.paste }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.pasteFailed)
+
+    await userEvent.type(screen.getByLabelText(text.text), 'Protein')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('says nothing is copied yet for an empty clipboard', async () => {

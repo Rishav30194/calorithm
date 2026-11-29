@@ -91,6 +91,8 @@ export const LabelPanel = ({
   const [progress, setProgress] = useState<number | null>(null)
   const [photoFailed, setPhotoFailed] = useState(false)
   const [pasteProblem, setPasteProblem] = useState<PasteProblem | null>(null)
+  // While Safari's paste prompt waits, nothing else may start and replace what it reads.
+  const [pasting, setPasting] = useState(false)
   // A photo still being read when the panel closes is stopped, and its text ignored.
   const reading = useRef<AbortController | null>(null)
   useEffect(
@@ -109,11 +111,14 @@ export const LabelPanel = ({
     setStep({ kind: 'form', reading })
   }
 
-  // The copied text goes into the box too, so a misread can be corrected and read again.
+  // The copied text goes into the box too, which shows when it reads nothing, for correcting.
   const paste = async () => {
     setError(undefined)
     setPasteProblem(null)
+    setPhotoFailed(false)
+    setPasting(true)
     const copied = await readClipboard().catch(() => null)
+    setPasting(false)
     if (copied === null) {
       setPasteProblem('failed')
       return
@@ -128,6 +133,7 @@ export const LabelPanel = ({
 
   const read = (event: FormEvent) => {
     event.preventDefault()
+    setPasteProblem(null)
     showReading(parseNutritionLabel(labelText))
   }
 
@@ -139,6 +145,7 @@ export const LabelPanel = ({
     if (!photo) return
     setError(undefined)
     setPhotoFailed(false)
+    setPasteProblem(null)
     setProgress(0)
     const controller = new AbortController()
     reading.current = controller
@@ -158,6 +165,8 @@ export const LabelPanel = ({
     showReading(merged)
   }
 
+  // A photo or a paste in progress holds every other way in.
+  const busy = progress !== null || pasting
   const photoHintId = useId()
   const stepsId = useId()
 
@@ -194,7 +203,7 @@ export const LabelPanel = ({
             <button
               type="button"
               onClick={() => void paste()}
-              disabled={progress !== null}
+              disabled={busy}
               className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
             >
               {text.paste}
@@ -212,15 +221,16 @@ export const LabelPanel = ({
             onChange={(value) => {
               setLabelText(value)
               setError(undefined)
+              setPasteProblem(null)
             }}
             error={error}
             rows={8}
-            // Text from a photo replaces the box's contents, so it waits while one is read.
-            disabled={progress !== null}
+            // Text from a photo or a paste replaces the box's contents, so it waits meanwhile.
+            disabled={busy}
           />
           <button
             type="submit"
-            disabled={progress !== null}
+            disabled={busy}
             className="min-h-11 rounded-lg border border-border px-4 font-semibold disabled:opacity-60"
           >
             {text.read}
@@ -237,13 +247,13 @@ export const LabelPanel = ({
           <h3 className="text-sm font-semibold text-muted">{text.or}</h3>
           <div className="flex flex-col gap-1">
             <label
-              aria-disabled={progress !== null}
+              aria-disabled={busy}
               className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border px-4 font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent aria-disabled:cursor-default aria-disabled:opacity-60"
             >
               <input
                 type="file"
                 accept="image/*"
-                disabled={progress !== null}
+                disabled={busy}
                 onChange={(event) => void choosePhoto(event)}
                 aria-describedby={photoHintId}
                 className="sr-only"
