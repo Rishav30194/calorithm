@@ -197,9 +197,7 @@ describe('HabitsView', () => {
   it('shows two calendars of 30 days, nothing done, for an empty history', () => {
     render(<HabitsView days={habitMonth()} today={today} locale="en-GB" />)
     for (const name of [text.weighInsHabit, text.completeHabit]) {
-      expect(
-        within(grid(name)).getByText(`${text.thisWeek('0')} · ${text.lastDays('0', '30')}`),
-      ).toBeInTheDocument()
+      expect(within(grid(name)).getByText(text.habitSummary('0', '0', '30'))).toBeInTheDocument()
       // 2026-10-27 (a Tuesday) to Wednesday 2026-11-25: five rows of weeks.
       expect(within(grid(name)).getAllByRole('row')).toHaveLength(6)
       expect(within(grid(name)).getAllByRole('cell')).toHaveLength(35)
@@ -223,14 +221,10 @@ describe('HabitsView', () => {
       />,
     )
     expect(
-      within(grid(text.weighInsHabit)).getByText(
-        `${text.thisWeek('2')} · ${text.lastDays('3', '30')}`,
-      ),
+      within(grid(text.weighInsHabit)).getByText(text.habitSummary('2', '3', '30')),
     ).toBeInTheDocument()
     expect(
-      within(grid(text.completeHabit)).getByText(
-        `${text.thisWeek('1')} · ${text.lastDays('2', '30')}`,
-      ),
+      within(grid(text.completeHabit)).getByText(text.habitSummary('1', '2', '30')),
     ).toBeInTheDocument()
     expect(screen.getByText(text.weighedIn('Mon 23 Nov'))).toBeInTheDocument()
     expect(screen.getByText(text.notMarkedComplete('Mon 23 Nov'))).toBeInTheDocument()

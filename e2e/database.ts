@@ -103,8 +103,7 @@ export const serverBarcodeOf = (userId: string, name: string): string =>
   )
 
 // Deletes a user's log entries, day marks, and weigh-ins between two days, inclusive, on the
-// local server,
-// so a test that counts what's logged in a window starts from an empty one.
+// local server, so a test that counts what's logged in a window starts from an empty one.
 export const clearDaysOf = (userId: string, first: string, last: string): void => {
   void runSql(
     `

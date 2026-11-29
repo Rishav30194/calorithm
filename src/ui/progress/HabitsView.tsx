@@ -44,9 +44,11 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
         {title}
       </h3>
       <p className="text-muted">
-        {text.thisWeek(formatCount(count.week, locale))}
-        {' · '}
-        {text.lastDays(formatCount(count.range, locale), formatCount(days.length, locale))}
+        {text.habitSummary(
+          formatCount(count.week, locale),
+          formatCount(count.range, locale),
+          formatCount(days.length, locale),
+        )}
       </p>
       <table className="w-full table-fixed text-center text-sm">
         <thead className="text-muted">
