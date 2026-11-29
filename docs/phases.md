@@ -742,7 +742,9 @@ the general formula.
 
 ## Phase 13 — Nutrition label
 
-**Status:** Parked (2026-11-22): both PRs shipped in 0.9.0; photo reading works on the iPhone but needs close photos and misses fields. Improvements are planned in `HANDOVER.md`.
+**Status:** In progress (resumed 2026-11-29): both PRs shipped in 0.9.0; photo reading works
+on the iPhone but needs close photos and misses fields. Round 2 improves it; see its plan
+below.
 
 **Goal:** fill the food form from a pack's nutrition facts label, when there's no barcode or
 Open Food Facts doesn't know it.
@@ -783,6 +785,17 @@ Phase 12 waits for the user's MacroFactor subscription, so this phase runs first
   use; browser tests with a generated label image; the user checks real labels on the
   iPhone.
 
+**Round 2 plan (2026-11-29):** measured on 7 of the user's label photos (US panels, kept
+on the Mac and never committed) with the app's engine and parser in Node, scoring serving
+size, kcal, fat, carbs, and protein (35 values). The app read 11 right and 0 wrong. Full
+resolution, grayscale, and contrast didn't help; the misses come from layout, where text
+beside the table is merged into it and rows are lost. The user chose option B:
+- PR 3 (0.28.0): parser fixes for the misreads seen (15 right, 0 wrong).
+- PR 4 (0.29.0): read each photo in two page modes and merge the readings field by field
+  (27 right, 0 wrong); decision 0039.
+- Then the user's iPhone check, which also decides whether a crop step (30 right on the
+  photos, cropped by hand) is worth building.
+
 **Implementation notes:**
 - PR 1 (0.8.0): `parseNutritionLabel` (`src/domain/label.ts`, decision 0030) reads a row
   only when the nutrient's name comes before its first number, starting at the table (a
@@ -819,6 +832,14 @@ Phase 12 waits for the user's MacroFactor subscription, so this phase runs first
   progress and stops the worker; the text box and photo button wait while a photo is read.
 - The browser test draws a label on a canvas and runs real recognition on it in both
   projects, and checks no request leaves the machine.
+- PR 3 (0.28.0): the serving weight is read from the first line naming a size ("Serving
+  size", "Serv. size", or a misread such as "aid size") and the line after it, in brackets
+  even when a slash follows ("(28g/about 1/4 cup)"), in grams spelled out ("(35 grams)"), or
+  right after "size". "rotein" counts as protein, and "Sat. Fat" never as total fat. For a
+  one-column label, a nutrient named mid-line ("0% DV), Protein 5g") is read from the parts
+  between commas, brackets, and bullets, only with a gram unit. The table ends at a
+  "Calories per gram" line. A value larger than the serving was already refused; with the
+  serving now read, "7g" misread as "70" stays empty.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 
