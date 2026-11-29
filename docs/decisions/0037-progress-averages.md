@@ -28,7 +28,13 @@ differences from the target and maintenance pair each logged day with its own li
 over the days that had one, since a paired difference doesn't mix days; when that's fewer than
 all the logged days, the screen says how many ("from 3 of 20 logged days"). The weight chart
 with its ranges stays on the **Weight** tab, next to the weigh-ins it draws (the user's choice,
-2026-11-29); the **Progress** tab holds the week, intake, and habits views.
+2026-11-29); the **Progress** tab holds the week, intake, and habits views. A weight range
+counts days back from today, today included (1 week is 7 days, 1 month 30, 3 months 90,
+6 months 182, 1 year 365, and all starts at the first weigh-in), and opens at 3 months, the
+earlier fixed window. Its average is the mean of the weigh-ins in it, and its change is the
+trend on the last day minus the trend at the range's first weigh-in, shown only with at least
+2 weigh-ins. The trend at the top of the screen still needs a weigh-in in the last 90 days,
+whatever the range.
 
 ## Alternatives
 
@@ -38,6 +44,8 @@ with its ranges stays on the **Weight** tab, next to the weigh-ins it draws (the
 | Count only days marked complete | Most logged days aren't marked; the week would often show no average |
 | Hide a 30-day difference unless every logged day had the line | A first check-in inside the 30 days would hide the comparison for up to a month |
 | Leave today out of **This week** | On Monday the week would show nothing until Tuesday |
+| Calendar months for the ranges | A month's length would vary with the day it's opened; fixed day counts compare like with like |
+| Average the trend over the range | The trend lags the weigh-ins, so the average of what the scale said is easier to check |
 | Move the weight chart to **Progress** | Separates the chart from the weigh-ins it draws and the form that adds them |
 
 ## Consequences

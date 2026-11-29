@@ -34,9 +34,13 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
      weigh-in and marked-complete calendars over the 30 days up to today. Not pushed;
      `/code-review` findings fixed (all minor; the extra weigh-in read in every
      `progressDays` call is kept on purpose, see the PR 3 notes).
-   - Next, PR 4 (0.27.0): weight ranges (1 week to all) on the **Weight** tab, replacing
-     `WINDOW_DAYS` in `src/ui/weight/WeightView.tsx`, with the average and the change over
-     the range. Progress browser tests use slots 0 to 7 of `wednesdayFor`.
+   - **PR 4 (0.27.0), branch `feature/phase-20-ranges`, stacked on PR 3**: weight ranges
+     (1W to All) on the **Weight** tab, with the average and the change over the range,
+     replacing **Show all weigh-ins**. Not pushed.
+   - All four PRs are built; none is pushed. To ship: push, open, and merge them in order
+     (see "How stacked PRs go"), then the user's iPhone check closes the phase. Check there:
+     the target and maintenance lines on **Last 30 days** (no browser test has a check-in),
+     the habit calendars, and the range buttons.
    - Charts need text alternatives; the week view uses a table, and the week strip's rings
      (`WeekStrip.tsx`) show the `aria-hidden` graphic with a named item.
    Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the
@@ -145,7 +149,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 191.5 kB of the 200 kB budget (0.24.0 branch, 2026-11-29); the log,
+- First-load JavaScript is about 192 kB of the 200 kB budget (0.27.0 branch, 2026-11-29); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;

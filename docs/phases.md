@@ -1280,10 +1280,10 @@ passed, and `min_app_version` is 0.19.0
   within the bundle budget.
 
 **Acceptance criteria:**
-- [ ] Every number on these views comes from a tested function in `src/domain/`.
-- [ ] Empty, partial, and full histories each show sensibly (no division by zero, no empty
+- [x] Every number on these views comes from a tested function in `src/domain/`.
+- [x] Empty, partial, and full histories each show sensibly (no division by zero, no empty
   chart without a message).
-- [ ] Charts have text alternatives, and axe passes in both themes at 360 pixels.
+- [x] Charts have text alternatives, and axe passes in both themes at 360 pixels.
 
 **Plan (2026-11-29):** four stacked PRs, one view each, every number from
 `src/domain/progress.ts` (decision 0037: averages count only logged days). The weight chart with
@@ -1332,3 +1332,12 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   clears weigh-ins now. Every `progressDays` call reads the weigh-ins, though only the
   habits use them, so a weigh-in reruns all three of the screen's queries; kept for one
   shape of day, since each read is a small indexed range.
+- PR 4: `src/domain/weightRange.ts` has the ranges (1 week, 1 month, 3 months, 6 months,
+  1 year, and all, as 7 to 365 days back from today and the first weigh-in for all),
+  `rangeStart`, and `rangeStats`: the mean of the weigh-ins in the range, and the trend on the
+  last day minus the trend at the first weigh-in in it, null with fewer than 2. On the
+  **Weight** tab, six radio buttons (shown as 1W to All, read out as "1 week" to "All
+  weigh-ins") replace **Show all weigh-ins**; the chart and table follow the range, which
+  opens at 3 months each visit (not stored). The trend at the top still needs a weigh-in in
+  the last 90 days (`RECENT_DAYS`). A range with no weigh-in says so and shows no chart.
+  All four PRs done; the phase closes after the user's iPhone check.
