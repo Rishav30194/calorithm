@@ -46,3 +46,15 @@ export const targets = (input: TargetInput): Targets => {
     floorApplied,
   }
 }
+
+// What's left of a target, or how far past it, in the places shown: whole kcal, or protein's
+// one decimal.
+export const leftOf = (
+  eaten: number,
+  target: number,
+  places = 0,
+): { amount: number; over: boolean } => {
+  const scale = 10 ** places
+  const gap = Math.round((target - eaten) * scale) / scale
+  return { amount: Math.abs(gap) + 0, over: gap < 0 }
+}

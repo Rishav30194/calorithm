@@ -119,9 +119,15 @@ test.describe('the weekly check-in', () => {
     await expect(page.getByText(/^Next check-in/)).toBeVisible()
 
     await page.goto('./#/log')
-    await expect(page.getByRole('region', { name: 'Today against your targets' })).toContainText(
-      `0 kcal of ${kcal}`,
-    )
+    const bars = page.getByRole('region', { name: 'Today against your targets' })
+    await expect(bars).toContainText(`0 kcal of ${kcal}`)
+
+    // Phase 17: left instead of eaten, remembered on the device.
+    await bars.getByText('Left', { exact: true }).click()
+    await expect(bars).toContainText(`${kcal} left of ${kcal}`)
+    await expectNoAxeViolations(page)
+    await page.reload()
+    await expect(bars).toContainText(`${kcal} left of ${kcal}`)
     await waitForSync(page)
   })
 

@@ -16,8 +16,8 @@ strip. The app keeps every check-in, but not the history of the profile's higher
 A day's ring target is the kcal target of the latest check-in dated on or before that day,
 split by the profile's higher-calorie days as they are now (decision 0033), with the floor of
 that check-in and the profile. A day before the first check-in has no target, and its ring
-shows only the day's total. Today's target bars keep using the latest check-in, which is the
-check-in in effect today.
+shows only the day's total. Today's target bars use the same check-in in effect, so the bars
+and the ring agree even when a check-in dated later has synced in.
 
 ## Alternatives
 

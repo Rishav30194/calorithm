@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { type TargetInput, targets } from './targets'
+import { leftOf, type TargetInput, targets } from './targets'
 
 const base: TargetInput = {
   maintenanceKcal: 2500,
@@ -143,6 +143,34 @@ describe('targets', () => {
           Math.abs(appliedRateKgPerWeek * 100 - Math.round(appliedRateKgPerWeek * 100)),
         ).toBeLessThan(1e-6)
       }),
+    )
+  })
+})
+
+// Phase 17: what's left of a target, or how far past it.
+describe('leftOf', () => {
+  it('is the target minus what was eaten, or the amount over', () => {
+    expect(leftOf(1200, 2000)).toEqual({ amount: 800, over: false })
+    expect(leftOf(2000, 2000)).toEqual({ amount: 0, over: false })
+    expect(leftOf(2350, 2000)).toEqual({ amount: 350, over: true })
+  })
+
+  it('rounds protein to one decimal, as shown', () => {
+    expect(leftOf(100.04, 147.6, 1)).toEqual({ amount: 47.6, over: false })
+  })
+
+  it('adds back up to the target, or past it by the amount over', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 20000 }),
+        fc.integer({ min: 1, max: 25000 }),
+        (e, t) => {
+          const { amount, over } = leftOf(e, t)
+          expect(over).toBe(e > t)
+          expect(amount).toBeGreaterThanOrEqual(0)
+          expect(over ? e - amount : e + amount).toBe(t)
+        },
+      ),
     )
   })
 })

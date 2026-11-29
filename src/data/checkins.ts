@@ -117,11 +117,29 @@ export const latestCheckin = async (db: LocalDb): Promise<CheckinFields | null> 
   return readable.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
 }
 
+const readableCheckins = async (db: LocalDb): Promise<CheckinFields[]> =>
+  (await visibleRows(db, checkinsSpec)).flatMap((row) => {
+    const fields = fieldsFromRow(row)
+    return fields ? [fields] : []
+  })
+
+const checkinOn = async (db: LocalDb, day: string): Promise<CheckinFields | null> =>
+  checkinInEffect(await readableCheckins(db), day)
+
 // What each day's targets are worked out from (decision 0033): the latest check-in's targets,
 // the higher of its floor and the profile's, and the profile's higher-calorie days. Null before the first
 // check-in.
-export const weekPlan = async (db: LocalDb, userId: string): Promise<WeekPlan | null> => {
-  const [latest, profile] = await Promise.all([latestCheckin(db), readProfile(db, userId)])
+// With a day, the check-in in effect that day (decision 0036), so a day's bars agree with its
+// ring in the week strip.
+export const weekPlan = async (
+  db: LocalDb,
+  userId: string,
+  day?: string,
+): Promise<WeekPlan | null> => {
+  const [latest, profile] = await Promise.all([
+    day === undefined ? latestCheckin(db) : checkinOn(db, day),
+    readProfile(db, userId),
+  ])
   if (!latest) return null
   const settings = profileSettings(profile)
   return {
@@ -259,15 +277,11 @@ export const weekSummary = async (db: LocalDb, userId: string, day: string): Pro
   const days = weekDays(day)
   const first = days[0] ?? day
   const last = days[6] ?? day
-  const [entries, rows, profile] = await Promise.all([
+  const [entries, checkins, profile] = await Promise.all([
     entriesBetween(db, first, last),
-    visibleRows(db, checkinsSpec),
+    readableCheckins(db),
     readProfile(db, userId),
   ])
-  const checkins = rows.flatMap((row) => {
-    const fields = fieldsFromRow(row)
-    return fields ? [fields] : []
-  })
   const settings = profileSettings(profile)
   return days.map((date) => {
     const checkin = checkinInEffect(checkins, date)

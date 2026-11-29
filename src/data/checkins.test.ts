@@ -225,6 +225,16 @@ describe('weekPlan', () => {
     })
   })
 
+  // Phase 17 (decision 0036): a day's bars use the check-in in effect that day, like its ring.
+  it('takes the check-in in effect on a given day, not a later one', async () => {
+    await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-11-14', kcalTarget: 2000 })
+    await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-11-28', kcalTarget: 1800 })
+
+    expect(await weekPlan(db, userId, today)).toMatchObject({ kcalTarget: 2000 })
+    expect(await weekPlan(db, userId)).toMatchObject({ kcalTarget: 1800 })
+    expect(await weekPlan(db, userId, '2026-11-13')).toBeNull()
+  })
+
   // The same floor the profile form checks against, so the two never disagree.
   it('uses the higher of the check-in’s floor and the profile’s', async () => {
     await saveCheckin(db, time.clock, userId, fields)

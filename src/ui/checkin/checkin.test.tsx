@@ -333,3 +333,43 @@ describe('CheckinView goal under the floor or in a skipped week', () => {
     expect(screen.queryByRole('region', { name: text.goal })).not.toBeInTheDocument()
   })
 })
+
+// Phase 17: eaten or left.
+describe('TargetProgress eaten and left', () => {
+  const targets = { kcal: 2000, proteinG: 150 }
+  const progress = strings.targets
+
+  it('shows what’s left, or how far over, and reports the choice', async () => {
+    const onViewChange = vi.fn()
+    const { rerender } = render(
+      <TargetProgress
+        total={{ kcal: 1200, proteinG: 160.4 }}
+        targets={targets}
+        locale="en-GB"
+        view="eaten"
+        onViewChange={onViewChange}
+      />,
+    )
+    expect(screen.getByText(progress.progress('1,200 kcal', '2,000 kcal'))).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('radio', { name: progress.left }))
+    expect(onViewChange).toHaveBeenCalledWith('left')
+
+    rerender(
+      <TargetProgress
+        total={{ kcal: 1200, proteinG: 160.4 }}
+        targets={targets}
+        locale="en-GB"
+        view="left"
+        onViewChange={onViewChange}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: progress.left })).toBeChecked()
+    expect(screen.getByText(progress.leftOf('800 kcal', '2,000 kcal'))).toBeInTheDocument()
+    expect(screen.getByText(progress.overBy('10.4 g', '150 g'))).toBeInTheDocument()
+  })
+
+  it('offers no toggle without a handler', () => {
+    render(<TargetProgress total={{ kcal: 0, proteinG: 0 }} targets={targets} locale="en-GB" />)
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+})
