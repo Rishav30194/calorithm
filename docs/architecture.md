@@ -250,6 +250,7 @@ All in `src/domain/`, as pure functions:
 | `trend.ts` | Weigh-ins by date, a date range | Trend weight per day |
 | `maintenance.ts` | Days' intake, weigh-ins, previous estimate, profile, today | New estimate, or a reason it was skipped or blocked |
 | `targets.ts` | Maintenance, goal rate, trend weight, protein setting, calorie floor | kcal and protein targets, and any safety limit applied |
+| `goal.ts` | Trend weight, goal rate, target weight | The goal mode, the rate to request, the maintenance band, and the projected date (decision 0035) |
 | `checkin.ts` | The above, the previous check-in, and the profile's settings | Whether a check-in is due, and the values to store |
 | `calorieDays.ts` | The daily kcal target, the calorie floor, the higher-calorie days setting | Each weekday's kcal target, and any trimming the floor needed (decision 0033) |
 | `dates.ts` | Date strings | Calendar-day arithmetic, with no time zones |

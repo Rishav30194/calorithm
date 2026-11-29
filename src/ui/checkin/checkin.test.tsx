@@ -33,6 +33,8 @@ const updated: CheckinFields = {
   calorieFloorKcal: 1200,
   floorApplied: false,
   rateCapped: false,
+  goalMode: null,
+  targetWeightKg: null,
 }
 
 const skipped: CheckinFields = {

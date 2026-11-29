@@ -1,4 +1,5 @@
 import { daysBetween } from './dates'
+import { type GoalMode, planGoal } from './goal'
 import { type Body, type DayIntake, estimateMaintenance } from './maintenance'
 import { targets } from './targets'
 import type { WeighIn } from './trend'
@@ -12,6 +13,8 @@ export const isCheckinDue = (lastDate: string | null, today: string): boolean =>
 
 export type Settings = {
   goalRateKgPerWeek: number
+  // A goal weight with a goal rate, or the weight to keep with a rate of 0 (decision 0035).
+  targetWeightKg: number | null
   proteinGPerKg: number
   calorieFloorKcal: number
 }
@@ -29,6 +32,8 @@ export type PreviousCheckin = {
   calorieFloorKcal: number
   floorApplied: boolean
   rateCapped: boolean
+  goalMode: GoalMode | null
+  targetWeightKg: number | null
 }
 
 export type CheckinInput = {
@@ -70,6 +75,8 @@ export const toPrevious = (checkin: CheckinFields): PreviousCheckin => ({
   calorieFloorKcal: checkin.calorieFloorKcal,
   floorApplied: checkin.floorApplied,
   rateCapped: checkin.rateCapped,
+  goalMode: checkin.goalMode,
+  targetWeightKg: checkin.targetWeightKg,
 })
 
 // The check-in for `today`: the new estimate and targets, or the previous ones carried through
@@ -94,6 +101,9 @@ export const runCheckin = (input: CheckinInput): CheckinOutcome => {
         kind: 'ready',
         checkin: {
           ...previous,
+          // A skipped week after a reached goal maintains; saving the reached check-in switches
+          // the profile to a rate of 0 at the goal (decision 0035), so later weeks maintain too.
+          goalMode: previous.goalMode === 'goal_reached' ? 'maintaining' : previous.goalMode,
           date: today,
           status: 'skipped',
           skipReason: estimate.reason,
@@ -108,9 +118,14 @@ export const runCheckin = (input: CheckinInput): CheckinOutcome => {
         },
       }
     case 'updated': {
+      const goal = planGoal({
+        trendWeightKg: estimate.trendWeightKg,
+        goalRateKgPerWeek: settings.goalRateKgPerWeek,
+        targetWeightKg: settings.targetWeightKg,
+      })
       const result = targets({
         maintenanceKcal: estimate.maintenanceKcal,
-        goalRateKgPerWeek: settings.goalRateKgPerWeek,
+        goalRateKgPerWeek: goal.rateKgPerWeek,
         trendWeightKg: estimate.trendWeightKg,
         proteinGPerKg: settings.proteinGPerKg,
         calorieFloorKcal: settings.calorieFloorKcal,
@@ -134,12 +149,14 @@ export const runCheckin = (input: CheckinInput): CheckinOutcome => {
           completeDaysInWindow: window?.completeDays ?? null,
           averageIntakeKcal: window?.averageIntakeKcal ?? null,
           completeDaysInWeek: estimate.completeDaysInWeek,
-          goalRateRequestedKgPerWeek: settings.goalRateKgPerWeek,
+          goalRateRequestedKgPerWeek: goal.rateKgPerWeek,
           goalRateAppliedKgPerWeek: result.appliedRateKgPerWeek,
           proteinGPerKg: settings.proteinGPerKg,
           calorieFloorKcal: settings.calorieFloorKcal,
           floorApplied: result.floorApplied,
           rateCapped: result.rateCapped,
+          goalMode: goal.mode,
+          targetWeightKg: goal.mode === null ? null : settings.targetWeightKg,
         },
       }
     }
