@@ -8,22 +8,24 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (session ended 2026-11-29): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.23.0** (tag `v0.23.0`). Phases 1 to
-11, 14 to 16, 18, and 19 are done; phase 17 is deployed and waits for its iPhone check, each with the user's iPhone check; phase 13 is parked; phase 12 waits
+11 and 14 to 19 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits
 for the user's MacroFactor subscription. The hosted project has migrations through
 `20261129020000`, and `min_app_version` is 0.19.0. The README, `PLAN.md`, and
 `docs/architecture.md` match 0.23.0 (2026-11-29); update them when a phase changes what users
 get. Foods from a barcode scan or a nutrition label log one serving without the amount step
 (decision 0031); the user is fine with that.
 
-1. **Phase 17 (moving around and editing the log) is deployed as 0.23.0** (2026-11-29),
-   PRs #68 to #71; the plan and notes are in `docs/phases.md`, ring targets in decision 0036.
-   No migrations. Next: the user's iPhone check: the week strip and its rings, swiping
-   (including that a swipe from the screen edge doesn't also move a day, which is
-   unverified), the title's date field, eaten and left, selecting to copy, move, remove,
-   and make a recipe, and copying a day. Then close the phase and start phase 20.
+1. **Next phase: 20 (progress views, on a new Progress tab)**, written in `docs/phases.md`.
+   The user's "start phase N" approves that phase's written scope; write the PR plan into the
+   phase first. Phase 12 (MacroFactor review) still waits for the subscription, and phase 13
+   (label photos) stays parked.
+   Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the
+   user's iPhone check passed: the week strip, swiping, the title's date field, eaten and
+   left, selecting to copy, move, remove, or make a recipe, and copying a day.
    Phase 18 is done (2026-11-29, 0.19.0, decision 0035). Known limit: the switch at a reached
    goal writes the whole local profile row, as every profile save does.
-2. Phases done in recent sessions, for reference: 18 (goal weight and maintenance mode,
+2. Phases done in recent sessions, for reference: 17 (moving around and editing the log,
+   0.20.0 to 0.23.0, decision 0036), 18 (goal weight and maintenance mode,
    0.19.0, decision 0035), 19 (higher-calorie days, 0.13.0, decision 0033),
    15 (the plate and meal suggestions, 0.15.0), and 16 (quick add and recipes as ingredients,
    0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.

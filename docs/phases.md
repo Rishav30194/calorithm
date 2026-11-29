@@ -1025,8 +1025,8 @@ meal without editing the recipe.
 
 ## Phase 17 — Moving around and editing the log
 
-**Status:** In progress: all four PRs merged (#68 to #71) and deployed in 0.23.0; waits for
-the user's iPhone check
+**Status:** Done (2026-11-29): deployed in 0.20.0 to 0.23.0 (#68 to #71), and the user's
+iPhone check passed
 
 **Goal:** get to any day fast, see what's left, and fix several entries at once.
 
