@@ -32,7 +32,9 @@ from a barcode scan or a nutrition label log one serving without the amount step
    are read with the iPhone's Live Text: **Copy All**, then **Paste** in the app (0.29.0 and
    0.30.0, #80 and #81), which passed the user's iPhone check. The app's own photo reading
    (`tesseract.js`) missed too much and was removed in 0.31.0, with its packages; the app
-   deletes its old `label-reader` cache at start. How it got there: on the user's 7 label
+   deletes its old `label-reader` cache at start (`RETIRED_CACHES` in `src/ui/pwa.ts`; the
+   browser test seeds the cache from `icon.svg`, where no app code runs, then loads the app).
+   Once no device can hold that cache, the cleanup and its test can go. How it got there: on the user's 7 label
    photos, `tesseract.js` read about half the values in the browser; Apple's Vision on the
    Mac read 34 of 35, and Live Text's own transcript (VisionKit `ImageAnalyzer`, what Copy
    All copies) read 35 of 35 once the parser learned its layouts. If a label misses, get the
