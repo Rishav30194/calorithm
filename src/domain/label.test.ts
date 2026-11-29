@@ -354,6 +354,43 @@ Vitamin D 0mcg 0%
     expect(parseNutritionLabel(text).kcal).toBeNull()
   })
 
+  // Review of the Live Text layouts: cases each rule must not misread.
+  it('never takes a daily-value footnote before the title as a row', () => {
+    const text =
+      'Total Fat Less than 65g\nNutrition Facts\nServing size (300g)\nCalories 120\nTotal Fat <0.5g\nProtein 3g'
+    expect(parseNutritionLabel(text).fatG).toBeNull()
+  })
+
+  it('reads rows before the title only once a serving size is read', () => {
+    const text = 'Total Carbohydrate 300g\nNutrition Facts\nCalories 120\nTotal Carbohydrate <1g'
+    expect(parseNutritionLabel(text).carbsG).toBeNull()
+  })
+
+  it('never reads a claim and a value on the next line before the title as a row', () => {
+    const text =
+      'High protein\n22g\nNutrition Facts\nServing size (300g)\nCalories 100\nProtein 2.5 mg'
+    expect(parseNutritionLabel(text).proteinG).toBeNull()
+  })
+
+  it('joins value lines with whole-word units or a DV tag onto their row', () => {
+    const top = 'Nutrition Facts\nServing size (300g)\nCalories 100'
+    expect(parseNutritionLabel(`${top}\nProtein\n22 grams`).proteinG).toBe(22)
+    expect(parseNutritionLabel(`${top}\nTotal Fat\n9g 12% DV`).fatG).toBe(9)
+    expect(parseNutritionLabel('Typical values\nEnergy\n373 Calories\nProtein 2g').kcal).toBe(373)
+  })
+
+  it('never takes the servings per container as kcal', () => {
+    const text =
+      'Nutrition Facts\nServing Size 1 cup (240mL)\nServings Per Container 12\nCalories\nTotal Fat 2g'
+    expect(parseNutritionLabel(text).kcal).toBeNull()
+  })
+
+  it('takes a lone number as kcal only between "Calories" and "% Daily Value"', () => {
+    const text =
+      'Nutrition Facts\nServing size (240g)\nCalories\nTotal Fat 1g\nbased on a\n2000\ncalorie diet'
+    expect(parseNutritionLabel(text).kcal).toBeNull()
+  })
+
   it('refuses per-100 g values no food can have, as a misread digit can make', () => {
     const label = 'Per 100 g\nEnergy 950 kcal\nProtein 120 g\nFat 59 g\nCarbohydrate 40 g'
     expect(parseNutritionLabel(label)).toMatchObject({ kcal: null, proteinG: null, fatG: 59 })
@@ -388,6 +425,12 @@ Vitamin D 0mcg 0%
       `Nutritional information per 100 g\nEnergy (kcal) ${v.kcal}\nProtein (g) ${v.proteinG}\nCarbohydrate (g) ${v.carbsG}\nTotal Sugars (g) 0.3\nTotal Fat (g) ${v.fatG}\nSaturated Fat (g) 0.1`,
     us: (v) =>
       `Nutrition Facts\nServing size 1 bar (40g)\nCalories ${v.kcal}\nTotal Fat ${v.fatG}g 5%\nSaturated Fat 0.1g 1%\nTotal Carbohydrate ${v.carbsG}g 9%\nTotal Sugars 0.2g\nProtein ${v.proteinG}g`,
+    // Live Text's Copy All: the rows before the title, and kcal on its own line.
+    liveTextRowsFirst: (v) =>
+      `% Daily Value*\nTotal Fat ${v.fatG}g\n5%\nTotal Carbohydrate ${v.carbsG}g\n9%\nProtein ${v.proteinG}g\nNutrition Facts\nServing Size:\n1 bar (40 grams)\nCalories\n${v.kcal}`,
+    // Live Text's Copy All: the values as a column after the names.
+    liveTextColumn: (v) =>
+      `Nutrition Facts\nServing size\n1 bar (40g)\nAmount per serving\nCalories\nTotal Fat ${v.fatG}g\nTotal Carbohydrate ${v.carbsG}g\nProtein ${v.proteinG}g\n${v.kcal}\n% Daily Value*\n5%\n9%`,
   }
 
   it('reads back any values written in each layout', () => {

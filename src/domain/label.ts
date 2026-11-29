@@ -187,10 +187,12 @@ const hundredths = (value: number | null): number | null =>
   value === null ? null : Math.round(value * 100) / 100
 
 // A line holding only values ("1569kJ/373kcal", "15g 19%"), with no words of its own.
+// Units may be words ("22 grams", "373 Calories"), and a "% DV" or "RI" tag may follow.
 const isValueLine = (line: string): boolean =>
   /\d/.test(line) &&
   line
-    .replace(/<?\s*\d+(?:[.,]\d+)?\s*(?:kcal|kj|cal|mcg|mg|ml|g|%)?/gi, '')
+    .replace(/<?\s*\d+(?:[.,]\d+)?\s*(?:kcals?|kj|calories|cal|grams?|mcg|mg|ml|g|%)?/gi, '')
+    .replace(/\b(?:dv|ri)\b/gi, '')
     .replace(/[\s.,;:()%*•|/\-–—]/g, '') === ''
 
 // A name on its own line, with its values on the lines after it (as text recognition and Live
@@ -213,27 +215,32 @@ const joinRows = (lines: string[]): string[] => {
 }
 
 // Live Text can copy a table's rows before its title. They're read only when the table after
-// the title gives nothing, and only as a row with an explicit gram amount ("Protein 22g"), so a
-// claim such as "High protein" or "20g protein" stays unread.
+// the title gives nothing and a serving size was read, from the lines as copied (not joined,
+// so "High protein" and a "22g" under it never make a row), and only as a name followed by
+// nothing but values with a gram amount, so a footnote's "Total Fat Less than 65g" isn't.
 const rowsBeforeTitle = (lines: string[], matches: (name: string) => boolean): number | null => {
   for (const line of lines) {
     const name = nameOf(line)
-    if (!matches(name)) continue
+    if (/less than|more than|at least|up to/.test(name)) continue
+    if (!matches(name) || !isValueLine(line.slice(name.length))) continue
     const first = amountsIn(line.slice(name.length), false)[0]
     if (first?.unit === 'g' && first.value !== null) return first.value
   }
   return null
 }
 
-// A "Calories" line with no number, as Live Text can copy it: the bare number on the line
-// before it ("160" then "Calories"), or else the table's only lone number, when the values
-// were copied as a column after the names. Several lone numbers leave it empty.
+// A "Calories" line with no number, as Live Text can copy it: the number on the line before it
+// when that line is the bare number or "Amount per serving" with it ("160" then "Calories"),
+// or else the only lone number between it and "% Daily Value", when the values were copied as
+// a column after the names. Several lone numbers, or no "% Daily Value" after, leave it empty.
 const looseKcal = (lines: string[]): number | null => {
   const at = lines.findIndex((line) => isEnergy(nameOf(line)) && !/\d/.test(line))
   if (at < 0) return null
-  const previous = /(?:^|\s)(\d{2,4})$/.exec(lines[at - 1] ?? '')
-  if (previous && (lines[at - 1]?.match(/\d+/g) ?? []).length === 1) return Number(previous[1])
-  const lone = lines.filter((line) => /^\d{2,4}$/.test(line))
+  const previous = /^(?:amount per serving:?\s+)?(\d{1,4})$/i.exec(lines[at - 1] ?? '')
+  if (previous) return Number(previous[1])
+  const end = lines.findIndex((line, index) => index > at && /daily value/i.test(line))
+  if (end < 0) return null
+  const lone = lines.slice(at + 1, end).filter((line) => /^\d{1,4}$/.test(line))
   return lone.length === 1 ? Number(lone[0]) : null
 }
 
@@ -269,20 +276,21 @@ const tableLines = (all: string[], from: number): string[] => {
 }
 
 export const parseNutritionLabel = (text: string): LabelReading => {
-  const all = joinRows(
-    joinQualifiers(
-      text
-        .split(/\r?\n/)
-        .map((line) => fixDigits(line.trim()))
-        .filter((line) => line !== ''),
-    ),
+  const copied = joinQualifiers(
+    text
+      .split(/\r?\n/)
+      .map((line) => fixDigits(line.trim()))
+      .filter((line) => line !== ''),
   )
+  const all = joinRows(copied)
   const header = per100Header(all)
   const title = all.findIndex((line) => TITLE.test(line))
   const starts = [header?.index ?? -1, title].filter((index) => index >= 0)
   const from = starts.length > 0 ? Math.min(...starts) : 0
   const lines = tableLines(all, from)
   const basis: LabelBasis | null = header ? { size: 100, unit: header.unit } : servingBasis(all)
+  const copiedTitle = copied.findIndex((line) => TITLE.test(line))
+  const beforeTitle = copiedTitle > 0 ? copied.slice(0, copiedTitle) : []
   const column = header?.column ?? 0
   const columns = header?.columns ?? 1
 
@@ -290,7 +298,7 @@ export const parseNutritionLabel = (text: string): LabelReading => {
     hundredths(
       within(
         gramsRow(lines, matches, column, columns) ??
-          (columns === 1 ? rowsBeforeTitle(all.slice(0, from), matches) : null),
+          (columns === 1 && basis !== null ? rowsBeforeTitle(beforeTitle, matches) : null),
         gramsMaxFor(basis),
       ),
     )
