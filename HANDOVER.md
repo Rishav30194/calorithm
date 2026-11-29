@@ -18,7 +18,20 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
 1. **Next phase: 20 (progress views, on a new Progress tab)**, written in `docs/phases.md`.
    The user's "start phase N" approves that phase's written scope; write the PR plan into the
    phase first. Phase 12 (MacroFactor review) still waits for the subscription, and phase 13
-   (label photos) stays parked.
+   (label photos) stays parked. Pointers for phase 20:
+   - A past day's targets come from the check-in in effect that day (decision 0036):
+     `checkinInEffect` in `src/domain/week.ts` and `weekSummary` in `src/data/checkins.ts`
+     already give each day of a week its kcal and kcal target; "This week" and the 30-day
+     intake bars should build on them, not on the latest check-in.
+   - The weight chart shows a fixed 90 days (`WINDOW_DAYS` in
+     `src/ui/weight/WeightView.tsx`, whose table can also list every weigh-in); the phase's
+     "90-day switch" means that window, which the new ranges replace.
+   - A fifth tab changes `tabs` in `src/ui/routes.ts` and the bottom navigation; check it at
+     360 pixels with 44-pixel targets, and load the screen on demand (191.3 kB of the 200 kB
+     first-load budget is used).
+   - Charts need text alternatives; the week strip's rings (`WeekStrip.tsx`) show one way:
+     the graphic is `aria-hidden` and each item's name carries the numbers, starting with
+     its visible text so axe's `label-content-name-mismatch` passes.
    Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the
    user's iPhone check passed: the week strip, swiping, the title's date field, eaten and
    left, selecting to copy, move, remove, or make a recipe, and copying a day.
@@ -43,7 +56,14 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
    signing out with changes that haven't synced (for example, log an entry offline, then
    sign out). **Export data** in settings and **Import data** passed on the user's iPhone
    (2026-11-22).
-5. On or after 2026-11-26, recheck the held-back package versions under "Watch out for".
+5. **Package updates are due** (checked 2026-11-29 with `npm outdated`; none installed, since
+   upgrades need the user's approval): `@axe-core/playwright` 4.14.1, Biome 2.6.9,
+   `@playwright/test` 1.65.1, `@supabase/supabase-js` 2.119.2, Testing Library `jest-dom`
+   8.0.0 (a major) and `user-event` 14.6.13, `@types/node` 26.6.11, `@types/react` 19.3.3,
+   Vitest and `@vitest/coverage-v8` 5.1.2, `barcode-detector` 3.2.5, fast-check 4.11.0, the
+   Supabase CLI 3.4.0, and Vite 8.4.0. Check each release is at least 7 days old before
+   proposing it, and propose `jest-dom` 8 on its own. `tesseract.js-core` shows 6.1.2 as
+   "latest", which is older than the installed 7.0.0: leave it.
 6. **Phase 12** (review against MacroFactor) stays on hold until the user has the
    subscription.
 
@@ -53,10 +73,14 @@ explicitly each time (usually "push, open the PR, and merge" in one message); th
 permission check blocks a push they haven't asked for. Plans need approval before code; the
 user usually picks the recommended option in a question.
 
-How stacked PRs go (phases 16 and 19): build each PR on its own branch on top of the last,
+How stacked PRs go (phases 16 to 19): build each PR on its own branch on top of the last,
 open and merge them in order, and after each squash merge rebase the next branch with
 `git rebase --onto main <last commit of the merged branch> <next branch>`; `gh pr merge
---delete-branch` also deletes the local branch, so use its commit hash. Run `npm run
+--delete-branch` also deletes the local branch, so use its commit hash. That hash must be the
+one the next branch was built on: once a branch is rebased, the branch after it still sits on
+its old commit, so note each branch's original tip (`git log --oneline` before starting)
+and use that, or the rebase replays the earlier PRs and conflicts everywhere (happened in
+phase 17). Run `npm run
 db:reset` on each branch before `gh pr create`, since `check:full` compares the generated
 types and the pgTAP tests with that branch's migrations. After a merge, the newest deploy run
 in `gh run list` can still be the previous one; wait for the run titled with the merged PR.
@@ -126,6 +150,11 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Built-in items hide once copied, so a browser test that picks one first removes the seed
   user's copy (`removeBuiltInCopies` in `e2e/database.ts`) and runs in the desktop project
   only.
+- The browser tests can't swipe, so `useSwipe` is covered by unit tests only; the user's
+  iPhone check (2026-11-29) covered swiping, including that a swipe from the screen edge
+  doesn't also move a day.
+- Playwright's `filter({ hasNot })` checks an element's descendants, not the element; to
+  skip the current day in the strip use `locator('a:not([aria-current])')`.
 - The browser tests run a production build, so React's development double-run isn't covered.
   After changing `DataProvider`, also check `npm run dev` for console errors. Another project's service worker
   at `localhost:4173/` can take over the page; use incognito or unregister it in DevTools.
@@ -171,7 +200,5 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - 4 moderate `npm audit` findings sit in `vite-plugin-pwa`'s build-time dependencies (`glob`
   and `minimatch` through `workbox-build`). npm's only fix is a breaking downgrade. Shipped
   packages audit clean, and CI audits only those.
-- Newer releases exist but were under 7 days old on 2026-11-19, so they stay pinned back:
-  Biome 2.6.8, `@playwright/test` 1.65.1, `@supabase/supabase-js` 2.119.2, Testing Library
-  `jest-dom` 8.0.0 (a major) and `user-event` 14.6.13, Vitest 5.1.1, fast-check 4.10.3, and the
-  Supabase CLI 3.2.0. Recheck after 2026-11-26.
+- Package versions stay pinned until the user approves an upgrade; Next, item 5, lists the
+  ones due on 2026-11-29.
