@@ -58,6 +58,8 @@ const fields: CheckinFields = {
   calorieFloorKcal: 1200,
   floorApplied: false,
   rateCapped: false,
+  goalMode: null,
+  targetWeightKg: null,
 }
 
 const food: FoodRow = {
@@ -131,6 +133,7 @@ describe('checkinRow and fieldsFromRow', () => {
               body: { heightCm: 170, birthDate: '1990-01-01', sex: 'female', activityLevel },
               settings: {
                 goalRateKgPerWeek: rateHundredths / 100,
+                targetWeightKg: null,
                 proteinGPerKg: 1.8,
                 calorieFloorKcal: 1200,
               },

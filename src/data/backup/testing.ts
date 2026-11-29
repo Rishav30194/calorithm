@@ -30,6 +30,8 @@ export const checkinFields: CheckinFields = {
   calorieFloorKcal: 1200,
   floorApplied: false,
   rateCapped: false,
+  goalMode: null,
+  targetWeightKg: null,
 }
 
 // Synthetic data with a live row in every table, an archived food, and a removed log entry.

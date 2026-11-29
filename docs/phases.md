@@ -1054,7 +1054,7 @@ meal without editing the recipe.
 
 ## Phase 18 — Goal weight and maintenance mode
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** aim at a weight, see when you'll reach it, then hold it there.
 
@@ -1084,6 +1084,21 @@ meal without editing the recipe.
 - [ ] Reaching the goal weight switches to maintenance mode at that weight.
 - [ ] A device on the release before keeps syncing the profile without losing the goal
   weight.
+
+**Plan** (approved 2026-11-29): three PRs, stacked. Rules: decision 0035.
+
+1. **Calculation:** decision 0035 and `src/domain/goal.ts` (the band, the mode, the rate back
+   to the band, and the projected date) with property tests; `runCheckin` picks the mode and
+   the rate it requests before the rate cap and the floor apply, and a skipped week copies
+   the mode.
+2. **Schema:** `profile.target_weight_kg` (20 to 400), and `checkins.goal_mode` and
+   `checkins.target_weight_kg`, all nullable and in `addedColumns`, with pgTAP tests,
+   generated types, a Dexie version that reads the profile and check-ins again, export and
+   import, and a test that a saved check-in keeps its goal mode. Merged only after the user applies the migration to the hosted project.
+3. **Screens:** the profile form (a goal weight for **Lose** and **Gain**, **Keep my weight**
+   with a target weight that starts at the trend weight, and the daily kcal and projected
+   date as the rate changes), and the check-in (the mode, the band, the projected date, and
+   switching the profile when the goal is reached). Version 0.19.0.
 
 **Implementation notes:** none yet.
 

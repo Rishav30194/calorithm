@@ -7,6 +7,7 @@ import {
   isCheckinDue,
   type PreviousCheckin,
   runCheckin,
+  type Settings,
   toPrevious,
 } from './checkin'
 import { addDays } from './dates'
@@ -20,7 +21,12 @@ const body: Body = {
   sex: 'male',
   activityLevel: 'moderate',
 }
-const settings = { goalRateKgPerWeek: -0.5, proteinGPerKg: 1.8, calorieFloorKcal: 1200 }
+const settings: Settings = {
+  goalRateKgPerWeek: -0.5,
+  targetWeightKg: null,
+  proteinGPerKg: 1.8,
+  calorieFloorKcal: 1200,
+}
 
 const completeDays = (count: number, kcal: number): DayIntake[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -41,6 +47,8 @@ const previous: PreviousCheckin = {
   calorieFloorKcal: 1200,
   floorApplied: false,
   rateCapped: false,
+  goalMode: null,
+  targetWeightKg: null,
 }
 
 const input = (overrides: Partial<CheckinInput>): CheckinInput => ({
@@ -94,6 +102,8 @@ describe('runCheckin', () => {
         calorieFloorKcal: 1200,
         floorApplied: false,
         rateCapped: false,
+        goalMode: null,
+        targetWeightKg: null,
       },
     })
   })
@@ -137,6 +147,8 @@ describe('runCheckin', () => {
         calorieFloorKcal: 1200,
         floorApplied: false,
         rateCapped: false,
+        goalMode: null,
+        targetWeightKg: null,
       },
     })
   })
@@ -154,6 +166,116 @@ describe('runCheckin', () => {
         rateCapped: true,
       },
     })
+  })
+})
+
+describe('goal weight and maintenance mode', () => {
+  const flat = (kg: number): WeighIn[] => [{ date: '2026-09-01', kg }]
+  const keep80: Settings = { ...settings, goalRateKgPerWeek: 0, targetWeightKg: 80 }
+
+  // Hand-computed: the band around 80 kg is 78.8 to 81.2 kg. A flat 83.2 kg trend is 2 kg
+  // above it; 0.25% of 83.2 kg is 0.208, so −0.2 kg a week, and 2,200 − 0.2 × 1,100 = 1,980.
+  it('sets the slow rate back toward the band, then 0 once inside', () => {
+    const above = runCheckin(input({ weighIns: flat(83.2), settings: keep80 }))
+    expect(above).toMatchObject({
+      kind: 'ready',
+      checkin: {
+        goalMode: 'returning',
+        targetWeightKg: 80,
+        goalRateRequestedKgPerWeek: -0.2,
+        goalRateAppliedKgPerWeek: -0.2,
+        kcalTarget: 1980,
+      },
+    })
+    if (above.kind !== 'ready') throw new Error('expected a check-in')
+
+    const inside = runCheckin(
+      input({
+        today: addDays(today, 7),
+        weighIns: flat(81.2),
+        days: completeDays(35, 2200).map((day) => ({ ...day, date: addDays(day.date, 7) })),
+        settings: keep80,
+        previous: toPrevious(above.checkin),
+      }),
+    )
+    expect(inside).toMatchObject({
+      kind: 'ready',
+      checkin: {
+        goalMode: 'maintaining',
+        goalRateRequestedKgPerWeek: 0,
+        goalRateAppliedKgPerWeek: 0,
+      },
+    })
+    if (inside.kind !== 'ready') throw new Error('expected a check-in')
+    expect(inside.checkin.kcalTarget).toBe(inside.checkin.maintenanceKcal)
+  })
+
+  it('still applies the calorie floor inside the band', () => {
+    expect(
+      runCheckin(input({ weighIns: flat(80), days: completeDays(28, 1100), settings: keep80 })),
+    ).toMatchObject({
+      kind: 'ready',
+      checkin: { goalMode: 'maintaining', kcalTarget: 1200, floorApplied: true },
+    })
+  })
+
+  it('heads for the goal weight at the profile rate', () => {
+    expect(runCheckin(input({ settings: { ...settings, targetWeightKg: 75 } }))).toMatchObject({
+      kind: 'ready',
+      checkin: { goalMode: 'toward_goal', targetWeightKg: 75, goalRateRequestedKgPerWeek: -0.5 },
+    })
+  })
+
+  it('reaches the goal at or past it with a rate of 0, at maintenance', () => {
+    const result = runCheckin(
+      input({ weighIns: flat(74.9), settings: { ...settings, targetWeightKg: 75 } }),
+    )
+    expect(result).toMatchObject({
+      kind: 'ready',
+      checkin: {
+        goalMode: 'goal_reached',
+        targetWeightKg: 75,
+        goalRateRequestedKgPerWeek: 0,
+        goalRateAppliedKgPerWeek: 0,
+      },
+    })
+    if (result.kind !== 'ready') throw new Error('expected a check-in')
+    expect(result.checkin.kcalTarget).toBe(result.checkin.maintenanceKcal)
+  })
+
+  it('copies the mode through a skipped week, reporting a reached goal once', () => {
+    const days = completeDays(28, 2200).map((day, i) =>
+      i >= 25 ? day : { ...day, complete: i < 21 },
+    )
+    const reached = {
+      ...previous,
+      goalMode: 'goal_reached' as const,
+      targetWeightKg: 75,
+      kcalTarget: 2500,
+      goalRateRequestedKgPerWeek: 0,
+      goalRateAppliedKgPerWeek: 0,
+    }
+    const afterReached = runCheckin(input({ previous: reached, days }))
+    expect(afterReached).toMatchObject({
+      kind: 'ready',
+      checkin: { status: 'skipped', goalMode: 'maintaining', targetWeightKg: 75 },
+    })
+    if (afterReached.kind !== 'ready') throw new Error('expected a check-in')
+    satisfiesTableRules(afterReached.checkin)
+    const returning = {
+      ...previous,
+      goalMode: 'returning' as const,
+      targetWeightKg: 79,
+      goalRateRequestedKgPerWeek: -0.2,
+      goalRateAppliedKgPerWeek: -0.2,
+    }
+    const afterReturning = runCheckin(input({ previous: returning, days }))
+    expect(afterReturning).toMatchObject({
+      kind: 'ready',
+      checkin: { status: 'skipped', goalMode: 'returning', targetWeightKg: 79 },
+    })
+    if (afterReturning.kind !== 'ready') throw new Error('expected a check-in')
+    satisfiesTableRules(afterReturning.checkin)
   })
 })
 
@@ -207,11 +329,27 @@ const satisfiesTableRules = (row: CheckinFields): void => {
   expect(Math.abs(applied) * 100).toBeLessThanOrEqual(Math.round(row.trendWeightKg * 100))
   expect(Math.sign(applied) * Math.sign(requested)).toBeGreaterThanOrEqual(0)
   expect(row.rateCapped).toBe(applied !== requested)
+  // The goal mode's rules (decision 0035).
+  expect(row.goalMode === null).toBe(row.targetWeightKg === null)
+  within(row.targetWeightKg, 20, 400, 2)
+  switch (row.goalMode) {
+    case 'maintaining':
+    case 'goal_reached':
+      expect(requested).toBe(0)
+      break
+    case 'returning':
+    case 'toward_goal':
+      expect(requested).not.toBe(0)
+      break
+    case null:
+      break
+  }
 }
 
 describe('runCheckin properties', () => {
   const anySettings = fc.record({
     goalRateKgPerWeek: fc.integer({ min: -200, max: 200 }).map((h) => h / 100),
+    targetWeightKg: fc.option(fc.integer({ min: 2000, max: 40000 }).map((h) => h / 100)),
     proteinGPerKg: fc.integer({ min: 16, max: 22 }).map((t) => t / 10),
     calorieFloorKcal: fc.integer({ min: 1000, max: 3000 }),
   })

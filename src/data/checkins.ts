@@ -46,6 +46,7 @@ export const checkinRow = async (userId: string, fields: CheckinFields): Promise
   calorie_floor_kcal: fields.calorieFloorKcal,
   floor_applied: fields.floorApplied,
   rate_capped: fields.rateCapped,
+  // goalMode and targetWeightKg get columns in phase 18, PR 2, with a round-trip test.
   updated_at: '',
   client_updated_at: '',
   deleted_at: null,
@@ -88,6 +89,9 @@ export const fieldsFromRow = (row: CheckinRow): CheckinFields | null => {
     calorieFloorKcal: row.calorie_floor_kcal,
     floorApplied: row.floor_applied,
     rateCapped: row.rate_capped,
+    // Stored from phase 18, PR 2 (decision 0035).
+    goalMode: null,
+    targetWeightKg: null,
   }
 }
 
@@ -180,6 +184,8 @@ export const checkinState = async (
     },
     settings: {
       goalRateKgPerWeek: settings.goalRateKgPerWeek,
+      // Read from the profile from phase 18, PR 2 (decision 0035).
+      targetWeightKg: null,
       proteinGPerKg: settings.proteinGPerKg,
       calorieFloorKcal: settings.calorieFloorKcal,
     },
