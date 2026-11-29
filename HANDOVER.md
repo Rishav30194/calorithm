@@ -7,43 +7,28 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-11-29): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.23.0** (tag `v0.23.0`). Phases 1 to
-11 and 14 to 19 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits
-for the user's MacroFactor subscription. The hosted project has migrations through
-`20261129020000`, and `min_app_version` is 0.19.0. The README, `PLAN.md`, and
-`docs/architecture.md` match 0.23.0 (2026-11-29); update them when a phase changes what users
-get. Foods from a barcode scan or a nutrition label log one serving without the amount step
+`https://rishav30194.github.io/calorithm/` as **0.27.0** once PR #77 deploys (tag
+`v0.27.0`). Phases 1 to 11 and 14 to 19 are done, each with the user's iPhone check; phase 20
+waits for its iPhone check; phase 13 is parked; phase 12 waits for the user's MacroFactor
+subscription. The hosted project has migrations through `20261129020000`, and
+`min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and `docs/architecture.md`
+needed no change for phase 20. Update them when a phase changes what users get.
+Foods from a barcode scan or a nutrition label log one serving without the amount step
 (decision 0031); the user is fine with that.
 
-1. **Phase 20 (progress views) is in progress**: the plan of four stacked PRs is in
-   `docs/phases.md`, and decision 0037 sets the averaging rules (only logged days count; an
-   average target shows only when every averaged day has one). The weight chart's ranges stay
-   on the **Weight** tab (the user's choice, 2026-11-29).
-   - **PR 1 (0.24.0), branch `feature/phase-20-week`**: the **Progress** tab (fourth of five,
-     before **Settings**, loaded on demand) and **This week**. Committed, `check:full`
-     passed (first-load 191.5 kB of 200 kB), `/code-review` findings fixed. Not pushed; the
-     user asks for push, PR, and merge.
-   - **PR 2 (0.25.0), branch `feature/phase-20-intake`, stacked on PR 1**: **Last 30 days**,
-     the intake chart against the target and maintenance. Not pushed. The browser tests'
-     seed user has no check-in in its random past weeks, so the target and maintenance lines
-     are checked by unit tests only; check them on the iPhone, where check-ins exist.
-     `/code-review` findings fixed (8edf466): the progress browser tests now use a fixed past
-     week per test and project and clear its window first (`clearDaysOf` in
-     `e2e/database.ts`), so later PRs' progress tests should do the same with new slots.
-   - **PR 3 (0.26.0), branch `feature/phase-20-habits`, stacked on PR 2**: **Habits**, the
-     weigh-in and marked-complete calendars over the 30 days up to today. Not pushed;
-     `/code-review` findings fixed (all minor; the extra weigh-in read in every
-     `progressDays` call is kept on purpose, see the PR 3 notes).
-   - **PR 4 (0.27.0), branch `feature/phase-20-ranges`, stacked on PR 3**: weight ranges
-     (1W to All) on the **Weight** tab, with the average and the change over the range,
-     replacing **Show all weigh-ins**. Not pushed; `/code-review` findings fixed (the
-     change now runs from the day before the range, and stats round once on screen).
-   - All four PRs are built; none is pushed. To ship: push, open, and merge them in order
-     (see "How stacked PRs go"), then the user's iPhone check closes the phase. Check there:
-     the target and maintenance lines on **Last 30 days** (no browser test has a check-in),
-     the habit calendars, and the range buttons.
-   - Charts need text alternatives; the week view uses a table, and the week strip's rings
-     (`WeekStrip.tsx`) show the `aria-hidden` graphic with a named item.
+1. **Phase 20 (progress views) is built and merged** (2026-11-29, PRs #74 to #77, 0.24.0 to
+   0.27.0, decision 0037); it closes after the user's iPhone check. What's in it:
+   - a **Progress** tab (fourth of five) with **This week** (kcal and protein per day against
+     that day's targets, with the average of logged days), **Last 30 days** (bars against the
+     target and maintenance lines, with paired average differences and **Show each day**),
+     and **Habits** (weigh-in and marked-complete calendars over the 30 days up to today);
+   - weight ranges (1W to All) on the **Weight** tab, with the average and the change over the
+     range, replacing **Show all weigh-ins**.
+   For the iPhone check: the target and maintenance lines on **Last 30 days** (no browser
+   test has a check-in), the habit calendars, the range buttons, and that the Progress tab
+   loads offline once visited. Then mark phase 20 done in `docs/phases.md`. Known limit: the
+   chosen weight range isn't remembered between visits. The progress browser tests use
+   `wednesdayFor` slots 0 to 7 and clear each window first (`clearDaysOf`).
    Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the
    user's iPhone check passed: the week strip, swiping, the title's date field, eaten and
    left, selecting to copy, move, remove, or make a recipe, and copying a day.
