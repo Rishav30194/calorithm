@@ -374,10 +374,8 @@ test('the week strip shows each day’s kcal and opens a day', async ({ page }) 
   await expect(shown).toHaveAccessibleName(/, 850 kcal/)
   await expectNoAxeViolations(page)
 
-  const other = strip
-    .getByRole('link')
-    .filter({ hasNot: page.locator('[aria-current]') })
-    .first()
+  // Any day but the one shown; `hasNot` would check the link's children, not the link.
+  const other = strip.locator('a:not([aria-current])').first()
   await other.click()
   await expect(page).not.toHaveURL(new RegExp(`${day}$`))
   await expect(page.getByText('Day total')).toBeVisible()
