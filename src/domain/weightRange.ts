@@ -1,5 +1,4 @@
 import { addDays } from './dates'
-import { roundTo } from './nutrition'
 import type { TrendPoint } from './trend'
 
 // The weight chart's ranges (phase 20), shortest first.
@@ -22,33 +21,48 @@ export const rangeStart = (
   today: string,
   firstWeighIn: string | null,
 ): string => {
-  if (range === 'all') return firstWeighIn === null || firstWeighIn > today ? today : firstWeighIn
-  return addDays(today, -(RANGE_DAYS[range] - 1))
+  switch (range) {
+    case 'all':
+      return firstWeighIn === null || firstWeighIn > today ? today : firstWeighIn
+    case '1w':
+    case '1m':
+    case '3m':
+    case '6m':
+    case '1y':
+      return addDays(today, -(RANGE_DAYS[range] - 1))
+    default: {
+      const unknown: never = range
+      return unknown
+    }
+  }
 }
 
 export type RangeStats = {
   weighIns: number
-  // The mean of the weigh-ins in the range, in hundredths of a kg; null without one.
+  // The mean of the weigh-ins in the range, in kg; null without one. Unrounded: the screen
+  // rounds once, in the unit it shows.
   averageKg: number | null
-  // The trend at the range's last day minus the trend at its first weigh-in, in hundredths;
-  // null with fewer than 2 weigh-ins, since one weigh-in shows no change.
+  // How far the trend moved over the range, in kg and unrounded: from the day before the range
+  // when earlier weigh-ins give it a trend, otherwise from the first weigh-in in it. Null with
+  // no earlier trend and fewer than 2 weigh-ins, since one weigh-in shows no change.
   changeKg: number | null
 }
 
-// The average and change over a range, from trend points covering it; points outside the
-// range are ignored.
+// The average and change over the range from `from` to `to`, given the trend points of the
+// whole history.
 export const rangeStats = (points: readonly TrendPoint[], from: string, to: string): RangeStats => {
   const inRange = points.filter((point) => point.date >= from && point.date <= to)
-  const weighed = inRange.flatMap((point) => (point.weighInKg === null ? [] : [point]))
-  const first = weighed[0]
+  const weighed = inRange.flatMap((point) => (point.weighInKg === null ? [] : [point.weighInKg]))
   const last = inRange.at(-1)
-  if (first === undefined || last === undefined) {
+  if (weighed.length === 0 || last === undefined) {
     return { weighIns: 0, averageKg: null, changeKg: null }
   }
-  const sum = weighed.reduce((total, point) => total + (point.weighInKg ?? 0), 0)
+  const before = points.filter((point) => point.date < from).at(-1)
+  const firstWeighIn = inRange.find((point) => point.weighInKg !== null)
+  const startKg = before?.trendKg ?? (weighed.length >= 2 ? firstWeighIn?.trendKg : undefined)
   return {
     weighIns: weighed.length,
-    averageKg: roundTo(sum / weighed.length, 2),
-    changeKg: weighed.length < 2 ? null : roundTo(last.trendKg - first.trendKg, 2),
+    averageKg: weighed.reduce((total, kg) => total + kg, 0) / weighed.length,
+    changeKg: startKg === undefined ? null : last.trendKg - startKg,
   }
 }

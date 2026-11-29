@@ -434,7 +434,7 @@ export const strings = {
     rangeDown: (amount: string) => `Down ${amount} over this range`,
     rangeUp: (amount: string) => `Up ${amount} over this range`,
     rangeSteady: 'No change over this range',
-    noneInRange: 'No weigh-ins in this range.',
+    noneInRange: 'None in this range. Choose a longer range to see earlier weigh-ins.',
     edit: (day: string) => `Edit weigh-in for ${day}`,
     editTitle: (day: string) => `Weigh-in for ${day}`,
     remove: 'Delete',

@@ -86,7 +86,20 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
   const recent = useMemo(() => all.filter((point) => point.date >= recentFrom), [all, recentFrom])
   const from = rangeStart(range, today, weighIns[0]?.date ?? null)
   const points = useMemo(() => all.filter((point) => point.date >= from), [all, from])
-  const stats = rangeStats(points, from, today)
+  const stats = rangeStats(all, from, today)
+  // A weigh-in saved for a day before the range would vanish from the table, so the range
+  // widens to the shortest that shows it.
+  const save = async (weighIn: WeighIn): Promise<SetWeighInResult> => {
+    const result = await onSave(weighIn)
+    if (result.ok && weighIn.date < from) {
+      const first = weighIns[0]?.date ?? weighIn.date
+      const earliest = weighIn.date < first ? weighIn.date : first
+      setRange(
+        weightRanges.find((option) => rangeStart(option, today, earliest) <= weighIn.date) ?? 'all',
+      )
+    }
+    return result
+  }
   const savedDays = useMemo(() => new Set(weighIns.map((weighIn) => weighIn.date)), [weighIns])
   const listed = points.filter((point) => point.weighInKg !== null).reverse()
   const latest = recent.some((point) => point.weighInKg !== null) ? recent.at(-1) : undefined
@@ -107,16 +120,10 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
         <p className="text-muted">{weighIns.length === 0 ? text.empty : text.noneRecent}</p>
       )}
 
-      <WeighInForm
-        today={today}
-        unit={unit}
-        locale={locale}
-        savedDays={savedDays}
-        onSave={onSave}
-      />
+      <WeighInForm today={today} unit={unit} locale={locale} savedDays={savedDays} onSave={save} />
 
       {weighIns.length > 0 && (
-        <section aria-label={text.range} className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <RangePicker range={range} onChange={setRange} />
           {stats.averageKg === null ? (
             <p className="text-muted">{text.noneInRange}</p>
@@ -139,7 +146,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
           {stats.weighIns > 0 && (
             <WeightChart points={points} from={from} to={today} unit={unit} locale={locale} />
           )}
-        </section>
+        </div>
       )}
 
       {listed.length > 0 && (
@@ -193,7 +200,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
           today={today}
           unit={unit}
           locale={locale}
-          onSave={onSave}
+          onSave={save}
           onRemove={onRemove}
           onClose={() => setEditing(null)}
         />

@@ -31,9 +31,10 @@ with its ranges stays on the **Weight** tab, next to the weigh-ins it draws (the
 2026-11-29); the **Progress** tab holds the week, intake, and habits views. A weight range
 counts days back from today, today included (1 week is 7 days, 1 month 30, 3 months 90,
 6 months 182, 1 year 365, and all starts at the first weigh-in), and opens at 3 months, the
-earlier fixed window. Its average is the mean of the weigh-ins in it, and its change is the
-trend on the last day minus the trend at the range's first weigh-in, shown only with at least
-2 weigh-ins. The trend at the top of the screen still needs a weigh-in in the last 90 days,
+earlier fixed window. Its average is the mean of the weigh-ins in it. Its change is the trend
+on the last day minus the trend on the day before the range, when earlier weigh-ins give it
+one, or else minus the trend at the range's first weigh-in, shown then only with at least 2
+weigh-ins. Both are kept unrounded until the screen rounds them once in the unit it shows. The trend at the top of the screen still needs a weigh-in in the last 90 days,
 whatever the range.
 
 ## Alternatives

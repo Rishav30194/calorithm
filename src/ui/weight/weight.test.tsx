@@ -222,19 +222,37 @@ describe('WeightView', () => {
     renderView([{ date: '2026-06-01', kg: 86 }, ...week])
     expect(screen.getByRole('radio', { name: text.ranges['3m'].long })).toBeChecked()
     // Trend: 86, then 86 + 0.1 × (80 − 86) = 85.4 on 11-14, and 85.4 + 0.1 × (79 − 85.4) =
-    // 84.76 on 11-21. 3 months: 80 and 79 average 79.5, and the trend fell 0.64.
+    // 84.76 on 11-21. 3 months: 80 and 79 average 79.5, and the trend fell 1.24 from the 86
+    // carried into the range.
     expect(screen.getByText(text.rangeAverage('79.5 kg'))).toBeInTheDocument()
-    expect(screen.getByText(text.rangeDown('0.6 kg'))).toBeInTheDocument()
+    expect(screen.getByText(text.rangeDown('1.2 kg'))).toBeInTheDocument()
 
-    // A week, 11-15 to 11-21, holds only the 79 kg weigh-in: an average and no change.
+    // A week, 11-15 to 11-21, holds only the 79 kg weigh-in; the trend fell 0.64 from the
+    // 85.4 carried into it.
     await userEvent.click(screen.getByRole('radio', { name: text.ranges['1w'].long }))
     expect(screen.getByText(text.rangeAverage('79 kg'))).toBeInTheDocument()
-    expect(screen.queryByText(/over this range$/)).not.toBeInTheDocument()
+    expect(screen.getByText(text.rangeDown('0.6 kg'))).toBeInTheDocument()
 
-    // All: 86, 80, and 79 average 81.67, and the trend fell 1.24 from 86.
+    // All: 86, 80, and 79 average 81.67, and the trend fell 1.24 from the first weigh-in.
     await userEvent.click(screen.getByRole('radio', { name: text.ranges.all.long }))
     expect(screen.getByText(text.rangeAverage('81.7 kg'))).toBeInTheDocument()
     expect(screen.getByText(text.rangeDown('1.2 kg'))).toBeInTheDocument()
+  })
+
+  it('shows no change for one weigh-in with nothing before it', () => {
+    renderView([{ date: today, kg: 80 }])
+    expect(screen.getByText(text.rangeAverage('80 kg'))).toBeInTheDocument()
+    expect(screen.queryByText(/over this range$/)).not.toBeInTheDocument()
+  })
+
+  it('widens the range to show a weigh-in saved before it', async () => {
+    renderView(week)
+    await userEvent.click(screen.getByRole('radio', { name: text.ranges['1w'].long }))
+    await userEvent.clear(screen.getByLabelText(text.day))
+    await userEvent.type(screen.getByLabelText(text.day), '2026-10-01')
+    await userEvent.type(screen.getByLabelText(text.weight('kg')), '81')
+    await userEvent.click(screen.getByRole('button', { name: text.save }))
+    expect(await screen.findByRole('radio', { name: text.ranges['3m'].long })).toBeChecked()
   })
 
   it('shows no range picker before the first weigh-in', () => {

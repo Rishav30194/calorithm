@@ -1335,7 +1335,10 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
 - PR 4: `src/domain/weightRange.ts` has the ranges (1 week, 1 month, 3 months, 6 months,
   1 year, and all, as 7 to 365 days back from today and the first weigh-in for all),
   `rangeStart`, and `rangeStats`: the mean of the weigh-ins in the range, and the trend on the
-  last day minus the trend at the first weigh-in in it, null with fewer than 2. On the
+  last day minus the trend going into the range (the day before it), or minus the trend at the
+  first weigh-in in it when the history starts inside, then null with fewer than 2; both
+  unrounded, so the screen rounds once. A weigh-in saved for a day before the range widens it
+  to the shortest range that shows it. On the
   **Weight** tab, six radio buttons (shown as 1W to All, read out as "1 week" to "All
   weigh-ins") replace **Show all weigh-ins**; the chart and table follow the range, which
   opens at 3 months each visit (not stored). The trend at the top still needs a weigh-in in

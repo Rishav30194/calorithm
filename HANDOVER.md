@@ -36,7 +36,8 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
      `progressDays` call is kept on purpose, see the PR 3 notes).
    - **PR 4 (0.27.0), branch `feature/phase-20-ranges`, stacked on PR 3**: weight ranges
      (1W to All) on the **Weight** tab, with the average and the change over the range,
-     replacing **Show all weigh-ins**. Not pushed.
+     replacing **Show all weigh-ins**. Not pushed; `/code-review` findings fixed (the
+     change now runs from the day before the range, and stats round once on screen).
    - All four PRs are built; none is pushed. To ship: push, open, and merge them in order
      (see "How stacked PRs go"), then the user's iPhone check closes the phase. Check there:
      the target and maintenance lines on **Last 30 days** (no browser test has a check-in),
