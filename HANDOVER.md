@@ -7,37 +7,43 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-11-29): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.31.0** once its PR deploys (tag
-`v0.31.0`). Phases 1 to 11 and 13 to 20 are done, each with the user's iPhone check; phase 12
-waits for the user's MacroFactor subscription, so no phase is in progress. The hosted project
-has migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
+`https://rishav30194.github.io/calorithm/` as **0.31.0** (tag `v0.31.0`, #82). Phases 1 to
+11 and 13 to 20 are done, each with the user's iPhone check; phase 12 waits for the user's
+MacroFactor subscription, so no phase is in progress. The hosted project has migrations
+through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.31.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-1. Phase 20 (progress views) is done (2026-11-29, 0.24.0 to 0.27.0, #74 to #77, decision
-   0037), with the user's iPhone check passed: the Progress tab (this week, the last 30 days
-   against target and maintenance, habit calendars) and weight ranges on the Weight tab.
-   Known limit: the chosen weight range isn't remembered between
-   visits. The progress browser tests use `wednesdayFor` slots 0 to 7 and clear each window
-   first (`clearDaysOf`). What's left: phase 12 (MacroFactor review) waits for the
-   subscription, and package updates wait for March 2027 (item 5).
+1. **Proposed next: turn CI back on** (not yet approved; the user plans to work next
+   session). The features are done, so the app is in maintenance, which is when "Watch out
+   for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
+   `deploy.yml`. Until then every push to `main` deploys with no automatic check, and the
+   local `check:full` before each PR is the only gate. Changes to `.github/workflows/` need
+   the user's approval. Other open items, for the user to pick from: the optional iPhone
+   check (item 4), the open questions below, and phase 12 when the subscription arrives.
+   Phase 20 (progress views) is done (2026-11-29, 0.24.0 to 0.27.0, #74 to #77, decision
+   0037), with the user's iPhone check passed. Known limit: the chosen weight range isn't
+   remembered between visits. The progress browser tests use `wednesdayFor` slots 0 to 7
+   and clear each window first (`clearDaysOf`).
 2. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
    decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
    18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
    reached goal writes the whole local profile row, as every profile save does), 19
    (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
-   and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
+   and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation
+   notes in `docs/phases.md` hold the details.
 3. **Phase 13 (nutrition labels) is done** (2026-11-29, decisions 0039 to 0041). Labels
    are read with the iPhone's Live Text: **Copy All**, then **Paste** in the app (0.29.0 and
    0.30.0, #80 and #81), which passed the user's iPhone check. The app's own photo reading
    (`tesseract.js`) missed too much and was removed in 0.31.0, with its packages; the app
    deletes its old `label-reader` cache at start (`RETIRED_CACHES` in `src/ui/pwa.ts`; the
    browser test seeds the cache from `icon.svg`, where no app code runs, then loads the app).
-   Once no device can hold that cache, the cleanup and its test can go. How it got there: on the user's 7 label
-   photos, `tesseract.js` read about half the values in the browser; Apple's Vision on the
-   Mac read 34 of 35, and Live Text's own transcript (VisionKit `ImageAnalyzer`, what Copy
-   All copies) read 35 of 35 once the parser learned its layouts. If a label misses, get the
+   Once no device can hold that cache, the cleanup and its test can go. How it got there: on
+   the user's 7 label photos, `tesseract.js` read about half the values in the browser;
+   Apple's Vision on the Mac read 34 of 35, and Live Text's own transcript (VisionKit
+   `ImageAnalyzer`, what Copy All copies) read 35 of 35 once the parser learned its
+   layouts. If a label misses, get the
    copied text from the user and fix the parser with a synthetic look-alike in the tests.
    The photos stay out of the repository; `~/Downloads/labels` is blocked for this editor,
    so Finder (through `osascript`) copies them out, and their EXIF orientation must be
@@ -126,7 +132,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is about 192 kB of the 200 kB budget (0.27.0 branch, 2026-11-29); the log,
+- First-load JavaScript is 191.7 kB of the 200 kB budget (0.31.0, 2026-11-29); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
