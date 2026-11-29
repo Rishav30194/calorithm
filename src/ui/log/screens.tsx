@@ -10,6 +10,7 @@ import {
   useLogActions,
   useMealCount,
   useQuickPicks,
+  useTargetView,
 } from '@/data/logHooks'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import type { Meal } from '@/domain/nutrition'
@@ -115,6 +116,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
   const day = useDay(date)
   const targets = useTargets(date)
   const week = useWeekSummary(date)
+  const [targetView, setTargetView] = useTargetView()
   const actions = useLogActions()
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [picking, setPicking] = useState(false)
@@ -145,6 +147,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         onOpenEntry={(entry) => setDialog({ kind: 'entry', entry })}
         onSetComplete={(complete) => actions.setComplete(date, complete)}
         onPickingChange={setPicking}
+        targetView={{ view: targetView, onChange: setTargetView }}
       />
       {dialog.kind === 'add' && (
         <Picker date={date} meal={dialog.meal} locale={locale} onClose={close} />

@@ -1080,6 +1080,13 @@ meal without editing the recipe.
   next day links and the strip do the same without swiping. The title is a button that opens
   a date field with **Show**. Days before 2000-01-01 show in the strip but aren't links. Unit
   tests cover the swipe; the browser tests can't swipe.
+- PR 2: **Eaten** and **Left** on today's target bars, as two radio buttons. Left shows
+  "N left of target", or "N over target" past it (`leftOf` in `src/domain/targets.ts`,
+  whole kcal and protein's one decimal). The choice is a device setting in `localStorage`
+  (`targetViewIn` in `src/data/storage.ts`), read as eaten when missing or blocked; another
+  open tab picks it up on its next day. The selected option is filled and bold, not only a
+  colored border. Today's bars now take the check-in in effect today (`weekPlan` with a
+  day), the same as its ring, rather than the newest check-in of any date.
 
 ## Phase 18 — Goal weight and maintenance mode
 

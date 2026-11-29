@@ -33,6 +33,7 @@ import {
   setDayComplete,
 } from './log'
 import { lookupProduct } from './openFoodFacts/lookup'
+import { browserTargetView, type TargetView } from './storage'
 
 export type DayView = {
   byMeal: Record<Meal, LoggedEntry[]>
@@ -164,4 +165,17 @@ export const useBarcodeLookup = (): ((code: string) => Promise<BarcodeLookup>) =
     () => (code: string) => lookupBarcode(ctx.db, code, (barcode) => lookupProduct(barcode)),
     [ctx.db],
   )
+}
+
+// Eaten or left on the target bars, remembered on this device (phase 17). Read when the day
+// opens, so another open tab picks up a change on its next day.
+export const useTargetView = (): [TargetView, (view: TargetView) => void] => {
+  const [view, setView] = useState<TargetView>(() => browserTargetView().read())
+  return [
+    view,
+    (next) => {
+      browserTargetView().write(next)
+      setView(next)
+    },
+  ]
 }

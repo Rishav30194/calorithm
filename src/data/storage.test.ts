@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { pendingDeletesIn, requestPersistentStorage } from './storage'
+import { pendingDeletesIn, requestPersistentStorage, targetViewIn } from './storage'
 
 const memoryStorage = () => {
   const items = new Map<string, string>()
@@ -74,5 +74,31 @@ describe('requestPersistentStorage', () => {
     })
 
     await expect(requestPersistentStorage()).resolves.toBeUndefined()
+  })
+})
+
+// Phase 17: eaten or left on the target bars, remembered on the device.
+describe('targetViewIn', () => {
+  it('is eaten until set, then remembers the choice', () => {
+    const storage = memoryStorage()
+    expect(targetViewIn(storage).read()).toBe('eaten')
+    targetViewIn(storage).write('left')
+    expect(targetViewIn(storage).read()).toBe('left')
+  })
+
+  it('reads an unknown value, or storage that throws, as eaten', () => {
+    const storage = memoryStorage()
+    storage.items.set('calorithm:target-view', 'both')
+    expect(targetViewIn(storage).read()).toBe('eaten')
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+    }
+    expect(targetViewIn(broken).read()).toBe('eaten')
+    expect(() => targetViewIn(broken).write('left')).not.toThrow()
   })
 })

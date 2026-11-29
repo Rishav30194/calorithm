@@ -435,6 +435,12 @@ export const strings = {
   targets: {
     title: 'Today against your targets',
     progress: (eaten: string, target: string) => `${eaten} of ${target}`,
+    // Phase 17: eaten or left.
+    view: 'Show',
+    eaten: 'Eaten',
+    left: 'Left',
+    leftOf: (left: string, target: string) => `${left} left of ${target}`,
+    overBy: (over: string, target: string) => `${over} over ${target}`,
     none: 'Save a weekly check-in to set your daily targets.',
     goToCheckin: 'Go to Check-in',
     trimmed:

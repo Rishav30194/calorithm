@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useId, useState } from 'react'
 import type { WeekDay } from '@/data/checkins'
 import type { LoggedEntry } from '@/data/log'
 import type { DayView } from '@/data/logHooks'
+import type { TargetView } from '@/data/storage'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import { formatAmount } from '@/domain/format'
 import { type Meal, meals, missingCarbsOrFat } from '@/domain/nutrition'
@@ -27,6 +28,8 @@ type Props = {
   onCopy: (meal: Meal) => void
   onOpenEntry: (entry: LoggedEntry) => void
   onSetComplete: (complete: boolean) => Promise<void>
+  // Eaten or left on the target bars, and its change; eaten without a toggle when left out.
+  targetView?: { view: TargetView; onChange: (view: TargetView) => void }
   // Told when the day field opens or closes, so a swipe can't move the day under it.
   onPickingChange?: (picking: boolean) => void
 }
@@ -55,6 +58,7 @@ export const LogDay = ({
   onOpenEntry,
   onSetComplete,
   onPickingChange,
+  targetView,
 }: Props) => {
   const text = strings.log
   const completeId = useId()
@@ -176,7 +180,12 @@ export const LogDay = ({
         )}
         {/* The targets are the latest check-in's, so only today is measured against them. */}
         {date === today && targets !== undefined && (
-          <TargetProgress total={day.total} targets={targets} locale={locale} />
+          <TargetProgress
+            total={day.total}
+            targets={targets}
+            locale={locale}
+            {...(targetView && { view: targetView.view, onViewChange: targetView.onChange })}
+          />
         )}
       </div>
 
