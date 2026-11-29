@@ -328,13 +328,15 @@ Phase 11, decisions 0028 and 0029.
 
 ## Nutrition labels
 
-Phase 13, decision 0030. `parseNutritionLabel` (`src/domain/label.ts`) turns label text into
-a basis and the four numbers, leaving doubtful values empty. **Read nutrition label** in the
-picker (`src/ui/log/LabelPanel.tsx`) takes text pasted from the iPhone's Live Text, or a
-photo read on the device by `tesseract.js` (`src/ui/log/labelReader.ts`), and fills the food
-form for checking. The reader's worker, core, and English data load on first use from the
-app and are cached by the service worker (`label-reader`), not precached; `vite.config.ts`
-serves the language data at `tessdata/eng-VERSION/`. Nothing leaves the device.
+Phase 13, decisions 0030, 0040, and 0041. `parseNutritionLabel` (`src/domain/label.ts`)
+turns label text into a basis and the four numbers, leaving doubtful values empty; it reads
+the layouts Live Text's Copy All produces (rows before the title, kcal apart from its label).
+**Read nutrition label** in the picker (`src/ui/log/LabelPanel.tsx`) shows the Live Text
+steps and a **Paste** button that reads the clipboard (`navigator.clipboard.readText`), with
+a text box for pasting by hand, and fills the food form for checking. The text is read by
+the iPhone's own text recognition before it reaches the app; nothing leaves the device.
+Photo reading in the app (`tesseract.js`) was removed in 0.31.0, and `usePwaUpdate` deletes
+its old `label-reader` cache at start.
 
 ## The plate and quick add
 

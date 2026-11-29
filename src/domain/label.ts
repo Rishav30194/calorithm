@@ -315,32 +315,3 @@ export const parseNutritionLabel = (text: string): LabelReading => {
     fatG: grams(isFat),
   }
 }
-
-// One reading from several of the same photo, read in different ways (decision 0039): a value
-// they agree on, or that only one gives, is kept; one they disagree on is left empty, since
-// at least one of them misread it. Readings that name different bases read different columns
-// or misread one, so nothing is kept. Beside a per-100 basis, a reading that found none may
-// have read the serving column, so it's ignored.
-export const mergeReadings = (readings: readonly LabelReading[]): LabelReading => {
-  const empty: LabelReading = { basis: null, kcal: null, proteinG: null, carbsG: null, fatG: null }
-  const bases = readings.flatMap((reading) => (reading.basis ? [reading.basis] : []))
-  const [basis = null] = bases
-  if (bases.some((one) => one.size !== basis?.size || one.unit !== basis.unit)) return empty
-  const trusted =
-    basis?.size === 100 ? readings.filter((reading) => reading.basis !== null) : readings
-  const agreed = (key: 'kcal' | 'proteinG' | 'carbsG' | 'fatG'): number | null => {
-    const given = trusted.flatMap((reading) => (reading[key] === null ? [] : [reading[key]]))
-    const [first] = given
-    return first !== undefined && given.every((value) => value === first) ? first : null
-  }
-  // A reading that missed the serving couldn't check its values against it, so the merged
-  // basis checks them again.
-  const grams = (key: 'proteinG' | 'carbsG' | 'fatG') => within(agreed(key), gramsMaxFor(basis))
-  return {
-    basis,
-    kcal: within(agreed('kcal'), kcalMaxFor(basis)),
-    proteinG: grams('proteinG'),
-    carbsG: grams('carbsG'),
-    fatG: grams('fatG'),
-  }
-}

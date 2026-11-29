@@ -60,10 +60,18 @@ export type PwaUpdate = {
   dismiss: () => void
 }
 
+// The label photo reader's cache (about 4.5 MB), left on devices that used it before 0.31.0
+// removed photo reading (decision 0041); the service worker no longer manages it.
+const RETIRED_CACHES = ['label-reader']
+
 // Registers the service worker and reports new deployments. Must be called once at the app
 // root: importing this module stops vite-plugin-pwa from injecting its own registration, so
 // without it the app loses offline support.
 export const usePwaUpdate = (): PwaUpdate => {
+  useEffect(() => {
+    if (!('caches' in window)) return
+    for (const name of RETIRED_CACHES) void caches.delete(name).catch(() => false)
+  }, [])
   const registration = useRef<ServiceWorkerRegistration | undefined>(undefined)
   // Set when another tab's update already put the new worker in control of this page.
   const [controlledByNew, setControlledByNew] = useState(false)

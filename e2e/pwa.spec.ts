@@ -31,3 +31,16 @@ test('the app is installable', async ({ page, request }) => {
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)
   expect(scope).toMatch(/\/calorithm\/$/)
 })
+
+// Decision 0041: the removed label photo reader's cache doesn't stay on a device that used it.
+test('the retired label reader cache is deleted at start', async ({ page }) => {
+  // Seeded from a static file on the same origin, where no app code runs to delete it first.
+  await page.goto('./icon.svg')
+  await page.evaluate(async () => {
+    const cache = await caches.open('label-reader')
+    await cache.put('/calorithm/tessdata/eng.traineddata.gz', new Response('placeholder'))
+  })
+  expect(await page.evaluate(() => caches.has('label-reader'))).toBe(true)
+  await page.goto('./')
+  await expect.poll(() => page.evaluate(() => caches.has('label-reader'))).toBe(false)
+})

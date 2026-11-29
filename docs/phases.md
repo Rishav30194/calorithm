@@ -742,9 +742,9 @@ the general formula.
 
 ## Phase 13 — Nutrition label
 
-**Status:** In progress (resumed 2026-11-29): both PRs shipped in 0.9.0; photo reading works
-on the iPhone but needs close photos and misses fields. Round 2 improves it; see its plan
-below.
+**Status:** Done (2026-11-29): Live Text and **Paste** read labels (0.29.0 and 0.30.0, #80
+and #81), and the user's iPhone check passed; photo reading was removed in 0.31.0 (decision
+0041).
 
 **Goal:** fill the food form from a pack's nutrition facts label, when there's no barcode or
 Open Food Facts doesn't know it.
@@ -772,10 +772,13 @@ Phase 12 waits for the user's MacroFactor subscription, so this phase runs first
 - [x] Parser tests cover the three label formats with synthetic text, including kJ only,
   two columns, and noisy text recognition output, plus property tests.
 - [x] Pasted label text fills the form, and a value the parser can't read stays empty.
-- [ ] A photo of a real label on the iPhone fills the four numbers, or leaves unread ones
-  empty for the user to type.
-- [x] Text recognition loads on demand and leaves first-load JavaScript within budget.
-- [x] End-to-end tests cover paste, and a photo built from a generated label image.
+- [x] A photo of a real label on the iPhone fills the four numbers, or leaves unread ones
+  empty for the user to type. Met through Live Text and **Paste** (decision 0040), checked by
+  the user on the iPhone 2026-11-29.
+- [x] Text recognition loads on demand and leaves first-load JavaScript within budget. (The
+  in-app recognition was removed in 0.31.0, decision 0041; Live Text reads the label now.)
+- [x] End-to-end tests cover paste, and a photo built from a generated label image. (The
+  photo test went with photo reading in 0.31.0; the tests cover typed text and **Paste**.)
 
 **Plan:**
 - PR 1 (0.8.0): the parser, test first; **Read nutrition label** with **Paste label text**
@@ -894,6 +897,12 @@ rows rebuilt from word positions reached 25. The user chose Live Text and Paste 
   lone number must sit between "Calories" and "% Daily Value". Both layouts joined the
   property test. A joined row still takes every value line after it, as two-column tables
   need (pre-existing).
+- PR 6 (0.31.0, decision 0041): the user's iPhone check passed with **Paste**, while
+  **Photo of label** still missed fields, so photo reading is removed: the button,
+  `labelReader.ts`, `mergeReadings`, the three `tesseract.js` packages, the `vite.config.ts`
+  plugin that copied the language data, and the `label-reader` cache rule. `usePwaUpdate`
+  deletes that cache at start on devices that hold it (a browser test checks). The first step
+  also names Photos, for a label already photographed.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 

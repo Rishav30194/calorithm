@@ -5,9 +5,8 @@ works offline. Every week it estimates your maintenance calories from what you a
 your weight trended, then sets your kcal and protein targets for the next week.
 
 **Status:** live at [rishav30194.github.io/calorithm](https://rishav30194.github.io/calorithm/)
-for invited accounts; sign-ups are off. Phases 1 to 11, 14 to 16, and 19 are done, phase 13 (reading
-label photos) is parked, and phase 12 (a review against MacroFactor) is on hold; see
-[the phase plan](docs/phases.md).
+for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 20 are done, and phase 12 (a
+review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 
 ## Features
 
@@ -21,8 +20,8 @@ label photos) is parked, and phase 12 (a review against MacroFactor) is on hold;
   pick without typing numbers. Values come from USDA FoodData Central and CoFID, and the
   few estimates are labelled.
 - **Barcode scanning:** scan a packaged food to fill it in from Open Food Facts.
-- **Nutrition labels:** copy a label with the iPhone's Live Text and tap Paste to fill in the
-  food form, or read a photo of it on the device.
+- **Nutrition labels:** copy a label, or a photo of one, with the iPhone's Live Text and tap
+  Paste to fill in the food form.
 - **Week strip:** the log shows the week, each day's kcal against its target as a ring; tap a
   day or swipe to move between days.
 - **Editing the log:** select entries to copy, move, or remove them, or make a recipe of
@@ -49,7 +48,7 @@ label photos) is parked, and phase 12 (a review against MacroFactor) is on hold;
 |---|---|
 | App | React, TypeScript (strict), Vite, Tailwind v4, `vite-plugin-pwa` |
 | On the device | Dexie (IndexedDB) as the source of truth, Zod at every boundary |
-| Scanning and reading | `barcode-detector` (ZXing WebAssembly), `tesseract.js` for label photos |
+| Scanning | `barcode-detector` (ZXing WebAssembly) |
 | Food data | Built-in list from USDA FoodData Central and CoFID; Open Food Facts for barcodes |
 | Backend | Supabase: Postgres with row-level security, and Auth |
 | Tests | Vitest, fast-check, pgTAP, Playwright with axe |

@@ -1,6 +1,6 @@
 # 0030. Reading nutrition labels on the device, leaving doubtful values empty
 
-- **Status:** Accepted
+- **Status:** Accepted; its on-device photo reading was removed by 0041
 - **Date:** 2026-11-22
 - **Supersedes:** none
 

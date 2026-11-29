@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { type LabelReading, mergeReadings, parseNutritionLabel } from './label'
+import { parseNutritionLabel } from './label'
 
 // Synthetic labels in each layout the parser reads; the values are made up.
 const usPanel = `Nutrition Facts
@@ -453,119 +453,5 @@ Vitamin D 0mcg 0%
         }
       }),
     )
-  })
-})
-
-describe('mergeReadings', () => {
-  const empty: LabelReading = { basis: null, kcal: null, proteinG: null, carbsG: null, fatG: null }
-  const serving = { size: 28, unit: 'g' } as const
-
-  it('keeps values the readings agree on, and a value only one reading has', () => {
-    expect(
-      mergeReadings([
-        { basis: serving, kcal: 160, proteinG: 5, carbsG: null, fatG: 14 },
-        { basis: serving, kcal: 160, proteinG: null, carbsG: 9, fatG: null },
-      ]),
-    ).toEqual({ basis: serving, kcal: 160, proteinG: 5, carbsG: 9, fatG: 14 })
-  })
-
-  it('leaves a value empty when the readings disagree, as a misread would', () => {
-    expect(
-      mergeReadings([
-        { ...empty, kcal: 100, basis: serving },
-        { ...empty, kcal: 10, basis: { size: 28, unit: 'ml' } },
-      ]),
-    ).toEqual(empty)
-  })
-
-  it('is empty for no readings, and the reading itself for one', () => {
-    expect(mergeReadings([])).toEqual(empty)
-    const one = { basis: serving, kcal: 1, proteinG: 2, carbsG: 3, fatG: 4 }
-    expect(mergeReadings([one])).toEqual(one)
-  })
-
-  it('only returns values the readings agree on, from one basis, within the caps', () => {
-    const value = fc.option(fc.integer({ min: 0, max: 2000 }))
-    const reading = fc.record({
-      basis: fc.option(
-        fc.record({ size: fc.constantFrom(28, 100), unit: fc.constantFrom<'g' | 'ml'>('g', 'ml') }),
-      ),
-      kcal: value,
-      proteinG: value,
-      carbsG: value,
-      fatG: value,
-    })
-    fc.assert(
-      fc.property(fc.array(reading, { maxLength: 4 }), (readings) => {
-        const merged = mergeReadings(readings)
-        const bases = readings.flatMap((one) => (one.basis ? [one.basis] : []))
-        const basesAgree = bases.every(
-          (one) => one.size === bases[0]?.size && one.unit === bases[0]?.unit,
-        )
-        const gramsMax = Math.min(merged.basis?.size ?? 1000, 1000)
-        for (const key of ['kcal', 'proteinG', 'carbsG', 'fatG'] as const) {
-          const got = merged[key]
-          if (got === null) continue
-          expect(basesAgree).toBe(true)
-          // Beside a per-100 basis, a reading with none is ignored.
-          const per100 = bases.some((one) => one.size === 100)
-          const trusted = readings.filter((one) => !per100 || one.basis !== null)
-          expect(trusted.some((one) => one[key] === got)).toBe(true)
-          expect(trusted.every((one) => one[key] === null || one[key] === got)).toBe(true)
-          if (key !== 'kcal') expect(got).toBeLessThanOrEqual(gramsMax)
-          if (key === 'kcal' && merged.basis?.size === 100) expect(got).toBeLessThanOrEqual(900)
-        }
-      }),
-    )
-  })
-})
-
-describe('mergeReadings and the serving cap', () => {
-  // One reading missed the serving size, so its misread protein ("3g" as "39") passed; the
-  // other read the 30 g serving, which no nutrient can exceed.
-  it('refuses a merged nutrient larger than the merged serving', () => {
-    const merged = mergeReadings([
-      { basis: null, kcal: null, proteinG: 39, carbsG: 16, fatG: 8 },
-      { basis: { size: 30, unit: 'g' }, kcal: 140, proteinG: null, carbsG: 16, fatG: null },
-    ])
-    expect(merged).toEqual({
-      basis: { size: 30, unit: 'g' },
-      kcal: 140,
-      proteinG: null,
-      carbsG: 16,
-      fatG: 8,
-    })
-  })
-})
-
-describe('mergeReadings across bases', () => {
-  const empty: LabelReading = { basis: null, kcal: null, proteinG: null, carbsG: null, fatG: null }
-
-  it('returns nothing when the readings name different bases, as two columns read apart', () => {
-    expect(
-      mergeReadings([
-        { ...empty, basis: { size: 100, unit: 'g' }, proteinG: 20 },
-        { ...empty, basis: { size: 30, unit: 'g' }, carbsG: 9 },
-      ]),
-    ).toEqual(empty)
-  })
-
-  // Without the per-100 header, a reading may have taken the serving column instead.
-  it('ignores a reading with no basis beside one per 100 g', () => {
-    expect(
-      mergeReadings([
-        { ...empty, basis: { size: 100, unit: 'g' }, proteinG: 20 },
-        { ...empty, carbsG: 9, kcal: 1600 },
-      ]),
-    ).toEqual({ ...empty, basis: { size: 100, unit: 'g' }, proteinG: 20 })
-  })
-
-  it('caps kcal per 100 g after merging, as one reading would', () => {
-    expect(
-      mergeReadings([
-        { ...empty, basis: { size: 100, unit: 'g' }, kcal: 1600 },
-        { ...empty, basis: { size: 100, unit: 'g' } },
-      ]).kcal,
-    ).toBeNull()
   })
 })

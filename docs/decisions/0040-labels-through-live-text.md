@@ -1,6 +1,6 @@
 # 0040. Nutrition labels read through Live Text and Paste, with photo reading as a fallback
 
-- **Status:** Accepted
+- **Status:** Accepted; its photo fallback was removed by 0041
 - **Date:** 2026-11-29
 - **Supersedes:** none; builds on decisions 0030 and 0039
 
