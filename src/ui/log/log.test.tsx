@@ -8,11 +8,12 @@ import type { FoodView, RecipeView } from '@/data/foods'
 import type { LoggedEntry, QuickPicks } from '@/data/log'
 import type { CatalogState, DayView, PlateOutcome } from '@/data/logHooks'
 import { strings } from '@/strings'
-
+import { CopyDayDialog } from './CopyDayDialog'
 import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
 import { dayTitle, LogDay } from './LogDay'
 import { LogPicker } from './LogPicker'
+import { RecipeDialog } from './RecipeDialog'
 import { ToDialog } from './ToDialog'
 import { useSwipe } from './useSwipe'
 
@@ -1300,6 +1301,7 @@ describe('LogDay selection', () => {
     onCopy: vi.fn(),
     onMove: vi.fn(),
     onRemove: vi.fn(async () => true),
+    onMakeRecipe: vi.fn(),
   })
   const renderSelecting = (state: ReturnType<typeof selection>) =>
     render(
@@ -1430,5 +1432,125 @@ describe('ToDialog moving in place', () => {
     expect(screen.getByText(text.to.alreadyThere)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText(text.to.meal), 'lunch')
     expect(screen.getByRole('button', { name: text.to.move })).toBeEnabled()
+  })
+})
+
+// Phase 17: a recipe from food entries, and copying a day.
+describe('Make a recipe', () => {
+  const quick = entry({ id: 'e3', name: 'Thali', source: null, meal: 'lunch' })
+  const day: DayView = {
+    byMeal: { ...emptyMeals, breakfast: [entry()], lunch: [quick] },
+    mealTotals: { breakfast: zero, lunch: zero, dinner: zero, snacks: zero },
+    total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
+    complete: false,
+  }
+  const renderWith = (ids: ReadonlySet<string>, onMakeRecipe = vi.fn()) =>
+    render(
+      <LogDay
+        date="2026-11-21"
+        today="2026-11-21"
+        day={day}
+        locale="en-GB"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+        selection={{
+          ids,
+          onStart: vi.fn(),
+          onDone: vi.fn(),
+          onToggle: vi.fn(),
+          onCopy: vi.fn(),
+          onMove: vi.fn(),
+          onRemove: vi.fn(async () => true),
+          onMakeRecipe,
+        }}
+      />,
+    )
+
+  it('makes a recipe from food entries', async () => {
+    const onMakeRecipe = vi.fn()
+    renderWith(new Set(['e1']), onMakeRecipe)
+    await userEvent.setup().click(screen.getByRole('button', { name: text.makeRecipe }))
+    expect(onMakeRecipe).toHaveBeenCalled()
+  })
+
+  it('says why a quick add can’t go in a recipe', () => {
+    renderWith(new Set(['e1', 'e3']))
+    const button = screen.getByRole('button', { name: text.makeRecipe })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAccessibleDescription(text.makeRecipeFoodsOnly)
+  })
+})
+
+describe('RecipeDialog', () => {
+  it('names the recipe and opens it once made', async () => {
+    const user = userEvent.setup()
+    const onMake = vi.fn(async () => ({ ok: true, recipeId: 'r9' }) as const)
+    const onMade = vi.fn()
+    render(<RecipeDialog onMake={onMake} onMade={onMade} onClose={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: text.recipe.make }))
+    expect(screen.getByLabelText(text.recipe.name)).toHaveAccessibleDescription(
+      strings.recipes.errors.name,
+    )
+    expect(onMake).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText(text.recipe.name), 'Morning oats')
+    await user.click(screen.getByRole('button', { name: text.recipe.make }))
+    expect(onMake).toHaveBeenCalledWith({ name: 'Morning oats', servings: 1 })
+    expect(onMade).toHaveBeenCalledWith('r9')
+  })
+
+  it('says when a food adds up past the servings limit', async () => {
+    const user = userEvent.setup()
+    render(
+      <RecipeDialog
+        onMake={vi.fn(async () => ({ ok: false, reason: 'too_large' }) as const)}
+        onMade={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    await user.type(screen.getByLabelText(text.recipe.name), 'Big batch')
+    await user.click(screen.getByRole('button', { name: text.recipe.make }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.recipe.tooLarge)
+  })
+})
+
+describe('CopyDayDialog', () => {
+  it('copies the chosen day, or says why it can’t', async () => {
+    const user = userEvent.setup()
+    const onCopy = vi.fn(async () => 4)
+    const onClose = vi.fn()
+    const { rerender } = render(
+      <CopyDayDialog
+        from="2026-11-20"
+        into="2026-11-21"
+        onFromChange={vi.fn()}
+        count={4}
+        problem={null}
+        locale="en-GB"
+        onCopy={onCopy}
+        onClose={onClose}
+      />,
+    )
+    expect(screen.getByText(text.copyDayCount('4', false))).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.copy.copy }))
+    expect(onCopy).toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
+
+    rerender(
+      <CopyDayDialog
+        from="2026-11-21"
+        into="2026-11-21"
+        onFromChange={vi.fn()}
+        count={4}
+        problem={text.copyDaySame}
+        locale="en-GB"
+        onCopy={onCopy}
+        onClose={onClose}
+      />,
+    )
+    expect(screen.getByText(text.copyDaySame)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.copy.copy })).toBeDisabled()
   })
 })

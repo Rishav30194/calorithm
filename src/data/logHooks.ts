@@ -15,6 +15,8 @@ import { useData } from './DataProvider'
 import type { CatalogCopy, FoodInput } from './foods'
 import {
   changeServings,
+  copyableCount,
+  copyDayTo,
   copyEntriesTo,
   copyMealTo,
   dayComplete,
@@ -31,6 +33,8 @@ import {
   type QuickAdd,
   type QuickPicks,
   quickPicks,
+  type RecipeFromEntries,
+  recipeFromEntries,
   removeEntries,
   removeEntry,
   setDayComplete,
@@ -43,6 +47,12 @@ export type DayView = {
   mealTotals: Record<Meal, Nutrients>
   total: Nutrients
   complete: boolean
+}
+
+// How many entries copying a day would write; undefined while loading.
+export const useDayEntryCount = (date: string): number | undefined => {
+  const { ctx } = useData()
+  return useLiveQuery(() => copyableCount(ctx.db, date), [ctx.db, date])
 }
 
 // Undefined while loading.
@@ -74,10 +84,7 @@ export const useQuickPicks = (today: string): QuickPicks | undefined => {
 // How many entries a meal holds, for the copy dialog's preview.
 export const useMealCount = (date: string, meal: Meal): number | undefined => {
   const { ctx } = useData()
-  return useLiveQuery(
-    async () => (await entriesOn(ctx.db, date)).filter((entry) => entry.meal === meal).length,
-    [ctx.db, date, meal],
-  )
+  return useLiveQuery(() => copyableCount(ctx.db, date, meal), [ctx.db, date, meal])
 }
 
 type Slot = { date: string; meal: Meal }
@@ -104,6 +111,11 @@ export type LogActions = {
   copyEntries: (ids: readonly string[], to: Slot) => Promise<boolean>
   moveEntries: (ids: readonly string[], to: Slot) => Promise<boolean>
   removeEntries: (ids: readonly string[]) => Promise<boolean>
+  makeRecipe: (
+    ids: readonly string[],
+    recipe: { name: string; servings: number },
+  ) => Promise<RecipeFromEntries>
+  copyDay: (from: string, to: string) => Promise<number>
   setComplete: (date: string, complete: boolean) => Promise<void>
 }
 
@@ -146,6 +158,9 @@ export const useLogActions = (): LogActions => {
         (await synced(copyEntriesTo(ctx.db, ctx.clock, userId, ids, to))).ok,
       moveEntries: async (ids, to) => (await synced(moveEntriesTo(ctx.db, ctx.clock, ids, to))).ok,
       removeEntries: async (ids) => (await synced(removeEntries(ctx.db, ctx.clock, ids))).ok,
+      makeRecipe: (ids, recipe) =>
+        synced(recipeFromEntries(ctx.db, ctx.clock, userId, ids, recipe)),
+      copyDay: (from, to) => synced(copyDayTo(ctx.db, ctx.clock, userId, { from, to })),
       setComplete: (date, complete) =>
         synced(setDayComplete(ctx.db, ctx.clock, userId, date, complete)),
     }

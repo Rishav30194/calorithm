@@ -433,3 +433,61 @@ test('three selected entries move to the next day’s dinner', async ({ page }) 
   await expect(names.nth(2)).toContainText(c)
   await expect(names.nth(2)).toContainText('90 kcal')
 })
+
+// Phase 17 criterion: Make a recipe from two food entries uses those foods and servings.
+test('two food entries become a recipe at their servings', async ({ page }) => {
+  const day = randomDay()
+  const [oats, milk, recipe] = [unique('Oats'), unique('Milk'), unique('Porridge')]
+  await signIn(page)
+  await addFood(page, oats, '150')
+  await addFood(page, milk, '65')
+  await openDay(page, day)
+  await logFromSearch(page, 'Breakfast', oats)
+  await logFromSearch(page, 'Breakfast', milk)
+  const oatsEntry = meal(page, 'Breakfast').getByRole('button', { name: new RegExp(`^${oats}`) })
+  await oatsEntry.click()
+  const entryDialog = page.getByRole('dialog', { name: oats })
+  await entryDialog.getByLabel('Servings').fill('2')
+  await entryDialog.getByRole('button', { name: 'Save' }).click()
+  await expect(entryDialog).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  for (const name of [oats, milk]) {
+    await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
+  }
+  await page.getByRole('button', { name: 'Make a recipe' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Make a recipe' })
+  await expectNoAxeViolations(page)
+  await dialog.getByLabel('Recipe name').fill(recipe)
+  await dialog.getByRole('button', { name: 'Make recipe' }).click()
+
+  // 150 × 2 + 65 = 365 kcal, opened in the recipe editor.
+  await expect(page.getByLabel('Name')).toHaveValue(recipe)
+  await expect(page.getByLabel(`Servings of ${oats}`)).toHaveValue('2')
+  await expect(page.getByLabel(`Servings of ${milk}`)).toHaveValue('1')
+  await expect(page.getByText('Whole recipe').locator('+ dd')).toContainText('365 kcal')
+})
+
+// Phase 17 criterion: copying a day copies each meal into the same meal on the other day.
+test('a day is copied meal by meal into another day', async ({ page }) => {
+  const day = randomDay()
+  const [poha, dal] = [unique('Poha'), unique('Dal')]
+  await signIn(page)
+  await openDay(page, day)
+  await quickAdd(page, 'Breakfast', poha, '310')
+  await quickAdd(page, 'Dinner', dal, '420')
+
+  await openDay(page, nextDay(day))
+  await page.getByRole('button', { name: 'Copy a day from…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Copy a day into this one' })
+  await dialog.getByLabel('From date').fill(day)
+  await expect(dialog).toContainText('2 entries to copy')
+  await expectNoAxeViolations(page)
+  await dialog.getByRole('button', { name: 'Copy', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await expect(meal(page, 'Breakfast')).toContainText(poha)
+  await expect(meal(page, 'Dinner')).toContainText(dal)
+  await expect(meal(page, 'Lunch')).toContainText('Nothing logged yet.')
+  await expect(page.getByText('Day total').locator('..')).toContainText('730 kcal')
+})

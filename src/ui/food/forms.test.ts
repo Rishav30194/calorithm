@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { strings } from '@/strings'
 
-import { editableNumber, parseFoodForm, parseRecipeForm, toNumber } from './forms'
+import { editableNumber, parseFoodForm, parseRecipeForm, parseRecipeName, toNumber } from './forms'
 
 const food = {
   name: 'Oats',
@@ -174,5 +174,23 @@ describe('editableNumber', () => {
   it('uses the locale’s decimal comma where it can', () => {
     expect(editableNumber(1.5, 'de-DE')).toBe('1,5')
     expect(editableNumber(1.5, 'en-US')).toBe('1.5')
+  })
+})
+
+// Phase 17: a recipe made from log entries names itself and its servings only.
+describe('parseRecipeName', () => {
+  it('reads a trimmed name and servings', () => {
+    expect(parseRecipeName({ name: '  Morning oats ', servings: '2' })).toEqual({
+      ok: true,
+      name: 'Morning oats',
+      servings: 2,
+    })
+  })
+
+  it('names each field the recipe table would refuse', () => {
+    expect(parseRecipeName({ name: ' ', servings: '0' })).toEqual({
+      ok: false,
+      errors: { name: strings.recipes.errors.name, servings: strings.recipes.errors.servings },
+    })
   })
 })

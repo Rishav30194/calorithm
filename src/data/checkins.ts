@@ -109,28 +109,22 @@ export const fieldsFromRow = (row: CheckinRow): CheckinFields | null => {
 }
 
 // The newest check-in this version can read; an unreadable row never hides older ones.
-export const latestCheckin = async (db: LocalDb): Promise<CheckinFields | null> => {
-  const readable = (await visibleRows(db, checkinsSpec)).flatMap((row) => {
-    const fields = fieldsFromRow(row)
-    return fields ? [fields] : []
-  })
-  return readable.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
-}
-
 const readableCheckins = async (db: LocalDb): Promise<CheckinFields[]> =>
   (await visibleRows(db, checkinsSpec)).flatMap((row) => {
     const fields = fieldsFromRow(row)
     return fields ? [fields] : []
   })
 
+export const latestCheckin = async (db: LocalDb): Promise<CheckinFields | null> =>
+  (await readableCheckins(db)).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
+
 const checkinOn = async (db: LocalDb, day: string): Promise<CheckinFields | null> =>
   checkinInEffect(await readableCheckins(db), day)
 
-// What each day's targets are worked out from (decision 0033): the latest check-in's targets,
-// the higher of its floor and the profile's, and the profile's higher-calorie days. Null before the first
-// check-in.
-// With a day, the check-in in effect that day (decision 0036), so a day's bars agree with its
-// ring in the week strip.
+// What each day's targets are worked out from (decision 0033): a check-in's targets, the
+// higher of its floor and the profile's, and the profile's higher-calorie days. The check-in is
+// the latest, or with a day the one in effect that day (decision 0036), so a day's bars agree
+// with its ring in the week strip. Null before the first check-in.
 export const weekPlan = async (
   db: LocalDb,
   userId: string,
