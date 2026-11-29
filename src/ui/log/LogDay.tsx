@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useState } from 'react'
 
+import type { WeekDay } from '@/data/checkins'
 import type { LoggedEntry } from '@/data/log'
 import type { DayView } from '@/data/logHooks'
-import { addDays, EARLIEST_DAY } from '@/domain/dates'
+import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import { formatAmount } from '@/domain/format'
 import { type Meal, meals, missingCarbsOrFat } from '@/domain/nutrition'
 import { strings } from '@/strings'
@@ -10,6 +11,7 @@ import { strings } from '@/strings'
 import { macroText } from '../macros'
 import { routeHref } from '../routes'
 import { type ShownTargets, TargetProgress } from './TargetProgress'
+import { WeekStrip } from './WeekStrip'
 
 type Props = {
   date: string
@@ -18,11 +20,15 @@ type Props = {
   // The latest check-in's targets, with this weekday's kcal (decision 0033), shown on today
   // only; null before the first, undefined while loading.
   targets?: ShownTargets | null | undefined
+  // The day's week for the strip; undefined while loading.
+  week?: readonly WeekDay[] | undefined
   locale: string
   onAdd: (meal: Meal) => void
   onCopy: (meal: Meal) => void
   onOpenEntry: (entry: LoggedEntry) => void
   onSetComplete: (complete: boolean) => Promise<void>
+  // Told when the day field opens or closes, so a swipe can't move the day under it.
+  onPickingChange?: (picking: boolean) => void
 }
 
 export const dayTitle = (date: string, today: string, locale: string): string => {
@@ -34,7 +40,7 @@ export const dayTitle = (date: string, today: string, locale: string): string =>
   )
 }
 
-const dayHref = (date: string, today: string) =>
+export const dayHref = (date: string, today: string) =>
   routeHref({ tab: 'log', screen: 'log', date: date === today ? null : date })
 
 export const LogDay = ({
@@ -42,14 +48,30 @@ export const LogDay = ({
   today,
   day,
   targets,
+  week,
   locale,
   onAdd,
   onCopy,
   onOpenEntry,
   onSetComplete,
+  onPickingChange,
 }: Props) => {
   const text = strings.log
   const completeId = useId()
+  const dayFieldId = useId()
+  const [picking, setPickingState] = useState(false)
+  const setPicking = (open: boolean) => {
+    setPickingState(open)
+    onPickingChange?.(open)
+  }
+  const [picked, setPicked] = useState(date)
+  const pickedValid = isDay(picked) && picked >= EARLIEST_DAY
+  const goToPicked = (event: FormEvent) => {
+    event.preventDefault()
+    if (!pickedValid) return
+    setPicking(false)
+    window.location.assign(dayHref(picked, today))
+  }
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   // Shows the choice at once; the stored value catches up after the local write, and a change
@@ -88,7 +110,17 @@ export const LogDay = ({
             {text.previousDay}
           </span>
         )}
-        <h2 className="text-center text-lg font-semibold">{dayTitle(date, today, locale)}</h2>
+        <h2 className="text-center text-lg font-semibold">
+          <button
+            type="button"
+            aria-expanded={picking}
+            onClick={() => setPicking(!picking)}
+            className="min-h-11 rounded-lg px-2 underline decoration-dotted underline-offset-4"
+          >
+            {dayTitle(date, today, locale)}
+            <span className="sr-only">{text.pickDayName}</span>
+          </button>
+        </h2>
         <a
           href={dayHref(addDays(date, 1), today)}
           className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium"
@@ -96,6 +128,41 @@ export const LogDay = ({
           {text.nextDay}
         </a>
       </div>
+
+      {picking && (
+        <form onSubmit={goToPicked} className="flex items-end gap-2">
+          <div className="flex flex-1 flex-col gap-1">
+            <label htmlFor={dayFieldId} className="font-medium">
+              {text.dayField}
+            </label>
+            <input
+              id={dayFieldId}
+              type="date"
+              min={EARLIEST_DAY}
+              value={picked}
+              onChange={(event) => setPicked(event.target.value)}
+              className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!pickedValid}
+            className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+          >
+            {text.show}
+          </button>
+        </form>
+      )}
+
+      {week && (
+        <WeekStrip
+          days={week}
+          date={date}
+          today={today}
+          locale={locale}
+          hrefFor={(day) => dayHref(day, today)}
+        />
+      )}
 
       <div className="flex flex-col gap-2">
         <p className="rounded-lg bg-surface p-3">

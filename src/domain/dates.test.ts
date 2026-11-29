@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { addDays, daysBetween, EARLIEST_DAY, isDay, weekdayOf } from './dates'
+import { addDays, daysBetween, EARLIEST_DAY, isDay, weekdayOf, weekStart } from './dates'
 
 const day = fc
   .integer({ min: Date.UTC(2000, 0, 1), max: Date.UTC(2100, 0, 1) })
@@ -88,6 +88,26 @@ describe('weekdayOf', () => {
       fc.property(fc.integer({ min: 0, max: 20_000 }), (offset) => {
         const day = addDays(EARLIEST_DAY, offset)
         expect(weekdayOf(addDays(day, 1))).toBe((weekdayOf(day) + 1) % 7)
+      }),
+    )
+  })
+})
+
+describe('weekStart', () => {
+  // 2026-11-29 is a Sunday, 2026-11-23 a Monday.
+  it('is the Monday on or before the day', () => {
+    expect(weekStart('2026-11-29')).toBe('2026-11-23')
+    expect(weekStart('2026-11-23')).toBe('2026-11-23')
+    expect(weekStart('2027-01-01')).toBe('2026-12-28')
+  })
+
+  it('is a Monday within the 6 days before', () => {
+    fc.assert(
+      fc.property(day, (d) => {
+        const start = weekStart(d)
+        expect(weekdayOf(start)).toBe(0)
+        expect(daysBetween(start, d)).toBeGreaterThanOrEqual(0)
+        expect(daysBetween(start, d)).toBeLessThanOrEqual(6)
       }),
     )
   })

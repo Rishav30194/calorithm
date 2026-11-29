@@ -1,4 +1,4 @@
-import type { WeekPlan } from '@/domain/calorieDays'
+import { kcalTargetOn, type WeekPlan } from '@/domain/calorieDays'
 import {
   type CheckinFields,
   type CheckinOutcome,
@@ -11,6 +11,7 @@ import { goalModes } from '@/domain/goal'
 import type { DayIntake } from '@/domain/maintenance'
 import { roundTo, sumNutrients } from '@/domain/nutrition'
 import { trend } from '@/domain/trend'
+import { checkinInEffect, weekDays } from '@/domain/week'
 import type { WeightUnit } from '@/domain/weight'
 
 import { checkinId } from './dayId'
@@ -248,4 +249,40 @@ export const checkinState = async (
     },
   })
   return { latest, due, unit, outcome }
+}
+
+export type WeekDay = { date: string; kcal: number; targetKcal: number | null }
+
+// Each day of the day's week, Monday to Sunday: its logged kcal, and its kcal target from the
+// check-in in effect that day, split by the profile's higher-calorie days (decision 0036).
+export const weekSummary = async (db: LocalDb, userId: string, day: string): Promise<WeekDay[]> => {
+  const days = weekDays(day)
+  const first = days[0] ?? day
+  const last = days[6] ?? day
+  const [entries, rows, profile] = await Promise.all([
+    entriesBetween(db, first, last),
+    visibleRows(db, checkinsSpec),
+    readProfile(db, userId),
+  ])
+  const checkins = rows.flatMap((row) => {
+    const fields = fieldsFromRow(row)
+    return fields ? [fields] : []
+  })
+  const settings = profileSettings(profile)
+  return days.map((date) => {
+    const checkin = checkinInEffect(checkins, date)
+    return {
+      date,
+      kcal: sumNutrients(entries.filter((entry) => entry.date === date)).kcal,
+      targetKcal:
+        checkin === null
+          ? null
+          : kcalTargetOn(
+              date,
+              checkin.kcalTarget,
+              Math.max(checkin.calorieFloorKcal, settings.calorieFloorKcal),
+              settings.calorieDays ?? { days: 0, extraKcal: 0 },
+            ),
+    }
+  })
 }

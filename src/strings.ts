@@ -60,6 +60,16 @@ export const strings = {
     complete: 'I logged everything I ate this day',
     completeHint: 'Only complete days count toward your weekly estimate.',
     completeFailed: 'Couldn’t save that. Try again.',
+    // Phase 17: the week strip and picking a day.
+    week: 'This week',
+    // Added after the visible weekday and day, so the name starts with what's shown.
+    weekDay: (eaten: string, target: string) => `, ${eaten} of ${target}`,
+    weekDayNoTarget: (eaten: string) => `, ${eaten}`,
+    weekToday: ', today',
+    // Added after the title, which is the button's visible text.
+    pickDayName: ', pick a day',
+    dayField: 'Day to show',
+    show: 'Show',
     // Phase 16: a meal logged by its numbers.
     quickAdd: {
       open: 'Quick add',

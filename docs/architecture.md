@@ -253,7 +253,8 @@ All in `src/domain/`, as pure functions:
 | `goal.ts` | Trend weight, goal rate, target weight, and for a preview the estimate and floor | The goal mode, the rate to request, the maintenance band, the projected date, whether a goal lies ahead of the trend, and a goal's daily kcal (decision 0035) |
 | `checkin.ts` | The above, the previous check-in, and the profile's settings | Whether a check-in is due, and the values to store |
 | `calorieDays.ts` | The daily kcal target, the calorie floor, the higher-calorie days setting | Each weekday's kcal target, and any trimming the floor needed (decision 0033) |
-| `dates.ts` | Date strings | Calendar-day arithmetic, with no time zones |
+| `dates.ts` | Date strings | Calendar-day arithmetic, with no time zones, and the Monday that starts a day's week |
+| `week.ts` | A day, the check-ins, a day's kcal and target | The day's week, the check-in in effect on a day, and how full its ring is (decision 0036) |
 | `nutrition.ts` | Entries, foods, recipes, servings | Totals, scaling and rounding, use scores, recent, most used, and usual for a meal, and a recipe's ingredients scaled to the servings logged |
 | `limits.ts` | One serving's values and the servings | Whether an entry fits the database's range checks; the limits themselves, checked against the database by `src/data/limits.integration.test.ts` |
 

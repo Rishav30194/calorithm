@@ -351,3 +351,38 @@ test.describe('built-in foods (phase 10)', () => {
     await expect(page.getByLabel('Carbs per serving (g)')).toHaveValue('2')
   })
 })
+
+// Phase 17: the strip's numbers match the day total, a tap opens a day, and the title opens
+// any day.
+test('the week strip shows each day’s kcal and opens a day', async ({ page }) => {
+  const day = randomDay()
+  await signIn(page)
+  await openDay(page, day)
+  await page.getByRole('button', { name: 'Add to Dinner' }).click()
+  const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
+  await picker.getByRole('button', { name: 'Quick add' }).click()
+  await picker.getByLabel('Name').fill(unique('Thali'))
+  await picker.getByLabel('kcal').fill('850')
+  await picker.getByLabel('Protein (g)').fill('30')
+  await picker.getByRole('button', { name: 'Log', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+
+  const strip = page.getByRole('navigation', { name: 'This week' })
+  await expect(strip.getByRole('link')).toHaveCount(7)
+  const shown = strip.locator('[aria-current="date"]')
+  await expect(page.getByText('Day total').locator('..')).toContainText('850 kcal')
+  await expect(shown).toHaveAccessibleName(/, 850 kcal/)
+  await expectNoAxeViolations(page)
+
+  // Any day but the one shown; `hasNot` would check the link's children, not the link.
+  const other = strip.locator('a:not([aria-current])').first()
+  await other.click()
+  await expect(page).not.toHaveURL(new RegExp(`${day}$`))
+  await expect(page.getByText('Day total')).toBeVisible()
+
+  await page.getByRole('button', { name: /pick a day$/ }).click()
+  await page.getByLabel('Day to show').fill(day)
+  await page.getByRole('button', { name: 'Show', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`${day}$`))
+  await expect(page.getByText('Day total').locator('..')).toContainText('850 kcal')
+})

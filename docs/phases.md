@@ -1025,7 +1025,7 @@ meal without editing the recipe.
 
 ## Phase 17 — Moving around and editing the log
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** get to any day fast, see what's left, and fix several entries at once.
 
@@ -1050,7 +1050,36 @@ meal without editing the recipe.
 - [ ] Copying a day copies each meal into the same meal on the other day.
 - [ ] Swiping never fires while a dialog is open, and every action works without swiping.
 
-**Implementation notes:** none yet.
+**Plan** (approved 2026-11-29 with "start phase 17"): four PRs, stacked. Rules: decision 0036.
+
+1. **Week strip and moving between days** (0.20.0): `weekStart` in `src/domain/dates.ts`
+   and `src/domain/week.ts` (the check-in in effect on a day, and a ring's share) with
+   property tests; `weekSummary` in `src/data/` (each day's kcal and its own kcal target);
+   the strip with rings and today marked, a swipe on the day that moves a day and never fires
+   while a dialog is open, and the date title opening a date field. Browser tests with axe.
+2. **Eaten and left** (0.21.0): a toggle on the target bars, remembered in the device's
+   storage, with "over" past the target.
+3. **Select entries** (0.22.0): **Select** turns entries into checkboxes, with **Copy to…**,
+   **Move to…** (one transaction, values and order kept), and **Remove**.
+4. **Make a recipe and copy a day** (0.23.0): a recipe from selected food entries at their
+   servings, with the reason recipe and quick-add entries can't join; and copying every meal
+   of a day into the same meals of another day.
+
+**Implementation notes:**
+- PR 1: `weekSummary` in `src/data/checkins.ts` gives each day of the week its kcal and its
+  kcal target from `checkinInEffect`, split by the profile's higher-calorie days now
+  (decision 0036); a day before the first check-in has no target and an empty ring. The
+  strip (`src/ui/log/WeekStrip.tsx`) is seven links, each named by its visible weekday and
+  day, then the kcal against the target and "today" as screen-reader text, since axe
+  requires a name to contain the visible text. The ring fills to the share eaten and turns
+  the danger color past the target. `useSwipe` counts only touch swipes of at least 60
+  pixels and twice as wide as tall, on a `touch-pan-y` area so the page still scrolls, and
+  is off while any dialog or the day field is open, and for a swipe that starts on a form
+  field or within 24 pixels of a screen edge (the browser's own back gesture there is
+  unverified on a device). The area keeps pinch-zoom (`touch-pinch-zoom`). The previous and
+  next day links and the strip do the same without swiping. The title is a button that opens
+  a date field with **Show**. Days before 2000-01-01 show in the strip but aren't links. Unit
+  tests cover the swipe; the browser tests can't swipe.
 
 ## Phase 18 — Goal weight and maintenance mode
 
