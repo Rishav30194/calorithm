@@ -21,8 +21,8 @@ label photos) is parked, and phase 12 (a review against MacroFactor) is on hold;
   pick without typing numbers. Values come from USDA FoodData Central and CoFID, and the
   few estimates are labelled.
 - **Barcode scanning:** scan a packaged food to fill it in from Open Food Facts.
-- **Nutrition labels:** paste a label's text, or read a photo of it on the device, to fill
-  in the food form.
+- **Nutrition labels:** copy a label with the iPhone's Live Text and tap Paste to fill in the
+  food form, or read a photo of it on the device.
 - **Week strip:** the log shows the week, each day's kcal against its target as a ring; tap a
   day or swipe to move between days.
 - **Editing the log:** select entries to copy, move, or remove them, or make a recipe of

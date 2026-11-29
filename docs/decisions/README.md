@@ -59,3 +59,4 @@ change a decision, write a new record that supersedes the old one.
 | [0037](0037-progress-averages.md) | Progress averages count only logged days | Accepted |
 | [0038](0038-quarterly-package-updates.md) | Package updates every 3 months, with a monthly audit of shipped packages | Accepted |
 | [0039](0039-label-photos-read-twice.md) | Label photos read in two page modes, merged field by field | Accepted |
+| [0040](0040-labels-through-live-text.md) | Nutrition labels read through Live Text and Paste, with photo reading as a fallback | Accepted |

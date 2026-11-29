@@ -28,18 +28,22 @@ step (decision 0031); the user is fine with that.
    reached goal writes the whole local profile row, as every profile save does), 19
    (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
    and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
-3. **Phase 13 (nutrition label photos) resumed 2026-11-29, round 2** (plan in
-   `docs/phases.md`, decision 0039). The user's 7 label photos (US panels) are in
+3. **Phase 13 (nutrition label photos) resumed 2026-11-29, rounds 2 and 3** (plans in
+   `docs/phases.md`, decisions 0039 and 0040). The user's 7 label photos (US panels) are in
    `~/Downloads/labels`, which macOS blocks for this editor; Finder (through `osascript`)
    copied them into the session scratchpad. Never commit them or put them in tests. Run
    through the app in Chromium: the shipped reader filled 9 of 35 values right and 5 wrong;
    round 2 fills 18 right and 0 wrong. A Node measurement predicted better and proved wrong:
    measure in the browser (a throwaway Playwright spec copied into `e2e/`, run, and deleted).
-   - **PR 3 (0.28.0), branch `feature/phase-13-two-modes`** (includes the parser commits from
-     `feature/phase-13-parser`, which won't get its own PR): parser fixes, two page modes
-     merged, the cap rechecked, high smoothing. `/code-review` findings fixed in both
-     rounds; `check:full` passed. Not pushed.
-   - Next: the user's iPhone check (reading time, and whether a crop step is worth it).
+   - PR 3 (0.28.0, #79, live): parser fixes, two page modes merged, the cap rechecked, high
+     smoothing. On the iPhone it still missed too much, and one library photo read nothing
+     (ask for it in `~/Downloads/labels` to see why).
+   - **Round 3, PR 4 (0.29.0), branch `feature/phase-13-paste`**: Live Text and **Paste**
+     first, photo reading as the fallback (decision 0040). Apple's Vision on the Mac read the
+     photos into 34 of 35 values (script: `swift` with `VNRecognizeTextRequest`, orientation
+     from the file). Not pushed.
+   - Next: the user's iPhone check: does Copy All's text fill all four numbers? If a label
+     misses, get the copied text and fix the parser with it (synthetic look-alike in tests).
    - The photos' JPEGs carry EXIF orientation 6; the browser rotates by it, so any local
      copy must be rotated and stripped of its EXIF before measuring outside the browser.
 4. Optional iPhone check: **Export changes** in the sign-out warning. It shows only when

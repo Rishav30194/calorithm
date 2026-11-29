@@ -218,9 +218,19 @@ export const strings = {
     },
     label: {
       back: 'Back to search',
+      // Copying with Live Text reads the label with the iPhone's own text recognition, which
+      // read every value on the user's test photos; the app's own photo reading misses more
+      // (decision 0040).
+      steps: 'Copy the label with Live Text',
+      stepCamera: 'Open the Camera app and point it at the nutrition table.',
+      stepCopy: 'Tap the Live Text button, then Copy All.',
+      stepPaste: 'Come back here and tap Paste.',
+      paste: 'Paste',
+      pasteFailed:
+        'Couldn’t read what you copied. Press and hold the box below, choose Paste, then Read label.',
+      pasteEmpty: 'Nothing is copied yet. Copy the label’s text first, then tap Paste.',
       text: 'Label text',
-      textHint:
-        'On iPhone, open the label in Camera or Photos, press and hold its text, select all of it, and copy it. Then paste it here.',
+      textHint: 'If Paste doesn’t work, press and hold here and choose Paste.',
       read: 'Read label',
       nothingRead:
         'No nutrition values found in that text. Check it’s the nutrition label, or enter the food by hand.',
@@ -230,11 +240,11 @@ export const strings = {
       partial: 'Some values couldn’t be read. They’re left empty for you to type.',
       photo: 'Photo of label',
       photoHint:
-        'Take or choose a sharp photo of the nutrition table, straight on. It’s read on your phone; the first time downloads about 4.5 MB.',
+        'Works without Live Text, but misses more values. Take or choose a sharp photo of the nutrition table, straight on. It’s read on your phone; the first time downloads about 4.5 MB.',
       reading: (percent: string) => `Reading the photo… ${percent}`,
       photoFailed:
         'Couldn’t read the photo. Try a sharper photo taken straight on, or paste the text instead.',
-      or: 'Or paste the label’s text',
+      or: 'Or read a photo in the app',
     },
     amount: {
       servings: 'Servings',

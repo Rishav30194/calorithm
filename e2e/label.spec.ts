@@ -62,6 +62,43 @@ const labelPhoto = async (page: import('@playwright/test').Page, lines: string[]
   }
 }
 
+// Decision 0040: Live Text's Copy All, then Paste. Synthetic text laid out as Live Text copies
+// a US panel, one item a line.
+test('Paste reads copied label text into the food form in one tap', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await signIn(page)
+  await openDay(page, randomDay())
+  const picker = await openPicker(page)
+  await picker.getByRole('button', { name: 'Read nutrition label' }).click()
+  await page.evaluate(() =>
+    navigator.clipboard.writeText(
+      [
+        'Nutrition Facts',
+        'About 12 servings per container',
+        'Serving size',
+        '1/3 cup (40g)',
+        'Amount per serving',
+        'Calories',
+        '190',
+        '% Daily Value*',
+        'Total Fat 7g',
+        '9%',
+        'Saturated Fat 1g',
+        'Total Carbohydrate 24g',
+        'Dietary Fiber 3g',
+        'Protein 6g',
+      ].join('\n'),
+    ),
+  )
+  await picker.getByRole('button', { name: 'Paste', exact: true }).click()
+
+  await expect(picker.getByLabel('kcal per serving')).toHaveValue('190')
+  await expect(picker.getByLabel('Serving size')).toHaveValue('40')
+  await expect(picker.getByLabel('Protein per serving (g)')).toHaveValue('6')
+  await expect(picker.getByLabel('Carbs per serving (g)')).toHaveValue('24')
+  await expect(picker.getByLabel('Fat per serving (g)')).toHaveValue('7')
+})
+
 test('a photo of a label is read on the device into the food form', async ({ page }) => {
   test.slow()
   const requests: string[] = []

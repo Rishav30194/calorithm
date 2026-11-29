@@ -796,6 +796,16 @@ alone gained nothing in the browser:
   wrong); decision 0039.
 - Then the user's iPhone check, which also decides whether a crop step is worth building.
 
+**Round 3 (2026-11-29):** on the iPhone, 0.28.0 still missed too much (and a photo from the
+library read nothing; not yet seen). The user asked for 8 or 9 times in 10. Apple's Vision
+text recognition on the Mac (the engine behind Live Text) read the same 7 photos into 34 of
+35 values through the app's parser, every value with two text orders merged; Tesseract with
+rows rebuilt from word positions reached 25. The user chose Live Text and Paste (decision
+0040):
+- PR 4 (0.29.0): the label panel shows the Live Text steps and a **Paste** button first,
+  with photo reading kept below as the fallback.
+- Then the user's iPhone check: whether Copy All's text reads fully.
+
 **Implementation notes:**
 - PR 1 (0.8.0): `parseNutritionLabel` (`src/domain/label.ts`, decision 0030) reads a row
   only when the nutrient's name comes before its first number, starting at the table (a
@@ -857,6 +867,14 @@ alone gained nothing in the browser:
   basis is ignored beside one per 100 g (it may have read the serving column), kcal is
   capped per 100 g after merging, and the parser and the merge share `gramsMaxFor` and
   `kcalMaxFor`. Still 18 right and 0 wrong on the photos.
+- PR 4 (0.29.0), Live Text (decision 0040): the label panel opens on "Copy the label with
+  Live Text" (Camera, the Live Text button, Copy All, then Paste) and a **Paste** button that
+  reads the clipboard (`navigator.clipboard.readText`, which Safari confirms with its own
+  Paste prompt) and fills the form in one tap; the text also goes into the text box. A
+  refused read says to press and hold the box and paste; an empty clipboard says to copy
+  first. The text box and **Read label** follow, then **Photo of label**, now a secondary
+  button whose hint says it misses more values. The browser test grants Chromium clipboard
+  access and pastes synthetic text laid out as Live Text copies a US panel.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 

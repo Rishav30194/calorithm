@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -238,5 +238,64 @@ describe('LabelPanel photos', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(text.photoFailed)
     expect(screen.getByLabelText(text.text)).toBeEnabled()
+  })
+})
+
+// Decision 0040: the label's text, copied with Live Text, pasted in one tap.
+describe('LabelPanel paste', () => {
+  const renderWith = (readClipboard: () => Promise<string>) =>
+    render(
+      <LabelPanel
+        barcode={null}
+        locale="en-US"
+        onLogNew={vi.fn(async () => true)}
+        onBack={vi.fn()}
+        onDone={vi.fn()}
+        readClipboard={readClipboard}
+      />,
+    )
+
+  it('shows the Live Text steps before the paste button', () => {
+    renderWith(vi.fn(async () => ''))
+    const steps = screen.getByRole('region', { name: text.steps })
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([text.stepCamera, text.stepCopy, text.stepPaste])
+    expect(within(steps).getByRole('button', { name: text.paste })).toBeInTheDocument()
+  })
+
+  it('reads the copied label into the form in one tap, keeping the text', async () => {
+    const readClipboard = vi.fn(async () => label)
+    renderWith(readClipboard)
+    await userEvent.click(screen.getByRole('button', { name: text.paste }))
+
+    expect(readClipboard).toHaveBeenCalledOnce()
+    expect(await screen.findByLabelText(editor.kcal)).toHaveValue('373')
+  })
+
+  it('says to paste by hand when the browser refuses the clipboard', async () => {
+    renderWith(vi.fn(async () => Promise.reject(new Error('denied'))))
+    await userEvent.click(screen.getByRole('button', { name: text.paste }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.pasteFailed)
+    expect(screen.getByLabelText(text.text)).toBeEnabled()
+  })
+
+  it('says nothing is copied yet for an empty clipboard', async () => {
+    renderWith(vi.fn(async () => '  \n'))
+    await userEvent.click(screen.getByRole('button', { name: text.paste }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.pasteEmpty)
+  })
+
+  it('puts copied text that holds no values in the box, for correcting', async () => {
+    renderWith(vi.fn(async () => 'Ingredients: oats, salt'))
+    await userEvent.click(screen.getByRole('button', { name: text.paste }))
+
+    expect(await screen.findByLabelText(text.text)).toHaveValue('Ingredients: oats, salt')
+    expect(screen.getByLabelText(text.text)).toHaveAccessibleDescription(
+      expect.stringContaining(text.nothingRead),
+    )
   })
 })

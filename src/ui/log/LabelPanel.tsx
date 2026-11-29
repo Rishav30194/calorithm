@@ -23,7 +23,17 @@ type Props = {
   // Reads a photo's text, once per way of reading it, stopping when the signal aborts; tests
   // pass their own.
   readPhoto?: ReadPhoto
+  // Reads the copied text; rejects when the browser refuses. Tests pass their own.
+  readClipboard?: () => Promise<string>
 }
+
+// Safari asks before a page reads the clipboard, and the read rejects if the user declines.
+const readSystemClipboard = (): Promise<string> =>
+  'clipboard' in navigator && typeof navigator.clipboard.readText === 'function'
+    ? navigator.clipboard.readText()
+    : Promise.reject(new Error('no clipboard access'))
+
+type PasteProblem = 'failed' | 'empty'
 
 type ReadPhoto = (
   photo: Blob,
@@ -71,6 +81,7 @@ export const LabelPanel = ({
   backLabel,
   onDone,
   readPhoto = readWithTesseract,
+  readClipboard = readSystemClipboard,
 }: Props) => {
   const text = strings.log.label
   const [step, setStep] = useState<Step>({ kind: 'paste' })
@@ -79,6 +90,7 @@ export const LabelPanel = ({
   // Progress from 0 to 1 while a photo is read; null otherwise.
   const [progress, setProgress] = useState<number | null>(null)
   const [photoFailed, setPhotoFailed] = useState(false)
+  const [pasteProblem, setPasteProblem] = useState<PasteProblem | null>(null)
   // A photo still being read when the panel closes is stopped, and its text ignored.
   const reading = useRef<AbortController | null>(null)
   useEffect(
@@ -95,6 +107,23 @@ export const LabelPanel = ({
     }
     setError(undefined)
     setStep({ kind: 'form', reading })
+  }
+
+  // The copied text goes into the box too, so a misread can be corrected and read again.
+  const paste = async () => {
+    setError(undefined)
+    setPasteProblem(null)
+    const copied = await readClipboard().catch(() => null)
+    if (copied === null) {
+      setPasteProblem('failed')
+      return
+    }
+    if (copied.trim() === '') {
+      setPasteProblem('empty')
+      return
+    }
+    setLabelText(copied)
+    showReading(parseNutritionLabel(copied))
   }
 
   const read = (event: FormEvent) => {
@@ -130,6 +159,7 @@ export const LabelPanel = ({
   }
 
   const photoHintId = useId()
+  const stepsId = useId()
 
   const percent = (value: number) =>
     new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value)
@@ -152,36 +182,29 @@ export const LabelPanel = ({
       </button>
       {step.kind === 'paste' && (
         <form onSubmit={read} noValidate className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <label
-              aria-disabled={progress !== null}
-              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 font-semibold text-accent-text focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent aria-disabled:cursor-default aria-disabled:opacity-60"
+          <section aria-labelledby={stepsId} className="flex flex-col gap-2">
+            <h3 id={stepsId} className="font-semibold">
+              {text.steps}
+            </h3>
+            <ol className="list-decimal pl-5 text-muted">
+              <li>{text.stepCamera}</li>
+              <li>{text.stepCopy}</li>
+              <li>{text.stepPaste}</li>
+            </ol>
+            <button
+              type="button"
+              onClick={() => void paste()}
+              disabled={progress !== null}
+              className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
             >
-              <input
-                type="file"
-                accept="image/*"
-                disabled={progress !== null}
-                onChange={(event) => void choosePhoto(event)}
-                aria-describedby={photoHintId}
-                className="sr-only"
-              />
-              {text.photo}
-            </label>
-            <p id={photoHintId} className="text-sm text-muted">
-              {text.photoHint}
-            </p>
-          </div>
-          {progress !== null && (
-            <p role="status" className="text-muted">
-              {text.reading(percent(progress))}
-            </p>
-          )}
-          {photoFailed && (
-            <p role="alert" className="text-danger">
-              {text.photoFailed}
-            </p>
-          )}
-          <h3 className="text-sm font-semibold text-muted">{text.or}</h3>
+              {text.paste}
+            </button>
+            {pasteProblem && (
+              <p role="alert" className="text-danger">
+                {pasteProblem === 'failed' ? text.pasteFailed : text.pasteEmpty}
+              </p>
+            )}
+          </section>
           <TextField
             label={text.text}
             hint={text.textHint}
@@ -210,6 +233,36 @@ export const LabelPanel = ({
             >
               {text.enterByHand}
             </button>
+          )}
+          <h3 className="text-sm font-semibold text-muted">{text.or}</h3>
+          <div className="flex flex-col gap-1">
+            <label
+              aria-disabled={progress !== null}
+              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border px-4 font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent aria-disabled:cursor-default aria-disabled:opacity-60"
+            >
+              <input
+                type="file"
+                accept="image/*"
+                disabled={progress !== null}
+                onChange={(event) => void choosePhoto(event)}
+                aria-describedby={photoHintId}
+                className="sr-only"
+              />
+              {text.photo}
+            </label>
+            <p id={photoHintId} className="text-sm text-muted">
+              {text.photoHint}
+            </p>
+          </div>
+          {progress !== null && (
+            <p role="status" className="text-muted">
+              {text.reading(percent(progress))}
+            </p>
+          )}
+          {photoFailed && (
+            <p role="alert" className="text-danger">
+              {text.photoFailed}
+            </p>
           )}
         </form>
       )}
