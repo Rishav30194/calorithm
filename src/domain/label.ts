@@ -186,15 +186,23 @@ const within = (value: number | null, max: number): number | null =>
 const hundredths = (value: number | null): number | null =>
   value === null ? null : Math.round(value * 100) / 100
 
-// A name on its own line, with its values on the lines after it (as text recognition can
-// read a table), becomes one row.
+// A line holding only values ("1569kJ/373kcal", "15g 19%"), with no words of its own.
+const isValueLine = (line: string): boolean =>
+  /\d/.test(line) &&
+  line
+    .replace(/<?\s*\d+(?:[.,]\d+)?\s*(?:kcal|kj|cal|mcg|mg|ml|g|%)?/gi, '')
+    .replace(/[\s.,;:()%*•|/\-–—]/g, '') === ''
+
+// A name on its own line, with its values on the lines after it (as text recognition and Live
+// Text can copy a table), becomes one row. Only value lines join, so a sentence such as "2000
+// calories a day is used for…" never does.
 const joinRows = (lines: string[]): string[] => {
   const rows: string[] = []
   // Whether the last row is a name still taking values from the lines that follow.
   let open = false
   for (const line of lines) {
     const last = rows.length - 1
-    if (open && last >= 0 && nameOf(line).trim() === '') {
+    if (open && last >= 0 && isValueLine(line)) {
       rows[last] = `${rows[last]} ${line}`
       continue
     }
@@ -202,6 +210,31 @@ const joinRows = (lines: string[]): string[] => {
     open = !/[\d<]/.test(line) && nameOf(line).trim() !== ''
   }
   return rows
+}
+
+// Live Text can copy a table's rows before its title. They're read only when the table after
+// the title gives nothing, and only as a row with an explicit gram amount ("Protein 22g"), so a
+// claim such as "High protein" or "20g protein" stays unread.
+const rowsBeforeTitle = (lines: string[], matches: (name: string) => boolean): number | null => {
+  for (const line of lines) {
+    const name = nameOf(line)
+    if (!matches(name)) continue
+    const first = amountsIn(line.slice(name.length), false)[0]
+    if (first?.unit === 'g' && first.value !== null) return first.value
+  }
+  return null
+}
+
+// A "Calories" line with no number, as Live Text can copy it: the bare number on the line
+// before it ("160" then "Calories"), or else the table's only lone number, when the values
+// were copied as a column after the names. Several lone numbers leave it empty.
+const looseKcal = (lines: string[]): number | null => {
+  const at = lines.findIndex((line) => isEnergy(nameOf(line)) && !/\d/.test(line))
+  if (at < 0) return null
+  const previous = /(?:^|\s)(\d{2,4})$/.exec(lines[at - 1] ?? '')
+  if (previous && (lines[at - 1]?.match(/\d+/g) ?? []).length === 1) return Number(previous[1])
+  const lone = lines.filter((line) => /^\d{2,4}$/.test(line))
+  return lone.length === 1 ? Number(lone[0]) : null
 }
 
 // Where the table starts, so a claim above it ("High protein 20g") isn't read as a row.
@@ -247,14 +280,24 @@ export const parseNutritionLabel = (text: string): LabelReading => {
   const header = per100Header(all)
   const title = all.findIndex((line) => TITLE.test(line))
   const starts = [header?.index ?? -1, title].filter((index) => index >= 0)
-  const lines = tableLines(all, starts.length > 0 ? Math.min(...starts) : 0)
+  const from = starts.length > 0 ? Math.min(...starts) : 0
+  const lines = tableLines(all, from)
   const basis: LabelBasis | null = header ? { size: 100, unit: header.unit } : servingBasis(all)
   const column = header?.column ?? 0
   const columns = header?.columns ?? 1
 
   const grams = (matches: (name: string) => boolean) =>
-    hundredths(within(gramsRow(lines, matches, column, columns), gramsMaxFor(basis)))
-  const kcal = within(energy(lines, column, columns), kcalMaxFor(basis))
+    hundredths(
+      within(
+        gramsRow(lines, matches, column, columns) ??
+          (columns === 1 ? rowsBeforeTitle(all.slice(0, from), matches) : null),
+        gramsMaxFor(basis),
+      ),
+    )
+  const kcal = within(
+    energy(lines, column, columns) ?? (columns === 1 ? looseKcal(lines) : null),
+    kcalMaxFor(basis),
+  )
 
   return {
     basis,

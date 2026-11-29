@@ -295,6 +295,65 @@ Fat 9 • Carbohydrate 4 • Protein 4`
     expect(parseNutritionLabel(text).fatG).toBe(8)
   })
 
+  // Layouts seen in Live Text's Copy All text, written as synthetic look-alikes.
+  it('reads rows copied before the title, with an explicit gram unit', () => {
+    const text = `% Daily Value**
+Total Fat 2.5g
+4%
+Total Carbohydrate 6g
+2%
+Protein 22g
+44%
+NUTRITION FACTS
+Serving Size:
+1 Scoop (32 grams)
+CALORIES
+120`
+    expect(parseNutritionLabel(text)).toEqual({
+      basis: { size: 32, unit: 'g' },
+      kcal: 120,
+      proteinG: 22,
+      carbsG: 6,
+      fatG: 2.5,
+    })
+  })
+
+  it('never joins a sentence onto a value row, as the daily-calories footnote', () => {
+    const text =
+      'Nutrition Facts\nServing size (32g)\nCALORIES\n120\n2000 calories a day is used for general nutrition advice.'
+    expect(parseNutritionLabel(text).kcal).toBe(120)
+  })
+
+  it('reads a kcal value copied on the line before "Calories"', () => {
+    const text =
+      'Nutrition Facts\nServing size 1 oz (28g)\nAmount per serving\n150\nCalories\n\n% Daily Value*\nTotal Fat 9g'
+    expect(parseNutritionLabel(text).kcal).toBe(150)
+  })
+
+  it('reads kcal from the only lone number when the values were copied as a column', () => {
+    const text = `Nutrition Facts
+Serving size
+3/4 cup (170g)
+Amount per serving
+Calories
+Total Fat 0g
+Total Carbohydrate 8g
+Protein 15g
+Vitamin D 0mcg 0%
+110
+% Daily Value*
+0%
+3%
+30%`
+    expect(parseNutritionLabel(text)).toMatchObject({ kcal: 110, proteinG: 15 })
+  })
+
+  it('leaves kcal empty when several lone numbers could be it', () => {
+    const text =
+      'Nutrition Facts\nServing size (170g)\nCalories\nTotal Fat 0g\n110\n25\n% Daily Value*'
+    expect(parseNutritionLabel(text).kcal).toBeNull()
+  })
+
   it('refuses per-100 g values no food can have, as a misread digit can make', () => {
     const label = 'Per 100 g\nEnergy 950 kcal\nProtein 120 g\nFat 59 g\nCarbohydrate 40 g'
     expect(parseNutritionLabel(label)).toMatchObject({ kcal: null, proteinG: null, fatG: 59 })

@@ -878,6 +878,14 @@ rows rebuilt from word positions reached 25. The user chose Live Text and Paste 
   `/code-review`: while a paste waits on Safari's prompt, every other way in is held (as
   during a photo read), each action clears the last one's message, and the fallback
   wording works with a mouse too.
+- PR 5 (0.30.0): on the iPhone, pasting still missed on every photo. Live Text's own
+  transcript on the Mac (VisionKit `ImageAnalyzer`, what Copy All copies) read 29 of 35
+  values through the parser, with 1 wrong: it copies rows before the title, a value on the
+  line before "Calories", and values as a column after the names. The parser now joins only
+  value lines onto a row (so "2000 calories a day…" isn't), reads rows before the title as a
+  fallback with an explicit gram amount, and gives a "Calories" line with no number the bare
+  number on the line before it, or else the table's only lone number. Live Text's transcript
+  then reads 35 of 35; the photo path reads 19 right and 0 wrong in the browser.
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 
