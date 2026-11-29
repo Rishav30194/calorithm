@@ -46,11 +46,14 @@ const nameOf = (line: string): string => line.split(/[<\d]/)[0]?.toLowerCase() ?
 
 const isEnergy = (name: string) =>
   /energy|calories|kcal|\bkj\b/.test(name) && !/from fat/.test(name)
-const isProtein = (name: string) => /protein/.test(name)
+// "rotein": text recognition sometimes loses the P.
+const isProtein = (name: string) => /rotein/.test(name)
 const isCarbs = (name: string) =>
   /carbohydrate|\bcarbs?\b/.test(name) && !/sugar|fib|starch|polyol|of which/.test(name)
+// "Sat." is saturated fat, never the total.
 const isFat = (name: string) =>
-  /\bfats?\b/.test(name) && !/saturat|trans|mono|poly|of which|from fat|cholesterol/.test(name)
+  /\bfats?\b/.test(name) &&
+  !/saturat|\bsat\b|trans|mono|poly|of which|from fat|cholesterol/.test(name)
 
 // The header naming the per-100 column: how many "per …" columns it names, and which one is
 // per 100 g or 100 ml. A "Serving size 100 g" line is a serving, not a header.
@@ -74,13 +77,33 @@ const per100Header = (lines: string[]) => {
   return null
 }
 
-const servingBasis = (text: string): LabelBasis | null => {
-  const match =
-    /serving size[^\n]*?\(\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\s*\)/i.exec(text) ??
-    /serving size\s*:?\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i.exec(text)
-  if (!match) return null
-  const size = toNumber(match[1] ?? '', false)
-  return size > 0 ? { size, unit: match[2]?.toLowerCase() === 'ml' ? 'ml' : 'g' } : null
+const SERVING_WEIGHT = [
+  /\(\s*(\d+(?:[.,]\d+)?)\s*(g|grams?|ml)\b/i,
+  /\bsize\s*:?\s*(\d+(?:[.,]\d+)?)\s*(g|grams?|ml)\b/i,
+]
+
+// The serving weight: in brackets, as in "1 oz (28g/about 1/4 cup)" or "(35 grams)", or right
+// after "size". It's read from a line naming the size, serving lines ("Serving size", "Serv.
+// size") before others such as a misread "aid size" or a "Family size" claim, and from the
+// next line only when it starts with a bracket or a number, as a narrow label wraps it.
+const servingBasis = (lines: string[]): LabelBasis | null => {
+  const sized = [...lines.keys()].filter((index) => /\bsize\b/i.test(lines[index] ?? ''))
+  const serving = (index: number) => /serv\w*\.?\s*size/i.test(lines[index] ?? '')
+  const ordered = [...sized.filter(serving), ...sized.filter((index) => !serving(index))]
+  for (const index of ordered) {
+    const next = lines[index + 1] ?? ''
+    // A bar or dash before it is the label's border, read as text.
+    const text = /^[\s|:;'"\-–—]*[(\d]/.test(next)
+      ? `${lines[index]} ${next}`
+      : (lines[index] ?? '')
+    for (const pattern of SERVING_WEIGHT) {
+      const match = pattern.exec(text)
+      if (!match) continue
+      const size = toNumber(match[1] ?? '', false)
+      if (size > 0) return { size, unit: match[2]?.toLowerCase() === 'ml' ? 'ml' : 'g' }
+    }
+  }
+  return null
 }
 
 // The chosen column's value; null when a row with several columns doesn't have it.
@@ -90,7 +113,22 @@ const pick = (amounts: Amount[], column: number, columns: number): number | null
   return amounts[columns > 1 ? column : 0]?.value ?? null
 }
 
-// The first row for the nutrient that gives a value; a claim such as "Low fat" gives none.
+// A label written as a paragraph names nutrients mid-line ("0% DV), Protein 5g, Vit. D"). Its
+// parts between commas, brackets, and bullets are read as rows, but only for one column and
+// only with a gram unit, so a stray number after a name isn't taken.
+const midLineGrams = (line: string, matches: (name: string) => boolean): number | null => {
+  for (const part of line.split(/[,;•()]/).slice(1)) {
+    const name = nameOf(part)
+    if (!matches(name)) continue
+    const first = amountsIn(part.slice(name.length), false)[0]
+    if (first?.unit === 'g' && first.value !== null) return first.value
+  }
+  return null
+}
+
+// The first row for the nutrient that gives a value; a claim such as "Low fat" gives none. A
+// nutrient's own row wins over a mid-line mention, such as a footnote's "Total Fat Less than
+// 65g" read before the table.
 const gramsRow = (
   lines: string[],
   matches: (name: string) => boolean,
@@ -104,6 +142,11 @@ const gramsRow = (
       (amount) => amount.unit === '' || amount.unit === 'g',
     )
     const value = pick(amounts, column, columns)
+    if (value !== null) return value
+  }
+  if (columns !== 1) return null
+  for (const line of lines) {
+    const value = midLineGrams(line, matches)
     if (value !== null) return value
   }
   return null
@@ -129,6 +172,13 @@ const energy = (lines: string[], column: number, columns: number): number | null
   }
   return kj === null ? null : kj / KJ_PER_KCAL
 }
+
+// No nutrient weighs more than the serving, nor more than 100 g per 100 g or ml.
+const gramsMaxFor = (basis: LabelBasis | null): number =>
+  Math.min(basis?.size ?? MAX_GRAMS, MAX_GRAMS)
+
+const kcalMaxFor = (basis: LabelBasis | null): number =>
+  basis?.size === 100 ? MAX_KCAL_PER_100 : MAX_KCAL
 
 const within = (value: number | null, max: number): number | null =>
   value !== null && Number.isFinite(value) && value >= 0 && value <= max ? value : null
@@ -156,27 +206,55 @@ const joinRows = (lines: string[]): string[] => {
 
 // Where the table starts, so a claim above it ("High protein 20g") isn't read as a row.
 const TITLE = /nutrition facts|nutrition(al)? information|typical values/i
+// Where a US panel's table ends: "Calories per gram: Fat 9 • Carbohydrate 4 • Protein 4",
+// matched by its words even when misread ("per qram"), or by the 9, 4, 4 line itself.
+const FOOTER = /calories\s*(?:per|\/)\s*\S*ram|\bfat\W*9\W+carbohydrate\W*4\W+protein\W*4/i
+// A fat qualifier left at a line's end ("..., Trans" then "Fat 0g") belongs to the next line.
+const FAT_QUALIFIER = /\b(trans|sat\.?|saturated|mono\w*|poly\w*)\s*$/i
+
+const joinQualifiers = (lines: string[]): string[] =>
+  lines.map((line, index) => {
+    const qualifier = FAT_QUALIFIER.exec(lines[index - 1] ?? '')?.[1]
+    return qualifier && /^fats?\b/i.test(line) ? `${qualifier} ${line}` : line
+  })
+
+// The table's lines, from its title or per-100 header to its footer, cut mid-line if the
+// footer starts there.
+const tableLines = (all: string[], from: number): string[] => {
+  const lines: string[] = []
+  for (const line of all.slice(from)) {
+    const footer = FOOTER.exec(line)
+    if (!footer) {
+      lines.push(line)
+      continue
+    }
+    const before = line.slice(0, footer.index).trim()
+    if (before !== '') lines.push(before)
+    break
+  }
+  return lines
+}
 
 export const parseNutritionLabel = (text: string): LabelReading => {
   const all = joinRows(
-    text
-      .split(/\r?\n/)
-      .map((line) => fixDigits(line.trim()))
-      .filter((line) => line !== ''),
+    joinQualifiers(
+      text
+        .split(/\r?\n/)
+        .map((line) => fixDigits(line.trim()))
+        .filter((line) => line !== ''),
+    ),
   )
   const header = per100Header(all)
   const title = all.findIndex((line) => TITLE.test(line))
   const starts = [header?.index ?? -1, title].filter((index) => index >= 0)
-  const lines = all.slice(starts.length > 0 ? Math.min(...starts) : 0)
-  const basis: LabelBasis | null = header ? { size: 100, unit: header.unit } : servingBasis(text)
+  const lines = tableLines(all, starts.length > 0 ? Math.min(...starts) : 0)
+  const basis: LabelBasis | null = header ? { size: 100, unit: header.unit } : servingBasis(all)
   const column = header?.column ?? 0
   const columns = header?.columns ?? 1
 
-  const per100 = basis?.size === 100
-  const gramsMax = per100 ? 100 : Math.min(basis?.size ?? MAX_GRAMS, MAX_GRAMS)
   const grams = (matches: (name: string) => boolean) =>
-    hundredths(within(gramsRow(lines, matches, column, columns), gramsMax))
-  const kcal = within(energy(lines, column, columns), per100 ? MAX_KCAL_PER_100 : MAX_KCAL)
+    hundredths(within(gramsRow(lines, matches, column, columns), gramsMaxFor(basis)))
+  const kcal = within(energy(lines, column, columns), kcalMaxFor(basis))
 
   return {
     basis,
@@ -184,5 +262,34 @@ export const parseNutritionLabel = (text: string): LabelReading => {
     proteinG: grams(isProtein),
     carbsG: grams(isCarbs),
     fatG: grams(isFat),
+  }
+}
+
+// One reading from several of the same photo, read in different ways (decision 0039): a value
+// they agree on, or that only one gives, is kept; one they disagree on is left empty, since
+// at least one of them misread it. Readings that name different bases read different columns
+// or misread one, so nothing is kept. Beside a per-100 basis, a reading that found none may
+// have read the serving column, so it's ignored.
+export const mergeReadings = (readings: readonly LabelReading[]): LabelReading => {
+  const empty: LabelReading = { basis: null, kcal: null, proteinG: null, carbsG: null, fatG: null }
+  const bases = readings.flatMap((reading) => (reading.basis ? [reading.basis] : []))
+  const [basis = null] = bases
+  if (bases.some((one) => one.size !== basis?.size || one.unit !== basis.unit)) return empty
+  const trusted =
+    basis?.size === 100 ? readings.filter((reading) => reading.basis !== null) : readings
+  const agreed = (key: 'kcal' | 'proteinG' | 'carbsG' | 'fatG'): number | null => {
+    const given = trusted.flatMap((reading) => (reading[key] === null ? [] : [reading[key]]))
+    const [first] = given
+    return first !== undefined && given.every((value) => value === first) ? first : null
+  }
+  // A reading that missed the serving couldn't check its values against it, so the merged
+  // basis checks them again.
+  const grams = (key: 'proteinG' | 'carbsG' | 'fatG') => within(agreed(key), gramsMaxFor(basis))
+  return {
+    basis,
+    kcal: within(agreed('kcal'), kcalMaxFor(basis)),
+    proteinG: grams('proteinG'),
+    carbsG: grams('carbsG'),
+    fatG: grams('fatG'),
   }
 }

@@ -58,3 +58,4 @@ change a decision, write a new record that supersedes the old one.
 | [0036](0036-week-strip-targets.md) | Each day in the week strip measured against the check-in in effect that day | Accepted |
 | [0037](0037-progress-averages.md) | Progress averages count only logged days | Accepted |
 | [0038](0038-quarterly-package-updates.md) | Package updates every 3 months, with a monthly audit of shipped packages | Accepted |
+| [0039](0039-label-photos-read-twice.md) | Label photos read in two page modes, merged field by field | Accepted |

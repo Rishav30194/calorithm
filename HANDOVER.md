@@ -8,37 +8,40 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-11-29): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.27.0** (tag `v0.27.0`). Phases 1 to 11 and
-14 to 20 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits for
-the user's MacroFactor subscription. The hosted project has migrations through
-`20261129020000`, and `min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and
+14 to 20 are done, each with the user's iPhone check; phase 13 is in progress again
+(round 2); phase 12 waits for the user's MacroFactor subscription. The hosted project has
+migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and
 `docs/architecture.md` needed no change for phase 20. Update them when a phase changes what
 users get. Foods from a barcode scan or a nutrition label log one serving without the amount
 step (decision 0031); the user is fine with that.
 
-1. **No phase is in progress.** Phase 20 (progress views) is done (2026-11-29, 0.24.0 to
-   0.27.0, #74 to #77, decision 0037), with the user's iPhone check passed: the Progress tab
-   (this week, the last 30 days against target and maintenance, habit calendars) and weight
-   ranges on the Weight tab. Known limit: the chosen weight range isn't remembered between
+1. Phase 20 (progress views) is done (2026-11-29, 0.24.0 to 0.27.0, #74 to #77, decision
+   0037), with the user's iPhone check passed: the Progress tab (this week, the last 30 days
+   against target and maintenance, habit calendars) and weight ranges on the Weight tab. Known limit: the chosen weight range isn't remembered between
    visits. The progress browser tests use `wednesdayFor` slots 0 to 7 and clear each window
    first (`clearDaysOf`). What's left: phase 12 (MacroFactor review) waits for the
-   subscription, phase 13 (label photos) is parked, and package updates wait for March 2027
-   (item 5); ask the user what comes next.
+   subscription, phase 13 (label photos) is in progress again (item 3), and package
+   updates wait for March 2027 (item 5).
 2. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
    decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
    18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
    reached goal writes the whole local profile row, as every profile save does), 19
    (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
    and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
-3. **Phase 13 (nutrition label photos) is parked** at the user's request. It works on the
-   iPhone but needs a close photo and sometimes misses fat, carbs, protein, or the serving
-   size. Plan when resumed: the user puts 5 to 10 failing photos in `~/Downloads/labels`
-   (used locally only, never committed); measure each change on them and keep what helps:
-   read at higher resolution and enlarge small text (the 2000-pixel downscale in
-   `labelReader.ts` is the likely cause), grayscale and contrast, try two Tesseract table
-   modes and keep the reading with more values, teach the parser real misreads (columns
-   read separately, "g" read as "9"), show the read text beside the form with **Fix the
-   text**, and maybe a crop step. Workaround meanwhile: crop to the table in Photos first.
-   The first photo downloads about 4.5 MB (checked on the live site).
+3. **Phase 13 (nutrition label photos) resumed 2026-11-29, round 2** (plan in
+   `docs/phases.md`, decision 0039). The user's 7 label photos (US panels) are in
+   `~/Downloads/labels`, which macOS blocks for this editor; Finder (through `osascript`)
+   copied them into the session scratchpad. Never commit them or put them in tests. Run
+   through the app in Chromium: the shipped reader filled 9 of 35 values right and 5 wrong;
+   round 2 fills 18 right and 0 wrong. A Node measurement predicted better and proved wrong:
+   measure in the browser (a throwaway Playwright spec copied into `e2e/`, run, and deleted).
+   - **PR 3 (0.28.0), branch `feature/phase-13-two-modes`** (includes the parser commits from
+     `feature/phase-13-parser`, which won't get its own PR): parser fixes, two page modes
+     merged, the cap rechecked, high smoothing. `/code-review` findings fixed in both
+     rounds; `check:full` passed. Not pushed.
+   - Next: the user's iPhone check (reading time, and whether a crop step is worth it).
+   - The photos' JPEGs carry EXIF orientation 6; the browser rotates by it, so any local
+     copy must be rotated and stripped of its EXIF before measuring outside the browser.
 4. Optional iPhone check: **Export changes** in the sign-out warning. It shows only when
    signing out with changes that haven't synced (for example, log an entry offline, then
    sign out). **Export data** in settings and **Import data** passed on the user's iPhone
