@@ -12,6 +12,8 @@ const day = (date: string, overrides: Partial<DayProgress> = {}): DayProgress =>
   targetKcal: null,
   targetProteinG: null,
   maintenanceKcal: null,
+  complete: false,
+  weighedIn: false,
   ...overrides,
 })
 

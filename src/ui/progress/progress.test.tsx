@@ -7,6 +7,7 @@ import type { DayProgress } from '@/domain/progress'
 import { weekDays } from '@/domain/week'
 import { strings } from '@/strings'
 
+import { HabitsView } from './HabitsView'
 import { IntakeView } from './IntakeView'
 import { WeekProgress } from './WeekProgress'
 
@@ -23,6 +24,8 @@ const week = (overrides: Partial<Record<string, Partial<DayProgress>>> = {}): Da
     targetKcal: null,
     targetProteinG: null,
     maintenanceKcal: null,
+    complete: false,
+    weighedIn: false,
     ...overrides[date],
   }))
 
@@ -84,6 +87,8 @@ const month = (overrides: Partial<Record<string, Partial<DayProgress>>> = {}): D
     targetKcal: null,
     targetProteinG: null,
     maintenanceKcal: null,
+    complete: false,
+    weighedIn: false,
     ...overrides[date],
   }))
 
@@ -168,5 +173,61 @@ describe('IntakeView', () => {
       `Sat 21 Nov${text.notLogged}2,0002,500`,
     )
     expect(within(table).getAllByRole('row')).toHaveLength(31)
+  })
+})
+
+const habitMonth = (marks: Record<string, { complete?: boolean; weighedIn?: boolean }> = {}) =>
+  Array.from({ length: 30 }, (_, i) => addDays(today, i - 29)).map(
+    (date): DayProgress => ({
+      date,
+      logged: false,
+      kcal: 0,
+      proteinG: 0,
+      targetKcal: null,
+      targetProteinG: null,
+      maintenanceKcal: null,
+      complete: marks[date]?.complete ?? false,
+      weighedIn: marks[date]?.weighedIn ?? false,
+    }),
+  )
+
+describe('HabitsView', () => {
+  const grid = (name: string) => screen.getByRole('region', { name })
+
+  it('shows two calendars of 30 days, nothing done, for an empty history', () => {
+    render(<HabitsView days={habitMonth()} today={today} locale="en-GB" />)
+    for (const name of [text.weighInsHabit, text.completeHabit]) {
+      expect(within(grid(name)).getByText(text.habitSummary('0', '0', '30'))).toBeInTheDocument()
+      // 2026-10-27 (a Tuesday) to Wednesday 2026-11-25: five rows of weeks.
+      expect(within(grid(name)).getAllByRole('row')).toHaveLength(6)
+      expect(within(grid(name)).getAllByRole('cell')).toHaveLength(35)
+    }
+    expect(screen.getByText(text.notWeighedIn('Tue 27 Oct'))).toBeInTheDocument()
+    expect(
+      screen.getByText(`${text.notMarkedComplete('Wed 25 Nov')}${text.today}`),
+    ).toBeInTheDocument()
+  })
+
+  it('counts this week and the 30 days, naming each day done or not', () => {
+    render(
+      <HabitsView
+        days={habitMonth({
+          '2026-11-01': { weighedIn: true, complete: true },
+          '2026-11-23': { weighedIn: true },
+          [today]: { weighedIn: true, complete: true },
+        })}
+        today={today}
+        locale="en-GB"
+      />,
+    )
+    expect(
+      within(grid(text.weighInsHabit)).getByText(text.habitSummary('2', '3', '30')),
+    ).toBeInTheDocument()
+    expect(
+      within(grid(text.completeHabit)).getByText(text.habitSummary('1', '2', '30')),
+    ).toBeInTheDocument()
+    expect(screen.getByText(text.weighedIn('Mon 23 Nov'))).toBeInTheDocument()
+    expect(screen.getByText(text.notMarkedComplete('Mon 23 Nov'))).toBeInTheDocument()
+    expect(screen.getByText(`${text.weighedIn('Wed 25 Nov')}${text.today}`)).toBeInTheDocument()
   })
 })

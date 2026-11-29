@@ -60,7 +60,7 @@ test('the progress tab is in the bottom navigation', async ({ page }, testInfo) 
 test('an empty week and month say nothing is logged, with no chart', async ({ page }, testInfo) => {
   await openProgress(page, wednesdayFor(1, testInfo.project.name))
   await expect(page.getByText('Nothing logged this week yet.')).toBeVisible()
-  await expect(page.getByRole('row')).toHaveCount(8)
+  await expect(page.getByRole('region', { name: 'This week' }).getByRole('row')).toHaveCount(8)
   await expect(page.getByText('Nothing logged in the 30 days before today.')).toBeVisible()
   await expect(page.getByRole('main').locator('svg')).toHaveCount(0)
 })
@@ -105,6 +105,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await intake.getByText('Show each day', { exact: true }).click()
       await expect(intake.getByRole('row')).toHaveCount(31)
       await expect(intake.getByRole('row').nth(1)).toContainText('420')
+      await expectNoAxeViolations(page)
+    })
+  })
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`habits in the ${colorScheme} theme`, () => {
+    test.use({ colorScheme })
+
+    test('show today weighed in and marked complete, with no axe violations', async ({
+      page,
+    }, testInfo) => {
+      const today = wednesdayFor(colorScheme === 'light' ? 6 : 7, testInfo.project.name)
+      await openProgress(page, today)
+      const weighIns = page.getByRole('region', { name: 'Weigh-ins' })
+      const complete = page.getByRole('region', { name: 'Days marked complete' })
+      await expect(weighIns).toContainText('0 of 7 this week · 0 of the last 30 days')
+      await expect(weighIns.getByRole('cell')).toHaveCount(35)
+
+      await page.goto('./#/weight')
+      await page.getByLabel('Day', { exact: true }).fill(today)
+      await page.getByLabel(/^Weight \((kg|lb)\)$/).fill('80')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
+      await page.goto('./#/log')
+      await page.getByRole('checkbox', { name: /^I logged everything/ }).check()
+      await page.goto('./#/progress')
+
+      await expect(weighIns).toContainText('1 of 7 this week · 1 of the last 30 days')
+      await expect(complete).toContainText('1 of 7 this week · 1 of the last 30 days')
+      await expect(weighIns.getByText(/, weighed in, today$/)).toHaveCount(1)
       await expectNoAxeViolations(page)
     })
   })

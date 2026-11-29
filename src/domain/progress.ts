@@ -1,3 +1,4 @@
+import { addDays, weekStart } from './dates'
 import { roundKcal, roundProtein } from './nutrition'
 
 // One day on the progress views (phase 20). Targets come from the check-in in effect that day
@@ -12,6 +13,9 @@ export type DayProgress = {
   targetProteinG: number | null
   // The check-in's maintenance estimate in effect that day; null before the first.
   maintenanceKcal: number | null
+  // Marked complete on the log, and weighed in, for the habits grids.
+  complete: boolean
+  weighedIn: boolean
 }
 
 export type AverageIntake = {
@@ -93,4 +97,44 @@ export const intakeScaleTop = (days: readonly DayProgress[]): number => {
     ...days.flatMap((day) => [day.kcal, day.targetKcal ?? 0, day.maintenanceKcal ?? 0]),
   )
   return Math.max(SCALE_STEP, Math.ceil(highest / SCALE_STEP) * SCALE_STEP)
+}
+
+// The days from first to last as weeks, Monday to Sunday, with null for the days of the first
+// and last weeks outside the range. Empty when last is before first.
+export const calendarWeeks = (first: string, last: string): (string | null)[][] => {
+  if (last < first) return []
+  const start = weekStart(first)
+  const weeks: (string | null)[][] = []
+  for (let monday = start; monday <= last; monday = addDays(monday, 7)) {
+    weeks.push(
+      Array.from({ length: 7 }, (_, i) => {
+        const date = addDays(monday, i)
+        return date < first || date > last ? null : date
+      }),
+    )
+  }
+  return weeks
+}
+
+export type HabitCount = {
+  // Days from Monday of today's week up to today: "n of 7 this week".
+  week: number
+  // Days in the range up to today.
+  range: number
+}
+
+export type HabitCounts = { weighedIn: HabitCount; complete: HabitCount }
+
+// How often each habit happened, counting no day after today.
+export const habitCounts = (days: readonly DayProgress[], today: string): HabitCounts => {
+  const monday = weekStart(today)
+  const past = days.filter((day) => day.date <= today)
+  const count = (done: (day: DayProgress) => boolean): HabitCount => ({
+    week: past.filter((day) => day.date >= monday && done(day)).length,
+    range: past.filter(done).length,
+  })
+  return {
+    weighedIn: count((day) => day.weighedIn),
+    complete: count((day) => day.complete),
+  }
 }

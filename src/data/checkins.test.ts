@@ -25,7 +25,7 @@ import type { SyncContext } from './sync/push'
 import { FakeRemote } from './sync/testing/fakeRemote'
 import { closeAll, manualClock, openDb, userId } from './sync/testing/fixtures'
 import { checkinsSpec, type FoodRow, profileSpec } from './tables'
-import { setWeighIn } from './weights'
+import { removeWeighIn, setWeighIn } from './weights'
 
 let db: LocalDb
 let time: ReturnType<typeof manualClock>
@@ -416,6 +416,8 @@ describe('progressDays', () => {
         targetKcal: null,
         targetProteinG: null,
         maintenanceKcal: null,
+        complete: false,
+        weighedIn: false,
       },
       {
         date: '2026-11-17',
@@ -425,6 +427,8 @@ describe('progressDays', () => {
         targetKcal: null,
         targetProteinG: null,
         maintenanceKcal: null,
+        complete: false,
+        weighedIn: false,
       },
       {
         date: '2026-11-18',
@@ -434,6 +438,8 @@ describe('progressDays', () => {
         targetKcal: null,
         targetProteinG: null,
         maintenanceKcal: null,
+        complete: true,
+        weighedIn: false,
       },
       {
         date: '2026-11-19',
@@ -443,6 +449,8 @@ describe('progressDays', () => {
         targetKcal: null,
         targetProteinG: null,
         maintenanceKcal: null,
+        complete: false,
+        weighedIn: false,
       },
     ])
   })
@@ -496,6 +504,15 @@ describe('progressDays', () => {
     })
     const days = await progressDays(db, userId, '2026-11-13', '2026-11-16')
     expect(days.map((day) => day.maintenanceKcal)).toEqual([null, 2600, 2600, 2550])
+  })
+
+  it('marks the days with a weigh-in, leaving out a removed one', async () => {
+    await setWeighIn(db, time.clock, userId, { date: '2026-11-16', kg: 80 })
+    await setWeighIn(db, time.clock, userId, { date: '2026-11-18', kg: 80.4 })
+    await removeWeighIn(db, time.clock, userId, '2026-11-18')
+    await setWeighIn(db, time.clock, userId, { date: '2026-11-20', kg: 80.2 })
+    const days = await progressDays(db, userId, '2026-11-16', '2026-11-19')
+    expect(days.map((day) => day.weighedIn)).toEqual([true, false, false, false])
   })
 
   it('leaves out a removed entry and a day unmarked again', async () => {

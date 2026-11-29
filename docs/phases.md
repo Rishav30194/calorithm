@@ -1301,6 +1301,10 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   targets only when every one of them has a target. A day logged ahead counts once it's today;
   until then the summary reads "Nothing logged up to today yet." The screen shows loading
   until the live query's week matches today's, so a Monday rollover never shows last week.
+  **This week** (`src/ui/progress/WeekProgress.tsx`) is a table, Monday to Sunday, so the
+  table is its own text alternative; each amount has an `aria-hidden` bar, red only for kcal
+  past the target. A past day with nothing logged reads "Not logged"; a day ahead shows only
+  its targets. **Progress** is the fourth of five tabs, before **Settings**.
 - PR 2: `progressDays` also gives each day the maintenance estimate of the check-in in
   effect. `intakeSummary` in `src/domain/progress.ts` averages the logged days before today
   and each day's difference from its own target and maintenance, over the days that had one
@@ -1316,8 +1320,15 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   first check-in it says the comparison shows after one; with a check-in but no logged day
   under one (for example, a first check-in today), that the comparison starts from it. The
   browser tests give each test a fixed past week, apart per project, and clear its 35 days on
-  the local server first (`clearDaysOf` in `e2e/database.ts`). **This week** (`src/ui/progress/WeekProgress.tsx`) is a
-  table, Monday to Sunday, so the table is its own text alternative; each amount has an
-  `aria-hidden` bar, red only for kcal past the target. A past day with nothing logged reads
-  "Not logged"; a day ahead shows only its targets. **Progress** is the fourth of five tabs,
-  before **Settings**.
+  the local server first (`clearDaysOf` in `e2e/database.ts`).
+- PR 3: `progressDays` also gives each day `complete` and `weighedIn` (a weigh-in not
+  removed). `calendarWeeks` in `src/domain/progress.ts` lays a range out Monday to Sunday with
+  empty cells outside it, and `habitCounts` counts each habit from Monday of today's week to
+  today ("n of 7 this week") and over the whole range, never past today. **Habits**
+  (`src/ui/progress/HabitsView.tsx`) shows the 30 days up to and including today (decision
+  0037) as two tables of weeks: weigh-ins, and days marked complete. A done day is a filled
+  square and the rest are outlined, so the grid doesn't rest on color; each cell's
+  screen-reader text names the day, whether it was done, and today. `clearDaysOf` also
+  clears weigh-ins now. Every `progressDays` call reads the weigh-ins, though only the
+  habits use them, so a weigh-in reruns all three of the screen's queries; kept for one
+  shape of day, since each read is a small indexed range.

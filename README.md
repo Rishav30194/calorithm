@@ -37,8 +37,8 @@ label photos) is parked, and phase 12 (a review against MacroFactor) is on hold;
 - **Higher-calorie days:** pick weekdays that get more kcal; the other days get less, so the
   week's total stays the same.
 - **Progress:** a Progress tab shows this week's kcal and protein against each day's
-  targets, with the week's average, and the last 30 days of kcal against the target and the
-  maintenance estimate.
+  targets, with the week's average, the last 30 days of kcal against the target and the
+  maintenance estimate, and calendars of the days you weighed in and marked complete.
 - **Offline first:** everything works without a connection and syncs between devices when one
   returns.
 - **Your data:** export everything as JSON, import it back, or delete your account.
