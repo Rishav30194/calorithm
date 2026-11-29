@@ -1297,8 +1297,10 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
 - PR 1: `progressDays` in `src/data/checkins.ts` gives every day in a range its kcal and
   protein, whether it's logged (an entry, or marked complete), and its kcal and protein
   targets from the check-in in effect (decision 0036); `weekSummary` now reads through it.
-  `averageIntake` in `src/domain/progress.ts` averages the logged days up to today, and the
-  targets of those that have one. **This week** (`src/ui/progress/WeekProgress.tsx`) is a
+  `averageIntake` in `src/domain/progress.ts` averages the logged days up to today, and their
+  targets only when every one of them has a target. A day logged ahead counts once it's today;
+  until then the summary reads "Nothing logged up to today yet." The screen shows loading
+  until the live query's week matches today's, so a Monday rollover never shows last week. **This week** (`src/ui/progress/WeekProgress.tsx`) is a
   table, Monday to Sunday, so the table is its own text alternative; each amount has an
   `aria-hidden` bar, red only for kcal past the target. A past day with nothing logged reads
   "Not logged"; a day ahead shows only its targets. **Progress** is the fourth of five tabs,

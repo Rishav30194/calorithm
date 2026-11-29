@@ -704,6 +704,8 @@ export const strings = {
     averageOver: (days: string, one: boolean) =>
       one ? `Average of ${days} logged day.` : `Average of ${days} logged days.`,
     nothingThisWeek: 'Nothing logged this week yet.',
+    // Only days still ahead are logged, and the average counts up to today.
+    nothingSoFar: 'Nothing logged up to today yet.',
   },
 
   signOutWarning: {

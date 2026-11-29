@@ -19,7 +19,7 @@ import {
 } from './checkins'
 import { checkinId } from './dayId'
 import type { LocalDb } from './db'
-import { logFood, setDayComplete } from './log'
+import { logFood, removeEntry, setDayComplete } from './log'
 import { saveProfileSettings } from './profile'
 import type { SyncContext } from './sync/push'
 import { FakeRemote } from './sync/testing/fakeRemote'
@@ -480,10 +480,20 @@ describe('progressDays', () => {
   })
 
   it('leaves out a removed entry and a day unmarked again', async () => {
+    const entry = await logFood(db, time.clock, userId, {
+      date: '2026-11-17',
+      meal: 'lunch',
+      food,
+      servings: 1,
+    })
+    await removeEntry(db, time.clock, entry.id)
     await setDayComplete(db, time.clock, userId, '2026-11-18', true)
     await setDayComplete(db, time.clock, userId, '2026-11-18', false)
-    const [day] = await progressDays(db, userId, '2026-11-18', '2026-11-18')
-    expect(day?.logged).toBe(false)
+    const days = await progressDays(db, userId, '2026-11-17', '2026-11-18')
+    expect(days.map(({ logged, kcal, proteinG }) => ({ logged, kcal, proteinG }))).toEqual([
+      { logged: false, kcal: 0, proteinG: 0 },
+      { logged: false, kcal: 0, proteinG: 0 },
+    ])
   })
 })
 

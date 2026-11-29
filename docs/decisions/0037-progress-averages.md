@@ -19,7 +19,9 @@ An average counts only logged days: a day with at least one entry, or a day mark
 with nothing on it (eating nothing counts as zero). An unlogged day shows as "Not logged" or a
 gap, never as zero. **This week** counts today, since the week is still in progress. The
 30-day views cover the 30 days before today, so a half-logged today doesn't pull them down.
-A day's targets come from the check-in in effect that day (decision 0036). The weight chart
+A day's targets come from the check-in in effect that day (decision 0036), and an average
+target shows only when every day averaged has one, so a week that starts before the first
+check-in compares intake with no target rather than with some days' target. The weight chart
 with its ranges stays on the **Weight** tab, next to the weigh-ins it draws (the user's choice,
 2026-11-29); the **Progress** tab holds the week, intake, and habits views.
 

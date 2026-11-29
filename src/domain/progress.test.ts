@@ -51,19 +51,34 @@ describe('averageIntake', () => {
     expect(averageIntake(days, today)).toMatchObject({ days: 2, kcal: 1000, proteinG: 50 })
   })
 
-  it('averages the targets of the logged days that have one', () => {
+  it('averages the targets when every logged day has one', () => {
     const days = [
-      logged('2026-11-22', 1500, 80),
       logged('2026-11-23', 1800, 120, 2000, 140),
       logged('2026-11-24', 2000, 100, 2101, 150),
       { ...blank(today), targetKcal: 9000, targetProteinG: 900 },
     ]
     expect(averageIntake(days, today)).toEqual({
-      days: 3,
-      kcal: 1767,
-      proteinG: 100,
+      days: 2,
+      kcal: 1900,
+      proteinG: 110,
       targetKcal: 2051,
       targetProteinG: 145,
+    })
+  })
+
+  // Comparing all days' intake with only some days' target would mislead: here the targeted
+  // days averaged 2,050 against 2,000, but all three average 1,867.
+  it('has no target when a logged day has none, as before the first check-in', () => {
+    const days = [
+      logged('2026-11-23', 1500, 80),
+      logged('2026-11-24', 2000, 100, 2000, 140),
+      logged(today, 2100, 120, 2000, 140),
+    ]
+    expect(averageIntake(days, today)).toMatchObject({
+      days: 3,
+      kcal: 1867,
+      targetKcal: null,
+      targetProteinG: null,
     })
   })
 })
@@ -99,8 +114,8 @@ describe('averageIntake properties', () => {
         const protein = counted.map((one) => one.proteinG)
         expect(average?.proteinG).toBeGreaterThanOrEqual(Math.min(...protein))
         expect(average?.proteinG).toBeLessThanOrEqual(Math.max(...protein))
-        const targeted = counted.filter((one) => one.targetKcal !== null)
-        expect(average?.targetKcal === null).toBe(targeted.length === 0)
+        const untargeted = counted.some((one) => one.targetKcal === null)
+        expect(average?.targetKcal === null).toBe(untargeted)
       }),
     )
   })

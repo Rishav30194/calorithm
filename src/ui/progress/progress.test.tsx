@@ -55,6 +55,13 @@ describe('WeekProgress', () => {
     expect(rows().at(-1)).toHaveTextContent('Average2,001 kcalof 2,000 kcal107.8 gof 140 g')
   })
 
+  it('says nothing is logged up to today when only a day ahead is', () => {
+    const days = week({ '2026-11-26': { logged: true, kcal: 600, proteinG: 30 } })
+    render(<WeekProgress days={days} today={today} locale="en-GB" />)
+    expect(screen.getByText(text.nothingSoFar)).toBeInTheDocument()
+    expect(rows()[4]).toHaveTextContent('Thu 26600 kcal30 g')
+  })
+
   it('shows intake alone before the first check-in', () => {
     const days = week({ '2026-11-24': { logged: true, kcal: 1500, proteinG: 80 } })
     render(<WeekProgress days={days} today={today} locale="en-GB" />)

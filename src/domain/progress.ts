@@ -17,7 +17,8 @@ export type AverageIntake = {
   days: number
   kcal: number
   proteinG: number
-  // The average target over those of the days that have one; null when none do.
+  // The average target over the same days; null unless every one of them has a target, since
+  // some days' target against all days' intake would mislead.
   targetKcal: number | null
   targetProteinG: number | null
 }
@@ -37,11 +38,12 @@ export const averageIntake = (
   const proteinTargets = counted.flatMap((day) =>
     day.targetProteinG === null ? [] : [day.targetProteinG],
   )
+  const all = counted.length
   return {
     days: counted.length,
     kcal: roundKcal(mean(counted.map((day) => day.kcal))),
     proteinG: roundProtein(mean(counted.map((day) => day.proteinG))),
-    targetKcal: kcalTargets.length === 0 ? null : roundKcal(mean(kcalTargets)),
-    targetProteinG: proteinTargets.length === 0 ? null : roundProtein(mean(proteinTargets)),
+    targetKcal: kcalTargets.length < all ? null : roundKcal(mean(kcalTargets)),
+    targetProteinG: proteinTargets.length < all ? null : roundProtein(mean(proteinTargets)),
   }
 }

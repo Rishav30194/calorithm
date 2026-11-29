@@ -10,7 +10,8 @@ const Progress = ({ locale }: { locale: string }) => {
   const today = useToday()
   const week = weekDays(today)
   const days = useProgressDays(week[0] ?? today, week[6] ?? today)
-  if (!days) return <p className="text-muted">{strings.loading}</p>
+  // At midnight into Monday the live query still holds last week until it reruns.
+  if (!days || days[0]?.date !== week[0]) return <p className="text-muted">{strings.loading}</p>
   return (
     <div className="flex flex-col gap-8">
       <WeekProgress days={days} today={today} locale={locale} />

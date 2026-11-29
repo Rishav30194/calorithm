@@ -70,7 +70,9 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
       </h2>
       <p className="text-muted">
         {average === null
-          ? text.nothingThisWeek
+          ? days.some((day) => day.logged)
+            ? text.nothingSoFar
+            : text.nothingThisWeek
           : text.averageOver(formatCount(average.days, locale), average.days === 1)}
       </p>
       <table className="w-full table-fixed text-left">

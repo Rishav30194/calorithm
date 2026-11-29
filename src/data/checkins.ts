@@ -292,7 +292,11 @@ export const progressDays = async (
   ])
   const settings = profileSettings(profile)
   const byDate = new Map<string, typeof entries>()
-  for (const entry of entries) byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry])
+  for (const entry of entries) {
+    const list = byDate.get(entry.date)
+    if (list) list.push(entry)
+    else byDate.set(entry.date, [entry])
+  }
   return Array.from({ length: daysBetween(first, last) + 1 }, (_, i) => {
     const date = addDays(first, i)
     const logged = byDate.get(date) ?? []
