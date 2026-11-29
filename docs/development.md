@@ -93,6 +93,17 @@ Never edit a migration that's on `main`. Fix it with a new one.
 - The app compares this version with `app_config.min_app_version` before every sync, and
   writes it into each export file.
 
+## Dependency updates
+
+Decision 0038 sets the schedule:
+
+- Routine updates run every 3 months (next: early March 2027): minor and patch versions in
+  one PR, and each major version in a PR of its own.
+- Once a month, `npm audit --omit=dev` checks the packages that ship. A finding there is
+  updated at once.
+- Every upgrade needs the user's approval, and a release must be at least 7 days old
+  (`npm view PACKAGE time`) before it's proposed.
+
 ## Environment variables
 
 | Variable | Holds | Where it's set |

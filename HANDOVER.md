@@ -7,38 +7,28 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-11-29): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.27.0** once PR #77 deploys (tag
-`v0.27.0`). Phases 1 to 11 and 14 to 19 are done, each with the user's iPhone check; phase 20
-waits for its iPhone check; phase 13 is parked; phase 12 waits for the user's MacroFactor
-subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and `docs/architecture.md`
-needed no change for phase 20. Update them when a phase changes what users get.
-Foods from a barcode scan or a nutrition label log one serving without the amount step
-(decision 0031); the user is fine with that.
+`https://rishav30194.github.io/calorithm/` as **0.27.0** (tag `v0.27.0`). Phases 1 to 11 and
+14 to 20 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits for
+the user's MacroFactor subscription. The hosted project has migrations through
+`20261129020000`, and `min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and
+`docs/architecture.md` needed no change for phase 20. Update them when a phase changes what
+users get. Foods from a barcode scan or a nutrition label log one serving without the amount
+step (decision 0031); the user is fine with that.
 
-1. **Phase 20 (progress views) is built and merged** (2026-11-29, PRs #74 to #77, 0.24.0 to
-   0.27.0, decision 0037); it closes after the user's iPhone check. What's in it:
-   - a **Progress** tab (fourth of five) with **This week** (kcal and protein per day against
-     that day's targets, with the average of logged days), **Last 30 days** (bars against the
-     target and maintenance lines, with paired average differences and **Show each day**),
-     and **Habits** (weigh-in and marked-complete calendars over the 30 days up to today);
-   - weight ranges (1W to All) on the **Weight** tab, with the average and the change over the
-     range, replacing **Show all weigh-ins**.
-   For the iPhone check: the target and maintenance lines on **Last 30 days** (no browser
-   test has a check-in), the habit calendars, the range buttons, and that the Progress tab
-   loads offline once visited. Then mark phase 20 done in `docs/phases.md`. Known limit: the
-   chosen weight range isn't remembered between visits. The progress browser tests use
-   `wednesdayFor` slots 0 to 7 and clear each window first (`clearDaysOf`).
-   Phase 17 is done (2026-11-29, 0.20.0 to 0.23.0, #68 to #71, decision 0036), with the
-   user's iPhone check passed: the week strip, swiping, the title's date field, eaten and
-   left, selecting to copy, move, remove, or make a recipe, and copying a day.
-   Phase 18 is done (2026-11-29, 0.19.0, decision 0035). Known limit: the switch at a reached
-   goal writes the whole local profile row, as every profile save does.
-2. Phases done in recent sessions, for reference: 17 (moving around and editing the log,
-   0.20.0 to 0.23.0, decision 0036), 18 (goal weight and maintenance mode,
-   0.19.0, decision 0035), 19 (higher-calorie days, 0.13.0, decision 0033),
-   15 (the plate and meal suggestions, 0.15.0), and 16 (quick add and recipes as ingredients,
-   0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
+1. **No phase is in progress.** Phase 20 (progress views) is done (2026-11-29, 0.24.0 to
+   0.27.0, #74 to #77, decision 0037), with the user's iPhone check passed: the Progress tab
+   (this week, the last 30 days against target and maintenance, habit calendars) and weight
+   ranges on the Weight tab. Known limit: the chosen weight range isn't remembered between
+   visits. The progress browser tests use `wednesdayFor` slots 0 to 7 and clear each window
+   first (`clearDaysOf`). What's left: phase 12 (MacroFactor review) waits for the
+   subscription, phase 13 (label photos) is parked, and package updates wait for March 2027
+   (item 5); ask the user what comes next.
+2. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
+   decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
+   18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
+   reached goal writes the whole local profile row, as every profile save does), 19
+   (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
+   and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
 3. **Phase 13 (nutrition label photos) is parked** at the user's request. It works on the
    iPhone but needs a close photo and sometimes misses fat, carbs, protein, or the serving
    size. Plan when resumed: the user puts 5 to 10 failing photos in `~/Downloads/labels`
@@ -53,14 +43,16 @@ Foods from a barcode scan or a nutrition label log one serving without the amoun
    signing out with changes that haven't synced (for example, log an entry offline, then
    sign out). **Export data** in settings and **Import data** passed on the user's iPhone
    (2026-11-22).
-5. **Package updates are due** (checked 2026-11-29 with `npm outdated`; none installed, since
-   upgrades need the user's approval): `@axe-core/playwright` 4.14.1, Biome 2.6.9,
-   `@playwright/test` 1.65.1, `@supabase/supabase-js` 2.119.2, Testing Library `jest-dom`
-   8.0.0 (a major) and `user-event` 14.6.13, `@types/node` 26.6.11, `@types/react` 19.3.3,
-   Vitest and `@vitest/coverage-v8` 5.1.2, `barcode-detector` 3.2.5, fast-check 4.11.0, the
-   Supabase CLI 3.4.0, and Vite 8.4.0. Check each release is at least 7 days old before
-   proposing it, and propose `jest-dom` 8 on its own. `tesseract.js-core` shows 6.1.2 as
-   "latest", which is older than the installed 7.0.0: leave it.
+5. **Package updates run every 3 months** (decision 0038); the next is early March 2027.
+   Between those, run `npm audit --omit=dev` once a month and update a shipped package at
+   once if it reports one. Baseline on 2026-11-29: 0 vulnerabilities; next check early
+   January 2027. On 2026-11-29, `npm outdated` listed 15 newer versions, none needed:
+   `@axe-core/playwright` 4.14.1, Biome 2.6.9, `@playwright/test` 1.65.1,
+   `@supabase/supabase-js` 2.119.2, Testing Library `jest-dom` 8.0.0 (a major, on its own)
+   and `user-event` 14.6.13, `@types/node` 26.6.11, `@types/react` 19.3.3, Vitest and
+   `@vitest/coverage-v8` 5.1.2, `barcode-detector` 3.2.5, fast-check 4.11.0, the Supabase CLI
+   3.4.0, and Vite 8.4.0. `tesseract.js-core` shows 6.1.2 as "latest", which is older than
+   the installed 7.0.0: leave it.
 6. **Phase 12** (review against MacroFactor) stays on hold until the user has the
    subscription.
 
@@ -196,6 +188,6 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - npm 11 holds back `fsevents`'s install script; it's optional and not needed.
 - 4 moderate `npm audit` findings sit in `vite-plugin-pwa`'s build-time dependencies (`glob`
   and `minimatch` through `workbox-build`). npm's only fix is a breaking downgrade. Shipped
-  packages audit clean, and CI audits only those.
-- Package versions stay pinned until the user approves an upgrade; Next, item 5, lists the
-  ones due on 2026-11-29.
+  packages audit clean (2026-11-29), and CI audits only those.
+- Package versions stay pinned until the user approves an upgrade; updates follow the
+  schedule in decision 0038 (Next, item 5).

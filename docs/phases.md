@@ -1262,7 +1262,8 @@ passed, and `min_app_version` is 0.19.0
 
 ## Phase 20 — Progress views
 
-**Status:** In progress
+**Status:** Done (2026-11-29): deployed in 0.24.0 to 0.27.0 (#74 to #77), and the user's
+iPhone check passed
 
 **Goal:** see the week, the month, and your logging habits at a glance.
 
@@ -1343,4 +1344,4 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   weigh-ins") replace **Show all weigh-ins**; the chart and table follow the range, which
   opens at 3 months each visit (not stored). The trend at the top still needs a weigh-in in
   the last 90 days (`RECENT_DAYS`). A range with no weigh-in says so and shows no chart.
-  All four PRs done; the phase closes after the user's iPhone check.
+  All four PRs done; the user's iPhone check passed (2026-11-29).
