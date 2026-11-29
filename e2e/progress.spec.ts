@@ -1,15 +1,22 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { expectNoAxeViolations, signIn } from './helpers'
+import { clearDaysOf } from './database'
+import { expectNoAxeViolations, seedUser, signIn } from './helpers'
 
 // The local database keeps rows between runs, and the phone and desktop projects share the
-// seed user, so each test fixes the clock to a random past Wednesday of its own and logs a
-// uniquely named food. A past moment never makes the session look expired.
-const randomWednesday = (): string => {
-  // 2001-01-03 was a Wednesday.
-  const weeks = Math.floor(Math.random() * 1_200)
-  return new Date(Date.UTC(2001, 0, 3) + weeks * 7 * 86_400_000).toISOString().slice(0, 10)
+// seed user. Each test gets its own past Wednesday, apart for each project, and clears the 35
+// days before it to the end of its week first, so earlier runs never show up in its counts. A
+// past moment never makes the session look expired.
+const wednesdayFor = (slot: number, project: string): string => {
+  // 2001-01-03 was a Wednesday; slots sit 10 weeks apart, and the projects 500 weeks apart.
+  const weeks = (project === 'desktop' ? 500 : 0) + slot * 10
+  const day = new Date(Date.UTC(2001, 0, 3) + weeks * 7 * 86_400_000).toISOString().slice(0, 10)
+  clearDaysOf(seedUser.id, addDays(day, -35), addDays(day, 7))
+  return day
 }
+
+const addDays = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 
 const unique = (name: string) =>
   `${name} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -40,8 +47,8 @@ const logOn = async (page: Page, day: string | null, name: string, kcal: string)
   await expect(picker).toHaveCount(0)
 }
 
-test('the progress tab is in the bottom navigation', async ({ page }) => {
-  await openProgress(page, randomWednesday())
+test('the progress tab is in the bottom navigation', async ({ page }, testInfo) => {
+  await openProgress(page, wednesdayFor(0, testInfo.project.name))
   const tab = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Progress' })
   await expect(tab).toHaveAttribute('aria-current', 'page')
   // Five tabs at 360 pixels still give each at least 44 by 44.
@@ -50,8 +57,8 @@ test('the progress tab is in the bottom navigation', async ({ page }) => {
   expect(box?.height).toBeGreaterThanOrEqual(44)
 })
 
-test('an empty week and month say nothing is logged, with no chart', async ({ page }) => {
-  await openProgress(page, randomWednesday())
+test('an empty week and month say nothing is logged, with no chart', async ({ page }, testInfo) => {
+  await openProgress(page, wednesdayFor(1, testInfo.project.name))
   await expect(page.getByText('Nothing logged this week yet.')).toBeVisible()
   await expect(page.getByRole('row')).toHaveCount(8)
   await expect(page.getByText('Nothing logged in the 30 days before today.')).toBeVisible()
@@ -62,8 +69,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`this week in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('shows a logged day and the average, with no axe violations', async ({ page }) => {
-      const today = randomWednesday()
+    test('shows a logged day and the average, with no axe violations', async ({
+      page,
+    }, testInfo) => {
+      const today = wednesdayFor(colorScheme === 'light' ? 2 : 3, testInfo.project.name)
       await openProgress(page, today)
       await logOn(page, null, unique('Poha'), '310')
       await page.goto('./#/progress')
@@ -78,17 +87,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
-const dayBefore = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
-
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`the last 30 days in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('shows the average, the chart, and each day, with no axe violations', async ({ page }) => {
-      const today = randomWednesday()
+    test('shows the average, the chart, and each day, with no axe violations', async ({
+      page,
+    }, testInfo) => {
+      const today = wednesdayFor(colorScheme === 'light' ? 4 : 5, testInfo.project.name)
       await openProgress(page, today)
-      await logOn(page, dayBefore(today), unique('Upma'), '420')
+      await logOn(page, addDays(today, -1), unique('Upma'), '420')
       await page.goto('./#/progress')
 
       const intake = page.getByRole('region', { name: 'Last 30 days' })

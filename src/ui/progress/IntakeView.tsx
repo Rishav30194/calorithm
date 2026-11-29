@@ -12,19 +12,33 @@ type Props = {
   days: readonly DayProgress[]
   today: string
   locale: string
+  // Whether any check-in exists, including one dated today, after the range.
+  checkedIn: boolean
 }
 
-const differenceText = (difference: Difference, line: string, locale: string): string => {
+const differenceText = (
+  difference: Difference,
+  line: string,
+  loggedDays: number,
+  locale: string,
+): string => {
   const text = strings.progress
-  if (difference.kcal === 0) return text.on(line)
   const amount = formatKcal(Math.abs(difference.kcal), locale)
-  return difference.kcal < 0 ? text.under(amount, line) : text.over(amount, line)
+  const main =
+    difference.kcal === 0
+      ? text.on(line)
+      : difference.kcal < 0
+        ? text.under(amount, line)
+        : text.over(amount, line)
+  return difference.days < loggedDays
+    ? main + text.onSomeDays(formatCount(difference.days, locale), formatCount(loggedDays, locale))
+    : main
 }
 
 // The 30 days before today as bars, with each day's target and maintenance as stepped lines,
 // and the averages beside them (decision 0037). The chart is hidden from screen readers; its
 // summary and the table under "Show each day" hold the same values.
-export const IntakeView = ({ days, today, locale }: Props) => {
+export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
   const text = strings.progress
   const titleId = useId()
   const summary = intakeSummary(days, today)
@@ -61,21 +75,34 @@ export const IntakeView = ({ days, today, locale }: Props) => {
           )}
         </p>
         {summary.vsTarget === null && summary.vsMaintenance === null ? (
-          <p className="text-muted">{text.noCheckinYet}</p>
+          <p className="text-muted">{checkedIn ? text.noLinesYet : text.noCheckinYet}</p>
         ) : (
           <ul className="text-muted">
             {summary.vsTarget && (
-              <li>{differenceText(summary.vsTarget, text.targetLine, locale)}</li>
+              <li>
+                {differenceText(summary.vsTarget, text.targetLine, summary.loggedDays, locale)}
+              </li>
             )}
             {summary.vsMaintenance && (
-              <li>{differenceText(summary.vsMaintenance, text.maintenanceLine, locale)}</li>
+              <li>
+                {differenceText(
+                  summary.vsMaintenance,
+                  text.maintenanceLine,
+                  summary.loggedDays,
+                  locale,
+                )}
+              </li>
             )}
           </ul>
         )}
       </div>
 
       <p className="sr-only">
-        {text.intakeChartSummary(formatDay(first, locale), formatDay(last, locale))}
+        {text.intakeChartSummary(
+          formatDay(first, locale),
+          formatDay(last, locale),
+          geometry.targetPath !== '',
+        )}
       </p>
       <div aria-hidden="true" className="flex flex-col gap-1 text-sm text-muted">
         <span>{formatKcal(topKcal, locale)}</span>
@@ -95,21 +122,25 @@ export const IntakeView = ({ days, today, locale }: Props) => {
               className="fill-accent"
             />
           ))}
-          <path
-            d={geometry.maintenancePath}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeDasharray="5 4"
-            className="text-muted"
-          />
-          <path
-            d={geometry.targetPath}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="text-text"
-          />
+          {geometry.maintenancePath !== '' && (
+            <path
+              d={geometry.maintenancePath}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeDasharray="5 4"
+              className="text-muted"
+            />
+          )}
+          {geometry.targetPath !== '' && (
+            <path
+              d={geometry.targetPath}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="text-text"
+            />
+          )}
         </svg>
         <div className="flex justify-between">
           <span>{formatDay(first, locale)}</span>

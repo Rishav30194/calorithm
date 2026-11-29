@@ -1304,14 +1304,19 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
 - PR 2: `progressDays` also gives each day the maintenance estimate of the check-in in
   effect. `intakeSummary` in `src/domain/progress.ts` averages the logged days before today
   and each day's difference from its own target and maintenance, over the days that had one
-  (a paired difference, so days without the line are left out rather than hiding it);
+  (a paired difference, so days without the line are left out rather than hiding it, and
+  the screen adds "from N of M logged days" when they're fewer);
   `intakeScaleTop` rounds the highest value shown up to the next 500 kcal, at least 500.
   **Last 30 days** (`src/ui/progress/IntakeView.tsx`) shows the summary, then the 30 days
   before today as bars, with the target as a solid stepped line and maintenance as a dashed
   one (`src/ui/progress/intakeChart.ts`, unit tested), broken where a day has none. An
   unlogged day is a gap, not a bar of 0. The chart is `aria-hidden`; a screen-reader summary
   names the range and points to **Show each day**, a table of every day's eaten, target, and
-  maintenance. With nothing logged, the section shows only a message, no chart. **This week** (`src/ui/progress/WeekProgress.tsx`) is a
+  maintenance. With nothing logged, the section shows only a message, no chart. Before the
+  first check-in it says the comparison shows after one; with a check-in but no logged day
+  under one (for example, a first check-in today), that the comparison starts from it. The
+  browser tests give each test a fixed past week, apart per project, and clear its 35 days on
+  the local server first (`clearDaysOf` in `e2e/database.ts`). **This week** (`src/ui/progress/WeekProgress.tsx`) is a
   table, Monday to Sunday, so the table is its own text alternative; each amount has an
   `aria-hidden` bar, red only for kcal past the target. A past day with nothing logged reads
   "Not logged"; a day ahead shows only its targets. **Progress** is the fourth of five tabs,

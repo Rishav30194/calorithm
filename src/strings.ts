@@ -716,11 +716,17 @@ export const strings = {
     under: (amount: string, line: string) => `${amount} under ${line} on average`,
     over: (amount: string, line: string) => `${amount} over ${line} on average`,
     on: (line: string) => `On ${line} on average`,
+    // Added when only some of the logged days had the line, as before the first check-in.
+    onSomeDays: (days: string, total: string) => `, from ${days} of ${total} logged days`,
     targetLine: 'target',
     maintenanceLine: 'maintenance',
     noCheckinYet: 'Your target and maintenance show here after your first check-in.',
-    intakeChartSummary: (from: string, to: string) =>
-      `Bar chart of kcal eaten each day from ${from} to ${to}, with the target and maintenance as lines. The table under “Show each day” lists the same values.`,
+    noLinesYet: 'The comparison with your target and maintenance starts from your first check-in.',
+    // A check-in gives a day both lines, so a chart has both or neither.
+    intakeChartSummary: (from: string, to: string, withLines: boolean) =>
+      `Bar chart of kcal eaten each day from ${from} to ${to}${
+        withLines ? ', with the target and maintenance as lines' : ''
+      }. The table under “Show each day” lists the same values.`,
     legendEaten: 'Eaten',
     legendTarget: 'Target',
     legendMaintenance: 'Maintenance',

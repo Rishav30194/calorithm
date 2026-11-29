@@ -89,7 +89,9 @@ const month = (overrides: Partial<Record<string, Partial<DayProgress>>> = {}): D
 
 describe('IntakeView', () => {
   it('says nothing is logged, with no chart, for an empty month', () => {
-    const { container } = render(<IntakeView days={month()} today={today} locale="en-GB" />)
+    const { container } = render(
+      <IntakeView days={month()} today={today} locale="en-GB" checkedIn={false} />,
+    )
     expect(screen.getByText(text.intakeNone)).toBeInTheDocument()
     expect(container.querySelector('svg')).toBeNull()
   })
@@ -100,10 +102,42 @@ describe('IntakeView', () => {
         days={month({ '2026-11-20': { logged: true, kcal: 1800 } })}
         today={today}
         locale="en-GB"
+        checkedIn={false}
       />,
     )
     expect(screen.getByText(text.intakeAverage('1,800 kcal', '1', true))).toBeInTheDocument()
     expect(screen.getByText(text.noCheckinYet)).toBeInTheDocument()
+  })
+
+  it('says the comparison starts later when a check-in exists but no logged day had one', () => {
+    const { container } = render(
+      <IntakeView
+        days={month({ '2026-11-20': { logged: true, kcal: 1800 } })}
+        today={today}
+        locale="en-GB"
+        checkedIn
+      />,
+    )
+    expect(screen.getByText(text.noLinesYet)).toBeInTheDocument()
+    expect(container.querySelectorAll('path')).toHaveLength(0)
+  })
+
+  // Hand-computed: 1800 against a 2500 maintenance on the one day with a check-in.
+  it('says how many logged days a difference comes from when not all had the line', () => {
+    render(
+      <IntakeView
+        days={month({
+          '2026-11-20': { logged: true, kcal: 1800, targetKcal: 2000, maintenanceKcal: 2500 },
+          '2026-11-10': { logged: true, kcal: 2200 },
+        })}
+        today={today}
+        locale="en-GB"
+        checkedIn
+      />,
+    )
+    expect(
+      screen.getByText(text.under('700 kcal', text.maintenanceLine) + text.onSomeDays('1', '2')),
+    ).toBeInTheDocument()
   })
 
   // Hand-computed: (1800 − 2000 + 2300 − 2000) / 2 = 50 over; against maintenance
@@ -119,6 +153,7 @@ describe('IntakeView', () => {
         })}
         today={today}
         locale="en-GB"
+        checkedIn
       />,
     )
     expect(screen.getByText(text.intakeAverage('2,050 kcal', '2', false))).toBeInTheDocument()
