@@ -42,6 +42,8 @@ test.describe('the profile form', () => {
   test('saves every setting, and keeps them across a reload', async ({ page }) => {
     // A random floor, so a value left by an earlier run can't make the test pass.
     const floor = String(1000 + Math.floor(Math.random() * 2000))
+    // The profile user has no weigh-ins, so any goal weight is accepted.
+    const goal = String(55 + Math.floor(Math.random() * 20))
     await openSettings(page)
 
     await page.getByLabel('Height (cm)').fill('172.5')
@@ -50,6 +52,7 @@ test.describe('the profile form', () => {
     await page.getByRole('radio', { name: /^Light/ }).check()
     await page.getByRole('radio', { name: 'Lose weight' }).check()
     await page.getByLabel('Amount a week (kg)').fill('0.4')
+    await page.getByLabel('Goal weight (kg)').fill(goal)
     await page.getByLabel('Protein (g per kg of body weight)').selectOption('2')
     await page.getByLabel('Calorie floor (kcal)').fill(floor)
     await page.getByRole('button', { name: 'Save profile' }).click()
@@ -63,6 +66,7 @@ test.describe('the profile form', () => {
     await expect(page.getByRole('radio', { name: /^Light/ })).toBeChecked()
     await expect(page.getByRole('radio', { name: 'Lose weight' })).toBeChecked()
     await expect(page.getByLabel('Amount a week (kg)')).toHaveValue('0.4')
+    await expect(page.getByLabel('Goal weight (kg)')).toHaveValue(goal)
     await expect(page.getByLabel('Protein (g per kg of body weight)')).toHaveValue('2')
     await expect(page.getByLabel('Calorie floor (kcal)')).toHaveValue(floor)
   })

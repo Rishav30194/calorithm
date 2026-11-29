@@ -10,6 +10,7 @@ import {
   checkinRow,
   checkinState,
   fieldsFromRow,
+  goalBasis,
   latestCheckin,
   saveCheckin,
   weekPlan,
@@ -237,6 +238,111 @@ describe('weekPlan', () => {
 
     expect(await weekPlan(db, userId)).toMatchObject({
       calorieDays: { days: 96, extraKcal: 300 },
+    })
+  })
+})
+
+// Phase 18 (decision 0035).
+describe('saveCheckin at a reached goal', () => {
+  const ctx = (): SyncContext => ({
+    db,
+    remote: new FakeRemote(userId),
+    tables: [profileSpec],
+    clock: time.clock,
+    random: () => 0,
+  })
+  const reached: CheckinFields = {
+    ...fields,
+    goalMode: 'goal_reached',
+    targetWeightKg: 82,
+    goalRateRequestedKgPerWeek: 0,
+    goalRateAppliedKgPerWeek: 0,
+  }
+
+  it('switches the profile to keeping the goal weight, in the same save', async () => {
+    await saveProfileSettings(
+      ctx(),
+      userId,
+      { goalRateKgPerWeek: -0.5, targetWeightKg: 82, calorieFloorKcal: 1300 },
+      today,
+    )
+    await saveCheckin(db, time.clock, userId, reached)
+
+    expect(profileSpec.parse(await db.rows('profile').get(userId))).toMatchObject({
+      goal_rate_kg_per_week: 0,
+      target_weight_kg: 82,
+      calorie_floor_kcal: 1300,
+    })
+    expect(await db.outbox.where('table').equals('profile').count()).toBe(1)
+  })
+
+  it('leaves a goal changed since the check-in was planned alone', async () => {
+    await saveProfileSettings(ctx(), userId, { goalRateKgPerWeek: -0.5, targetWeightKg: 70 }, today)
+    await saveCheckin(db, time.clock, userId, reached)
+
+    expect(profileSpec.parse(await db.rows('profile').get(userId))).toMatchObject({
+      goal_rate_kg_per_week: -0.5,
+      target_weight_kg: 70,
+    })
+  })
+
+  it('leaves the profile alone for a skipped week or any other mode', async () => {
+    await saveProfileSettings(ctx(), userId, { goalRateKgPerWeek: -0.5, targetWeightKg: 75 }, today)
+    await saveCheckin(db, time.clock, userId, {
+      ...reached,
+      status: 'skipped',
+      skipReason: 'too_few_complete_days',
+      method: null,
+      previousMaintenanceKcal: 2450,
+      rawMaintenanceKcal: null,
+      trendChangeKg: null,
+      windowDays: null,
+      completeDaysInWindow: null,
+      averageIntakeKcal: null,
+    })
+    await saveCheckin(db, time.clock, userId, {
+      ...fields,
+      date: '2026-11-28',
+      goalMode: 'toward_goal',
+      targetWeightKg: 75,
+    })
+
+    expect(profileSpec.parse(await db.rows('profile').get(userId))).toMatchObject({
+      goal_rate_kg_per_week: -0.5,
+      target_weight_kg: 75,
+    })
+  })
+})
+
+describe('goalBasis', () => {
+  it('is empty with no check-in and no weigh-ins', async () => {
+    expect(await goalBasis(db, userId, today)).toEqual({
+      maintenanceKcal: null,
+      trendWeightKg: null,
+      floorKcal: 1200,
+    })
+  })
+
+  // The next check-in uses the profile's floor, so the preview does too.
+  it('takes the profile’s floor, not an older check-in’s', async () => {
+    await saveCheckin(db, time.clock, userId, {
+      ...fields,
+      calorieFloorKcal: 1500,
+      kcalTarget: 1900,
+    })
+    expect(await goalBasis(db, userId, today)).toMatchObject({ floorKcal: 1200 })
+  })
+
+  it('takes the latest estimate and floor, and today’s trend weight in hundredths', async () => {
+    await saveCheckin(db, time.clock, userId, fields)
+    await setWeighIn(db, time.clock, userId, { date: '2026-11-01', kg: 80 })
+    await setWeighIn(db, time.clock, userId, { date: today, kg: 81.37 })
+
+    // Hand-computed: 80 + 0.1 × (81.37 − 80) = 80.137, so 80.14 kg.
+    expect(await goalBasis(db, userId, today)).toEqual({
+      maintenanceKcal: 2450,
+      trendWeightKg: 80.14,
+      floorKcal: 1200,
     })
   })
 })

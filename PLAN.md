@@ -135,7 +135,7 @@ they don't match the migrations.
 | Finding foods | A built-in list of Indian home foods, gym staples, groceries, and spices (USDA FoodData Central and CoFID). Barcode scanning with Open Food Facts. Nutrition labels read from pasted text or a photo, on the device. |
 | Recipes | Build a recipe from foods and set how many servings it makes. Log a fraction of it, or swap it on the plate for its ingredients. Totals come from the ingredients. |
 | Weight | One weigh-in per day. The chart shows raw weigh-ins and a smoothed trend line. |
-| Targets | Daily kcal and protein targets with progress bars. You set a goal rate, for example −0.5 kg a week, within the safety limits. Higher-calorie days give chosen weekdays more kcal, with the same weekly total (decision 0033). |
+| Targets | Daily kcal and protein targets with progress bars. You set a goal rate, for example −0.5 kg a week, within the safety limits, and a goal weight with a projected date; keeping a weight holds the trend inside a band around it (decision 0035). Higher-calorie days give chosen weekdays more kcal, with the same weekly total (decision 0033). |
 | Weekly check-in | Every 7 days the app estimates maintenance calories, shows how the estimate changed, and updates your targets. Shows a reminder when the last export is more than 30 days old. |
 | Export and import | Download all your data as JSON, as a backup that doesn't depend on Supabase, and restore it from that file. The file carries a format version, and a Zod schema checks it on import. |
 | Delete account | Deletes every row you own, your local database, and your sign-in account, after you enter your password to confirm. GDPR and Apple's App Store both require this. |
@@ -159,6 +159,10 @@ they don't match the migrations.
 6. **Safety limits:** the calorie target never goes below the calorie floor (1,200 kcal by
    default, adjustable in the profile), and the goal rate is capped at 1% of trend weight a
    week, for losing or gaining. When a limit changes a target, the check-in says so.
+7. **Goal weight and keeping a weight:** the check-in heads for the goal weight at the goal
+   rate, and switches to keeping that weight once the trend reaches it. Keeping a weight holds
+   the trend within 1.5% of it, at least 1 kg, either side: inside, the rate is 0; outside, it
+   steers back at 0.25% of trend weight a week (decision 0035).
 
 All calculations live in `src/domain/` as plain TypeScript functions. The database stores
 inputs and results; it doesn't run the calculation.

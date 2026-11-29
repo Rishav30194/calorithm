@@ -1054,7 +1054,8 @@ meal without editing the recipe.
 
 ## Phase 18 — Goal weight and maintenance mode
 
-**Status:** In progress
+**Status:** In progress: PRs 1 to 3 built (0.19.0), not yet merged; the minimum version
+release follows once 0.19.0 is on every device
 
 **Goal:** aim at a weight, see when you'll reach it, then hold it there.
 
@@ -1077,13 +1078,18 @@ meal without editing the recipe.
   already applies (the 1% rate cap and the calorie floor).
 
 **Acceptance criteria:**
-- [ ] A synthetic history drifting 2 kg above the band gets a loss rate back toward it, then
-  0 once inside, and the check-in explains each step.
-- [ ] Inside the band, the targets equal maintenance (and the floor still applies).
-- [ ] The projected date moves when the rate changes, and is absent while maintaining.
-- [ ] Reaching the goal weight switches to maintenance mode at that weight.
-- [ ] A device on the release before keeps syncing the profile without losing the goal
-  weight.
+- [x] A synthetic history drifting 2 kg above the band gets a loss rate back toward it, then
+  0 once inside, and the check-in explains each step. (`src/domain/checkin.test.ts` and
+  `src/ui/checkin/checkin.test.tsx`)
+- [x] Inside the band, the targets equal maintenance (and the floor still applies).
+  (`src/domain/checkin.test.ts`)
+- [x] The projected date moves when the rate changes, and is absent while maintaining.
+  (`src/domain/goal.test.ts` and `src/ui/profile/profile.test.tsx`)
+- [x] Reaching the goal weight switches to maintenance mode at that weight.
+  (`src/domain/checkin.test.ts` and `src/data/checkins.test.ts`)
+- [x] A device on the release before keeps syncing the profile without losing the goal
+  weight. (`target_weight_kg` is in `addedColumns`, `src/data/tables.test.ts`, and
+  `src/data/profile.test.ts`)
 
 **Plan** (approved 2026-11-29): three PRs, stacked, then a minimum version release. Rules: decision 0035.
 
@@ -1118,6 +1124,20 @@ meal without editing the recipe.
   every device, a release raises `min_app_version` to 0.19.0 (decision 0035). Dexie version 11 sets them to null on stored
   rows and pulls both tables again from the start. `saveProfileSettings` writes a target
   weight but never clears one, and the profile form doesn't edit it until PR 3.
+- PR 3: the profile form has a goal weight for **Lose** and **Gain** and a weight to keep for
+  **Keep my weight**, saved together with the rate whenever either changes. Keeping a weight
+  starts at today's trend weight (`goalBasis` in `src/data/checkins.ts`), also for a profile
+  saved before phase 18, and going back to the saved direction restores its saved weight. A
+  weight shown as saved or as the trend saves its exact value, since pounds round to a tenth.
+  A goal on the wrong side of the trend is refused (`goalAhead`). The preview
+  (`goalPreview`) uses the latest estimate, today's trend, and the profile's floor or a valid
+  one typed in the form. When the floor raises the target, the projected date and the rate
+  shown come from the rate the target gives (`effectiveRate`). The check-in's **Goal**
+  section explains each mode; a skipped week shows none, since it carries last week's mode and
+  trend. Saving an updated `goal_reached` check-in switches the profile to a rate of 0 at the
+  goal in the same transaction, only while the profile still holds that goal. Like every
+  profile save, the switch writes the whole local row, so a change made on another device and
+  not yet pulled can be overwritten.
 
 ## Phase 19 — Higher-calorie days
 

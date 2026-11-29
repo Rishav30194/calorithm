@@ -1,4 +1,5 @@
 import { addDays } from './dates'
+import { KCAL_PER_KG, targets } from './targets'
 
 // The rules in decision 0035. Weights and rates are worked in whole hundredths, as stored.
 const BAND_SHARE = 0.015
@@ -72,4 +73,63 @@ export const projectedGoalDate = (
   if (rate === 0 || remaining === 0 || Math.sign(remaining) !== Math.sign(rate)) return null
   // Multiplied first, so a whole number of days stays exact.
   return addDays(today, Math.ceil((remaining * 7) / rate))
+}
+
+// Whether a goal weight lies ahead of the trend in the rate's direction. One that doesn't would
+// read as already reached at the next check-in, so the profile refuses it.
+export const goalAhead = (
+  trendWeightKg: number,
+  goalRateKgPerWeek: number,
+  targetWeightKg: number,
+): boolean => {
+  const rate = hundredths(goalRateKgPerWeek)
+  const gap = hundredths(targetWeightKg) - hundredths(trendWeightKg)
+  return rate === 0 || Math.sign(gap) === Math.sign(rate)
+}
+
+// The rate a daily kcal target gives at a maintenance estimate, in hundredths rounded toward
+// zero. Below the applied rate when the calorie floor raised the target, so a projection from it
+// isn't too early.
+export const effectiveRate = (kcalTarget: number, maintenanceKcal: number): number => {
+  const rate = Math.trunc(((kcalTarget - maintenanceKcal) * 7 * 100) / KCAL_PER_KG)
+  return rate / 100 + 0
+}
+
+export type GoalPreviewInput = {
+  today: string
+  maintenanceKcal: number
+  trendWeightKg: number
+  goalRateKgPerWeek: number
+  targetWeightKg: number
+  calorieFloorKcal: number
+}
+
+export type GoalPreview = { mode: GoalMode; kcal: number; projectedDate: string | null }
+
+// What a goal would give at the latest maintenance estimate, for the profile form: the daily
+// kcal after the rate cap and the floor, and the projected date toward a goal weight.
+export const goalPreview = (input: GoalPreviewInput): GoalPreview => {
+  const plan = planGoal(input)
+  const result = targets({
+    maintenanceKcal: input.maintenanceKcal,
+    goalRateKgPerWeek: plan.rateKgPerWeek,
+    trendWeightKg: input.trendWeightKg,
+    // Protein isn't part of the preview; any allowed setting gives the same kcal.
+    proteinGPerKg: 1.8,
+    calorieFloorKcal: input.calorieFloorKcal,
+  })
+  // A target weight always gives a mode.
+  const mode = plan.mode ?? 'maintaining'
+  const projectedDate =
+    mode === 'toward_goal'
+      ? projectedGoalDate(
+          input.today,
+          input.trendWeightKg,
+          input.targetWeightKg,
+          result.floorApplied
+            ? effectiveRate(result.kcal, input.maintenanceKcal)
+            : result.appliedRateKgPerWeek,
+        )
+      : null
+  return { mode, kcal: result.kcal, projectedDate }
 }

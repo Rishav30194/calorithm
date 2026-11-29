@@ -1,9 +1,11 @@
 import { type CalorieDays, weekTargets } from '@/domain/calorieDays'
 import type { CheckinFields } from '@/domain/checkin'
 import { formatKcal, formatProtein, formatWeight } from '@/domain/format'
+import { effectiveRate, maintenanceBand, projectedGoalDate } from '@/domain/goal'
 import { fromKg, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 
+import { longDate } from '../dates'
 import { WeekTargets } from '../WeekTargets'
 
 type Props = {
@@ -53,6 +55,37 @@ const howEstimated = (checkin: CheckinFields, unit: WeightUnit, locale: string):
   )
 }
 
+// What the goal mode did this week (decision 0035); none without a target weight, or for a
+// skipped week, which carries last week's mode and trend unchanged.
+const goalLines = (checkin: CheckinFields, unit: WeightUnit, locale: string): string[] => {
+  const text = strings.checkin
+  const target = checkin.targetWeightKg
+  if (checkin.status === 'skipped' || checkin.goalMode === null || target === null) return []
+  const weight = (kg: number) => formatWeight(kg, unit, locale)
+  const { lowKg, highKg } = maintenanceBand(target)
+  const trend = weight(checkin.trendWeightKg)
+  // A floor that raised the target slows the week below the applied rate.
+  const rateKg = checkin.floorApplied
+    ? effectiveRate(checkin.kcalTarget, checkin.maintenanceKcal)
+    : checkin.goalRateAppliedKgPerWeek
+  const rate = cappedRate(rateKg, unit, locale)
+  switch (checkin.goalMode) {
+    case 'toward_goal': {
+      const date = projectedGoalDate(checkin.date, checkin.trendWeightKg, target, rateKg)
+      const lines = [text.towardGoal(weight(target), rate)]
+      return date === null ? lines : [...lines, text.projected(longDate(date, locale))]
+    }
+    case 'goal_reached':
+      return [text.goalReached(weight(target), weight(lowKg), weight(highKg))]
+    case 'maintaining':
+      return [text.maintaining(trend, weight(lowKg), weight(highKg))]
+    case 'returning':
+      return checkin.trendWeightKg > highKg
+        ? [text.returningDown(trend, weight(highKg), rate)]
+        : [text.returningUp(trend, weight(lowKg), rate)]
+  }
+}
+
 // A check-in's estimate, how it changed and was made, its targets, and any limit applied; or,
 // for a skipped week, why the targets stayed the same.
 export const CheckinSummary = ({ checkin, unit, locale, calorieDays }: Props) => {
@@ -61,6 +94,7 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays }: Props) =>
     ? weekTargets(checkin.kcalTarget, checkin.calorieFloorKcal, calorieDays)
     : null
   const varies = week !== null && (week.extraKcal > 0 || week.trimmed)
+  const goal = goalLines(checkin, unit, locale)
   return (
     <div className="flex flex-col gap-4">
       {checkin.status === 'skipped' ? (
@@ -75,6 +109,14 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays }: Props) =>
           </p>
           <p>{estimateChange(checkin, locale)}</p>
           <p className="text-sm text-muted">{howEstimated(checkin, unit, locale)}</p>
+        </section>
+      )}
+      {goal.length > 0 && (
+        <section aria-label={text.goal} className="flex flex-col gap-1">
+          <h3 className="font-semibold">{text.goal}</h3>
+          {goal.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </section>
       )}
       <section aria-label={text.targets} className="flex flex-col gap-2">

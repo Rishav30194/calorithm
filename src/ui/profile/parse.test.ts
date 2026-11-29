@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type ProfileFormValues, parseProfileForm, profileFormValues } from './parse'
+import { type ProfileFormValues, parseProfileForm, profileFormValues, typedGoal } from './parse'
 
 const today = '2026-11-21'
 
@@ -13,6 +13,7 @@ const metric: ProfileFormValues = {
   activityLevel: 'moderate',
   goalDirection: 'lose',
   goalAmount: '0.5',
+  targetWeight: '75',
   proteinGPerKg: '1.8',
   calorieFloorKcal: '1200',
   higherDays: 0,
@@ -25,6 +26,7 @@ const imperial: ProfileFormValues = {
   heightFeet: '5',
   heightInches: '10',
   goalAmount: '1',
+  targetWeight: '165',
 }
 
 // Nothing shown, so every filled field counts as a change.
@@ -37,6 +39,7 @@ const blank: ProfileFormValues = {
   activityLevel: '',
   goalDirection: 'maintain',
   goalAmount: '',
+  targetWeight: '',
   proteinGPerKg: '',
   calorieFloorKcal: '',
   higherDays: 0,
@@ -53,6 +56,7 @@ describe('parseProfileForm', () => {
         sex: 'male',
         activityLevel: 'moderate',
         goalRateKgPerWeek: -0.5,
+        targetWeightKg: 75,
         proteinGPerKg: 1.8,
         calorieFloorKcal: 1200,
       },
@@ -62,7 +66,8 @@ describe('parseProfileForm', () => {
   it('reads feet, inches, and pounds a week into centimeters and kilograms', () => {
     expect(parseProfileForm(imperial, blank, 'lb', today)).toMatchObject({
       ok: true,
-      changes: { heightCm: 177.8, goalRateKgPerWeek: -0.45 },
+      // Hand-computed: 165 lb is 74.8427 kg.
+      changes: { heightCm: 177.8, goalRateKgPerWeek: -0.45, targetWeightKg: 74.84 },
     })
     expect(parseProfileForm({ ...imperial, heightInches: '' }, blank, 'lb', today)).toMatchObject({
       changes: { heightCm: 152.4 },
@@ -107,7 +112,44 @@ describe('parseProfileForm', () => {
         'kg',
         today,
       ),
-    ).toEqual({ ok: true, changes: { goalRateKgPerWeek: 0 } })
+    ).toEqual({ ok: true, changes: { goalRateKgPerWeek: 0, targetWeightKg: 75 } })
+  })
+
+  // Phase 18 (decision 0035).
+  it('needs a weight with any changed goal, and saves both together', () => {
+    expect(parseProfileForm({ ...metric, targetWeight: '' }, blank, 'kg', today)).toEqual({
+      ok: false,
+      errors: { targetWeight: true },
+    })
+    expect(parseProfileForm({ ...metric, targetWeight: '19' }, blank, 'kg', today)).toEqual({
+      ok: false,
+      errors: { targetWeight: true },
+    })
+    expect(parseProfileForm({ ...metric, targetWeight: '72' }, metric, 'kg', today)).toEqual({
+      ok: true,
+      changes: { goalRateKgPerWeek: -0.5, targetWeightKg: 72 },
+    })
+  })
+
+  it('leaves a goal without a weight alone while it isn’t changed', () => {
+    const older = { ...metric, targetWeight: '' }
+    expect(parseProfileForm({ ...older, calorieFloorKcal: '1300' }, older, 'kg', today)).toEqual({
+      ok: true,
+      changes: { calorieFloorKcal: 1300 },
+    })
+  })
+
+  it('refuses a goal weight behind the trend, and accepts any weight to keep', () => {
+    expect(parseProfileForm(metric, blank, 'kg', today, 74)).toMatchObject({
+      ok: false,
+      errors: { targetWeightBehind: true },
+    })
+    expect(parseProfileForm(metric, blank, 'kg', today, 75)).toMatchObject({ ok: false })
+    expect(parseProfileForm(metric, blank, 'kg', today, 80)).toMatchObject({ ok: true })
+    const gain = { ...metric, goalDirection: 'gain' as const, targetWeight: '70' }
+    expect(parseProfileForm(gain, blank, 'kg', today, 80)).toMatchObject({ ok: false })
+    const keep = { ...metric, goalDirection: 'maintain' as const, targetWeight: '90' }
+    expect(parseProfileForm(keep, blank, 'kg', today, 80)).toMatchObject({ ok: true })
   })
 
   it('rounds a height in centimeters to one decimal, as stored', () => {
@@ -157,7 +199,7 @@ describe('profileFormValues', () => {
       proteinGPerKg: 1.8,
       calorieFloorKcal: 1200,
       calorieDays: null,
-      targetWeightKg: null,
+      targetWeightKg: 74.84,
     } as const
     expect(profileFormValues(settings, 'lb', 'en-US')).toEqual({
       ...imperial,
@@ -169,6 +211,7 @@ describe('profileFormValues', () => {
       heightCm: '177,8',
       goalDirection: 'lose',
       goalAmount: '0,45',
+      targetWeight: '74,84',
     })
   })
 
@@ -241,5 +284,22 @@ describe('higher-calorie days', () => {
       higherDays: 0,
       higherExtra: '',
     })
+  })
+})
+
+describe('typedGoal', () => {
+  it('reads a complete goal in stored units', () => {
+    expect(typedGoal(metric, 'kg')).toEqual({ goalRateKgPerWeek: -0.5, targetWeightKg: 75 })
+    expect(typedGoal({ ...metric, goalDirection: 'maintain' }, 'kg')).toEqual({
+      goalRateKgPerWeek: 0,
+      targetWeightKg: 75,
+    })
+  })
+
+  it('is null while the amount or the weight is missing or out of range', () => {
+    expect(typedGoal({ ...metric, targetWeight: '' }, 'kg')).toBeNull()
+    expect(typedGoal({ ...metric, goalAmount: '' }, 'kg')).toBeNull()
+    expect(typedGoal({ ...metric, goalAmount: '3' }, 'kg')).toBeNull()
+    expect(typedGoal({ ...metric, targetWeight: '500' }, 'kg')).toBeNull()
   })
 })

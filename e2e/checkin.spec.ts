@@ -145,6 +145,28 @@ test.describe('the weekly check-in', () => {
     await expect(targetsShown(page)).toHaveText(kcal)
     await waitForSync(page)
   })
+
+  // Phase 18: keeping a weight starts at the trend, and the check-in explains the band.
+  test('keeping a weight holds the trend inside its band and says so', async ({ page }) => {
+    const today = await openOnDueDay(page)
+    await weighIn(page, today)
+    // Enough complete days that the week updates, not skips, and takes the new mode.
+    for (let days = 1; days <= 4; days++) await markComplete(page, addDays(today, -days))
+    await page.goto('./#/settings')
+    await page.getByRole('radio', { name: 'Keep my weight' }).check()
+    // Every weigh-in is 80 kg, so the trend is too.
+    await expect(page.getByLabel('Weight to keep (kg)')).toHaveValue('80')
+    await page.getByRole('button', { name: 'Save profile' }).click()
+    await expect(page.getByRole('main').getByRole('status').first()).toHaveText('Saved.')
+
+    await page.goto('./#/checkin')
+    const goal = page.getByRole('region', { name: 'Goal' })
+    await expect(goal).toContainText('is between 78.8 kg and 81.2 kg')
+    await expectNoAxeViolations(page)
+    await page.getByRole('button', { name: 'Save check-in' }).click()
+    await expect(page.getByText(/^Next check-in/)).toBeVisible()
+    await waitForSync(page)
+  })
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

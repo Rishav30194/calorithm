@@ -6,29 +6,27 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (session ended 2026-11-23): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.18.0** (tag `v0.18.0`). Phases 1 to 11, 14
-to 16, and 19 are done, each with the user's iPhone check; phase 13 is parked; phase 12 waits
+Where things stand (session ended 2026-11-29): the app is live at
+`https://rishav30194.github.io/calorithm/` as **0.19.0** (tag `v0.19.0`, once the deploy
+tags it). Phases 1 to 11, 14
+to 16, and 19 are done, each with the user's iPhone check; phase 18 is deployed and waits for
+its iPhone check; phase 13 is parked; phase 12 waits
 for the user's MacroFactor subscription. The hosted project has migrations through
-`20261122080000`, and `min_app_version` is 0.17.0. The README, `PLAN.md`, and
-`docs/architecture.md` match 0.18.0 (2026-11-23); update them when a phase changes what users
+`20261129010001`, and `min_app_version` is 0.17.0. The README, `PLAN.md`, and
+`docs/architecture.md` match 0.19.0 (2026-11-29); update them when a phase changes what users
 get. Foods from a barcode scan or a nutrition label log one serving without the amount step
 (decision 0031); the user is fine with that.
 
-1. **Phase 18 (goal weight and maintenance mode) is shipping** (2026-11-29). Plan in
-   `docs/phases.md`; rules in decision 0035.
-   - PR 1 (#64, calculation) is merged and deployed.
-   - PR 2 (#65, schema) is open and waits for the user to apply migrations
-     `20261129010000_profile_target_weight` and `20261129010001_checkins_goal_mode` to the
-     hosted project (`docs/production.md`, step 6, from `feature/phase-18-goal-schema`, VPN
-     off). After that, confirm the columns through the public API (42501, not 42703), then
-     merge it.
-   - PR 3 (screens, 0.19.0) is committed on `feature/phase-18-goal-screens`, not pushed. After
-     PR 2 merges, rebase it with `git rebase --onto main <PR 2's last commit>
-     feature/phase-18-goal-screens`, run `npm run db:reset` and `check:full`, then open and
-     merge it.
-   After that: the user's iPhone check, then a release raising `min_app_version` to 0.19.0
-   once every device has 0.19.0 (plan step 4). Then phases 17 and 20.
+1. **Phase 18 (goal weight and maintenance mode) is deployed as 0.19.0** (2026-11-29). Plan
+   in `docs/phases.md`; rules in decision 0035. PR 1 (#64, calculation), PR 2 (#65, schema),
+   and PR 3 (screens) are merged. The hosted project has migrations through
+   `20261129010001` (applied by the user 2026-11-29; the columns were confirmed through the
+   public API, the constraints only by the user's `migration list --remote`).
+   Next: the user's iPhone check of the profile form's goal weight and preview and the
+   check-in's **Goal** section. Then, once 0.19.0 is on every device, a release raising
+   `min_app_version` to 0.19.0 (plan step 4), and close the phase. Then phases 17 and 20.
+   Known limit: the profile switch at a reached goal writes the whole local profile row, as
+   every profile save does, so a change from another device not yet pulled can be lost.
 2. Phases done this session, for reference: 19 (higher-calorie days, 0.13.0, decision 0033),
    15 (the plate and meal suggestions, 0.15.0), and 16 (quick add and recipes as ingredients,
    0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
@@ -117,7 +115,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 189.3 kB of the 200 kB budget (0.18.0, 2026-11-22); the log,
+- First-load JavaScript is 190.5 kB of the 200 kB budget (0.19.0, 2026-11-29); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
