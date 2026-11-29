@@ -7,51 +7,39 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-11-29): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.27.0** (tag `v0.27.0`). Phases 1 to 11 and
-14 to 20 are done, each with the user's iPhone check; phase 13 is in progress again
-(round 2); phase 12 waits for the user's MacroFactor subscription. The hosted project has
-migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README matches 0.27.0; `PLAN.md` and
-`docs/architecture.md` needed no change for phase 20. Update them when a phase changes what
-users get. Foods from a barcode scan or a nutrition label log one serving without the amount
-step (decision 0031); the user is fine with that.
+`https://rishav30194.github.io/calorithm/` as **0.31.0** once its PR deploys (tag
+`v0.31.0`). Phases 1 to 11 and 13 to 20 are done, each with the user's iPhone check; phase 12
+waits for the user's MacroFactor subscription, so no phase is in progress. The hosted project
+has migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
+`docs/architecture.md` match 0.31.0. Update them when a phase changes what users get. Foods
+from a barcode scan or a nutrition label log one serving without the amount step (decision
+0031); the user is fine with that.
 
 1. Phase 20 (progress views) is done (2026-11-29, 0.24.0 to 0.27.0, #74 to #77, decision
    0037), with the user's iPhone check passed: the Progress tab (this week, the last 30 days
-   against target and maintenance, habit calendars) and weight ranges on the Weight tab. Known limit: the chosen weight range isn't remembered between
+   against target and maintenance, habit calendars) and weight ranges on the Weight tab.
+   Known limit: the chosen weight range isn't remembered between
    visits. The progress browser tests use `wednesdayFor` slots 0 to 7 and clear each window
    first (`clearDaysOf`). What's left: phase 12 (MacroFactor review) waits for the
-   subscription, phase 13 (label photos) is in progress again (item 3), and package
-   updates wait for March 2027 (item 5).
+   subscription, and package updates wait for March 2027 (item 5).
 2. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
    decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
    18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
    reached goal writes the whole local profile row, as every profile save does), 19
    (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
    and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
-3. **Phase 13 (nutrition label photos) resumed 2026-11-29, rounds 2 and 3** (plans in
-   `docs/phases.md`, decisions 0039 and 0040). The user's 7 label photos (US panels) are in
-   `~/Downloads/labels`, which macOS blocks for this editor; Finder (through `osascript`)
-   copied them into the session scratchpad. Never commit them or put them in tests. Run
-   through the app in Chromium: the shipped reader filled 9 of 35 values right and 5 wrong;
-   round 2 fills 18 right and 0 wrong. A Node measurement predicted better and proved wrong:
-   measure in the browser (a throwaway Playwright spec copied into `e2e/`, run, and deleted).
-   - PR 3 (0.28.0, #79, live): parser fixes, two page modes merged, the cap rechecked, high
-     smoothing. On the iPhone it still missed too much, and one library photo read nothing
-     (ask for it in `~/Downloads/labels` to see why).
-   - **Round 3, PR 4 (0.29.0), branch `feature/phase-13-paste`**: Live Text and **Paste**
-     first, photo reading as the fallback (decision 0040). Apple's Vision on the Mac read the
-     photos into 34 of 35 values (script: `swift` with `VNRecognizeTextRequest`, orientation
-     from the file). `check:full` passed and `/code-review` findings are fixed. Not pushed.
-   - 0.29.0 is live (#80); on the iPhone, pasting still missed on every photo. **PR 5
-     (0.30.0), branch `feature/phase-13-live-text-layouts`**: parser rules for Live Text's
-     layouts, measured on Live Text's transcript from the Mac (`swift livetext.swift`, VisionKit
-     `ImageAnalyzer`): 35 of 35; `/code-review` findings fixed. The user's "misses on all"
-     was the in-app **Photo of label**, not Paste; they're asked to test Paste with 0.30.0,
-     after which removing **Photo of label** is proposed (it fails, and sits by Paste).
-   - Next: the user's iPhone check: does Copy All's text fill all four numbers? If a label
-     misses, get the copied text and fix the parser with it (synthetic look-alike in tests).
-   - The photos' JPEGs carry EXIF orientation 6; the browser rotates by it, so any local
-     copy must be rotated and stripped of its EXIF before measuring outside the browser.
+3. **Phase 13 (nutrition labels) is done** (2026-11-29, decisions 0039 to 0041). Labels
+   are read with the iPhone's Live Text: **Copy All**, then **Paste** in the app (0.29.0 and
+   0.30.0, #80 and #81), which passed the user's iPhone check. The app's own photo reading
+   (`tesseract.js`) missed too much and was removed in 0.31.0, with its packages; the app
+   deletes its old `label-reader` cache at start. How it got there: on the user's 7 label
+   photos, `tesseract.js` read about half the values in the browser; Apple's Vision on the
+   Mac read 34 of 35, and Live Text's own transcript (VisionKit `ImageAnalyzer`, what Copy
+   All copies) read 35 of 35 once the parser learned its layouts. If a label misses, get the
+   copied text from the user and fix the parser with a synthetic look-alike in the tests.
+   The photos stay out of the repository; `~/Downloads/labels` is blocked for this editor,
+   so Finder (through `osascript`) copies them out, and their EXIF orientation must be
+   applied before reading them outside the browser. Indian and EU labels aren't measured.
 4. Optional iPhone check: **Export changes** in the sign-out warning. It shows only when
    signing out with changes that haven't synced (for example, log an entry offline, then
    sign out). **Export data** in settings and **Import data** passed on the user's iPhone
@@ -64,8 +52,7 @@ step (decision 0031); the user is fine with that.
    `@supabase/supabase-js` 2.119.2, Testing Library `jest-dom` 8.0.0 (a major, on its own)
    and `user-event` 14.6.13, `@types/node` 26.6.11, `@types/react` 19.3.3, Vitest and
    `@vitest/coverage-v8` 5.1.2, `barcode-detector` 3.2.5, fast-check 4.11.0, the Supabase CLI
-   3.4.0, and Vite 8.4.0. `tesseract.js-core` shows 6.1.2 as "latest", which is older than
-   the installed 7.0.0: leave it.
+   3.4.0, and Vite 8.4.0.
 6. **Phase 12** (review against MacroFactor) stays on hold until the user has the
    subscription.
 
@@ -134,9 +121,6 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   `playwright install chromium` should install both; unverified while CI is paused.
 - Open Food Facts allows 15 product reads a minute per IP address; probing it by hand during
   development hits that quickly.
-- `vite.config.ts` copies the label reader's English data to `tessdata/eng-VERSION/`,
-  because tesseract.js 7.0.0 can't take language data directly (it uses the data as the
-  language's name). Recheck this when upgrading tesseract.js.
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.

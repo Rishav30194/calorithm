@@ -1,6 +1,6 @@
 # 0039. Label photos read in two page modes, merged field by field
 
-- **Status:** Accepted
+- **Status:** Superseded by 0041
 - **Date:** 2026-11-29
 - **Supersedes:** none
 
