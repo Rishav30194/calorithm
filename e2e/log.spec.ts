@@ -386,3 +386,50 @@ test('the week strip shows each day’s kcal and opens a day', async ({ page }) 
   await expect(page).toHaveURL(new RegExp(`${day}$`))
   await expect(page.getByText('Day total').locator('..')).toContainText('850 kcal')
 })
+
+const quickAdd = async (page: Page, mealName: string, name: string, kcal: string) => {
+  await page.getByRole('button', { name: `Add to ${mealName}` }).click()
+  const picker = page.getByRole('dialog', { name: `Add to ${mealName}` })
+  await picker.getByRole('button', { name: 'Quick add' }).click()
+  await picker.getByLabel('Name').fill(name)
+  await picker.getByLabel('kcal').fill(kcal)
+  await picker.getByLabel('Protein (g)').fill('10')
+  await picker.getByRole('button', { name: 'Log', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+}
+
+// Phase 17 criterion: moving three entries to tomorrow's dinner keeps their values and order.
+test('three selected entries move to the next day’s dinner', async ({ page }) => {
+  const day = randomDay()
+  const [a, b, c] = [unique('Poha'), unique('Dal'), unique('Chai')]
+  await signIn(page)
+  await openDay(page, day)
+  await quickAdd(page, 'Breakfast', a, '310')
+  await quickAdd(page, 'Breakfast', b, '420')
+  await quickAdd(page, 'Snacks', c, '90')
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  for (const name of [a, b, c]) {
+    await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
+  }
+  const bar = page.getByRole('region', { name: 'Selected entries' })
+  await expect(bar).toContainText('3 entries selected')
+  await expectNoAxeViolations(page)
+  await bar.getByRole('button', { name: 'Move to…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Move 3 entries to…' })
+  await dialog.getByLabel('Day').fill(nextDay(day))
+  await dialog.getByLabel('Meal').selectOption('dinner')
+  await expectNoAxeViolations(page)
+  await dialog.getByRole('button', { name: 'Move', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Day total').locator('..')).toContainText('0 kcal')
+
+  await openDay(page, nextDay(day))
+  const names = meal(page, 'Dinner').getByRole('button').filter({ hasText: /kcal/ })
+  await expect(names).toHaveCount(3)
+  await expect(names.nth(0)).toContainText(a)
+  await expect(names.nth(0)).toContainText('310 kcal')
+  await expect(names.nth(1)).toContainText(b)
+  await expect(names.nth(2)).toContainText(c)
+  await expect(names.nth(2)).toContainText('90 kcal')
+})

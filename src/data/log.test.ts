@@ -5,6 +5,7 @@ import type { LocalDb } from './db'
 import { createFood, createRecipe, listFoods, setFoodArchived, updateFood } from './foods'
 import {
   changeServings,
+  copyEntriesTo,
   copyMealTo,
   dayComplete,
   entriesBetween,
@@ -17,7 +18,9 @@ import {
   logRecipe,
   logScannedFood,
   logSource,
+  moveEntriesTo,
   quickPicks,
+  removeEntries,
   removeEntry,
   setDayComplete,
 } from './log'
@@ -1080,5 +1083,97 @@ describe('logQuickAdd', () => {
     expect(await entriesOn(db, at.date)).toMatchObject([{ name: 'Restaurant thali', source: null }])
     const picks = await quickPicks(db, at.date)
     expect([...picks.recent, ...picks.mostUsed, ...picks.byMeal.dinner]).toEqual([])
+  })
+})
+
+// Phase 17: entries selected on the log.
+describe('selected entries', () => {
+  const logThree = async () => {
+    const food = await addOats()
+    const rows = []
+    for (const [meal, servings] of [
+      ['lunch', 3],
+      ['breakfast', 1],
+      ['breakfast', 2],
+    ] as const) {
+      rows.push(await logFood(db, time.clock, userId, { date: '2026-11-19', meal, food, servings }))
+      time.advance(1_000)
+    }
+    return rows
+  }
+
+  it('moves three entries to tomorrow’s dinner, keeping values and order, in one transaction', async () => {
+    const [lunch, first, second] = await logThree()
+    if (!lunch || !first || !second) throw new Error('missing rows')
+    const before = await db.outbox.count()
+    await logFood(db, time.clock, userId, {
+      date: '2026-11-20',
+      meal: 'dinner',
+      food: await addOats(),
+      servings: 5,
+    })
+    time.advance(1_000)
+
+    const result = await moveEntriesTo(db, time.clock, [second.id, lunch.id, first.id], {
+      date: '2026-11-20',
+      meal: 'dinner',
+    })
+
+    expect(result).toEqual({ ok: true, count: 3 })
+    expect(await entriesOn(db, '2026-11-19')).toEqual([])
+    const dinner = await entriesOn(db, '2026-11-20')
+    // After what was there, in the order shown: breakfast before lunch, each as logged.
+    expect(dinner.map((e) => [e.id, e.servings, e.kcal])).toEqual([
+      [expect.any(String), 5, 750],
+      [first.id, 1, 150],
+      [second.id, 2, 300],
+      [lunch.id, 3, 450],
+    ])
+    expect(dinner.every((e) => e.meal === 'dinner')).toBe(true)
+    // The new food and entry add two; each move replaces its row's queued change.
+    expect(await db.outbox.count()).toBe(before + 2)
+  })
+
+  it('writes nothing when one of the entries is gone', async () => {
+    const [lunch] = await logThree()
+    if (!lunch) throw new Error('missing rows')
+    await removeEntry(db, time.clock, lunch.id)
+    const before = await db.outbox.toArray()
+
+    expect(
+      await moveEntriesTo(db, time.clock, [lunch.id], { date: '2026-11-20', meal: 'dinner' }),
+    ).toEqual({ ok: false, reason: 'not_found' })
+    expect(await db.outbox.toArray()).toEqual(before)
+  })
+
+  it('copies entries with new ids and their values, leaving the originals', async () => {
+    const [lunch, first] = await logThree()
+    if (!lunch || !first) throw new Error('missing rows')
+
+    expect(
+      await copyEntriesTo(db, time.clock, userId, [lunch.id, first.id], {
+        date: '2026-11-21',
+        meal: 'snacks',
+      }),
+    ).toEqual({ ok: true, count: 2 })
+
+    expect(await entriesOn(db, '2026-11-19')).toHaveLength(3)
+    const copies = await entriesOn(db, '2026-11-21')
+    expect(copies.map((e) => [e.meal, e.servings])).toEqual([
+      ['snacks', 1],
+      ['snacks', 3],
+    ])
+    expect(copies.map((e) => e.id)).not.toContain(lunch.id)
+  })
+
+  it('removes entries together', async () => {
+    const [lunch, first, second] = await logThree()
+    if (!lunch || !first || !second) throw new Error('missing rows')
+
+    expect(await removeEntries(db, time.clock, [lunch.id, second.id])).toEqual({
+      ok: true,
+      count: 2,
+    })
+    expect((await entriesOn(db, '2026-11-19')).map((e) => e.id)).toEqual([first.id])
   })
 })

@@ -1044,8 +1044,8 @@ meal without editing the recipe.
 
 **Acceptance criteria:**
 - [ ] The strip marks today, and its rings match the day totals.
-- [ ] Moving three entries to tomorrow's dinner keeps their values and order, in one
-  transaction.
+- [x] Moving three entries to tomorrow's dinner keeps their values and order, in one
+  transaction. (`src/data/log.test.ts` and `e2e/log.spec.ts`)
 - [ ] **Make a recipe** from two food entries creates a recipe of those foods and servings.
 - [ ] Copying a day copies each meal into the same meal on the other day.
 - [ ] Swiping never fires while a dialog is open, and every action works without swiping.
@@ -1087,6 +1087,19 @@ meal without editing the recipe.
   open tab picks it up on its next day. The selected option is filled and bold, not only a
   colored border. Today's bars now take the check-in in effect today (`weekPlan` with a
   day), the same as its ring, rather than the newest check-in of any date.
+- PR 3: **Select** shows on a day with entries and turns them into checkboxes, hiding **Add**
+  and **Copy from…**. The toolbar has **Copy to…**, **Move to…**, and **Remove**, which asks
+  once more. `copyEntriesTo`, `moveEntriesTo`, and `removeEntries` in `src/data/log.ts` each
+  run in one Dexie transaction and do nothing when any selected entry is gone, such as
+  removed on another device, and the screen says so. Copies and moves land after what's in
+  the meal, in the order the log showed them (day, meal, then as logged), with new
+  `logged_at` times a millisecond apart. A move keeps the row's id and values; a copy gets
+  new ids, and like copying a meal leaves out a row past the database's limits.
+  The dialog starts at the day shown and the first selected entry's meal, and refuses a move
+  into the meal every entry is in already. The count and the actions use only the selected
+  entries still on the day, so one a sync removed or moved away is left out, and swiping is
+  off while selecting. A copy that leaves out a row past the limits says nothing: every entry
+  is checked against them when logged, so only a row stored before those checks could be.
 
 ## Phase 18 — Goal weight and maintenance mode
 

@@ -70,6 +70,34 @@ export const strings = {
     pickDayName: ', pick a day',
     dayField: 'Day to show',
     show: 'Show',
+    // Phase 17: selecting entries.
+    select: 'Select',
+    selectDone: 'Done',
+    selection: 'Selected entries',
+    selected: (count: string, one: boolean) =>
+      one ? `${count} entry selected` : `${count} entries selected`,
+    selectHint: 'Tick the entries to copy, move, or remove.',
+    copyTo: 'Copy to…',
+    moveTo: 'Move to…',
+    remove: 'Remove',
+    removeConfirm: (count: string, one: boolean) =>
+      one ? `Remove ${count} entry?` : `Remove ${count} entries?`,
+    keep: 'Keep',
+    selectionFailed: 'Couldn’t do that. Try again.',
+    selectionChanged: 'Some of these entries changed on another device. Select them again.',
+    to: {
+      copyTitle: (count: string, one: boolean) =>
+        one ? `Copy ${count} entry to…` : `Copy ${count} entries to…`,
+      moveTitle: (count: string, one: boolean) =>
+        one ? `Move ${count} entry to…` : `Move ${count} entries to…`,
+      date: 'Day',
+      meal: 'Meal',
+      copy: 'Copy',
+      move: 'Move',
+      cancel: 'Cancel',
+      invalidDate: 'Pick a day from 2000 on.',
+      alreadyThere: 'They’re in that meal already. Pick another day or meal.',
+    },
     // Phase 16: a meal logged by its numbers.
     quickAdd: {
       open: 'Quick add',

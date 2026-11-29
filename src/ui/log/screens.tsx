@@ -13,7 +13,7 @@ import {
   useTargetView,
 } from '@/data/logHooks'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
-import type { Meal } from '@/domain/nutrition'
+import { type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
 import { routeHref } from '../routes'
@@ -23,6 +23,7 @@ import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
 import { dayHref, LogDay } from './LogDay'
 import { LogPicker } from './LogPicker'
+import { ToDialog } from './ToDialog'
 import { useSwipe } from './useSwipe'
 
 type Dialog =
@@ -30,6 +31,7 @@ type Dialog =
   | { kind: 'add'; meal: Meal }
   | { kind: 'copy'; meal: Meal }
   | { kind: 'entry'; entry: LoggedEntry }
+  | { kind: 'to'; action: 'copy' | 'move' }
 
 const Picker = ({
   date,
@@ -120,18 +122,40 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
   const actions = useLogActions()
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [picking, setPicking] = useState(false)
+  // The entries ticked while selecting; null while not selecting.
+  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const close = () => setDialog({ kind: 'none' })
   // A swipe moves a day, never while a dialog or the day field is open; the day links do the
   // same.
   const go = (to: string) => window.location.assign(dayHref(to, today))
   const swipe = useSwipe(
-    dialog.kind === 'none' && !picking,
+    dialog.kind === 'none' && !picking && selected === null,
     () => go(addDays(date, 1)),
     () => {
       if (date > EARLIEST_DAY) go(addDays(date, -1))
     },
   )
   if (!day) return <p className="text-muted">{strings.loading}</p>
+
+  // Only the selected entries still on this day: one removed or moved away by a sync can't be
+  // unticked, so it's left out of the count and of every action.
+  const chosen = meals.flatMap((meal) =>
+    day.byMeal[meal].filter((entry) => selected?.has(entry.id)),
+  )
+  const ids = chosen.map((entry) => entry.id)
+  const firstMeal = chosen[0]?.meal ?? 'breakfast'
+  const toggle = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const done = async (write: Promise<boolean>) => {
+    const ok = await write
+    if (ok) setSelected(null)
+    return ok
+  }
 
   return (
     <div {...swipe} className="touch-pan-y touch-pinch-zoom">
@@ -148,12 +172,39 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         onSetComplete={(complete) => actions.setComplete(date, complete)}
         onPickingChange={setPicking}
         targetView={{ view: targetView, onChange: setTargetView }}
+        selection={{
+          ids: selected === null ? null : new Set(ids),
+          onStart: () => setSelected(new Set()),
+          onDone: () => setSelected(null),
+          onToggle: toggle,
+          onCopy: () => setDialog({ kind: 'to', action: 'copy' }),
+          onMove: () => setDialog({ kind: 'to', action: 'move' }),
+          onRemove: () => done(actions.removeEntries(ids)),
+        }}
       />
       {dialog.kind === 'add' && (
         <Picker date={date} meal={dialog.meal} locale={locale} onClose={close} />
       )}
       {dialog.kind === 'copy' && (
         <Copy date={date} into={dialog.meal} locale={locale} onClose={close} />
+      )}
+      {dialog.kind === 'to' && (
+        <ToDialog
+          action={dialog.action}
+          count={ids.length}
+          date={date}
+          meal={firstMeal}
+          from={chosen.map((entry) => ({ date: entry.date, meal: entry.meal }))}
+          locale={locale}
+          onSubmit={(to) =>
+            done(
+              dialog.action === 'copy'
+                ? actions.copyEntries(ids, to)
+                : actions.moveEntries(ids, to),
+            )
+          }
+          onClose={close}
+        />
       )}
       {dialog.kind === 'entry' && (
         <EntryDialog
