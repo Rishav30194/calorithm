@@ -23,7 +23,17 @@ type Props = {
   // Reads a photo's text, once per way of reading it, stopping when the signal aborts; tests
   // pass their own.
   readPhoto?: ReadPhoto
+  // Reads the copied text; rejects when the browser refuses. Tests pass their own.
+  readClipboard?: () => Promise<string>
 }
+
+// Safari asks before a page reads the clipboard, and the read rejects if the user declines.
+const readSystemClipboard = (): Promise<string> =>
+  'clipboard' in navigator && typeof navigator.clipboard.readText === 'function'
+    ? navigator.clipboard.readText()
+    : Promise.reject(new Error('no clipboard access'))
+
+type PasteProblem = 'failed' | 'empty'
 
 type ReadPhoto = (
   photo: Blob,
@@ -71,6 +81,7 @@ export const LabelPanel = ({
   backLabel,
   onDone,
   readPhoto = readWithTesseract,
+  readClipboard = readSystemClipboard,
 }: Props) => {
   const text = strings.log.label
   const [step, setStep] = useState<Step>({ kind: 'paste' })
@@ -79,6 +90,9 @@ export const LabelPanel = ({
   // Progress from 0 to 1 while a photo is read; null otherwise.
   const [progress, setProgress] = useState<number | null>(null)
   const [photoFailed, setPhotoFailed] = useState(false)
+  const [pasteProblem, setPasteProblem] = useState<PasteProblem | null>(null)
+  // While Safari's paste prompt waits, nothing else may start and replace what it reads.
+  const [pasting, setPasting] = useState(false)
   // A photo still being read when the panel closes is stopped, and its text ignored.
   const reading = useRef<AbortController | null>(null)
   useEffect(
@@ -97,8 +111,29 @@ export const LabelPanel = ({
     setStep({ kind: 'form', reading })
   }
 
+  // The copied text goes into the box too, which shows when it reads nothing, for correcting.
+  const paste = async () => {
+    setError(undefined)
+    setPasteProblem(null)
+    setPhotoFailed(false)
+    setPasting(true)
+    const copied = await readClipboard().catch(() => null)
+    setPasting(false)
+    if (copied === null) {
+      setPasteProblem('failed')
+      return
+    }
+    if (copied.trim() === '') {
+      setPasteProblem('empty')
+      return
+    }
+    setLabelText(copied)
+    showReading(parseNutritionLabel(copied))
+  }
+
   const read = (event: FormEvent) => {
     event.preventDefault()
+    setPasteProblem(null)
     showReading(parseNutritionLabel(labelText))
   }
 
@@ -110,6 +145,7 @@ export const LabelPanel = ({
     if (!photo) return
     setError(undefined)
     setPhotoFailed(false)
+    setPasteProblem(null)
     setProgress(0)
     const controller = new AbortController()
     reading.current = controller
@@ -129,7 +165,10 @@ export const LabelPanel = ({
     showReading(merged)
   }
 
+  // A photo or a paste in progress holds every other way in.
+  const busy = progress !== null || pasting
   const photoHintId = useId()
+  const stepsId = useId()
 
   const percent = (value: number) =>
     new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value)
@@ -152,15 +191,69 @@ export const LabelPanel = ({
       </button>
       {step.kind === 'paste' && (
         <form onSubmit={read} noValidate className="flex flex-col gap-3">
+          <section aria-labelledby={stepsId} className="flex flex-col gap-2">
+            <h3 id={stepsId} className="font-semibold">
+              {text.steps}
+            </h3>
+            <ol className="list-decimal pl-5 text-muted">
+              <li>{text.stepCamera}</li>
+              <li>{text.stepCopy}</li>
+              <li>{text.stepPaste}</li>
+            </ol>
+            <button
+              type="button"
+              onClick={() => void paste()}
+              disabled={busy}
+              className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            >
+              {text.paste}
+            </button>
+            {pasteProblem && (
+              <p role="alert" className="text-danger">
+                {pasteProblem === 'failed' ? text.pasteFailed : text.pasteEmpty}
+              </p>
+            )}
+          </section>
+          <TextField
+            label={text.text}
+            hint={text.textHint}
+            value={labelText}
+            onChange={(value) => {
+              setLabelText(value)
+              setError(undefined)
+              setPasteProblem(null)
+            }}
+            error={error}
+            rows={8}
+            // Text from a photo or a paste replaces the box's contents, so it waits meanwhile.
+            disabled={busy}
+          />
+          <button
+            type="submit"
+            disabled={busy}
+            className="min-h-11 rounded-lg border border-border px-4 font-semibold disabled:opacity-60"
+          >
+            {text.read}
+          </button>
+          {error && (
+            <button
+              type="button"
+              onClick={() => setStep({ kind: 'form', reading: null })}
+              className="min-h-11 self-start rounded-lg border border-border px-3 font-medium"
+            >
+              {text.enterByHand}
+            </button>
+          )}
+          <h3 className="text-sm font-semibold text-muted">{text.or}</h3>
           <div className="flex flex-col gap-1">
             <label
-              aria-disabled={progress !== null}
-              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 font-semibold text-accent-text focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent aria-disabled:cursor-default aria-disabled:opacity-60"
+              aria-disabled={busy}
+              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border px-4 font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent aria-disabled:cursor-default aria-disabled:opacity-60"
             >
               <input
                 type="file"
                 accept="image/*"
-                disabled={progress !== null}
+                disabled={busy}
                 onChange={(event) => void choosePhoto(event)}
                 aria-describedby={photoHintId}
                 className="sr-only"
@@ -180,36 +273,6 @@ export const LabelPanel = ({
             <p role="alert" className="text-danger">
               {text.photoFailed}
             </p>
-          )}
-          <h3 className="text-sm font-semibold text-muted">{text.or}</h3>
-          <TextField
-            label={text.text}
-            hint={text.textHint}
-            value={labelText}
-            onChange={(value) => {
-              setLabelText(value)
-              setError(undefined)
-            }}
-            error={error}
-            rows={8}
-            // Text from a photo replaces the box's contents, so it waits while one is read.
-            disabled={progress !== null}
-          />
-          <button
-            type="submit"
-            disabled={progress !== null}
-            className="min-h-11 rounded-lg border border-border px-4 font-semibold disabled:opacity-60"
-          >
-            {text.read}
-          </button>
-          {error && (
-            <button
-              type="button"
-              onClick={() => setStep({ kind: 'form', reading: null })}
-              className="min-h-11 self-start rounded-lg border border-border px-3 font-medium"
-            >
-              {text.enterByHand}
-            </button>
           )}
         </form>
       )}
