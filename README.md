@@ -25,6 +25,8 @@ label photos) is parked, and phase 12 (a review against MacroFactor) is on hold;
   in the food form.
 - **Week strip:** the log shows the week, each day's kcal against its target as a ring; tap a
   day or swipe to move between days.
+- **Editing the log:** select entries to copy, move, or remove them, or make a recipe of
+  them; copy a whole day into another; see what's left of today's targets.
 - **Weight trend:** daily weigh-ins with a smoothed trend line that ignores day-to-day water
   swings.
 - **Adaptive targets:** a weekly check-in estimates maintenance from your own data and adjusts

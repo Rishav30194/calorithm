@@ -15,13 +15,17 @@ for the user's MacroFactor subscription. The hosted project has migrations throu
 get. Foods from a barcode scan or a nutrition label log one serving without the amount step
 (decision 0031); the user is fine with that.
 
-1. **Phase 17 (moving around and editing the log) is in progress** (started 2026-11-29).
-   The plan (four stacked PRs) is in `docs/phases.md`; ring targets follow decision 0036.
-   PR 1 (week strip, swipe, and the title's date field, 0.20.0) is committed on
-   `feature/phase-17-week-strip`, not pushed; `/code-review` ran and its findings are fixed.
-   PR 2 (eaten and left, 0.21.0) is committed on `feature/phase-17-eaten-left`, stacked on
-   it, and PR 3 (select, copy, move, remove, 0.22.0) on `feature/phase-17-select`. Next: PR 4 (make a recipe, copy
-   a day), each on a branch stacked on the last. The iOS edge-swipe guard is unverified on a
+1. **Phase 17 (moving around and editing the log) is built, not pushed** (2026-11-29). The
+   plan (four stacked PRs) is in `docs/phases.md`; ring targets follow decision 0036. Each
+   PR is committed on its own branch, stacked on the last, with `/code-review` run and its
+   findings fixed or explained in the phase notes:
+   - `feature/phase-17-week-strip` (PR 1, 0.20.0): the week strip, swipe, and the title's
+     date field.
+   - `feature/phase-17-eaten-left` (PR 2, 0.21.0): eaten or left on the target bars.
+   - `feature/phase-17-select` (PR 3, 0.22.0): select entries to copy, move, or remove.
+   - `feature/phase-17-recipe-copy-day` (PR 4, 0.23.0): make a recipe, copy a day.
+   No migrations. Next: the user's push and merge (merge in order, rebasing each next branch
+   as for phase 18), then the iPhone check. The iOS edge-swipe guard is unverified on a
    device. Then phase 20.
    Phase 18 is done (2026-11-29, 0.19.0, decision 0035). Known limit: the switch at a reached
    goal writes the whole local profile row, as every profile save does.

@@ -2,9 +2,18 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { dayId } from './dayId'
 import type { LocalDb } from './db'
-import { createFood, createRecipe, listFoods, setFoodArchived, updateFood } from './foods'
+import {
+  createFood,
+  createRecipe,
+  listFoods,
+  recipeDetail,
+  setFoodArchived,
+  updateFood,
+} from './foods'
 import {
   changeServings,
+  copyableCount,
+  copyDayTo,
   copyEntriesTo,
   copyMealTo,
   dayComplete,
@@ -20,6 +29,7 @@ import {
   logSource,
   moveEntriesTo,
   quickPicks,
+  recipeFromEntries,
   removeEntries,
   removeEntry,
   setDayComplete,
@@ -1175,5 +1185,138 @@ describe('selected entries', () => {
       count: 2,
     })
     expect((await entriesOn(db, '2026-11-19')).map((e) => e.id)).toEqual([first.id])
+  })
+})
+
+// Phase 17: a recipe from selected food entries, and copying a whole day.
+describe('recipeFromEntries', () => {
+  it('makes a recipe of the foods at their logged servings, the same food added up', async () => {
+    const oats = await addOats()
+    const milk = await createFood(db, time.clock, userId, {
+      name: 'Milk',
+      servingSize: 100,
+      servingUnit: 'ml',
+      kcal: 60,
+      proteinG: 3.2,
+      carbsG: 5,
+      fatG: 3,
+    })
+    const at = { date: '2026-11-19', meal: 'breakfast' } as const
+    const a = await logFood(db, time.clock, userId, { ...at, food: oats, servings: 1.5 })
+    const b = await logFood(db, time.clock, userId, { ...at, food: milk, servings: 2 })
+    const c = await logFood(db, time.clock, userId, { ...at, food: oats, servings: 0.5 })
+
+    const result = await recipeFromEntries(db, time.clock, userId, [a.id, b.id, c.id], {
+      name: 'Morning oats',
+      servings: 1,
+    })
+    if (!result.ok) throw new Error(result.reason)
+    const recipe = await recipeDetail(db, result.recipeId)
+    expect(recipe).toMatchObject({ name: 'Morning oats', servings: 1 })
+    // recipeDetail orders the items itself.
+    const items = recipe?.items.map((item) => [item.foodId, item.servings])
+    expect(items).toHaveLength(2)
+    expect(items).toEqual(
+      expect.arrayContaining([
+        [oats.id, 2],
+        [milk.id, 2],
+      ]),
+    )
+    // The entries stay as they were.
+    expect(await entriesOn(db, '2026-11-19')).toHaveLength(3)
+  })
+
+  it('refuses a recipe or quick-add entry, writing nothing', async () => {
+    const oats = await addOats()
+    const at = { date: '2026-11-19', meal: 'lunch' } as const
+    const food = await logFood(db, time.clock, userId, { ...at, food: oats, servings: 1 })
+    const quick = await logQuickAdd(db, time.clock, userId, at, {
+      name: 'Thali',
+      kcal: 850,
+      proteinG: 30,
+      carbsG: null,
+      fatG: null,
+    })
+    const before = await db.outbox.count()
+
+    expect(
+      await recipeFromEntries(db, time.clock, userId, [food.id, quick.id], {
+        name: 'Lunch',
+        servings: 1,
+      }),
+    ).toEqual({ ok: false, reason: 'not_food' })
+    expect(await db.outbox.count()).toBe(before)
+  })
+})
+
+describe('recipeFromEntries with a deleted food', () => {
+  it('names the deleted food as the reason, writing nothing', async () => {
+    const oats = await addOats()
+    const entry = await logFood(db, time.clock, userId, {
+      date: '2026-11-19',
+      meal: 'lunch',
+      food: oats,
+      servings: 1,
+    })
+    await db.rows('foods').update(oats.id, { deleted_at: '2026-11-20T10:00:00.000Z' })
+    const before = await db.outbox.count()
+
+    expect(
+      await recipeFromEntries(db, time.clock, userId, [entry.id], { name: 'Lunch', servings: 1 }),
+    ).toEqual({ ok: false, reason: 'food_gone' })
+    expect(await db.outbox.count()).toBe(before)
+  })
+})
+
+describe('copyableCount', () => {
+  it('counts the entries a copy writes, leaving out one stored past the limits', async () => {
+    const oats = await addOats()
+    await logFood(db, time.clock, userId, {
+      date: '2026-11-19',
+      meal: 'lunch',
+      food: oats,
+      servings: 1,
+    })
+    const big = await logFood(db, time.clock, userId, {
+      date: '2026-11-19',
+      meal: 'dinner',
+      food: oats,
+      servings: 1,
+    })
+    // Stored before the log checked the limits.
+    await db.table('log_entries').update(big.id, { servings: 5000 })
+
+    expect(await copyableCount(db, '2026-11-19')).toBe(1)
+    expect(await copyableCount(db, '2026-11-19', 'dinner')).toBe(0)
+    expect(await copyDayTo(db, time.clock, userId, { from: '2026-11-19', to: '2026-11-25' })).toBe(
+      1,
+    )
+  })
+})
+
+describe('copyDayTo', () => {
+  it('copies each meal into the same meal on the other day, in order', async () => {
+    const oats = await addOats()
+    const from = '2026-11-19'
+    for (const [meal, servings] of [
+      ['breakfast', 1],
+      ['dinner', 2],
+      ['breakfast', 3],
+      ['snacks', 4],
+    ] as const) {
+      await logFood(db, time.clock, userId, { date: from, meal, food: oats, servings })
+      time.advance(1_000)
+    }
+
+    expect(await copyDayTo(db, time.clock, userId, { from, to: '2026-11-25' })).toBe(4)
+
+    const copies = await entriesOn(db, '2026-11-25')
+    const inMeal = (meal: string) =>
+      copies.filter((entry) => entry.meal === meal).map((entry) => entry.servings)
+    expect(inMeal('breakfast')).toEqual([1, 3])
+    expect(inMeal('lunch')).toEqual([])
+    expect(inMeal('dinner')).toEqual([2])
+    expect(inMeal('snacks')).toEqual([4])
+    expect(await entriesOn(db, from)).toHaveLength(4)
   })
 })

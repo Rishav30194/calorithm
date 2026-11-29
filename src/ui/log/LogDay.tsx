@@ -27,6 +27,8 @@ type Props = {
   locale: string
   onAdd: (meal: Meal) => void
   onCopy: (meal: Meal) => void
+  // Copies a whole day into this one; no button when left out.
+  onCopyDay?: () => void
   onOpenEntry: (entry: LoggedEntry) => void
   onSetComplete: (complete: boolean) => Promise<void>
   // Eaten or left on the target bars, and its change; eaten without a toggle when left out.
@@ -46,6 +48,7 @@ export type Selection = {
   onCopy: () => void
   onMove: () => void
   onRemove: () => Promise<boolean>
+  onMakeRecipe: () => void
 }
 
 // An entry's name, and its servings and nutrients, as both the button and the checkbox show it.
@@ -82,6 +85,7 @@ export const LogDay = ({
   locale,
   onAdd,
   onCopy,
+  onCopyDay,
   onOpenEntry,
   onSetComplete,
   onPickingChange,
@@ -224,6 +228,10 @@ export const LogDay = ({
             onMove={selection.onMove}
             onRemove={selection.onRemove}
             onDone={selection.onDone}
+            allFoods={allEntries.every(
+              (entry) => !selection.ids?.has(entry.id) || entry.source?.kind === 'food',
+            )}
+            onMakeRecipe={selection.onMakeRecipe}
           />
         )}
         {/* Bars measure the day still being eaten; past days show in the week strip's rings. */}
@@ -302,6 +310,16 @@ export const LogDay = ({
           </section>
         )
       })}
+
+      {onCopyDay && !selecting && (
+        <button
+          type="button"
+          onClick={onCopyDay}
+          className="min-h-11 self-start rounded-lg border border-border px-4 font-medium"
+        >
+          {text.copyDay}
+        </button>
+      )}
 
       <div className="flex flex-col gap-1">
         <label htmlFor={completeId} className="flex min-h-11 items-center gap-3 font-medium">

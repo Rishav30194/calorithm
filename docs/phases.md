@@ -1043,12 +1043,16 @@ meal without editing the recipe.
 - **Copy a day.** Copies every meal of a day to another day, like copying a meal.
 
 **Acceptance criteria:**
-- [ ] The strip marks today, and its rings match the day totals.
+- [x] The strip marks today, and its rings match the day totals. (`src/ui/log/log.test.tsx`
+  and `e2e/log.spec.ts`)
 - [x] Moving three entries to tomorrow's dinner keeps their values and order, in one
   transaction. (`src/data/log.test.ts` and `e2e/log.spec.ts`)
-- [ ] **Make a recipe** from two food entries creates a recipe of those foods and servings.
-- [ ] Copying a day copies each meal into the same meal on the other day.
-- [ ] Swiping never fires while a dialog is open, and every action works without swiping.
+- [x] **Make a recipe** from two food entries creates a recipe of those foods and servings.
+  (`src/data/log.test.ts` and `e2e/log.spec.ts`)
+- [x] Copying a day copies each meal into the same meal on the other day.
+  (`src/data/log.test.ts` and `e2e/log.spec.ts`)
+- [x] Swiping never fires while a dialog is open, and every action works without swiping.
+  (`src/ui/log/log.test.tsx`; the browser tests reach every action without swiping)
 
 **Plan** (approved 2026-11-29 with "start phase 17"): four PRs, stacked. Rules: decision 0036.
 
@@ -1100,6 +1104,18 @@ meal without editing the recipe.
   entries still on the day, so one a sync removed or moved away is left out, and swiping is
   off while selecting. A copy that leaves out a row past the limits says nothing: every entry
   is checked against them when logged, so only a row stored before those checks could be.
+- PR 4: **Make a recipe** in the selection toolbar is off, with the reason as its
+  description, while any selected entry is a recipe or a quick add. `recipeFromEntries`
+  makes the recipe from the food entries at their logged servings, the same food added up
+  (refused past 1,000 servings), in one transaction with the entries left as they are, and
+  the screen then opens the new recipe in the editor. The dialog asks only for the name and
+  servings (`parseRecipeName`, the recipe editor's checks). **Copy a day from…** copies every
+  meal of the chosen day into the same meals of the day shown (`copyDayTo`, `copyMealTo` for
+  each meal in one transaction), with the same rules as copying a meal: not from a later
+  day, nor from the day itself. Both copy previews count the rows the copy writes
+  (`copyableCount`), so a row stored past the limits isn't promised. A recipe holds foods,
+  not values, so it totals each food as it is now, and the dialog says so; a selected entry
+  whose food was deleted refuses the recipe with its own message (`food_gone`).
 
 ## Phase 18 — Goal weight and maintenance mode
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { strings } from '@/strings'
 
@@ -10,18 +10,31 @@ type Props = {
   // False when any of the entries is gone, such as removed on another device.
   onRemove: () => Promise<boolean>
   onDone: () => void
+  // Whether every selected entry is a food, which a recipe needs.
+  allFoods: boolean
+  onMakeRecipe: () => void
 }
 
 const buttonClass = 'min-h-11 rounded-lg border border-border px-3 font-medium disabled:opacity-60'
 
 // What the selected entries can do. Removing asks once more, since nothing undoes it.
-export const SelectionBar = ({ count, locale, onCopy, onMove, onRemove, onDone }: Props) => {
+export const SelectionBar = ({
+  count,
+  locale,
+  onCopy,
+  onMove,
+  onRemove,
+  onDone,
+  allFoods,
+  onMakeRecipe,
+}: Props) => {
   const text = strings.log
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const shown = new Intl.NumberFormat(locale).format(count)
   const none = count === 0
+  const foodsOnlyId = useId()
 
   const remove = async () => {
     setBusy(true)
@@ -77,7 +90,21 @@ export const SelectionBar = ({ count, locale, onCopy, onMove, onRemove, onDone }
           >
             {text.remove}
           </button>
+          <button
+            type="button"
+            disabled={none || !allFoods}
+            aria-describedby={!none && !allFoods ? foodsOnlyId : undefined}
+            onClick={onMakeRecipe}
+            className={buttonClass}
+          >
+            {text.makeRecipe}
+          </button>
         </div>
+      )}
+      {!none && !allFoods && !confirming && (
+        <p id={foodsOnlyId} className="text-sm text-muted">
+          {text.makeRecipeFoodsOnly}
+        </p>
       )}
       {problem && (
         <p role="alert" className="text-danger">

@@ -7,6 +7,7 @@ import {
   useBarcodeLookup,
   useCatalog,
   useDay,
+  useDayEntryCount,
   useLogActions,
   useMealCount,
   useQuickPicks,
@@ -19,10 +20,12 @@ import { strings } from '@/strings'
 import { routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
+import { CopyDayDialog } from './CopyDayDialog'
 import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
 import { dayHref, LogDay } from './LogDay'
 import { LogPicker } from './LogPicker'
+import { RecipeDialog } from './RecipeDialog'
 import { ToDialog } from './ToDialog'
 import { useSwipe } from './useSwipe'
 
@@ -32,6 +35,8 @@ type Dialog =
   | { kind: 'copy'; meal: Meal }
   | { kind: 'entry'; entry: LoggedEntry }
   | { kind: 'to'; action: 'copy' | 'move' }
+  | { kind: 'recipe' }
+  | { kind: 'copyDay' }
 
 const Picker = ({
   date,
@@ -114,6 +119,42 @@ const Copy = ({
   )
 }
 
+const CopyDay = ({
+  date,
+  locale,
+  onClose,
+}: {
+  date: string
+  locale: string
+  onClose: () => void
+}) => {
+  const actions = useLogActions()
+  const [from, setFrom] = useState(addDays(date, -1))
+  // A cleared or half-typed date counts nothing rather than querying an invalid day.
+  const valid = isDay(from) && from >= EARLIEST_DAY
+  const count = useDayEntryCount(valid ? from : date)
+  return (
+    <CopyDayDialog
+      from={from}
+      into={date}
+      onFromChange={setFrom}
+      count={valid ? count : 0}
+      problem={
+        !valid
+          ? strings.log.copyDayInvalid
+          : from > date
+            ? strings.log.copy.future
+            : from === date
+              ? strings.log.copyDaySame
+              : null
+      }
+      locale={locale}
+      onCopy={() => actions.copyDay(from, date)}
+      onClose={onClose}
+    />
+  )
+}
+
 const Day = ({ date, today, locale }: { date: string; today: string; locale: string }) => {
   const day = useDay(date)
   const targets = useTargets(date)
@@ -168,6 +209,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         locale={locale}
         onAdd={(meal) => setDialog({ kind: 'add', meal })}
         onCopy={(meal) => setDialog({ kind: 'copy', meal })}
+        onCopyDay={() => setDialog({ kind: 'copyDay' })}
         onOpenEntry={(entry) => setDialog({ kind: 'entry', entry })}
         onSetComplete={(complete) => actions.setComplete(date, complete)}
         onPickingChange={setPicking}
@@ -180,6 +222,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           onCopy: () => setDialog({ kind: 'to', action: 'copy' }),
           onMove: () => setDialog({ kind: 'to', action: 'move' }),
           onRemove: () => done(actions.removeEntries(ids)),
+          onMakeRecipe: () => setDialog({ kind: 'recipe' }),
         }}
       />
       {dialog.kind === 'add' && (
@@ -206,6 +249,14 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           onClose={close}
         />
       )}
+      {dialog.kind === 'recipe' && (
+        <RecipeDialog
+          onMake={(recipe) => actions.makeRecipe(ids, recipe)}
+          onMade={(id) => window.location.assign(routeHref({ tab: 'log', screen: 'recipe', id }))}
+          onClose={close}
+        />
+      )}
+      {dialog.kind === 'copyDay' && <CopyDay date={date} locale={locale} onClose={close} />}
       {dialog.kind === 'entry' && (
         <EntryDialog
           entry={dialog.entry}

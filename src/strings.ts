@@ -85,6 +85,28 @@ export const strings = {
     keep: 'Keep',
     selectionFailed: 'Couldn’t do that. Try again.',
     selectionChanged: 'Some of these entries changed on another device. Select them again.',
+    makeRecipe: 'Make a recipe',
+    makeRecipeFoodsOnly: 'Only foods can go in a recipe. Untick recipes and quick adds.',
+    recipe: {
+      title: 'Make a recipe',
+      hint: 'Each food goes in at the servings logged, with its values as they are now. The entries stay as they are.',
+      name: 'Recipe name',
+      servings: 'Servings it makes',
+      make: 'Make recipe',
+      cancel: 'Cancel',
+      tooLarge: 'One of these foods adds up to more than 1,000 servings.',
+      notFood: 'Only foods can go in a recipe.',
+      foodGone: 'One of these foods was deleted, so it can’t go in a recipe. Untick it.',
+    },
+    copyDay: 'Copy a day from…',
+    copyDayTitle: 'Copy a day into this one',
+    copyDayHint: 'Each meal goes into the same meal here, after what’s already logged.',
+    copyDayFrom: 'From date',
+    copyDayCount: (count: string, one: boolean) =>
+      one ? `${count} entry to copy` : `${count} entries to copy`,
+    copyDayNone: 'Nothing logged on that day.',
+    copyDaySame: 'Pick another day to copy from.',
+    copyDayInvalid: 'Pick a day from 2000 up to this one.',
     to: {
       copyTitle: (count: string, one: boolean) =>
         one ? `Copy ${count} entry to…` : `Copy ${count} entries to…`,

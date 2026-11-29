@@ -1,5 +1,5 @@
 import { addDays } from '@/domain/dates'
-import { entryFits } from '@/domain/limits'
+import { entryFits, limits } from '@/domain/limits'
 import {
   type Entry,
   isMeal,
@@ -25,6 +25,7 @@ import {
   type CatalogCopy,
   copyCatalogFood,
   createFood,
+  createRecipe,
   type FoodInput,
   foodNutrients,
   recipeIngredients,
@@ -254,6 +255,21 @@ export const changeServings = async (
 export const removeEntry = (db: LocalDb, clock: Clock, id: string): Promise<void> =>
   softDelete(db, logEntriesSpec, id, clock)
 
+// The rows a copy writes, which the copy previews count too: a meal this version doesn't know
+// is never copied, while a quick add is. Nor is a row stored past the database's limits before
+// the log checked them: it can never sync, and nor could a copy.
+const copyableRowsOn = async (db: LocalDb, date: string, meal?: Meal): Promise<LogEntryRow[]> =>
+  (await liveRowsOn(db, date)).filter(
+    (row) =>
+      (meal === undefined || row.meal === meal) &&
+      toEntry(row) !== null &&
+      entryFits(perServingOf(row), row.servings),
+  )
+
+// How many entries copying a day, or one meal of it, would write.
+export const copyableCount = async (db: LocalDb, date: string, meal?: Meal): Promise<number> =>
+  (await copyableRowsOn(db, date, meal)).length
+
 // Copies one meal's entries, values as they were, to another day and meal in one transaction.
 // Each copy is logged a millisecond after the one before, so the meal keeps its order.
 export const copyMealTo = (
@@ -263,15 +279,7 @@ export const copyMealTo = (
   { from, to }: { from: Target; to: Target },
 ): Promise<LogEntryRow[]> =>
   db.transaction('rw', db.rows('log_entries'), db.outbox, async () => {
-    // The same rows the day's view and the copy preview count: a meal this version doesn't
-    // know is never copied, while a quick add is. Nor is a row stored past the database's
-    // limits before the log checked them: it can never sync, and nor could a copy.
-    const sources = (await liveRowsOn(db, from.date)).filter(
-      (row) =>
-        row.meal === from.meal &&
-        toEntry(row) !== null &&
-        entryFits(perServingOf(row), row.servings),
-    )
+    const sources = await copyableRowsOn(db, from.date, from.meal)
     const start = clock().getTime()
     const written: LogEntryRow[] = []
     for (const [index, row] of sources.entries()) {
@@ -382,6 +390,71 @@ export const removeEntries = (
     if (rows === null) return { ok: false, reason: 'not_found' } as const
     for (const row of rows) await softDelete(db, logEntriesSpec, row.id, clock)
     return { ok: true, count: rows.length } as const
+  })
+
+export type RecipeFromEntries =
+  | { ok: true; recipeId: string }
+  | { ok: false; reason: 'not_found' | 'not_food' | 'food_gone' | 'too_large' }
+
+// A recipe of the selected food entries, each at its logged servings, the same food added up,
+// in the order the log shows them. A recipe holds foods, not values, so it totals each food as
+// it is now, which differs from the entry if the food was edited since it was logged. Recipe and quick-add entries can't be ingredients, so any
+// among them refuses the whole recipe. The entries stay as they are.
+export const recipeFromEntries = (
+  db: LocalDb,
+  clock: Clock,
+  userId: string,
+  ids: readonly string[],
+  recipe: { name: string; servings: number },
+): Promise<RecipeFromEntries> =>
+  db.transaction(
+    'rw',
+    [
+      db.rows('log_entries'),
+      db.rows('foods'),
+      db.rows('recipes'),
+      db.rows('recipe_items'),
+      db.outbox,
+    ],
+    async () => {
+      const rows = await selectedRows(db, ids)
+      if (rows === null) return { ok: false, reason: 'not_found' } as const
+      const servings = new Map<string, number>()
+      for (const row of rows) {
+        if (row.food_id === null) return { ok: false, reason: 'not_food' } as const
+        servings.set(row.food_id, roundServings((servings.get(row.food_id) ?? 0) + row.servings))
+      }
+      for (const foodId of servings.keys()) {
+        const food = foodsSpec.parse(await db.rows('foods').get(foodId))
+        if (!food || food.deleted_at !== null) return { ok: false, reason: 'food_gone' } as const
+      }
+      const items = [...servings].map(([foodId, amount]) => ({ foodId, servings: amount }))
+      if (items.some((item) => item.servings > limits.servings)) {
+        return { ok: false, reason: 'too_large' } as const
+      }
+      const created = await createRecipe(db, clock, userId, { ...recipe, items })
+      return { ok: true, recipeId: created.id } as const
+    },
+  )
+
+// Copies every meal of one day into the same meals of another, like copyMealTo for each, in
+// one transaction. Resolves with how many entries were copied.
+export const copyDayTo = (
+  db: LocalDb,
+  clock: Clock,
+  userId: string,
+  { from, to }: { from: string; to: string },
+): Promise<number> =>
+  db.transaction('rw', db.rows('log_entries'), db.outbox, async () => {
+    let count = 0
+    for (const meal of meals) {
+      const copied = await copyMealTo(db, clock, userId, {
+        from: { date: from, meal },
+        to: { date: to, meal },
+      })
+      count += copied.length
+    }
+    return count
   })
 
 export const setDayComplete = async (

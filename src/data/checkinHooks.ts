@@ -53,8 +53,8 @@ export const useCalorieDays = (): CalorieDays | undefined => {
   )
 }
 
-// A day's targets: the latest check-in's, with that weekday's kcal (decision 0033); null
-// before the first check-in, undefined while loading.
+// A day's targets: those of the check-in in effect that day (decision 0036), with its weekday's kcal
+// (decision 0033); null before the first check-in, undefined while loading.
 export const useTargets = (date: string): DayTargets | null | undefined => {
   const { ctx, userId } = useData()
   const plan = useLiveQuery(() => weekPlan(ctx.db, userId, date), [ctx.db, userId, date])

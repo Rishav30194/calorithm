@@ -168,3 +168,24 @@ export const parseRecipeForm = (values: RecipeFormValues): RecipeFormResult => {
   }
   return { ok: true, input: { name: parsedName, servings: parsedServings, items } }
 }
+
+export type RecipeNameResult =
+  | { ok: true; name: string; servings: number }
+  | { ok: false; errors: Errors<'name' | 'servings'> }
+
+// A recipe's name and servings alone, as when it's made from log entries (phase 17).
+export const parseRecipeName = (values: { name: string; servings: string }): RecipeNameResult => {
+  const errors: Errors<'name' | 'servings'> = {}
+  const messages = strings.recipes.errors
+  const parsedName = field(errors, 'name', name, values.name, messages.name)
+  const parsedServings = field(
+    errors,
+    'servings',
+    servings(limits.servings),
+    toNumber(values.servings),
+    messages.servings,
+  )
+  return parsedName === undefined || parsedServings === undefined
+    ? { ok: false, errors }
+    : { ok: true, name: parsedName, servings: parsedServings }
+}
