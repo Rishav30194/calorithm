@@ -95,13 +95,13 @@ shape. To handle that:
 
 | Table | Holds |
 |---|---|
-| `profile` | Height, birth date, sex, activity level, units, goal rate, protein g per kg, calorie floor, and higher-calorie days (decision 0033). |
+| `profile` | Height, birth date, sex, activity level, units, goal rate, protein g per kg, calorie floor, higher-calorie days (decision 0033), and target weight (decision 0035). |
 | `foods` | Name, serving size and unit, kcal, protein, carbs, and fat per serving, archived flag, and the built-in item (`catalog_id`) or barcode it came from. |
 | `recipes` and `recipe_items` | A recipe's name and serving count, and the foods and amounts in it. |
 | `log_entries` | Date, meal, a food or recipe (or neither, for a quick add: decision 0034), servings, the food's serving, and kcal, protein, carbs, and fat copied at log time. |
 | `days` | Date and a **day complete** flag, set when you've logged everything you ate that day. |
 | `weights` | Date and weight in kg, one row per day. |
-| `checkins` | Week start, maintenance estimate, the kcal and protein targets set, and the inputs used. |
+| `checkins` | Week start, maintenance estimate, the kcal and protein targets set, the inputs used, and the goal mode with its target weight (decision 0035). |
 | `app_config` | The minimum supported app version. Readable by everyone, written only by migrations. |
 
 Log entries copy their values when you log them, so editing a food later doesn't rewrite past

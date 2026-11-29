@@ -30,8 +30,8 @@ export const checkinFields: CheckinFields = {
   calorieFloorKcal: 1200,
   floorApplied: false,
   rateCapped: false,
-  goalMode: null,
-  targetWeightKg: null,
+  goalMode: 'toward_goal',
+  targetWeightKg: 75,
 }
 
 // Synthetic data with a live row in every table, an archived food, and a removed log entry.
@@ -52,6 +52,7 @@ export const seedSample = async (db: LocalDb, clock: Clock, userId: string): Pro
       calorie_floor_kcal: 1200,
       higher_kcal_days: null,
       higher_kcal_extra: null,
+      target_weight_kg: 75,
       updated_at: '',
       client_updated_at: '',
       deleted_at: null,

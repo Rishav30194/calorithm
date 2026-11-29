@@ -34,6 +34,7 @@ const profile: ProfileRow = {
   calorie_floor_kcal: 1200,
   higher_kcal_days: 96,
   higher_kcal_extra: 400,
+  target_weight_kg: null,
   updated_at: '2026-11-20T10:00:00.000001+00:00',
   client_updated_at: '2026-11-20T10:00:00.000Z',
   deleted_at: null,
@@ -66,6 +67,7 @@ describe('profileSpec', () => {
       ...profile,
       higher_kcal_days: null,
       higher_kcal_extra: null,
+      target_weight_kg: null,
     })
   })
 
@@ -77,9 +79,30 @@ describe('profileSpec', () => {
     expect(profileSpec.parse({ ...profile, higher_kcal_extra: null })).toBeNull()
   })
 
-  it('declares the columns version 2 added, so older outbox entries leave them out', () => {
-    expect(profileSpec.schemaVersion).toBe(2)
-    expect(profileSpec.addedColumns).toEqual({ 2: ['higher_kcal_days', 'higher_kcal_extra'] })
+  // Goal weight (phase 18, decision 0035).
+  it('accepts a target weight from 20 to 400 kg, and reads none as not set', () => {
+    for (const target_weight_kg of [20, 75.25, 400, null]) {
+      expect(profileSpec.parse({ ...profile, target_weight_kg })).toEqual({
+        ...profile,
+        target_weight_kg,
+      })
+    }
+    const { target_weight_kg: _, ...older } = profile
+    expect(profileSpec.parse(older)).toEqual({ ...profile, target_weight_kg: null })
+  })
+
+  it('rejects a target weight outside the database’s range or finer than hundredths', () => {
+    for (const target_weight_kg of [19.99, 400.01, 75.255]) {
+      expect(profileSpec.parse({ ...profile, target_weight_kg })).toBeNull()
+    }
+  })
+
+  it('declares the columns each version added, so older outbox entries leave them out', () => {
+    expect(profileSpec.schemaVersion).toBe(3)
+    expect(profileSpec.addedColumns).toEqual({
+      2: ['higher_kcal_days', 'higher_kcal_extra'],
+      3: ['target_weight_kg'],
+    })
   })
 })
 
@@ -182,6 +205,8 @@ const checkin: CheckinRow = {
   calorie_floor_kcal: 1200,
   floor_applied: false,
   rate_capped: false,
+  goal_mode: null,
+  target_weight_kg: null,
 }
 
 const skipped: CheckinRow = {
@@ -395,6 +420,19 @@ describe('checkinsSpec', () => {
     expect(checkinsSpec.parse(skipped)).toEqual(skipped)
   })
 
+  it('accepts a goal mode with its target weight, and reads none as not set', () => {
+    const towardGoal = { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 75 }
+    expect(checkinsSpec.parse(towardGoal)).toEqual(towardGoal)
+    const { goal_mode: _, target_weight_kg: __, ...older } = checkin
+    expect(checkinsSpec.parse(older)).toEqual(checkin)
+  })
+
+  // Null is a check-in without a goal mode, so push must send it (decision 0035).
+  it('is version 2, and always sends the goal columns', () => {
+    expect(checkinsSpec.schemaVersion).toBe(2)
+    expect(checkinsSpec.addedColumns).toBeUndefined()
+  })
+
   it('rejects a status, skip reason, or method the database doesn’t allow', () => {
     expect(checkinsSpec.parse({ ...checkin, status: 'done' })).toBeNull()
     expect(checkinsSpec.parse({ ...skipped, skip_reason: 'no_weigh_ins' })).toBeNull()
@@ -442,6 +480,17 @@ describe('checkinsSpec', () => {
     ['a protein setting outside 1.6 to 2.2', { ...checkin, protein_g_per_kg: 2.3 }],
     ['a calorie floor above 3,000', { ...checkin, calorie_floor_kcal: 3001, kcal_target: 3001 }],
     ['a requested rate above 2 kg a week', { ...checkin, goal_rate_requested_kg_per_week: 2.01 }],
+    // Goal modes (decision 0035); the trend is 82 kg and the requested rate −0.5.
+    ['an unknown goal mode', { ...checkin, goal_mode: 'holding', target_weight_kg: 75 }],
+    ['a goal mode without a target weight', { ...checkin, goal_mode: 'toward_goal' }],
+    ['a target weight without a goal mode', { ...checkin, target_weight_kg: 75 }],
+    ['maintaining with a rate', { ...checkin, goal_mode: 'maintaining', target_weight_kg: 82 }],
+    ['a reached goal with a rate', { ...checkin, goal_mode: 'goal_reached', target_weight_kg: 82 }],
+    ['a rate away from the goal', { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 85 }],
+    [
+      'a target weight above 400 kg',
+      { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 400.01 },
+    ],
   ])('rejects %s', (_, row) => {
     expect(checkinsSpec.parse(row)).toBeNull()
   })

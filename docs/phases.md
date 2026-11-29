@@ -1085,7 +1085,7 @@ meal without editing the recipe.
 - [ ] A device on the release before keeps syncing the profile without losing the goal
   weight.
 
-**Plan** (approved 2026-11-29): three PRs, stacked. Rules: decision 0035.
+**Plan** (approved 2026-11-29): three PRs, stacked, then a minimum version release. Rules: decision 0035.
 
 1. **Calculation:** decision 0035 and `src/domain/goal.ts` (the band, the mode, the rate back
    to the band, and the projected date) with property tests; `runCheckin` picks the mode and
@@ -1098,9 +1098,26 @@ meal without editing the recipe.
 3. **Screens:** the profile form (a goal weight for **Lose** and **Gain**, **Keep my weight**
    with a target weight that starts at the trend weight, and the daily kcal and projected
    date as the rate changes), and the check-in (the mode, the band, the projected date, and
-   switching the profile when the goal is reached). Version 0.19.0.
+   switching the profile when an updated check-in reaches the goal). Version 0.19.0.
+4. **Minimum version:** once 0.19.0 is live on every device, a migration raises
+   `min_app_version` to 0.19.0, so an older app can't rewrite a check-in without its goal mode.
 
-**Implementation notes:** none yet.
+**Implementation notes:**
+- PR 1: `planGoal` in `src/domain/goal.ts` picks the mode and the rate to request from the
+  trend weight, the profile's rate, and its target weight; `runCheckin` passes that rate to
+  `targets()`, so the cap and floor apply after it, and stores the mode and the target weight
+  (both null without a target weight). `projectedGoalDate` multiplies before dividing, so a
+  whole number of days stays exact. A goal weight on the wrong side of the trend reads as
+  reached, so the profile form refuses one.
+- PR 2: migrations `20261129010000_profile_target_weight` and
+  `20261129010001_checkins_goal_mode`. The database checks the mode's rate: 0 for
+  `maintaining` and `goal_reached`, and otherwise nonzero and toward the target weight;
+  `checkinsSpec` mirrors it. The profile spec is version 3, with `target_weight_kg` in
+  `addedColumns`; the check-ins spec is version 2, and its columns aren't in `addedColumns`,
+  since null there means no goal mode, so push always sends them. Once 0.19.0 is live on
+  every device, a release raises `min_app_version` to 0.19.0 (decision 0035). Dexie version 11 sets them to null on stored
+  rows and pulls both tables again from the start. `saveProfileSettings` writes a target
+  weight but never clears one, and the profile form doesn't edit it until PR 3.
 
 ## Phase 19 — Higher-calorie days
 

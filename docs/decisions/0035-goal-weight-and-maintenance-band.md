@@ -36,13 +36,19 @@ and picks a mode (`src/domain/goal.ts`):
 - A goal is reached at the first check-in whose trend weight is at or past it. That check-in
   requests a rate of 0 and switches the profile to a rate of 0 at the goal weight, so the next
   check-in holds the band around it.
-- A skipped week copies the mode with everything else, except that `goal_reached` is copied as
-  `maintaining`, so the switch is reported once.
+- A skipped week copies the mode with everything else. Only an updated check-in switches the
+  profile at a reached goal.
 - The projected date is worked out when shown, from the trend weight and the applied rate, and
   only in `toward_goal`.
 
-The columns are nullable and listed in `addedColumns`, so one release is enough, as for
-higher-calorie days (decision 0033): an older app never sends them, so it can't clear them.
+Every goal needs a target weight once the form asks for one; a null target is only a profile
+saved before this, so the app never clears one. The profile's column is listed in
+`addedColumns`, as for higher-calorie days (decision 0033): an older app never sends it, so it
+can't clear it. The check-ins' columns aren't: for a check-in, null means no goal mode, not
+"not set on this device", so the app always sends both. An older app's check-in leaves them
+out, and if it rewrites a check-in another device saved for the same date, the server would
+keep that device's mode beside the older app's rate. So once 0.19.0 is live on every device,
+a second release raises `min_app_version` to 0.19.0, as phase 16 did.
 
 ## Alternatives
 
@@ -52,7 +58,7 @@ higher-calorie days (decision 0033): an older app never sends them, so it can't 
 | A band of exactly 1.5%, with no minimum | Under 67 kg the band is narrower than a normal week's water swing, so the rate would flip on noise |
 | A return rate that scales with the distance outside the band | Harder to explain in the check-in; a fixed slow rate is predictable and close to maintenance |
 | Treat the goal as reached once the trend is inside its band | Stops a loss up to 1.5% short of the goal the user picked |
-| Two releases with a raised minimum version | Nothing an older app sends conflicts with the new columns |
+| One release, with the check-ins' columns in `addedColumns` | A rewritten check-in could keep another device's goal mode beside its own rate, which the database refuses for good |
 
 ## Consequences
 

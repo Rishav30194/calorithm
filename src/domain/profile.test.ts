@@ -22,6 +22,7 @@ const valid: ProfileSettings = {
   proteinGPerKg: 1.8,
   calorieFloorKcal: 1200,
   calorieDays: { days: 96, extraKcal: 400 },
+  targetWeightKg: 75,
 }
 
 describe('height in feet and inches', () => {
@@ -76,6 +77,19 @@ describe('goal rate', () => {
 })
 
 describe('profileErrors', () => {
+  // Phase 18: the database's range (decision 0035).
+  it('accepts a target weight from 20 to 400 kg in hundredths, or none', () => {
+    for (const targetWeightKg of [20, 75.25, 400, null]) {
+      expect(profileErrors({ ...valid, targetWeightKg }, today)).toEqual([])
+    }
+  })
+
+  it('refuses a target weight out of range or finer than hundredths', () => {
+    for (const targetWeightKg of [19.99, 400.01, 75.255]) {
+      expect(profileErrors({ ...valid, targetWeightKg }, today)).toEqual(['targetWeightKg'])
+    }
+  })
+
   // Phase 19: the database's ranges (decision 0033).
   it('accepts higher-calorie days in range, none, or not set', () => {
     expect(profileErrors({ ...valid, calorieDays: { days: 0, extraKcal: 0 } }, today)).toEqual([])

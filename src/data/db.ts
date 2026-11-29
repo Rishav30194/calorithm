@@ -165,6 +165,30 @@ export const schemaVersions: readonly SchemaVersion[] = [
       await tx.table('sync_state').update('profile', { cursor: null })
     },
   },
+  {
+    // Goal weight and maintenance mode (phase 18): not set on the stored profile and check-ins.
+    version: 11,
+    stores: {},
+    upgrade: async (tx) => {
+      await tx
+        .table('profile')
+        .toCollection()
+        .modify((row: Record<string, unknown>) => {
+          row.target_weight_kg ??= null
+        })
+      await tx
+        .table('checkins')
+        .toCollection()
+        .modify((row: Record<string, unknown>) => {
+          row.goal_mode ??= null
+          row.target_weight_kg ??= null
+        })
+      // Older versions dropped the columns from the rows they pulled, so both tables are read
+      // again from the start; only the cursors go, not a resync.
+      await tx.table('sync_state').update('profile', { cursor: null })
+      await tx.table('sync_state').update('checkins', { cursor: null })
+    },
+  },
 ]
 
 export const dbNameFor = (userId: string): string => `calorithm-${userId}`

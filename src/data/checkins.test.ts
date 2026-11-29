@@ -96,6 +96,28 @@ describe('checkinRow and fieldsFromRow', () => {
     expect(fieldsFromRow(row)).toEqual(fields)
   })
 
+  // Phase 18 (decision 0035).
+  it('keep the goal mode and its target weight', async () => {
+    const returning: CheckinFields = {
+      ...fields,
+      goalMode: 'returning',
+      targetWeightKg: 79,
+      goalRateRequestedKgPerWeek: -0.2,
+      goalRateAppliedKgPerWeek: -0.2,
+    }
+    const row = await checkinRow(userId, returning)
+    expect(row).toMatchObject({ goal_mode: 'returning', target_weight_kg: 79 })
+    expect(checkinsSpec.parse(row)).not.toBeNull()
+    expect(fieldsFromRow(row)).toEqual(returning)
+  })
+
+  it('refuse a rate that doesn’t match the goal mode', async () => {
+    const maintaining: CheckinFields = { ...fields, goalMode: 'maintaining', targetWeightKg: 82 }
+    expect(checkinsSpec.parse(await checkinRow(userId, maintaining))).toBeNull()
+    const away: CheckinFields = { ...fields, goalMode: 'toward_goal', targetWeightKg: 85 }
+    expect(checkinsSpec.parse(await checkinRow(userId, away))).toBeNull()
+  })
+
   it('give rows the checkins table accepts, for any check-in the calculation makes', async () => {
     const weighInsArb = fc
       .array(
@@ -121,9 +143,10 @@ describe('checkinRow and fieldsFromRow', () => {
         weighInsArb,
         daysArb,
         fc.integer({ min: -200, max: 200 }),
+        fc.option(fc.integer({ min: 2000, max: 40000 }).map((h) => h / 100)),
         fc.constantFrom(...activityLevels),
         fc.boolean(),
-        async (weighIns, days, rateHundredths, activityLevel, withPrevious) => {
+        async (weighIns, days, rateHundredths, targetWeightKg, activityLevel, withPrevious) => {
           const run = (previous: Parameters<typeof runCheckin>[0]['previous']) =>
             runCheckin({
               today,
@@ -133,7 +156,7 @@ describe('checkinRow and fieldsFromRow', () => {
               body: { heightCm: 170, birthDate: '1990-01-01', sex: 'female', activityLevel },
               settings: {
                 goalRateKgPerWeek: rateHundredths / 100,
-                targetWeightKg: null,
+                targetWeightKg,
                 proteinGPerKg: 1.8,
                 calorieFloorKcal: 1200,
               },
@@ -152,6 +175,19 @@ describe('checkinRow and fieldsFromRow', () => {
 })
 
 describe('saveCheckin and latestCheckin', () => {
+  it('reads back a stored goal mode', async () => {
+    const reached: CheckinFields = {
+      ...fields,
+      date: '2026-11-28',
+      goalMode: 'goal_reached',
+      targetWeightKg: 82,
+      goalRateRequestedKgPerWeek: 0,
+      goalRateAppliedKgPerWeek: 0,
+    }
+    await saveCheckin(db, time.clock, userId, reached)
+    expect(await latestCheckin(db)).toEqual(reached)
+  })
+
   it('stores the check-in through the outbox and reads back the latest', async () => {
     expect(await latestCheckin(db)).toBeNull()
     await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-11-14' })

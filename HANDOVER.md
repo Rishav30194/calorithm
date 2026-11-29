@@ -16,14 +16,19 @@ get. Foods from a barcode scan or a nutrition label log one serving without the 
 (decision 0031); the user is fine with that.
 
 1. **Phase 18 (goal weight and maintenance mode) is in progress** (started 2026-11-29). The
-   plan (three stacked PRs) is in `docs/phases.md`; the rules are decision 0035 (band ±1.5%,
-   at least 1 kg each side; return rate 0.25% of trend weight a week; a goal is reached at or
-   past it). PR 1 (calculation: `src/domain/goal.ts` and `runCheckin`) is committed on
-   `feature/phase-18-goal-calculation`, not pushed. Next: PR 2 (schema) on a branch stacked
-   on it, planned the way phase 19's went (nullable columns in `addedColumns`, a Dexie version
-   that rereads the profile and check-ins, the user applying the migration before the PR
-   merges), then PR 3 (screens, 0.19.0). The profile form must refuse a goal weight on the
-   wrong side of the trend, since the check-in reads it as reached. Then 17, then 20.
+   plan is in `docs/phases.md`; the rules are decision 0035 (band ±1.5%, at least 1 kg each
+   side; return rate 0.25% of trend weight a week; a goal is reached at or past it). Two
+   stacked branches are committed, not pushed:
+   - `feature/phase-18-goal-calculation` (PR 1): `src/domain/goal.ts` and `runCheckin`.
+   - `feature/phase-18-goal-schema` (PR 2, on top of PR 1): migrations
+     `20261129010000_profile_target_weight` and `20261129010001_checkins_goal_mode`, specs,
+     Dexie version 11. `/code-review` and `/security-review` done; the review's main finding
+     (check-in goal columns must not be in `addedColumns`) is fixed. The user applies both
+     migrations to the hosted project before PR 2 merges; `npm run check:full` hasn't run yet.
+   Next: PR 3 (screens, 0.19.0): the profile form's goal weight and **Keep my weight**
+   (refuse a goal on the wrong side of the trend), the check-in's mode text and projected
+   date, and switching the profile when an updated check-in reaches the goal. Then a release
+   raising `min_app_version` to 0.19.0 once 0.19.0 is on every device. Then phases 17 and 20.
 2. Phases done this session, for reference: 19 (higher-calorie days, 0.13.0, decision 0033),
    15 (the plate and meal suggestions, 0.15.0), and 16 (quick add and recipes as ingredients,
    0.18.0, decision 0034). Their implementation notes in `docs/phases.md` hold the details.
