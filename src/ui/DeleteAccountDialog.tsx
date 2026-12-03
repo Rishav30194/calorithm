@@ -69,13 +69,7 @@ export const DeleteAccountDialog = ({ email, onDelete, onClose }: Props) => {
           </p>
         )}
         <div className="flex flex-col gap-2">
-          <Button
-            type="submit"
-            disabled={busy || password === ''}
-            variant="quiet"
-            tone="danger"
-            className="border-danger"
-          >
+          <Button type="submit" disabled={busy || password === ''} variant="danger">
             {busy ? text.deleting : text.confirm}
           </Button>
           <Button onClick={onClose} disabled={busy} variant="quiet">

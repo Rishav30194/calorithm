@@ -1665,7 +1665,9 @@ Rules for every phase here:
 - PR 3 (0.36.0): `src/ui/kit/` holds `Button` and `ButtonLink` (variants primary,
   secondary, and quiet; tones default, accent, and danger; `compact` for narrower padding;
   a `className` for layout only), `IconButton`, `Card`, `SectionHeader`, `ListRow`,
-  `SegmentedControl`, `ProgressBar`, and `icons.tsx` with both licence notices. Only the
+  `SegmentedControl`, `ProgressBar`, and `icons.tsx` with both licence notices. A `danger`
+  variant (solid red) confirms what can't be undone: removing entries, and deleting the
+  account, which was outlined in red before. Only the
   plus icon is in it so far: icons are added when a screen first uses one, not all 15 up
   front. `Stat` moves to PR 4, where the weight and check-in screens first use it. 27 unit
   tests in `src/ui/kit/kit.test.tsx`.

@@ -48,6 +48,7 @@ describe('Button', () => {
     ['primary', /\bbg-accent\b/],
     ['secondary', /\bborder-control\b/],
     ['quiet', /^(?!.*\b(bg-accent|border)\b)/],
+    ['danger', /\bbg-danger\b.*\btext-accent-text\b/],
   ] as const)('draws the %s variant from the tokens', (variant, pattern) => {
     render(<Button variant={variant}>Go</Button>)
     expect(screen.getByRole('button', { name: 'Go' }).className).toMatch(pattern)

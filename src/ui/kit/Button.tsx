@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react'
 
 // primary: the one main action in a place. secondary: other actions, outlined. quiet: text
-// only, for actions beside content, such as Close or Change.
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet'
-// The text color of a secondary or quiet button; a primary button keeps the accent's.
+// only, for actions beside content, such as Close or Change. danger: the confirming step of
+// an action that can't be undone, such as removing entries or deleting the account.
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger'
+// The text color of a secondary or quiet button; primary and danger keep their own.
 export type ButtonTone = 'default' | 'accent' | 'danger'
 
 type Look = {
@@ -17,6 +18,7 @@ const variantClass: Record<ButtonVariant, string> = {
   primary: 'bg-accent font-semibold text-accent-text',
   secondary: 'border border-control font-medium',
   quiet: 'font-medium',
+  danger: 'bg-danger font-semibold text-accent-text',
 }
 
 const toneClass: Record<ButtonTone, string> = {
@@ -40,7 +42,7 @@ export const buttonClass = (
     'inline-flex min-h-11 items-center justify-center rounded-control disabled:opacity-60',
     paddingOf(variant, compact),
     variantClass[variant],
-    variant === 'primary' ? '' : toneClass[tone],
+    variant === 'primary' || variant === 'danger' ? '' : toneClass[tone],
     extra ?? '',
   ]
     .filter((part) => part !== '')

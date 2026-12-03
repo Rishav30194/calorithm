@@ -63,12 +63,7 @@ export const SelectionBar = ({
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium">{text.removeConfirm(shown, count === 1)}</p>
-          <Button
-            disabled={busy || none}
-            onClick={() => void remove()}
-            variant="quiet"
-            className="bg-danger"
-          >
+          <Button disabled={busy || none} onClick={() => void remove()} variant="danger" compact>
             {text.remove}
           </Button>
           <Button onClick={() => setConfirming(false)} compact>

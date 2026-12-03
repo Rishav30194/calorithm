@@ -70,6 +70,10 @@ describe.each([
   it('text on the accent reaches 4.5 to 1', () => {
     expect(contrast(value('accent-text'), value('accent'))).toBeGreaterThanOrEqual(4.5)
   })
+
+  it('text on the danger color reaches 4.5 to 1', () => {
+    expect(contrast(value('accent-text'), value('danger'))).toBeGreaterThanOrEqual(4.5)
+  })
 })
 
 describe('the contrast calculation', () => {
