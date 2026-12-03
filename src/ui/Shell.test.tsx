@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -115,5 +115,76 @@ describe('Sign-out warning', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     click.mockRestore()
+  })
+})
+
+describe('Shell header', () => {
+  const header = (hash: string) => {
+    window.location.hash = hash
+    renderShell(controls({ step: 'idle' }))
+    return screen.getByRole('banner')
+  }
+  const id = 'a0000000-0000-4000-8000-000000000001'
+
+  it.each([
+    ['#/log', strings.tabs.log],
+    ['#/weight', strings.tabs.weight],
+    ['#/checkin', strings.tabs.checkin],
+    ['#/progress', strings.tabs.progress],
+    ['#/settings', strings.tabs.settings],
+  ])('names the tab %s with no back control', (hash, title) => {
+    const banner = header(hash)
+    expect(within(banner).getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    expect(within(banner).queryByRole('link')).toBeNull()
+  })
+
+  it.each([
+    ['#/log/foods', strings.foods.title, strings.foods.back, '#/log', strings.foods.add],
+    ['#/log/recipes', strings.recipes.title, strings.recipes.back, '#/log', strings.recipes.add],
+    [
+      '#/log/foods/new',
+      strings.foods.editor.newTitle,
+      strings.foods.editor.back,
+      '#/log/foods',
+      null,
+    ],
+    [
+      `#/log/foods/${id}`,
+      strings.foods.editor.editTitle,
+      strings.foods.editor.back,
+      '#/log/foods',
+      null,
+    ],
+    [
+      '#/log/recipes/new',
+      strings.recipes.editor.newTitle,
+      strings.recipes.editor.back,
+      '#/log/recipes',
+      null,
+    ],
+    [
+      `#/log/recipes/${id}`,
+      strings.recipes.editor.editTitle,
+      strings.recipes.editor.back,
+      '#/log/recipes',
+      null,
+    ],
+  ])('names %s and links back', (hash, title, back, backHref, action) => {
+    const banner = header(hash)
+    expect(within(banner).getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    expect(within(banner).getByRole('link', { name: back })).toHaveAttribute('href', backHref)
+    if (action) expect(within(banner).getByRole('link', { name: action })).toBeInTheDocument()
+  })
+
+  it('names each tab by its label alone', () => {
+    header('#/log')
+    const nav = screen.getByRole('navigation', { name: strings.navigation })
+    for (const name of Object.values(strings.tabs)) {
+      expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
+    }
+    expect(within(nav).getByRole('link', { name: strings.tabs.log })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 })

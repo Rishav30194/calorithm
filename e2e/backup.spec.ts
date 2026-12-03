@@ -24,7 +24,7 @@ const openFoods = async (page: Page) => {
     .getByRole('navigation', { name: 'Foods and recipes' })
     .getByRole('link', { name: 'Foods' })
     .click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
 }
 
 const addFood = async (page: Page, name: string) => {
@@ -38,7 +38,7 @@ const addFood = async (page: Page, name: string) => {
   await page.getByLabel('Carbs per serving (g)').fill('27')
   await page.getByLabel('Fat per serving (g)').fill('2.5')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
 }
 
 const exportData = async (page: Page): Promise<string> => {

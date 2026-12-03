@@ -10,12 +10,11 @@ import { emptyFoodValues, FoodForm, foodValues } from './FoodForm'
 type Props = {
   food: FoodView | null
   locale: string
-  backHref: string
   onSave: (input: FoodInput) => Promise<boolean>
   onSetArchived: (archived: boolean) => Promise<void>
 }
 
-export const FoodEditor = ({ food, locale, backHref, onSave, onSetArchived }: Props) => {
+export const FoodEditor = ({ food, locale, onSave, onSetArchived }: Props) => {
   const text = strings.foods.editor
   const [archiving, setArchiving] = useState(false)
   const [archiveFailed, setArchiveFailed] = useState(false)
@@ -34,10 +33,6 @@ export const FoodEditor = ({ food, locale, backHref, onSave, onSetArchived }: Pr
 
   return (
     <div className="flex flex-col gap-4">
-      <a href={backHref} className="inline-flex min-h-11 items-center self-start text-accent">
-        {text.back}
-      </a>
-      <h2 className="text-title font-semibold">{food ? text.editTitle : text.newTitle}</h2>
       {food?.archived && <p className="text-muted">{text.archivedNote}</p>}
       <FoodForm
         locale={locale}

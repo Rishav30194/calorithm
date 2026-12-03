@@ -8,6 +8,7 @@ import { IconButton } from './IconButton'
 import { PlusIcon } from './icons'
 import { ListRow } from './ListRow'
 import { ProgressBar } from './ProgressBar'
+import { ScreenHeader } from './ScreenHeader'
 import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
 import { Stat } from './Stat'
@@ -297,5 +298,31 @@ describe('Stat', () => {
   it('shows the number alone when there is no detail', () => {
     const { container } = render(<Stat value="2,593 kcal a day" />)
     expect(container.querySelectorAll('p')).toHaveLength(1)
+  })
+})
+
+describe('ScreenHeader', () => {
+  it('shows the title as the page heading, with no back control on a top screen', () => {
+    render(<ScreenHeader title="Log" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Log' })).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('names the back chevron by where it goes, and keeps a 44-pixel target', () => {
+    render(<ScreenHeader title="Foods" back={{ href: '#/log', label: 'Back to log' }} />)
+    const back = screen.getByRole('link', { name: 'Back to log' })
+    expect(back).toHaveAttribute('href', '#/log')
+    hasTarget(back)
+    expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('holds one action', () => {
+    render(
+      <ScreenHeader
+        title="Foods"
+        action={<ButtonLink href="#/log/foods/new">Add food</ButtonLink>}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Add food' })).toBeInTheDocument()
   })
 })

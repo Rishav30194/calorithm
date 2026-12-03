@@ -15,8 +15,9 @@ through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: phase 24 (app shell and navigation)**, planned 2026-12-03 and waiting for the
-   user's approval. Phase 23 (design foundation) is done (2026-12-03, 0.35.0 to 0.37.0, #90
+0. **Next: phase 24 (app shell and navigation), PR 2 of 3** (toasts, 0.39.0, decision
+   0047). The plan is approved (2026-12-03) and written in `docs/phases.md`, phase 24. PR 1
+   (the header and tab bar, 0.38.0) is this branch, together with phase 23's Done mark. Phase 23 (design foundation) is done (2026-12-03, 0.35.0 to 0.37.0, #90
    to #93), with the user's iPhone check passed. Use the kit for every button, card, row,
    and choice (`variant="danger"` only for confirming what can't be undone) and the tokens'
    class names only; `src/ui/theme.node.test.ts` fails otherwise. Icons: copy from Lucide
@@ -25,7 +26,7 @@ from a barcode scan or a nutrition label log one serving without the amount step
    interface, not new features; the audit's findings sit at the top of "UI and UX phases".
    The session-start hook names phase 12 as current, since it picks the first phase not
    done; phase 12 stays on hold, so read this item instead. The first-load budget is 250 kB
-   (decision 0044), 192.2 kB used; about 26 kB of unused Supabase clients (realtime,
+   (decision 0044), 193.1 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later.
 1. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
    scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed

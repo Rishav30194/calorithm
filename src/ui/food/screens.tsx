@@ -21,20 +21,13 @@ import { CatalogList } from './CatalogList'
 import { FoodEditor } from './FoodEditor'
 import { RecipeEditor } from './RecipeEditor'
 
-const logHref = routeHref({ tab: 'log', screen: 'log', date: null })
 const foodsHref = routeHref({ tab: 'log', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'log', screen: 'recipes' })
 
 const Loading = () => <p className="text-muted">{strings.loading}</p>
 
-const NotFound = ({ text, back }: { text: string; back: { href: string; label: string } }) => (
-  <div className="flex flex-col items-start gap-3">
-    <p>{text}</p>
-    <a href={back.href} className="inline-flex min-h-11 items-center text-accent">
-      {back.label}
-    </a>
-  </div>
-)
+// The header's back control leads out, so the message stands alone.
+const NotFound = ({ text }: { text: string }) => <p>{text}</p>
 
 const go = (href: string) => {
   window.location.hash = href
@@ -69,9 +62,6 @@ const Foods = ({ locale }: { locale: string }) => {
   }
   return (
     <CatalogList
-      title={strings.foods.title}
-      back={{ label: strings.foods.back, href: logHref }}
-      add={{ label: strings.foods.add, href: routeHref({ tab: 'log', screen: 'food', id: null }) }}
       text={strings.foods}
       items={foods.map((food) => ({
         id: food.id,
@@ -112,12 +102,6 @@ const Recipes = ({ locale }: { locale: string }) => {
   if (!recipes) return <Loading />
   return (
     <CatalogList
-      title={strings.recipes.title}
-      back={{ label: strings.recipes.back, href: logHref }}
-      add={{
-        label: strings.recipes.add,
-        href: routeHref({ tab: 'log', screen: 'recipe', id: null }),
-      }}
       text={strings.recipes}
       items={recipes.map((recipe) => ({
         id: recipe.id,
@@ -139,7 +123,6 @@ const NewFood = ({ locale }: { locale: string }) => {
     <FoodEditor
       food={null}
       locale={locale}
-      backHref={foodsHref}
       onSave={async (input) => {
         await actions.create(input)
         go(foodsHref)
@@ -155,12 +138,7 @@ const EditFood = ({ id, locale }: { id: string; locale: string }) => {
   const actions = useFoodActions()
   if (food === undefined) return <Loading />
   if (food === null) {
-    return (
-      <NotFound
-        text={strings.foods.editor.notFound}
-        back={{ href: foodsHref, label: strings.foods.editor.back }}
-      />
-    )
+    return <NotFound text={strings.foods.editor.notFound} />
   }
   return (
     <FoodEditor
@@ -169,7 +147,6 @@ const EditFood = ({ id, locale }: { id: string; locale: string }) => {
       key={food.id}
       food={food}
       locale={locale}
-      backHref={foodsHref}
       onSave={async (input) => {
         const result = await actions.update(id, input)
         if (result.ok) go(foodsHref)
@@ -190,12 +167,7 @@ const RecipeForm = ({ id, locale }: { id: string | null; locale: string }) => {
   const catalog = useCatalog(searched)
   if (!foods || (id !== null && recipe === undefined)) return <Loading />
   if (id !== null && !recipe) {
-    return (
-      <NotFound
-        text={strings.recipes.editor.notFound}
-        back={{ href: recipesHref, label: strings.recipes.editor.back }}
-      />
-    )
+    return <NotFound text={strings.recipes.editor.notFound} />
   }
   return (
     <RecipeEditor
@@ -203,7 +175,6 @@ const RecipeForm = ({ id, locale }: { id: string | null; locale: string }) => {
       recipe={id === null ? null : (recipe ?? null)}
       foods={foods}
       locale={locale}
-      backHref={recipesHref}
       onSave={async (input) => {
         if (id === null) {
           await actions.create(input)
