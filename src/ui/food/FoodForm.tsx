@@ -6,6 +6,11 @@ import { strings } from '@/strings'
 import { TextField } from '../TextField'
 import { editableNumber, type FoodField, type FoodFormValues, parseFoodForm } from './forms'
 
+const measuredByOptions: { unit: string; label: string }[] = [
+  { unit: 'g', label: strings.foods.editor.byWeight },
+  { unit: 'ml', label: strings.foods.editor.byVolume },
+]
+
 export const emptyFoodValues: FoodFormValues = {
   name: '',
   servingSize: '',
@@ -121,16 +126,11 @@ export const FoodForm = ({
             {text.measuredByHint}
           </p>
           <div className="flex gap-6">
-            {(
-              [
-                ['g', text.byWeight],
-                ['ml', text.byVolume],
-              ] as const
-            ).map(([unit, label]) => (
+            {measuredByOptions.map(({ unit, label }) => (
               <label key={unit} className="flex min-h-11 items-center gap-3">
                 <input
                   type="radio"
-                  name="measured-by"
+                  name={unitHintId}
                   value={unit}
                   checked={chosenUnit === unit}
                   onChange={() => set('servingUnit')(unit)}

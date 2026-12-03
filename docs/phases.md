@@ -1464,6 +1464,17 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   label) shows no choice.
 - [x] The choice has a name, 44-pixel targets, and passes axe in both themes at 360 pixels.
 
+**Plan** (approved 2026-12-02, after the code was first written; see the note below): one
+PR, decision 0042.
+1. `src/strings.ts`: **Measured by**, its hint, **Weight (g)**, and **Volume (ml)**.
+2. `src/ui/food/FoodForm.tsx`: an optional `unitChoice` that shows the two options and writes
+   `g` or `ml` into **Serving unit**; `src/ui/log/BarcodePanel.tsx` sets it only for a food
+   found on Open Food Facts.
+3. Tests: component tests in `src/ui/log/barcode.test.tsx`, `src/ui/food/food.test.tsx`, and
+   `src/ui/log/label.test.tsx`; a browser test in `e2e/barcode.spec.ts`, with the existing
+   axe test covering both themes at 360 pixels.
+4. Risks: none to stored data, as no schema, sync, or calculation changes. Version 0.32.0.
+
 **Implementation notes:**
 - `FoodForm` takes `unitChoice`, which `BarcodePanel` sets only for a food found on Open
   Food Facts: a **Measured by** group with **Weight (g)** and **Volume (ml)**, under a hint
@@ -1471,6 +1482,8 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   other than those leaves neither chosen. Tests: `src/ui/log/barcode.test.tsx` and
   `e2e/barcode.spec.ts` (saves in ml, entry shows **Amount (ml)**, 44-pixel targets; the
   existing axe test covers both themes at 360 pixels). Version 0.32.0.
+- Built before its plan was written down; the plan, decision 0042, and the in-app check
+  followed at the user's request the same day.
 
 ## Phase 22 — Choosing the unit for an amount
 

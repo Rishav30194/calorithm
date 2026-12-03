@@ -324,7 +324,7 @@ Phase 11, decisions 0028 and 0029.
   `X-User-Agent` header, and gives up after 8 seconds. Any failure counts as unreachable.
 - A found product fills the food form per 100 g, or 100 ml when Open Food Facts gives ml,
   for the user to check; **Measured by** switches the unit between g and ml without changing
-  the values, since some drinks are listed in g (phase 21). **Save and log**
+  the values, since some drinks are listed in g (decision 0042). **Save and log**
   saves the food with its barcode and `catalog_id = 'openfoodfacts'`, so the food keeps the
   ODbL credit, and logs one serving.
 
