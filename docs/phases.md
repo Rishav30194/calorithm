@@ -1507,13 +1507,13 @@ one measured by volume.
   food may also be `oz` or `fl oz`.
 
 **Acceptance criteria:**
-- [ ] For any amount, converting to the other unit and back returns it within the stored
+- [x] For any amount, converting to the other unit and back returns it within the stored
   rounding (property test in `src/domain/portion.test.ts`).
-- [ ] A food measured by weight never offers ml or fl oz, and one measured by volume never
+- [x] A food measured by weight never offers ml or fl oz, and one measured by volume never
   offers g or oz.
-- [ ] Logging 8 fl oz of a 100 ml food stores the same servings as logging 236.6 ml.
-- [ ] A count food (1 roti) shows no unit choice.
-- [ ] The unit choice has a label, 44-pixel targets, and passes axe in both themes at 360
+- [x] Logging 8 fl oz of a 100 ml food stores the same servings as logging 236.6 ml.
+- [x] A count food (1 roti) shows no unit choice.
+- [x] The unit choice has a label, 44-pixel targets, and passes axe in both themes at 360
   pixels.
 
 **Plan** (approved 2026-12-02): two PRs, one after the other.
@@ -1535,3 +1535,10 @@ one measured by volume.
   scanned food's form, **Measured by** keeps the serving's size in g or ml when switching
   from another unit (`1 oz` becomes `28.35 ml`, not `1 ml`); `FoodForm` takes `locale` for
   that. Until PR 2, 0.33.0 shows an ounce food's amount in g or ml.
+- PR 2: `AmountFields` shows a **Unit** choice from `amountUnitsFor` above **Amount**, in
+  the amount step, the plate, and the entry dialog, starting on `useUnits()` (the **Units**
+  setting, metric until the profile is read); a count food shows none. Switching keeps the
+  servings and shows the amount again in the new unit; the hint under **Servings** follows
+  the unit, to one decimal. Tests: `src/ui/log/log.test.tsx` and `e2e/barcode.spec.ts` (fl
+  oz in both themes, 44-pixel targets, axe). Checked in the running app in the dark theme
+  only; the light theme by axe. Version 0.34.0.
