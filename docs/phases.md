@@ -1490,7 +1490,7 @@ PR, decision 0042.
 
 ## Phase 22 — Choosing the unit for an amount
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** enter an amount in g or oz for a food measured by weight, and in ml or fl oz for
 one measured by volume.
@@ -1500,7 +1500,7 @@ one measured by volume.
   or `oz` for weight, `ml` or `fl oz` for volume. It starts on the **Units** setting
   (metric or imperial).
 - Conversions live in `src/domain/portion.ts`: 1 oz = 28.349523125 g, 1 US fl oz =
-  29.5735295625 ml. Which fluid ounce (US or UK) to use gets a decision record.
+  29.5735295625 ml (decision 0043: the US fluid ounce).
 - Never convert between weight and volume: that needs each food's density, which no source
   the app uses gives (milk is about 1.03 g per ml, oil about 0.92).
 - Entries still store servings, so no schema change and no migration. The serving unit on a
@@ -1516,4 +1516,22 @@ one measured by volume.
 - [ ] The unit choice has a label, 44-pixel targets, and passes axe in both themes at 360
   pixels.
 
+**Plan** (approved 2026-12-02): two PRs, one after the other.
+1. **Conversions** (0.33.0): `oz` and `fl oz` (and `ounce`, `ounces`, `fl. oz`, `floz`) in
+   `src/domain/portion.ts`'s units, so a food served in them opens the amount step;
+   `amountUnitsFor`, `amountInUnit`, and `servingsForAmountIn`, refusing a unit from the
+   other dimension; property tests first; decision 0043.
+2. **The choice on screen** (0.34.0): `src/ui/log/AmountFields.tsx` gets a two-option choice
+   beside **Amount**, starting on the **Units** setting, passed in by `LogPicker` and
+   `EntryDialog`; component and browser tests; checked in the running app in both themes.
+- Risks: no schema change, since entries store servings. Ounces show one decimal, steps of
+  about 2.8 g.
+
 **Implementation notes:**
+- PR 1: a food served in `oz` or `fl oz` opens the amount step, in g or ml until PR 2
+  adds the choice. Weights round to two decimals, so `1 oz` is 28.35 g.
+- PR 1, from `/code-review`: ounce spellings are read with periods dropped and spaces
+  collapsed (`fl.oz`, `oz.`, `fluid ounces`), and in brackets (`cup (8 fl oz)`). On the
+  scanned food's form, **Measured by** keeps the serving's size in g or ml when switching
+  from another unit (`1 oz` becomes `28.35 ml`, not `1 ml`); `FoodForm` takes `locale` for
+  that. Until PR 2, 0.33.0 shows an ounce food's amount in g or ml.

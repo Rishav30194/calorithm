@@ -5,7 +5,13 @@ import { isMeasuredByWeight, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { TextField } from '../TextField'
-import { editableNumber, type FoodField, type FoodFormValues, parseFoodForm } from './forms'
+import {
+  editableNumber,
+  type FoodField,
+  type FoodFormValues,
+  parseFoodForm,
+  toNumber,
+} from './forms'
 
 const measuredByOptions: { unit: string; label: string }[] = [
   { unit: 'g', label: strings.foods.editor.byWeight },
@@ -40,6 +46,7 @@ export const foodValues = (food: FoodView, locale: string): FoodFormValues => {
 
 type Props = {
   initial: FoodFormValues
+  locale: string
   // The barcode the food has saved, which can be changed but not removed (decision 0025).
   savedBarcode: string | null
   // Shown under the serving fields, such as where the values came from.
@@ -56,6 +63,7 @@ type Props = {
 // The food fields, shared by the food editor and the picker's barcode flow.
 export const FoodForm = ({
   initial,
+  locale,
   savedBarcode,
   note,
   submitLabel,
@@ -84,6 +92,22 @@ export const FoodForm = ({
 
   const set = (key: FoodField) => (value: string) => {
     const next = { ...values, [key]: value }
+    setValues(next)
+    onValuesChange?.(next)
+  }
+
+  // The serving keeps its size in g or ml, so switching from 1 oz gives 28.35 ml, not 1 ml;
+  // like the switch between g and ml itself, it reads a weight as the same volume.
+  const chooseUnit = (unit: string) => {
+    const size = toNumber(values.servingSize)
+    const current = Number.isFinite(size) ? weightPerServing(size, values.servingUnit) : null
+    const next = {
+      ...values,
+      servingUnit: unit,
+      ...(current && isMeasuredByWeight(values.servingUnit)
+        ? { servingSize: editableNumber(current.amount, locale) }
+        : {}),
+    }
     setValues(next)
     onValuesChange?.(next)
   }
@@ -137,7 +161,7 @@ export const FoodForm = ({
                   name={unitHintId}
                   value={unit}
                   checked={chosenUnit === unit}
-                  onChange={() => set('servingUnit')(unit)}
+                  onChange={() => chooseUnit(unit)}
                   className="size-5 accent-accent"
                 />
                 {label}

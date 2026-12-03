@@ -169,6 +169,49 @@ describe('LogPicker', () => {
     expect(screen.queryByLabelText(/^Amount/)).toBeNull()
   })
 
+  // Phase 22: a serving typed in fluid ounces is a volume, so it asks for the amount.
+  it('opens the amount step for a food served in fl oz, in ml until a unit can be chosen', async () => {
+    const juice: FoodView = {
+      ...oats,
+      id: 'f8',
+      name: 'Juice',
+      servingSize: 1,
+      servingUnit: 'fl oz',
+    }
+    const onPick = vi.fn(async () => true)
+    render(
+      <LogPicker
+        meal="breakfast"
+        picks={{
+          recent: [{ source: { kind: 'food', id: 'f8' }, name: 'Juice', servings: 1, count: 1 }],
+          mostUsed: [],
+          byMeal: { breakfast: [], lunch: [], dinner: [], snacks: [] },
+          scores: new Map(),
+        }}
+        foods={[juice]}
+        recipes={[]}
+        builtIn={undefined}
+        locale="en-US"
+        onPickBuiltIn={vi.fn()}
+        onSearch={vi.fn()}
+        onRetryBuiltIn={vi.fn()}
+        onLookup={vi.fn()}
+        onLogScanned={vi.fn()}
+        onLogNew={vi.fn()}
+        onLogPlate={vi.fn()}
+        onQuickAdd={vi.fn()}
+        onPick={onPick}
+        onClose={vi.fn()}
+      />,
+    )
+    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
+    if (!recent) throw new Error('no recent section')
+    await userEvent.click(within(recent).getByRole('button', { name: /^Juice/ }))
+
+    expect(onPick).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(text.amount.amount('ml'))).toHaveValue('29.6')
+  })
+
   it('logs from the amount step with Enter, and clears its error on Back', async () => {
     const { onPick } = renderPicker(vi.fn(async () => false))
     await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
