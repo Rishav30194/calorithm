@@ -8,6 +8,7 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+screenshots/
 
 # Environment files; only the template is committed
 .env

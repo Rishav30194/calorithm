@@ -9,23 +9,24 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-12-02): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.34.0** (tag `v0.34.0`, #86). Phases 1 to
 11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription, and the UI and UX phases (23 to 29) are written but not started. The hosted project has migrations
+MacroFactor subscription, and phase 23 (the first UI and UX phase) is in progress. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.34.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: the UI and UX phases, 23 to 29** (written 2026-12-03, not started). The user's
-   goal now is a production-quality interface, not new features. The phases come from an
-   audit of every screen at 360 pixels in both themes; the findings sit at the top of
-   "UI and UX phases" in `docs/phases.md`. Start with phase 23 (design foundation): plan
-   it, get approval, then build. The session-start hook still names phase 12 as current,
-   because it picks the first phase not done; phase 12 stays on hold. The first-load
-   budget is 250 kB since decision 0044 (2026-12-03), about 58 kB of room; about 26 kB of
-   unused Supabase clients (realtime, storage, functions) could still be dropped later. The audit's
-   screenshot script and synthetic data lived in a session scratchpad and are gone;
-   phase 23 builds the lasting version. The local database holds that synthetic history
-   for `checkin.user`; `npm run db:reset` clears it.
+0. **Next: phase 23 (design foundation), PR 2 of 4** (tokens and the contrast test,
+   0.35.0). The plan is approved (2026-12-03) and written in `docs/phases.md`, phase 23,
+   with the scope change: only components today's screens use are built now. PR 1 (the
+   screenshot gallery, decisions 0045 and 0046) is this branch. Run `npm run screenshots`
+   before and after each UI PR and compare the PNGs in `screenshots/`. Icons come from
+   Lucide, copied into the repository with both the ISC and Feather MIT notices (decision
+   0045). The UI and UX phases (23 to 29) aim at a production-quality interface, not new
+   features; the audit's findings sit at the top of "UI and UX phases". The session-start
+   hook names phase 12 as current, since it picks the first phase not done; phase 12 stays
+   on hold, so read this item instead. The first-load budget is 250 kB (decision 0044),
+   about 58 kB of room; about 26 kB of unused Supabase clients (realtime, storage,
+   functions) could still be dropped later.
 1. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
    scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed
    in oz or fl oz (0.33.0 and 0.34.0, #85 and #86, decision 0043). No phase is in progress.
