@@ -2,9 +2,13 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import {
+  type AmountUnit,
   amountForServings,
+  amountInUnit,
+  amountUnitsFor,
   isMeasuredByWeight,
   servingsForAmount,
+  servingsForAmountIn,
   weightPerServing,
 } from './portion'
 
@@ -15,6 +19,13 @@ describe('weightPerServing', () => {
     expect(weightPerServing(250, 'ml')).toEqual({ amount: 250, unit: 'ml' })
     expect(weightPerServing(0.5, 'kg')).toEqual({ amount: 500, unit: 'g' })
     expect(weightPerServing(1, 'l')).toEqual({ amount: 1000, unit: 'ml' })
+  })
+
+  it('reads a serving in ounces or US fluid ounces as grams or ml (decision 0043)', () => {
+    expect(weightPerServing(1, 'oz')).toEqual({ amount: 28.35, unit: 'g' })
+    expect(weightPerServing(4, ' Ounces ')).toEqual({ amount: 113.4, unit: 'g' })
+    expect(weightPerServing(8, 'fl oz')).toEqual({ amount: 236.59, unit: 'ml' })
+    expect(weightPerServing(1, 'FL. OZ')).toEqual({ amount: 29.57, unit: 'ml' })
   })
 
   it('reads the weight in brackets, as the built-in foods give it, per serving counted', () => {
@@ -35,6 +46,8 @@ describe('isMeasuredByWeight', () => {
   it('is true only when the serving itself is a weight or volume', () => {
     expect(isMeasuredByWeight('g')).toBe(true)
     expect(isMeasuredByWeight('ML')).toBe(true)
+    expect(isMeasuredByWeight('oz')).toBe(true)
+    expect(isMeasuredByWeight('fl oz')).toBe(true)
     expect(isMeasuredByWeight('tsp (3 g)')).toBe(false)
     expect(isMeasuredByWeight('roti')).toBe(false)
   })
@@ -73,6 +86,65 @@ describe('servingsForAmount and amountForServings', () => {
           expect(Math.abs(back - grams)).toBeLessThanOrEqual(weight * 0.005 + 0.05)
         },
       ),
+    )
+  })
+})
+
+describe('amountUnitsFor', () => {
+  it('offers ounces for a weight and fluid ounces for a volume, never across', () => {
+    expect(amountUnitsFor('g')).toEqual(['g', 'oz'])
+    expect(amountUnitsFor('ml')).toEqual(['ml', 'fl oz'])
+  })
+})
+
+describe('amountInUnit and servingsForAmountIn', () => {
+  const hundredMl = { amount: 100, unit: 'ml' } as const
+  const hundredG = { amount: 100, unit: 'g' } as const
+
+  it('stores the same servings for 8 fl oz as for 236.6 ml of a 100 ml serving', () => {
+    expect(servingsForAmountIn(8, hundredMl, 'fl oz')).toBe(2.37)
+    expect(servingsForAmountIn(236.6, hundredMl, 'ml')).toBe(2.37)
+  })
+
+  it('shows servings in the unit chosen, to one decimal', () => {
+    expect(amountInUnit(1, hundredG, 'oz')).toBe(3.5)
+    expect(amountInUnit(1, hundredG, 'g')).toBe(100)
+    expect(amountInUnit(2.37, hundredMl, 'fl oz')).toBe(8)
+  })
+
+  it('refuses a unit from the other dimension, which would need the food’s density', () => {
+    expect(() => servingsForAmountIn(1, hundredG, 'fl oz')).toThrow()
+    expect(() => amountInUnit(1, hundredMl, 'oz')).toThrow()
+  })
+
+  it('round-trips servings through any unit within one shown step', () => {
+    const units: AmountUnit[] = ['g', 'oz', 'ml', 'fl oz']
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 100_000 }).map((hundredths) => hundredths / 100),
+        fc.integer({ min: 1, max: 100_000 }).map((tenths) => tenths / 10),
+        fc.constantFrom(...units),
+        (servings, weight, unit) => {
+          const base = unit === 'g' || unit === 'oz' ? 'g' : 'ml'
+          const perServing = { amount: weight, unit: base } as const
+          const back = servingsForAmountIn(
+            amountInUnit(servings, perServing, unit),
+            perServing,
+            unit,
+          )
+          // One shown step is 0.1 of the unit; an ounce is under 30 g or ml.
+          const step = unit === 'g' || unit === 'ml' ? 0.1 : 3
+          expect(Math.abs(back - servings)).toBeLessThanOrEqual(step / 2 / weight + 0.005)
+        },
+      ),
+    )
+  })
+
+  it('matches the plain functions when the unit is the serving’s own', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 100_000 }), (grams) => {
+        expect(servingsForAmountIn(grams, hundredG, 'g')).toBe(servingsForAmount(grams, hundredG))
+      }),
     )
   })
 })

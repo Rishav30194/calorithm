@@ -62,3 +62,4 @@ change a decision, write a new record that supersedes the old one.
 | [0040](0040-labels-through-live-text.md) | Nutrition labels read through Live Text and Paste, with photo reading as a fallback | Accepted; fallback removed by 0041 |
 | [0041](0041-label-photo-reading-removed.md) | Label photo reading removed; Live Text and Paste is the only way to read a label | Accepted |
 | [0042](0042-scanned-food-unit-chosen-by-hand.md) | A scanned food's g or ml chosen by hand, not guessed | Accepted |
+| [0043](0043-ounces-and-us-fluid-ounces.md) | Ounces and US fluid ounces, converted only within weight or volume | Accepted |

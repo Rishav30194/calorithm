@@ -20,7 +20,8 @@ from a barcode scan or a nutrition label log one serving without the amount step
    **Volume (ml)**, save, and see **Amount (ml)** on the entry; then mark the phase done in
    `docs/phases.md`. Open Food Facts' data is the cause, not the app (decision 0042), so
    nothing is guessed. Next: phase 22 (oz and fl oz in the amount step, never converting
-   between weight and volume); write its plan and get it approved before any code.
+   between weight and volume). Plan approved 2026-12-02: PR 1 (conversions, 0.33.0) on
+   `feature/phase-22-conversions`, then PR 2 (the choice on screen, 0.34.0).
 1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
