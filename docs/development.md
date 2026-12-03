@@ -25,6 +25,7 @@ Commands, branches, commits, PRs, and releases.
 | `npm run test:e2e` | Playwright end-to-end tests with axe |
 | `npm run check:fast` | Type check, `biome ci`, and unit tests: run before each commit |
 | `npm run check:full` | Everything, plus the build and bundle size check: run before each PR |
+| `npm run screenshots` | Every screen and main dialog at 360 pixels in both themes, into `screenshots/`, for reviewing UI changes (local Supabase must be running) |
 | `node scripts/make-icons.mjs` | Render the PNG app icons from `public/icon.svg` |
 
 ## Adding a database change
@@ -119,8 +120,9 @@ and service-role keys are never used by the app.
 
 - **Ports:** the API runs on `55321` and Postgres on `55322`, instead of Supabase's defaults
   (`54321` and up), so this project can run beside another local Supabase project.
-- **Seed users:** `supabase/seed.sql` creates `seed.user@calorithm.test` and
-  `second.user@calorithm.test`, both with password `Local-Seed-Pass-2026`. They're synthetic
-  and exist only in local databases.
+- **Seed users:** `supabase/seed.sql` creates `seed.user@calorithm.test`,
+  `second.user@calorithm.test`, and the other synthetic users it lists, all with password
+  `Local-Seed-Pass-2026`. They exist only in local databases. `screens.user` belongs to
+  `npm run screenshots`, which replaces its history on each run; no test uses it.
 - **Auth settings:** `supabase/config.toml` turns sign-ups off and requires passwords of at
   least 12 characters with upper case, lower case, and digits, matching the hosted project.

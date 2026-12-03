@@ -1,0 +1,228 @@
+// Screenshots every screen and the main dialogs at 360 pixels wide, in the light and dark
+// themes, for reviewing UI changes before and after (decision 0046). It never fails a build;
+// it's for looking at. Usage, with local Supabase running (npm run db:start):
+//   npm run screenshots
+// The PNGs land in screenshots/light and screenshots/dark, replaced on each run.
+//
+// It writes synthetic history for screens.user@calorithm.test, a seed user no test uses,
+// then signs in to a development server on its own port and saves that day's check-in.
+import { execFileSync, spawn } from 'node:child_process'
+import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+
+import { chromium } from '@playwright/test'
+
+const port = 5199
+const base = `http://localhost:${port}/calorithm/`
+const outDir = 'screenshots'
+const user = {
+  id: 'd0000000-0000-4000-8000-000000000010',
+  email: 'screens.user@calorithm.test',
+  password: 'Local-Seed-Pass-2026',
+}
+// Local Supabase's database container, named after project_id in supabase/config.toml.
+const container = 'supabase_db_calorithm'
+
+const writeHistory = () => {
+  try {
+    execFileSync(
+      'docker',
+      [
+        'exec',
+        '-i',
+        container,
+        'psql',
+        '-U',
+        'postgres',
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-q',
+        '-v',
+        `uid=${user.id}`,
+      ],
+      {
+        input: readFileSync('scripts/screenshots-history.sql', 'utf8'),
+        stdio: ['pipe', 'ignore', 'inherit'],
+      },
+    )
+  } catch {
+    console.error(
+      'screenshots: cannot write the synthetic history. Is local Supabase running? npm run db:start',
+    )
+    process.exit(1)
+  }
+}
+
+const startServer = async () => {
+  const server = spawn(
+    'node',
+    ['scripts/with-local-env.mjs', 'npx', 'vite', '--port', String(port), '--strictPort'],
+    {
+      stdio: 'ignore',
+    },
+  )
+  for (let i = 0; i < 60; i++) {
+    try {
+      if ((await fetch(base)).ok) return server
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  server.kill()
+  console.error(`screenshots: the development server didn't start on port ${port}.`)
+  process.exit(1)
+}
+
+let failures = 0
+
+const run = async (browser, scheme) => {
+  const dir = `${outDir}/${scheme}`
+  mkdirSync(dir, { recursive: true })
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 780 },
+    colorScheme: scheme,
+    hasTouch: true,
+  })
+  const page = await context.newPage()
+
+  // A fresh load for each shot: the app uses hash routes, so going to another hash alone
+  // would keep any open dialog.
+  const open = async (hash) => {
+    await page.goto('about:blank')
+    await page.goto(`${base}${hash}`)
+    await page.getByRole('navigation').waitFor()
+    await page.waitForLoadState('networkidle')
+  }
+  const shot = async (name, action, fullPage = true) => {
+    try {
+      await action()
+      await page.waitForTimeout(400)
+      // A whole page is shot by making the window as tall as the page, so the fixed tab bar
+      // sits at the end instead of across the middle, as Playwright's fullPage leaves it.
+      if (fullPage) {
+        const height = await page.evaluate(() => document.documentElement.scrollHeight)
+        await page.setViewportSize({ width: 360, height })
+        await page.waitForTimeout(200)
+      }
+      await page.screenshot({ path: `${dir}/${name}.png` })
+    } catch (error) {
+      failures++
+      console.error(`screenshots: ${scheme} ${name} failed: ${String(error).split('\n')[0]}`)
+    } finally {
+      await page.setViewportSize({ width: 360, height: 780 })
+    }
+  }
+  const pickerFor = async (meal) => {
+    await open('#/log')
+    await page.getByRole('button', { name: `Add to ${meal}` }).click()
+    await page.getByRole('dialog').waitFor()
+  }
+
+  await page.goto(base)
+  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Password').fill(user.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('navigation').waitFor()
+
+  // The history is new each run, so today's check-in is due; saving it sets the targets.
+  await open('#/checkin')
+  const save = page.getByRole('button', { name: 'Save check-in' })
+  if (await save.isVisible()) {
+    await save.click()
+    await page.getByText('Saved. Your targets are updated.').waitFor()
+  }
+
+  // Each screen once at the phone's height, as it first appears, and once whole.
+  for (const [name, hash] of [
+    ['log', '#/log'],
+    ['foods', '#/log/foods'],
+    ['food-new', '#/log/foods/new'],
+    ['recipes', '#/log/recipes'],
+    ['recipe-edit', '#/log/recipes/e0000000-0000-4000-8000-000000000001'],
+    ['weight', '#/weight'],
+    ['checkin', '#/checkin'],
+    ['progress', '#/progress'],
+    ['settings', '#/settings'],
+  ]) {
+    await shot(`${name}-first-screen`, () => open(hash), false)
+    await shot(name, () => open(hash))
+  }
+
+  await shot('log-picker', () => pickerFor('Dinner'), false)
+  await shot(
+    'log-picker-search',
+    async () => {
+      await pickerFor('Dinner')
+      await page.getByRole('searchbox').fill('roti')
+      await page.getByText('Built-in foods').waitFor()
+    },
+    false,
+  )
+  await shot(
+    'log-picker-amount',
+    async () => {
+      await pickerFor('Dinner')
+      await page.getByRole('dialog').getByRole('button', { name: /^Oats/ }).first().click()
+    },
+    false,
+  )
+  await shot(
+    'log-picker-plate',
+    async () => {
+      await pickerFor('Dinner')
+      await page
+        .getByRole('button', { name: 'Add Chicken breast curry to the plate' })
+        .first()
+        .click()
+      await page.getByRole('button', { name: 'Add Roti to the plate' }).first().click()
+    },
+    false,
+  )
+  await shot(
+    'log-picker-quick-add',
+    async () => {
+      await pickerFor('Snacks')
+      await page.getByRole('button', { name: 'Quick add' }).click()
+    },
+    false,
+  )
+  await shot(
+    'log-entry',
+    async () => {
+      await open('#/log')
+      await page
+        .getByRole('main')
+        .getByRole('button', { name: /^Banana/ })
+        .first()
+        .click()
+      await page.getByRole('dialog').waitFor()
+    },
+    false,
+  )
+  await shot(
+    'log-select',
+    async () => {
+      await open('#/log')
+      await page.getByRole('button', { name: 'Select', exact: true }).click()
+    },
+    false,
+  )
+
+  await context.close()
+}
+
+writeHistory()
+rmSync(outDir, { recursive: true, force: true })
+const server = await startServer()
+const browser = await chromium.launch()
+try {
+  await run(browser, 'light')
+  await run(browser, 'dark')
+} finally {
+  await browser.close()
+  server.kill()
+}
+console.log(
+  `screenshots: written to ${outDir}/light and ${outDir}/dark${failures ? `, ${failures} failed` : ''}.`,
+)
+process.exit(failures ? 1 : 0)

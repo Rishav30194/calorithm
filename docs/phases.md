@@ -1589,38 +1589,63 @@ Rules for every phase here:
 
 ## Phase 23 — Design foundation
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** one set of tokens and components that every later phase builds with.
 
 **Scope:**
 - **Tokens** in `src/index.css`, light and dark: a type scale (display, title, heading,
-  body, caption) with tabular figures for numbers; a spacing scale; radii; two surface
-  levels for cards on a background; and colors for kcal, protein, carbs, and fat that keep
-  3 to 1 contrast as graphics and 4.5 to 1 as text in both themes.
-- **Components** in `src/ui/kit/`: `Button` (primary, secondary, quiet, danger),
-  `IconButton` (always named), `Card`, `ListRow`, `SectionHeader`, `SegmentedControl`,
-  `ProgressBar`, `Stat` (a number with its label and unit), `Menu` (an overflow menu),
-  `Sheet` (a bottom sheet on phones, a centered dialog on wide screens), `Toast`,
-  `EmptyState`, and `Skeleton`.
-- **Icons:** about 15 inline SVG icons (chevrons, plus, search, barcode, menu, check,
-  scale, chart, calendar, gear, close). A decision record chooses between drawing them in
-  the repository and an icon package, by bundle cost and licence.
+  body, caption, small) with tabular figures for numbers; radii for controls and cards; a
+  raised surface level for cards; `--divider` for separators and `--control-border` for
+  the edges of inputs and buttons at 3 to 1 or more (today's `--border` measures 2.3 to 2.6
+  to 1, under WCAG's 3 to 1 for control edges, which axe doesn't check); and colors for
+  kcal, protein, carbs, and fat that keep 3 to 1 contrast as graphics and 4.5 to 1 as text
+  in both themes.
+- **Components** in `src/ui/kit/`, only those today's screens use: `Button` (primary,
+  secondary, quiet, danger), `IconButton` (always named), `Card`, `SectionHeader`,
+  `ListRow`, `SegmentedControl`, `ProgressBar`, and `Stat` (a number with its label and
+  unit). `Toast`, `Menu`, `Sheet`, `EmptyState`, and `Skeleton` are built in phases 24,
+  25, 26, and 29, where first used (decided 2026-12-03).
+- **Icons:** about 15 SVG icons copied from Lucide into one file with its ISC licence
+  notice, with no package added (decision 0045).
 - Move every existing button, card, and segmented choice onto the kit, with the same names
   and behavior. Layouts change only where a component replaces hand-written markup.
-- **A visual check:** a script that screenshots every screen at 360 pixels in both themes
-  from a synthetic data set, for review before and after each UI PR. A decision record
-  chooses between Playwright screenshot comparisons in the test suite and a review-only
-  gallery (screenshots differ between macOS and the Linux CI runners).
+- **A visual check:** `npm run screenshots` writes every screen and the main dialogs at 360
+  pixels in both themes to `screenshots/` (gitignored), from synthetic history for
+  `screens.user`, for review before and after each UI PR. It never runs in a build or CI
+  (decision 0046).
 
 **Acceptance criteria:**
-- [ ] No screen sets a color, radius, or font size outside the tokens; a test or lint rule
-  checks it.
-- [ ] Every kit component has unit tests for its states and accessible name, and axe passes
-  on a page of all of them in both themes.
+- [ ] No screen sets a color, radius, or font size outside the tokens; a test checks it.
+- [ ] A test checks every text token at 4.5 to 1 and every graphic token at 3 to 1 on both
+  surfaces in both themes.
+- [ ] Every kit component has unit tests for its states, accessible name, and 44-pixel
+  target, and axe passes in both themes on every screen that uses it (the browser tests).
 - [ ] All existing tests pass unchanged, apart from renamed controls.
 - [ ] First-load JavaScript stays under 250 kB.
-- [ ] The screenshot script runs against `npm run dev` with synthetic data only.
+- [ ] The screenshot script runs against a local development server with synthetic data
+  only.
+
+**Plan** (approved 2026-12-03): four PRs, one after the other.
+1. **Screenshot gallery** (no version change): `scripts/screenshots.mjs`, its synthetic
+   history in `scripts/screenshots-history.sql`, the `screens.user` seed user, the
+   `npm run screenshots` script, and decisions 0045 and 0046. Then a "before" set.
+2. **Tokens and the contrast test** (0.35.0): the tokens above, a Vitest test that reads
+   `src/index.css` and checks the contrast pairs, and a test that fails on a type size
+   outside the scale in `src/ui`. Visible change: control edges and the new sizes.
+3. **Kit** (0.36.0): the components and icons, each with unit tests; the log screen, the
+   picker, and the dialogs move onto them.
+4. **The other screens** (0.37.0): weight, check-in, progress, settings, foods, recipes, and
+   backup move onto the kit; a test fails on `bg-accent` or a hand-written button class
+   outside `src/ui/kit/`. Then an "after" set, and both themes checked in the running app.
+- Each PR reports its bundle change; the kit and icons should add about 4 to 7 kB
+  (estimate).
+
+**Implementation notes:**
+- PR 1: the gallery writes the history through `docker exec` and psql each run, so the six
+  weeks always end today, then saves that day's check-in through the app on its own
+  development server (port 5199). Whole pages are shot by growing the window to the page's
+  height, so the fixed tab bar sits at the end. 25 shots per theme, about a minute.
 
 ## Phase 24 — App shell and navigation
 
@@ -1635,8 +1660,8 @@ Rules for every phase here:
   screens, and a slot for one action or an overflow menu. Foods, recipes, and the food
   and recipe editors get their own titles ("Foods", "New food") in place of "Log" and the
   "Back to…" links.
-- **Feedback:** saves, copies, and removals confirm with a toast instead of inline text
-  that shifts the page. Errors that need a retry stay inline, next to what failed.
+- **Feedback:** saves, copies, and removals confirm with a toast (the kit's `Toast`, built
+  here) instead of inline text that shifts the page. Errors that need a retry stay inline, next to what failed.
 - Each tab keeps its scroll position when you leave and come back.
 - The sync badge and update banner use the kit and sit where they don't cover content.
 
@@ -1660,7 +1685,8 @@ Rules for every phase here:
   button, and the target bars. kcal eaten or left as the large number, protein as the
   second, carbs and fat as a quieter line; the eaten and left switch stays.
 - **Meal sections:** each meal a card whose header holds the name, its kcal and protein,
-  and a **+** button ("Add to Breakfast"). **Copy from…** moves to the meal's overflow menu.
+  and a **+** button ("Add to Breakfast"). **Copy from…** moves to the meal's overflow menu
+  (the kit's `Menu`, built here).
   An empty meal is one line, not a paragraph and two buttons.
 - **Entry rows:** name, amount, and kcal on one line, protein under it. The amount shows in
   the food's own unit where it has one ("3 pieces", "80 g") instead of "servings". Carbs
@@ -1685,7 +1711,8 @@ Rules for every phase here:
 **Goal:** find, size, and log a food in as few taps as today or fewer, with less on screen.
 
 **Scope:**
-- **Picker as a sheet:** full height on phones, with the search field at the top and the
+- **Picker as a sheet** (the kit's `Sheet`, built here, which later replaces `Modal`):
+  full height on phones, with the search field at the top and the
   four sources (scan, enter barcode, nutrition label, quick add) as one row of compact
   icon buttons under it.
 - **Rows:** every suggestion (usual, recent, most used, results) shows kcal and protein,
@@ -1767,7 +1794,8 @@ Rules for every phase here:
 
 **Scope:**
 - **States:** skeletons in place of "Loading…" on every screen; empty states with one line
-  and one action; error states with **Try again**, all through the kit.
+  and one action; error states with **Try again**, all through the kit (`Skeleton` and
+  `EmptyState`, built here).
 - **Motion:** short transitions for sheets, menus, and toasts, turned off under
   `prefers-reduced-motion`.
 - **Text size:** the layout holds at the iPhone's larger text settings and at 200% browser
