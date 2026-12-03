@@ -1770,7 +1770,9 @@ iPhone check passed
   Positions are saved on each scroll event, since by the time a new screen renders the
   browser may have clamped the old position; restoring runs before paint and retries every
   50 ms for up to a second while content loads, stopping when the reader touches, wheels,
-  or types. Unit tests fake the page's height; a browser test scrolls the log, visits
+  or types. From `/code-review`: positions the browser clamps during a restore aren't saved
+  (leaving early kept a too-low spot), and the restore runs on a new key or top-screen flag
+  only, not on a new route object. Unit tests fake the page's height; a browser test scrolls the log, visits
   Weight, comes back, and opens Foods (it waits for the sync badge to go, since that row
   changes the page's height). The update banner already used the kit (phase 23) and sits in
   the page's flow above the shell, so it pushes content down; it needed no change. First-load

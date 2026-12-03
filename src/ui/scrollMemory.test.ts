@@ -121,6 +121,34 @@ describe('useScrollMemory', () => {
     expect(scrollTo.mock.calls.length).toBe(calls)
   })
 
+  it('keeps the remembered spot when the reader leaves before a restore lands', () => {
+    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
+      initialProps: at(log),
+    })
+    scrolledTo(2000)
+    rerender(at(weight))
+    // Back on the log while it's still short: the browser clamps each try to 200.
+    height = 1000
+    rerender(at(log))
+    vi.advanceTimersByTime(100)
+    rerender(at(weight))
+    height = 5000
+    rerender(at(log))
+    expect(window.scrollY).toBe(2000)
+  })
+
+  it('leaves the page alone when the shell renders again on the same screen', () => {
+    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
+      initialProps: at(log),
+    })
+    rerender(at(foods))
+    scrolledTo(700)
+    scrollTo.mockClear()
+    rerender(at({ tab: 'log', screen: 'foods' }))
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(window.scrollY).toBe(700)
+  })
+
   it('stops restoring once the reader scrolls', () => {
     const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
       initialProps: at(log),
