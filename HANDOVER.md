@@ -15,10 +15,13 @@ through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: phase 24 (app shell and navigation), PR 3 of 3** (scroll and finish, 0.40.0),
-   then the user's iPhone check of the phase, safe areas included. The plan is approved
-   (2026-12-03) and written in `docs/phases.md`, phase 24. PR 1 (#94, header and tab bar,
-   0.38.0) is merged; PR 2 (toasts, 0.39.0, decision 0047) is this branch. Confirm a
+0. **Next: the user's iPhone check of phase 24, then phase 25** (the log screen). Phase
+   24's three PRs are built: header and tab bar (#94, 0.38.0), toasts (#95, 0.39.0,
+   decision 0047), and scroll memory (0.40.0, this branch). Three of four criteria are
+   ticked; the last, nothing under the home indicator or the status bar when installed,
+   needs the phone. Things to check: tab icons and the current tab's pill, back chevrons on
+   Foods and the editors, a toast after a weigh-in, each tab keeping its scroll position,
+   and the safe areas when installed. Once it passes, set phase 24 to Done. Confirm a
    success with `useToast().show(...)`; errors stay inline (decision 0047). A command that
    edits files and then commits runs nothing if the commit hook blocks it, since the hook
    checks the whole command first; edit in one command, commit in the next. Phase 23 (design foundation) is done (2026-12-03, 0.35.0 to 0.37.0, #90
@@ -30,7 +33,7 @@ from a barcode scan or a nutrition label log one serving without the amount step
    interface, not new features; the audit's findings sit at the top of "UI and UX phases".
    The session-start hook names phase 12 as current, since it picks the first phase not
    done; phase 12 stays on hold, so read this item instead. The first-load budget is 250 kB
-   (decision 0044), 193.4 kB used; about 26 kB of unused Supabase clients (realtime,
+   (decision 0044), 193.6 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later.
 1. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
    scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed

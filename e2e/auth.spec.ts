@@ -60,3 +60,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+// Phase 24: each tab keeps its scroll position; inner screens open at the top. A short window
+// makes the log screen scroll even with nothing logged.
+test('each tab keeps its scroll position, and inner screens open at the top', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 480 })
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Log' })).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const scrollY = () => page.evaluate(() => window.scrollY)
+  // The meals render after the day loads, and the header's sync badge goes once the first
+  // sync ends; both change the page's height, so scroll once they've settled.
+  await expect(page.getByRole('region', { name: 'Snacks' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('status')).toHaveCount(0)
+
+  await page.evaluate(() => window.scrollTo(0, 300))
+  await expect.poll(scrollY).toBe(300)
+
+  await nav.getByRole('link', { name: 'Weight' }).click()
+  await expect(page.getByRole('heading', { name: 'Weight' })).toBeVisible()
+  await expect.poll(scrollY).toBe(0)
+
+  await nav.getByRole('link', { name: 'Log' }).click()
+  await expect(page.getByRole('heading', { name: 'Log' })).toBeVisible()
+  await expect.poll(scrollY).toBe(300)
+
+  await page
+    .getByRole('navigation', { name: 'Foods and recipes' })
+    .getByRole('link', { name: 'Foods' })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
+  await expect.poll(scrollY).toBe(0)
+})
