@@ -5,6 +5,8 @@ import type { FoodView } from '@/data/foods'
 import type { CatalogState } from '@/data/logHooks'
 import { strings } from '@/strings'
 
+import { Button } from '../kit/Button'
+import { ListRow } from '../kit/ListRow'
 import { TextField } from '../TextField'
 import { BuiltInMatches } from './BuiltInMatches'
 
@@ -65,19 +67,15 @@ export const FoodPicker = ({ foods, detailOf, onPick, builtIn, onClose }: Props)
         event.preventDefault()
         onClose()
       }}
-      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-bg p-4 text-text backdrop:bg-bg/80"
+      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-raised p-4 text-text backdrop:bg-bg/80"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id={titleId} className="text-heading font-semibold">
           {text.title}
         </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 rounded-control px-3 font-medium"
-        >
+        <Button onClick={onClose} variant="quiet">
           {text.close}
-        </button>
+        </Button>
       </div>
       {failed && (
         <p role="alert" className="text-danger">
@@ -89,16 +87,12 @@ export const FoodPicker = ({ foods, detailOf, onPick, builtIn, onClose }: Props)
       {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-divider">
           {shown.map((food) => (
-            <li key={food.id}>
-              <button
-                type="button"
-                onClick={() => onPick(food)}
-                className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left"
-              >
-                <span className="font-medium">{food.name}</span>
-                <span className="text-caption text-muted">{detailOf(food)}</span>
-              </button>
-            </li>
+            <ListRow
+              key={food.id}
+              title={food.name}
+              detail={detailOf(food)}
+              onClick={() => onPick(food)}
+            />
           ))}
         </ul>
       )}

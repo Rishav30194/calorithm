@@ -3,6 +3,8 @@ import type { LoggedEntry } from '@/data/log'
 import type { Units } from '@/data/profile'
 import { entryFits, servingFits } from '@/domain/limits'
 import { strings } from '@/strings'
+
+import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
 import { AmountFields } from './AmountFields'
 
@@ -73,16 +75,11 @@ export const EntryDialog = ({ entry, locale, units, onSave, onRemove, onClose }:
             {text.failed}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-        >
+        <Button type="submit" disabled={busy} variant="primary">
           {text.save}
-        </button>
+        </Button>
         <div className="flex gap-2">
-          <button
-            type="button"
+          <Button
             disabled={busy}
             onClick={() =>
               void run(async () => {
@@ -90,17 +87,14 @@ export const EntryDialog = ({ entry, locale, units, onSave, onRemove, onClose }:
                 return true
               })
             }
-            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium text-danger disabled:opacity-60"
+            tone="danger"
+            className="flex-1"
           >
             {text.remove}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
-          >
+          </Button>
+          <Button onClick={onClose} className="flex-1">
             {text.cancel}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

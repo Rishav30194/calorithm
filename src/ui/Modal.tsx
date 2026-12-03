@@ -28,7 +28,7 @@ export const Modal = ({ title, onClose, children, action }: Props) => {
         event.preventDefault()
         onClose()
       }}
-      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-bg p-4 text-text backdrop:bg-bg/80"
+      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-raised p-4 text-text backdrop:bg-bg/80"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id={titleId} className="text-heading font-semibold">

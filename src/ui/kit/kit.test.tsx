@@ -1,0 +1,256 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import { Button, ButtonLink } from './Button'
+import { Card } from './Card'
+import { IconButton } from './IconButton'
+import { PlusIcon } from './icons'
+import { ListRow } from './ListRow'
+import { ProgressBar } from './ProgressBar'
+import { SectionHeader } from './SectionHeader'
+import { SegmentedControl } from './SegmentedControl'
+
+// jsdom lays nothing out, so a 44-pixel target is checked through the class that sets it.
+const hasTarget = (element: HTMLElement) =>
+  expect(element.className).toMatch(/\b(min-h-11|min-h-14|size-11)\b/)
+
+describe('Button', () => {
+  it('is a named, 44-pixel button that reports clicks', async () => {
+    const onClick = vi.fn()
+    render(<Button onClick={onClick}>Save</Button>)
+    const button = screen.getByRole('button', { name: 'Save' })
+    hasTarget(button)
+    expect(button).toHaveAttribute('type', 'button')
+    await userEvent.click(button)
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('submits a form when asked to', () => {
+    render(<Button type="submit">Show</Button>)
+    expect(screen.getByRole('button', { name: 'Show' })).toHaveAttribute('type', 'submit')
+  })
+
+  it('ignores clicks while disabled', async () => {
+    const onClick = vi.fn()
+    render(
+      <Button onClick={onClick} disabled>
+        Save
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Save' })
+    expect(button).toBeDisabled()
+    await userEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['primary', /\bbg-accent\b/],
+    ['secondary', /\bborder-control\b/],
+    ['quiet', /^(?!.*\b(bg-accent|border)\b)/],
+    ['danger', /\bbg-danger\b.*\btext-accent-text\b/],
+  ] as const)('draws the %s variant from the tokens', (variant, pattern) => {
+    render(<Button variant={variant}>Go</Button>)
+    expect(screen.getByRole('button', { name: 'Go' }).className).toMatch(pattern)
+  })
+
+  it('colors the text by tone', () => {
+    render(
+      <>
+        <Button tone="danger">Remove</Button>
+        <Button variant="quiet" tone="accent">
+          Change
+        </Button>
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveClass('text-danger')
+    expect(screen.getByRole('button', { name: 'Change' })).toHaveClass('text-accent')
+  })
+
+  it('takes a label that names it beyond its visible text', () => {
+    render(<Button aria-label="Add to Lunch">Add</Button>)
+    expect(screen.getByRole('button', { name: 'Add to Lunch' })).toHaveTextContent('Add')
+  })
+
+  it('keeps layout classes it is given', () => {
+    render(<Button className="flex-1 self-start">Cancel</Button>)
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('flex-1', 'self-start')
+  })
+})
+
+describe('ButtonLink', () => {
+  it('is a link that looks like a button', () => {
+    render(<ButtonLink href="#/log/foods">Foods</ButtonLink>)
+    const link = screen.getByRole('link', { name: 'Foods' })
+    expect(link).toHaveAttribute('href', '#/log/foods')
+    hasTarget(link)
+  })
+})
+
+describe('IconButton', () => {
+  it('is named by its label, not by its icon', async () => {
+    const onClick = vi.fn()
+    render(
+      <IconButton label="Add Oats to the plate" onClick={onClick}>
+        <PlusIcon />
+      </IconButton>,
+    )
+    const button = screen.getByRole('button', { name: 'Add Oats to the plate' })
+    hasTarget(button)
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    await userEvent.click(button)
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Card', () => {
+  it('is a named region when given a label', () => {
+    render(
+      <Card as="section" label="Targets">
+        Body
+      </Card>,
+    )
+    expect(screen.getByRole('region', { name: 'Targets' })).toHaveClass('bg-surface')
+  })
+
+  it('is a plain block otherwise', () => {
+    render(<Card>Body</Card>)
+    expect(screen.getByText('Body').tagName).toBe('DIV')
+  })
+})
+
+describe('SectionHeader', () => {
+  it('shows a heading at the level asked, with its detail', () => {
+    render(<SectionHeader title="Lunch" level={3} detail="640 kcal" />)
+    expect(screen.getByRole('heading', { level: 3, name: 'Lunch' })).toBeInTheDocument()
+    expect(screen.getByText('640 kcal')).toBeInTheDocument()
+  })
+})
+
+describe('ListRow', () => {
+  it('opens on tap and shows its title and detail', async () => {
+    const onClick = vi.fn()
+    render(
+      <ul>
+        <ListRow title="Oats" detail="2 servings" onClick={onClick} />
+      </ul>,
+    )
+    const row = screen.getByRole('button', { name: /^Oats/ })
+    hasTarget(row)
+    expect(row).toHaveTextContent('2 servings')
+    await userEvent.click(row)
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('ignores taps while disabled', async () => {
+    const onClick = vi.fn()
+    render(
+      <ul>
+        <ListRow title="Oats" onClick={onClick} disabled />
+      </ul>,
+    )
+    const row = screen.getByRole('button', { name: /^Oats/ })
+    expect(row).toBeDisabled()
+    await userEvent.click(row)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('puts a trailing control beside the row, not inside it', () => {
+    render(
+      <ul>
+        <ListRow
+          title="Oats"
+          onClick={() => {}}
+          trailing={
+            <IconButton label="Add Oats to the plate" onClick={() => {}}>
+              <PlusIcon />
+            </IconButton>
+          }
+        />
+      </ul>,
+    )
+    const row = screen.getByRole('button', { name: /^Oats/ })
+    const add = screen.getByRole('button', { name: 'Add Oats to the plate' })
+    expect(row.contains(add)).toBe(false)
+  })
+})
+
+describe('SegmentedControl', () => {
+  const options = [
+    { value: 'eaten', label: 'Eaten' },
+    { value: 'left', label: 'Left' },
+  ] as const
+
+  it('is a named group of radios with the current one checked', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    expect(screen.getByRole('group', { name: 'Show' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Eaten' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Left' })).not.toBeChecked()
+  })
+
+  it('reports the option picked', async () => {
+    const onChange = vi.fn()
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={onChange}
+      />,
+    )
+    await userEvent.click(screen.getByRole('radio', { name: 'Left' }))
+    expect(onChange).toHaveBeenCalledWith('left')
+  })
+
+  it('gives each option a 44-pixel target', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    const label = screen.getByRole('radio', { name: 'Left' }).closest('label')
+    if (!label) throw new Error('no label')
+    hasTarget(label)
+  })
+})
+
+describe('ProgressBar', () => {
+  const fill = () => {
+    const bar = document.querySelector('[data-fill]')
+    if (!(bar instanceof HTMLElement)) throw new Error('no fill')
+    return bar
+  }
+
+  it.each([
+    [0.5, '50%'],
+    [1.4, '100%'],
+    [-0.2, '0%'],
+  ])('fills %s of the bar as %s, hidden from screen readers', (share, width) => {
+    const { container } = render(<ProgressBar share={share} tone="kcal" />)
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+    expect(fill().style.width).toBe(width)
+  })
+
+  it('fills an unknown share as empty', () => {
+    render(<ProgressBar share={Number.NaN} tone="protein" />)
+    expect(fill().style.width).toBe('0%')
+  })
+
+  it.each(['kcal', 'protein', 'accent'] as const)('colors the %s fill from its token', (tone) => {
+    render(<ProgressBar share={0.5} tone={tone} />)
+    expect(fill()).toHaveClass(`bg-${tone}`)
+  })
+})

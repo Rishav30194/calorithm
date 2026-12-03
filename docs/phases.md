@@ -1662,6 +1662,24 @@ Rules for every phase here:
   one suppression with its reason covers it. Visible changes: darker control edges in
   light, brighter in dark, lighter dividers, and the trend and estimate numbers at 1.75
   rem. The gallery's entries now have distinct times, so two runs give identical images.
+- PR 3 (0.36.0): `src/ui/kit/` holds `Button` and `ButtonLink` (variants primary,
+  secondary, and quiet; tones default, accent, and danger; `compact` for narrower padding;
+  a `className` for layout only), `IconButton`, `Card`, `SectionHeader`, `ListRow`,
+  `SegmentedControl`, `ProgressBar`, and `icons.tsx` with both licence notices. A `danger`
+  variant (solid red) confirms what can't be undone: removing entries, and deleting the
+  account, which was outlined in red before. Only the
+  plus icon is in it so far: icons are added when a screen first uses one, not all 15 up
+  front. `Stat` moves to PR 4, where the weight and check-in screens first use it. 27 unit
+  tests in `src/ui/kit/kit.test.tsx`.
+- PR 3: the log screen, the picker and its panels, the log dialogs, `Modal`,
+  `SignOutDialog`, `DeleteAccountDialog`, `EditWeighIn`, and `FoodPicker` use the kit. A
+  script in the session scratchpad converted the buttons with the standard look; the rest
+  were done by hand. Visible changes: the protein bar is violet and the calories bar teal
+  (the nutrient tokens); dialogs sit on a new `raised` surface, lighter than the page in
+  dark; the picker's **+** is an icon; the "Back to…" links have the quiet button's padding
+  with a negative margin, so their text stays aligned. The day title in the log header
+  stays a plain button, since the quiet look would drop its bold weight; phase 25 redesigns
+  that header. Form fields stay as they are; no field component is in this phase.
 
 ## Phase 24 — App shell and navigation
 

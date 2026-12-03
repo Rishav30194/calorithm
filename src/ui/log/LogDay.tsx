@@ -9,6 +9,9 @@ import { formatAmount } from '@/domain/format'
 import { type Meal, meals, missingCarbsOrFat } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
+import { Button, ButtonLink } from '../kit/Button'
+import { Card } from '../kit/Card'
+import { SectionHeader } from '../kit/SectionHeader'
 import { macroText } from '../macros'
 import { routeHref } from '../routes'
 import { SelectionBar } from './SelectionBar'
@@ -135,12 +138,9 @@ export const LogDay = ({
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
         {date > EARLIEST_DAY ? (
-          <a
-            href={dayHref(addDays(date, -1), today)}
-            className="inline-flex min-h-11 items-center rounded-control border border-control px-3 font-medium"
-          >
+          <ButtonLink href={dayHref(addDays(date, -1), today)} compact>
             {text.previousDay}
-          </a>
+          </ButtonLink>
         ) : (
           // Keeps the title centred where there's no earlier day to go to.
           <span aria-hidden="true" className="invisible px-3">
@@ -158,12 +158,9 @@ export const LogDay = ({
             <span className="sr-only">{text.pickDayName}</span>
           </button>
         </h2>
-        <a
-          href={dayHref(addDays(date, 1), today)}
-          className="inline-flex min-h-11 items-center rounded-control border border-control px-3 font-medium"
-        >
+        <ButtonLink href={dayHref(addDays(date, 1), today)} compact>
           {text.nextDay}
-        </a>
+        </ButtonLink>
       </div>
 
       {picking && (
@@ -181,13 +178,9 @@ export const LogDay = ({
               className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
             />
           </div>
-          <button
-            type="submit"
-            disabled={!pickedValid}
-            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-          >
+          <Button type="submit" disabled={!pickedValid} variant="primary">
             {text.show}
-          </button>
+          </Button>
         </form>
       )}
 
@@ -202,23 +195,19 @@ export const LogDay = ({
       )}
 
       <div className="flex flex-col gap-2">
-        <p className="rounded-card bg-surface p-3">
+        <Card as="p">
           <span className="text-muted">{text.dayTotal} </span>
           <span className="font-semibold">
             {macroText(day.total, locale, allEntries.length === 0)}
           </span>
-        </p>
+        </Card>
         {missingCarbsOrFat(allEntries) && (
           <p className="text-caption text-muted">{text.missingCarbsOrFat}</p>
         )}
         {selection && selection.ids === null && allEntries.length > 0 && (
-          <button
-            type="button"
-            onClick={selection.onStart}
-            className="min-h-11 self-end rounded-control border border-control px-4 font-medium"
-          >
+          <Button onClick={selection.onStart} className="self-end">
             {text.select}
-          </button>
+          </Button>
         )}
         {selection?.ids && (
           <SelectionBar
@@ -250,12 +239,11 @@ export const LogDay = ({
         const entries = day.byMeal[meal]
         return (
           <section key={meal} aria-label={name} className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-heading font-semibold">{name}</h3>
-              <span className="text-caption text-muted">
-                {macroText(day.mealTotals[meal], locale, entries.length === 0)}
-              </span>
-            </div>
+            <SectionHeader
+              title={name}
+              level={3}
+              detail={macroText(day.mealTotals[meal], locale, entries.length === 0)}
+            />
             {entries.length === 0 ? (
               <p className="text-muted">{text.emptyMeal}</p>
             ) : (
@@ -289,22 +277,12 @@ export const LogDay = ({
             )}
             {!selecting && (
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  aria-label={text.addTo(name)}
-                  onClick={() => onAdd(meal)}
-                  className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
-                >
+                <Button aria-label={text.addTo(name)} onClick={() => onAdd(meal)} variant="primary">
                   {text.add}
-                </button>
-                <button
-                  type="button"
-                  aria-label={text.copyFromLabel(name)}
-                  onClick={() => onCopy(meal)}
-                  className="min-h-11 rounded-control border border-control px-4 font-medium"
-                >
+                </Button>
+                <Button aria-label={text.copyFromLabel(name)} onClick={() => onCopy(meal)}>
                   {text.copyFrom}
-                </button>
+                </Button>
               </div>
             )}
           </section>
@@ -312,13 +290,9 @@ export const LogDay = ({
       })}
 
       {onCopyDay && !selecting && (
-        <button
-          type="button"
-          onClick={onCopyDay}
-          className="min-h-11 self-start rounded-control border border-control px-4 font-medium"
-        >
+        <Button onClick={onCopyDay} className="self-start">
           {text.copyDay}
-        </button>
+        </Button>
       )}
 
       <div className="flex flex-col gap-1">

@@ -4,6 +4,7 @@ import type { RecipeFromEntries } from '@/data/log'
 import { strings } from '@/strings'
 
 import { parseRecipeName } from '../food/forms'
+import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
 import { TextField } from '../TextField'
 
@@ -78,20 +79,12 @@ export const RecipeDialog = ({ onMake, onMade, onClose }: Props) => {
           </p>
         )}
         <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="min-h-11 flex-1 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-          >
+          <Button type="submit" disabled={busy} variant="primary" className="flex-1">
             {text.make}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
-          >
+          </Button>
+          <Button onClick={onClose} className="flex-1">
             {text.cancel}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

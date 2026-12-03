@@ -4,6 +4,7 @@ import { EARLIEST_DAY, isDay } from '@/domain/dates'
 import { isMeal, type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
+import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
 
 type Props = {
@@ -96,20 +97,12 @@ export const ToDialog = ({ action, count, date, meal, from, locale, onSubmit, on
           </p>
         )}
         <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={busy || !valid}
-            className="min-h-11 flex-1 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-          >
+          <Button type="submit" disabled={busy || !valid} variant="primary" className="flex-1">
             {action === 'copy' ? text.copy : text.move}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
-          >
+          </Button>
+          <Button onClick={onClose} className="flex-1">
             {text.cancel}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

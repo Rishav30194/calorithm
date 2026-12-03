@@ -40,7 +40,8 @@ const contrast = (a: string, b: string): number => {
 // rings: 3 to 1 (WCAG 1.4.11). Each is checked on both surfaces a screen puts it on.
 const textTokens = ['text', 'muted', 'accent', 'danger', 'kcal', 'protein', 'carbs', 'fat']
 const graphicTokens = ['control', 'accent', 'danger', 'kcal', 'protein', 'carbs', 'fat']
-const surfaces = ['bg', 'surface']
+// raised: dialogs, which sit above the page.
+const surfaces = ['bg', 'surface', 'raised']
 
 describe.each([
   ['light', light],
@@ -68,6 +69,10 @@ describe.each([
 
   it('text on the accent reaches 4.5 to 1', () => {
     expect(contrast(value('accent-text'), value('accent'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('text on the danger color reaches 4.5 to 1', () => {
+    expect(contrast(value('accent-text'), value('danger'))).toBeGreaterThanOrEqual(4.5)
   })
 })
 

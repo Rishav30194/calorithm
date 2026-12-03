@@ -8,6 +8,8 @@ import { strings } from '@/strings'
 
 import { emptyFoodValues, FoodForm } from '../food/FoodForm'
 import { editableNumber, type FoodFormValues } from '../food/forms'
+import { Button } from '../kit/Button'
+import { ListRow } from '../kit/ListRow'
 import { macroText } from '../macros'
 import { OpenFoodFactsCredit } from '../OpenFoodFactsCredit'
 import { TextField } from '../TextField'
@@ -168,13 +170,9 @@ export const BarcodePanel = ({
   return (
     <div className="flex flex-col gap-3">
       {step.kind !== 'label' && (
-        <button
-          type="button"
-          onClick={back}
-          className="inline-flex min-h-11 items-center self-start text-accent"
-        >
+        <Button onClick={back} variant="quiet" tone="accent" className="-mx-2 self-start">
           {text.back}
-        </button>
+        </Button>
       )}
       {failed && (
         <p role="alert" className="text-danger">
@@ -198,12 +196,9 @@ export const BarcodePanel = ({
             inputMode="numeric"
             error={codeError}
           />
-          <button
-            type="submit"
-            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
-          >
+          <Button type="submit" variant="primary">
             {text.lookUp}
-          </button>
+          </Button>
         </form>
       )}
       {step.kind === 'looking' && (
@@ -216,27 +211,23 @@ export const BarcodePanel = ({
           <h3 className="text-caption font-semibold text-muted">{text.saved}</h3>
           <ul className="flex flex-col divide-y divide-divider">
             {step.foods.map((food) => (
-              <li key={food.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void logSaved(food.id)}
-                  className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left"
-                >
-                  <span className="font-medium">{food.name}</span>
-                  <span className="text-caption text-muted">
-                    {food.archived
-                      ? text.archived
-                      : strings.foods.detail(
-                          strings.foods.serving(
-                            formatAmount(food.servingSize, locale),
-                            food.servingUnit,
-                          ),
-                          macroText(food, locale),
-                        )}
-                  </span>
-                </button>
-              </li>
+              <ListRow
+                key={food.id}
+                title={food.name}
+                detail={
+                  food.archived
+                    ? text.archived
+                    : strings.foods.detail(
+                        strings.foods.serving(
+                          formatAmount(food.servingSize, locale),
+                          food.servingUnit,
+                        ),
+                        macroText(food, locale),
+                      )
+                }
+                onClick={() => void logSaved(food.id)}
+                disabled={busy}
+              />
             ))}
           </ul>
         </section>
@@ -245,24 +236,20 @@ export const BarcodePanel = ({
         <>
           <p role="status">{text[step.message]}</p>
           {step.product === null && (
-            <button
-              type="button"
+            <Button
               onClick={() =>
                 setStep({ kind: 'label', barcode: step.barcode, message: step.message })
               }
-              className="min-h-11 self-start rounded-control border border-control px-3 font-medium"
+              compact
+              className="self-start"
             >
               {text.readLabel}
-            </button>
+            </Button>
           )}
           {step.message === 'unreachable' && (
-            <button
-              type="button"
-              onClick={() => void lookUp(step.barcode)}
-              className="min-h-11 self-start rounded-control border border-control px-3 font-medium"
-            >
+            <Button onClick={() => void lookUp(step.barcode)} compact className="self-start">
               {text.tryAgain}
-            </button>
+            </Button>
           )}
           <FoodForm
             locale={locale}
