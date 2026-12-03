@@ -6,6 +6,8 @@ import type { SyncStatus } from '@/data/sync/engine'
 import { formatAgo, formatCount } from '@/domain/format'
 import { strings } from '@/strings'
 
+import { Button } from './kit/Button'
+
 type Props = {
   status: SyncStatus
   outbox: OutboxView
@@ -46,14 +48,9 @@ const Refused = ({
           {error}
         </p>
       )}
-      <button
-        type="button"
-        onClick={discard}
-        disabled={pending}
-        className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
-      >
+      <Button onClick={discard} disabled={pending} className="self-start">
         {pending ? strings.sync.discarding : strings.sync.discard}
-      </button>
+      </Button>
     </li>
   )
 }
@@ -80,13 +77,7 @@ export const SyncPanel = ({ status, outbox, now, locale, onDiscard }: Props) => 
       {outbox.state === 'failed' && (
         <div role="alert" className="flex flex-wrap items-center gap-2">
           <p className="text-danger">{strings.sync.outboxFailed}</p>
-          <button
-            type="button"
-            onClick={outbox.retry}
-            className="min-h-11 rounded-control border border-control px-4 font-medium"
-          >
-            {strings.sync.retry}
-          </button>
+          <Button onClick={outbox.retry}>{strings.sync.retry}</Button>
         </div>
       )}
       {summary !== null && summary.pending > 0 && (

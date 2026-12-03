@@ -1,4 +1,7 @@
-type Option<Value extends string> = { readonly value: Value; readonly label: string }
+import type { ReactNode } from 'react'
+
+// label: the option's text, or markup with a shorter visible text than its spoken name.
+type Option<Value extends string> = { readonly value: Value; readonly label: ReactNode }
 
 type Props<Value extends string> = {
   // Names the group for screen readers; not shown.

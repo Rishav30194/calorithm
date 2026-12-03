@@ -6,6 +6,7 @@ import { ringShare } from '@/domain/week'
 import { strings } from '@/strings'
 
 import { weekdayNames } from '../dates'
+import { ProgressBar } from '../kit/ProgressBar'
 
 type Props = {
   // Monday to Sunday.
@@ -16,14 +17,13 @@ type Props = {
 
 // The bar repeats the cell's text, so it's hidden from screen readers. Only kcal past its
 // target is marked; more protein than the target isn't a problem.
+// markOver is set for kcal only, so the bar's color also says which nutrient it is.
 const Bar = ({ eaten, target, markOver }: { eaten: number; target: number; markOver: boolean }) => {
   const { share, over } = ringShare(eaten, target)
+  const tone = markOver ? (over ? 'danger' : 'kcal') : 'protein'
   return (
-    <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-border">
-      <div
-        className={`h-full rounded-full ${over && markOver ? 'bg-danger' : 'bg-accent'}`}
-        style={{ width: `${share * 100}%` }}
-      />
+    <div className="mt-1">
+      <ProgressBar share={share} tone={tone} thin />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import type { SignOutControls } from '@/data/DataProvider'
 import { strings } from '@/strings'
 
 import { DeleteAccountDialog } from './DeleteAccountDialog'
+import { Button } from './kit/Button'
 import { type FoodRoute, hrefFor, type Route, type Tab, tabs, useRoute } from './routes'
 import { SignOutDialog } from './SignOutDialog'
 
@@ -38,22 +39,17 @@ const Settings = ({ email, signOut, settings }: Props) => {
           {strings.settings.signOutFailed}
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => void signOut.start()}
-        disabled={busy}
-        className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
-      >
+      <Button onClick={() => void signOut.start()} disabled={busy} className="self-start">
         {busy ? strings.settings.signingOut : strings.settings.signOut}
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         onClick={() => setDeleting(true)}
         disabled={busy}
-        className="min-h-11 self-start rounded-control border border-control px-4 font-medium text-danger disabled:opacity-60"
+        tone="danger"
+        className="self-start"
       >
         {strings.deleteAccount.open}
-      </button>
+      </Button>
       {deleting && (
         <DeleteAccountDialog
           email={email}

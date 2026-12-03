@@ -1,7 +1,7 @@
 import { useGoalBasis, useWeekPlan } from '@/data/checkinHooks'
 import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { strings } from '@/strings'
-
+import { Button } from '../kit/Button'
 import { useToday } from '../useToday'
 import { ProfileForm } from './ProfileForm'
 
@@ -26,13 +26,9 @@ export const ProfileSettingsScreen = ({ locale }: { locale: string }) => {
           <p role="alert">
             {state.reason === 'offline' ? strings.profile.unavailable : strings.sync.signedOut}
           </p>
-          <button
-            type="button"
-            onClick={state.retry}
-            className="min-h-11 self-start rounded-control border border-control px-4 font-semibold"
-          >
+          <Button onClick={state.retry} className="self-start">
             {strings.profile.retry}
-          </button>
+          </Button>
         </section>
       )
     case 'ready':

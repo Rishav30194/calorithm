@@ -6,7 +6,7 @@ import { formatWeight } from '@/domain/format'
 import type { WeighIn } from '@/domain/trend'
 import { WEIGHT_KG_MAX, WEIGHT_KG_MIN, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
-
+import { Button } from '../kit/Button'
 import { TextField } from '../TextField'
 import { parseWeighInForm, type WeighInErrors } from './parse'
 
@@ -114,13 +114,9 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
           inputMode="decimal"
           error={errors.weight ? weightRangeError(unit, locale) : undefined}
         />
-        <button
-          type="submit"
-          disabled={status === 'busy'}
-          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-        >
+        <Button type="submit" disabled={status === 'busy'} variant="primary">
           {text.save}
-        </button>
+        </Button>
         <p role="status" className="min-h-6">
           {status === 'saved' ? text.saved : ''}
         </p>

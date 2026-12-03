@@ -7,7 +7,9 @@ import { trend, trendChange, type WeighIn } from '@/domain/trend'
 import { fromKg, type WeightUnit } from '@/domain/weight'
 import { rangeStart, rangeStats, type WeightRange, weightRanges } from '@/domain/weightRange'
 import { strings } from '@/strings'
-
+import { Card } from '../kit/Card'
+import { SegmentedControl } from '../kit/SegmentedControl'
+import { Stat } from '../kit/Stat'
 import { formatDay } from './days'
 import { EditWeighIn } from './EditWeighIn'
 import { WeighInForm } from './WeighInForm'
@@ -50,30 +52,22 @@ const RangePicker = ({
   range: WeightRange
   onChange: (range: WeightRange) => void
 }) => (
-  <fieldset className="grid grid-cols-6 gap-1">
-    <legend className="sr-only">{strings.weight.range}</legend>
-    {weightRanges.map((option) => (
-      <label
-        key={option}
-        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-control border text-caption font-medium has-focus-visible:outline-2 ${
-          range === option
-            ? 'border-accent bg-accent font-semibold text-accent-text'
-            : 'border-control'
-        }`}
-      >
-        <input
-          type="radio"
-          name="weight-range"
-          value={option}
-          checked={range === option}
-          onChange={() => onChange(option)}
-          className="sr-only"
-        />
-        <span aria-hidden="true">{strings.weight.ranges[option].short}</span>
-        <span className="sr-only">{strings.weight.ranges[option].long}</span>
-      </label>
-    ))}
-  </fieldset>
+  <SegmentedControl
+    legend={strings.weight.range}
+    name="weight-range"
+    options={weightRanges.map((option) => ({
+      value: option,
+      label: (
+        <>
+          <span aria-hidden="true">{strings.weight.ranges[option].short}</span>
+          <span className="sr-only">{strings.weight.ranges[option].long}</span>
+        </>
+      ),
+    }))}
+    value={range}
+    onChange={onChange}
+    className="grid grid-cols-6 gap-1"
+  />
 )
 
 export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: Props) => {
@@ -108,14 +102,12 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
   return (
     <div className="flex flex-col gap-6">
       {latest ? (
-        <div className="rounded-card bg-surface p-3">
-          <p className="text-display font-semibold">
-            {text.trend(formatWeight(latest.trendKg, unit, locale))}
-          </p>
-          {change !== null && (
-            <p className="text-muted">{changeText(change, unit, locale, text)}</p>
-          )}
-        </div>
+        <Card>
+          <Stat
+            value={text.trend(formatWeight(latest.trendKg, unit, locale))}
+            {...(change !== null && { detail: changeText(change, unit, locale, text) })}
+          />
+        </Card>
       ) : (
         <p className="text-muted">{weighIns.length === 0 ? text.empty : text.noneRecent}</p>
       )}

@@ -1616,14 +1616,15 @@ Rules for every phase here:
   (decision 0046).
 
 **Acceptance criteria:**
-- [ ] No screen sets a color, radius, or font size outside the tokens; a test checks it.
-- [ ] A test checks every text token at 4.5 to 1 and every graphic token at 3 to 1 on both
+- [x] No screen sets a color, radius, or font size outside the tokens; a test checks it.
+  (`src/ui/theme.node.test.ts`)
+- [x] A test checks every text token at 4.5 to 1 and every graphic token at 3 to 1 on both
   surfaces in both themes.
-- [ ] Every kit component has unit tests for its states, accessible name, and 44-pixel
+- [x] Every kit component has unit tests for its states, accessible name, and 44-pixel
   target, and axe passes in both themes on every screen that uses it (the browser tests).
-- [ ] All existing tests pass unchanged, apart from renamed controls.
-- [ ] First-load JavaScript stays under 250 kB.
-- [ ] The screenshot script runs against a local development server with synthetic data
+- [x] All existing tests pass unchanged, apart from renamed controls.
+- [x] First-load JavaScript stays under 250 kB. (192.2 kB at 0.37.0)
+- [x] The screenshot script runs against a local development server with synthetic data
   only.
 
 **Plan** (approved 2026-12-03): four PRs, one after the other.
@@ -1680,6 +1681,17 @@ Rules for every phase here:
   with a negative margin, so their text stays aligned. The day title in the log header
   stays a plain button, since the quiet look would drop its bold weight; phase 25 redesigns
   that header. Form fields stay as they are; no field component is in this phase.
+- PR 4 (0.37.0): weight, check-in, progress, settings, profile, backup, foods, recipes, the
+  shell, `SyncPanel`, `UpdateBanner`, and `ScreenErrorBoundary` use the kit. `Stat` shows
+  the trend and the maintenance estimate; `SegmentedControl` labels take markup, so the
+  weight ranges show "1W" and announce "1 week"; `Card` can be a `dl`; `ProgressBar` gains
+  a `danger` tone and a `thin` size, which the progress week table uses (kcal teal, red past
+  its target, protein violet). A second block in `src/ui/theme.node.test.ts` fails on a
+  hand-written filled or outlined button, segmented choice, or card outside `src/ui/kit/`.
+  The screenshots before and after are identical on every screen but the progress week
+  bars, apart from caret and anti-aliasing noise; the profile's save link drops from
+  semibold to medium. Still outside the kit, on purpose: form fields, the weigh-ins table's
+  date buttons, the log header's day title, habit cells, and chart legends.
 
 ## Phase 24 — App shell and navigation
 

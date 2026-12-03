@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { FoodInput, FoodView } from '@/data/foods'
 import { OPEN_FOOD_FACTS_SOURCE } from '@/data/openFoodFacts/lookup'
 import { strings } from '@/strings'
-
+import { Button } from '../kit/Button'
 import { OpenFoodFactsCredit } from '../OpenFoodFactsCredit'
 import { emptyFoodValues, FoodForm, foodValues } from './FoodForm'
 
@@ -62,14 +62,13 @@ export const FoodEditor = ({ food, locale, backHref, onSave, onSetArchived }: Pr
               {text.archiveFailed}
             </p>
           )}
-          <button
-            type="button"
+          <Button
             disabled={archiving}
             onClick={() => void toggleArchived(!food.archived)}
-            className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
+            className="self-start"
           >
             {food.archived ? text.restore : text.archive}
-          </button>
+          </Button>
         </>
       )}
     </div>

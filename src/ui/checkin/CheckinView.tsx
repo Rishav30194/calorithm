@@ -7,6 +7,7 @@ import { addDays } from '@/domain/dates'
 import { strings } from '@/strings'
 
 import { longDate } from '../dates'
+import { Button, ButtonLink } from '../kit/Button'
 import { routeHref } from '../routes'
 import { CheckinSummary } from './CheckinSummary'
 
@@ -16,9 +17,6 @@ type Props = {
   onSave: (checkin: CheckinFields) => Promise<void>
   calorieDays?: CalorieDays
 }
-
-const linkClass =
-  'inline-flex min-h-11 items-center self-start rounded-control border border-control px-4 font-medium'
 
 export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
   const text = strings.checkin
@@ -46,16 +44,16 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
       return (
         <>
           <p>{noWeighIns ? text.noWeighIns : text.profileIncomplete}</p>
-          <a
+          <ButtonLink
             href={routeHref(
               noWeighIns
                 ? { tab: 'weight', screen: 'weight' }
                 : { tab: 'settings', screen: 'settings' },
             )}
-            className={linkClass}
+            className="self-start"
           >
             {noWeighIns ? text.goToWeight : text.goToSettings}
-          </a>
+          </ButtonLink>
         </>
       )
     }
@@ -69,14 +67,13 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
             locale={locale}
             {...(calorieDays && { calorieDays })}
           />
-          <button
-            type="button"
+          <Button
             onClick={() => void save(outcome.checkin)}
             disabled={status === 'busy'}
-            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            variant="primary"
           >
             {status === 'busy' ? text.saving : text.save}
-          </button>
+          </Button>
         </>
       )
     }

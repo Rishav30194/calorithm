@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 
 type Props = {
   children: ReactNode
-  // section: a named region (pass a label); div: a plain block; p: a block of text.
-  as?: 'div' | 'section' | 'p'
+  // section: a named region (pass a label); div: a plain block; p: a block of text; dl: a
+  // list of terms and values.
+  as?: 'div' | 'section' | 'p' | 'dl'
   label?: string
   // Layout only, such as flex and gap.
   className?: string

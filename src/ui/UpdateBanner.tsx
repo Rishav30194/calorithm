@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 
 import { strings } from '@/strings'
 
+import { Button } from './kit/Button'
+
 type Props = { onUpdate: () => Promise<void>; onDismiss: () => void }
 
 const text = strings.update
@@ -28,22 +30,12 @@ export const UpdateBanner = ({ onUpdate, onDismiss }: Props) => {
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2">
         <p className="min-w-0 flex-1 basis-60">{text.available}</p>
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={update}
-            disabled={pending}
-            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-          >
+          <Button onClick={update} disabled={pending} variant="primary">
             {pending ? text.updating : text.reload}
-          </button>
-          <button
-            type="button"
-            onClick={onDismiss}
-            disabled={pending}
-            className="min-h-11 rounded-control border border-control px-4 font-medium disabled:opacity-60"
-          >
+          </Button>
+          <Button onClick={onDismiss} disabled={pending}>
             {text.later}
-          </button>
+          </Button>
         </div>
       </div>
     </section>

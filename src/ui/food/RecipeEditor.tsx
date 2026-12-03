@@ -13,7 +13,8 @@ import {
   scaleNutrients,
 } from '@/domain/nutrition'
 import { strings } from '@/strings'
-
+import { Button } from '../kit/Button'
+import { Card } from '../kit/Card'
 import { macroText } from '../macros'
 import { TextField } from '../TextField'
 import { FoodPicker } from './FoodPicker'
@@ -197,14 +198,13 @@ export const RecipeEditor = ({
                       error={itemErrors[item.foodId]}
                     />
                   </div>
-                  <button
-                    type="button"
+                  <Button
                     aria-label={text.remove(itemName)}
                     onClick={() => setItems((old) => old.filter((i) => i.foodId !== item.foodId))}
-                    className="min-h-11 rounded-control border border-control px-3 font-medium"
+                    compact
                   >
                     {text.removeLabel}
-                  </button>
+                  </Button>
                 </li>
               )
             })}
@@ -214,22 +214,17 @@ export const RecipeEditor = ({
               {errors.items}
             </p>
           )}
-          <button
-            ref={addButton}
-            type="button"
-            onClick={() => setPicking(true)}
-            className="min-h-11 self-start rounded-control border border-control px-4 font-medium"
-          >
+          <Button ref={addButton} onClick={() => setPicking(true)} className="self-start">
             {text.addIngredient}
-          </button>
+          </Button>
         </section>
 
-        <dl className="grid grid-cols-2 gap-2 rounded-card bg-surface p-3">
+        <Card as="dl" className="grid grid-cols-2 gap-2">
           <dt className="text-muted">{text.totals}</dt>
           <dd>{nutrientText(totals)}</dd>
           <dt className="text-muted">{text.perServing}</dt>
           <dd>{perServing ? nutrientText(perServing) : text.noPerServing}</dd>
-        </dl>
+        </Card>
         {missingCarbsOrFat(ingredients.map((ingredient) => ingredient.perServing)) && (
           <p className="text-caption text-muted">{strings.recipes.missingCarbsOrFat}</p>
         )}
@@ -239,13 +234,9 @@ export const RecipeEditor = ({
             {text.saveFailed}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-        >
+        <Button type="submit" disabled={saving} variant="primary">
           {saving ? text.saving : text.save}
-        </button>
+        </Button>
       </form>
       {recipe && (
         <>
@@ -254,14 +245,13 @@ export const RecipeEditor = ({
               {text.archiveFailed}
             </p>
           )}
-          <button
-            type="button"
+          <Button
             disabled={archiving}
             onClick={() => void toggleArchived(!recipe.archived)}
-            className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
+            className="self-start"
           >
             {recipe.archived ? text.restore : text.archive}
-          </button>
+          </Button>
         </>
       )}
       {picking && (
