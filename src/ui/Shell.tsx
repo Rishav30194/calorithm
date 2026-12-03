@@ -4,8 +4,16 @@ import type { SignOutControls } from '@/data/DataProvider'
 import { strings } from '@/strings'
 
 import { DeleteAccountDialog } from './DeleteAccountDialog'
-import { Button } from './kit/Button'
-import { type FoodRoute, hrefFor, type Route, type Tab, tabs, useRoute } from './routes'
+import { Button, ButtonLink } from './kit/Button'
+import {
+  CalendarCheckIcon,
+  ChartLineIcon,
+  SettingsIcon,
+  UtensilsIcon,
+  WeightIcon,
+} from './kit/icons'
+import { ScreenHeader } from './kit/ScreenHeader'
+import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
 import { SignOutDialog } from './SignOutDialog'
 
 type Props = {
@@ -90,16 +98,95 @@ const screen = (route: Route, props: Props) => {
   }
 }
 
+const tabIcons: Record<Tab, () => ReactNode> = {
+  log: UtensilsIcon,
+  weight: WeightIcon,
+  checkin: CalendarCheckIcon,
+  progress: ChartLineIcon,
+  settings: SettingsIcon,
+}
+
+const foodsHref = routeHref({ tab: 'log', screen: 'foods' })
+const recipesHref = routeHref({ tab: 'log', screen: 'recipes' })
+
+// Each screen's title, where back goes on inner screens, and the screen's one action.
+const headerFor = (
+  route: Route,
+): { title: string; back?: { href: string; label: string }; action?: ReactNode } => {
+  switch (route.screen) {
+    case 'foods':
+      return {
+        title: strings.foods.title,
+        back: {
+          href: routeHref({ tab: 'log', screen: 'log', date: null }),
+          label: strings.foods.back,
+        },
+        action: (
+          <ButtonLink
+            href={routeHref({ tab: 'log', screen: 'food', id: null })}
+            variant="primary"
+            compact
+          >
+            {strings.foods.add}
+          </ButtonLink>
+        ),
+      }
+    case 'recipes':
+      return {
+        title: strings.recipes.title,
+        back: {
+          href: routeHref({ tab: 'log', screen: 'log', date: null }),
+          label: strings.recipes.back,
+        },
+        action: (
+          <ButtonLink
+            href={routeHref({ tab: 'log', screen: 'recipe', id: null })}
+            variant="primary"
+            compact
+          >
+            {strings.recipes.add}
+          </ButtonLink>
+        ),
+      }
+    case 'food': {
+      const text = strings.foods.editor
+      return {
+        title: route.id === null ? text.newTitle : text.editTitle,
+        back: { href: foodsHref, label: text.back },
+      }
+    }
+    case 'recipe': {
+      const text = strings.recipes.editor
+      return {
+        title: route.id === null ? text.newTitle : text.editTitle,
+        back: { href: recipesHref, label: text.back },
+      }
+    }
+    case 'log':
+    case 'weight':
+    case 'checkin':
+    case 'progress':
+    case 'settings':
+      return { title: strings.tabs[route.tab] }
+  }
+}
+
 export const Shell = (props: Props) => {
   const route = useRoute()
   const tab: Tab = route.tab
+  const { title, back, action } = headerFor(route)
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 [.update-banner_&]:pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-title font-semibold">{strings.tabs[tab]}</h1>
-          {props.badge}
+      {/* The sync badge, when there's one, gets its own row, so it never squeezes the title. */}
+      <header className="flex flex-col items-start gap-2 border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 [.update-banner_&]:pt-3">
+        <div className="self-stretch">
+          <ScreenHeader
+            title={title}
+            {...(back && { back })}
+            {...(action !== undefined && { action })}
+          />
         </div>
+        {props.badge}
       </header>
       <main className="flex-1 px-4 py-4 pb-24">{screen(route, props)}</main>
       <nav
@@ -107,17 +194,25 @@ export const Shell = (props: Props) => {
         className="fixed inset-x-0 bottom-0 border-t border-divider bg-bg pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5">
-          {tabs.map((name) => (
-            <li key={name}>
-              <a
-                href={hrefFor(name)}
-                aria-current={name === tab ? 'page' : undefined}
-                className="flex min-h-14 items-center justify-center text-caption text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
-              >
-                {strings.tabs[name]}
-              </a>
-            </li>
-          ))}
+          {tabs.map((name) => {
+            const TabIcon = tabIcons[name]
+            return (
+              <li key={name}>
+                {/* The icon is hidden from screen readers, so the label alone names the tab. The
+                    current tab's icon sits in a pill, so it's marked by more than color. */}
+                <a
+                  href={hrefFor(name)}
+                  aria-current={name === tab ? 'page' : undefined}
+                  className="group flex min-h-14 flex-col items-center justify-center gap-0.5 text-small text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
+                >
+                  <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current=page]:bg-surface">
+                    <TabIcon />
+                  </span>
+                  {strings.tabs[name]}
+                </a>
+              </li>
+            )
+          })}
         </ul>
       </nav>
     </div>

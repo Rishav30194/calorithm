@@ -1589,7 +1589,8 @@ Rules for every phase here:
 
 ## Phase 23 — Design foundation
 
-**Status:** In progress
+**Status:** Done (2026-12-03): deployed in 0.35.0 to 0.37.0 (#90 to #93), and the user's
+iPhone check passed
 
 **Goal:** one set of tokens and components that every later phase builds with.
 
@@ -1695,7 +1696,7 @@ Rules for every phase here:
 
 ## Phase 24 — App shell and navigation
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** know where you are and get anywhere in one tap.
 
@@ -1717,6 +1718,41 @@ Rules for every phase here:
 - [ ] Installed on the iPhone, nothing sits under the home indicator or the status bar.
 - [ ] Toasts are announced to screen readers (`role="status"`) and never hold the only
   way to undo or retry.
+
+**Plan** (approved 2026-12-03): three PRs, one after the other.
+1. **Header and tab bar** (0.38.0): a `ScreenHeader` kit component (back chevron on inner
+   screens, the title as the page's `h1`, one action slot); the shell names each screen
+   (Log, Foods, Recipes, New food, Edit food, New recipe, Edit recipe); **Add food** and
+   **Add recipe** move to the header's action; the inner screens' own headings and
+   "Back to…" links go, and the chevron keeps their names. Tab bar icons from Lucide
+   (utensils, scale, calendar-check, chart-line, settings), hidden from screen readers,
+   and a clearer active state. The sync badge moves to its own row under the header.
+2. **Toasts** (0.39.0): a kit `Toast` in an always-present `role="status"` region above
+   the tab bar, gone after about 4 seconds. Weight, profile, and check-in saves use it
+   instead of the inline "Saved."; so do copying, moving, and removing entries, copying a
+   meal or a day, and making a recipe. Errors stay inline; no undo or retry in a toast;
+   backup results stay inline (decision 0047).
+3. **Scroll and finish** (0.40.0): each tab keeps its scroll position for the session and
+   inner screens open at the top, retrying for about a second while content loads; the
+   update banner on the kit, pushing content down; screenshots before and after, and the
+   user's iPhone check of safe areas when installed.
+- Tests first: `ScreenHeader`, `Toast` (announced, timed, replaced), the shell's titles
+  per route, and scroll restoring. Browser tests keep their names: the back controls keep
+  the links' names and toasts keep the "Saved." text.
+- Bundle: about 1 to 2 kB more (estimate).
+
+**Implementation notes:**
+- PR 1 (0.38.0): `ScreenHeader` in the kit, and `headerFor` in `src/ui/Shell.tsx` names
+  each route; **Add food** and **Add recipe** sit in the header, as compact primary links.
+  The lists and editors lost their own headings, "Back to…" links, and `backHref` props;
+  the not-found editor screen shows only its message, since the header's back leads out
+  (two "Back to foods" links otherwise). Tab icons copied from Lucide: utensils, weight
+  (Lucide's `scale` is a balance, which reads as justice), calendar-check, chart-line, and
+  settings, plus chevron-left; the current tab's icon sits in a `bg-surface` pill, so it's
+  marked by more than color. The sync badge is the header's second row. Browser tests: 11
+  heading checks move from level 2 to level 1 (Foods, Recipes, Edit food); names of links
+  are unchanged. Header rows are at least 44 pixels, so the top-level headers grew a little.
+  First-load JavaScript 193.1 kB.
 
 ## Phase 25 — The log screen
 

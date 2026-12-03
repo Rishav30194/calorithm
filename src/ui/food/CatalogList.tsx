@@ -1,5 +1,4 @@
 import { type ReactNode, useId, useState } from 'react'
-import { ButtonLink } from '../kit/Button'
 import { TextField } from '../TextField'
 
 export type CatalogItem = {
@@ -10,10 +9,8 @@ export type CatalogItem = {
   href: string
 }
 
+// The screen's title, back link, and add button live in the shell's header.
 type Props = {
-  title: string
-  back: { label: string; href: string }
-  add: { label: string; href: string }
   text: {
     search: string
     showArchived: string
@@ -33,7 +30,7 @@ const matches = (name: string, query: string) =>
   name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
 
 // The food and recipe lists: search, an archived switch, and one link per row.
-export const CatalogList = ({ title, back, add, text, items, extra, onSearch }: Props) => {
+export const CatalogList = ({ text, items, extra, onSearch }: Props) => {
   const [query, setQuery] = useState('')
   const [showArchived, setShowArchived] = useState(false)
   const switchId = useId()
@@ -43,15 +40,6 @@ export const CatalogList = ({ title, back, add, text, items, extra, onSearch }: 
 
   return (
     <div className="flex flex-col gap-4">
-      <a href={back.href} className="inline-flex min-h-11 items-center self-start text-accent">
-        {back.label}
-      </a>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-title font-semibold">{title}</h2>
-        <ButtonLink href={add.href} variant="primary">
-          {add.label}
-        </ButtonLink>
-      </div>
       {items.length === 0 && <p className="text-muted">{text.empty}</p>}
       {(items.length > 0 || extra) && (
         <>

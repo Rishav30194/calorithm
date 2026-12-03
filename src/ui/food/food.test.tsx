@@ -52,7 +52,6 @@ describe('FoodEditor', () => {
       <FoodEditor
         food={{ ...oats, catalogId: 'openfoodfacts', barcode: '3017620422003' }}
         locale="en-US"
-        backHref="#/log/foods"
         onSave={vi.fn()}
         onSetArchived={vi.fn()}
       />,
@@ -66,15 +65,7 @@ describe('FoodEditor', () => {
 
   it('saves the parsed food', async () => {
     const onSave = vi.fn(async () => true)
-    render(
-      <FoodEditor
-        food={null}
-        locale="en-US"
-        backHref="#/log/foods"
-        onSave={onSave}
-        onSetArchived={vi.fn()}
-      />,
-    )
+    render(<FoodEditor food={null} locale="en-US" onSave={onSave} onSetArchived={vi.fn()} />)
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText(text.name), 'Greek yogurt')
@@ -103,7 +94,6 @@ describe('FoodEditor', () => {
       <FoodEditor
         food={{ ...oats, carbsG: null, fatG: null }}
         locale="en-US"
-        backHref="#/log/foods"
         onSave={onSave}
         onSetArchived={vi.fn()}
       />,
@@ -124,15 +114,7 @@ describe('FoodEditor', () => {
 
   it('shows each field’s error and focuses the first bad field', async () => {
     const onSave = vi.fn(async () => true)
-    render(
-      <FoodEditor
-        food={null}
-        locale="en-US"
-        backHref="#/log/foods"
-        onSave={onSave}
-        onSetArchived={vi.fn()}
-      />,
-    )
+    render(<FoodEditor food={null} locale="en-US" onSave={onSave} onSetArchived={vi.fn()} />)
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText(text.name), 'Oats')
@@ -147,13 +129,7 @@ describe('FoodEditor', () => {
 
   it('shows a failed save', async () => {
     render(
-      <FoodEditor
-        food={oats}
-        locale="en-US"
-        backHref="#/log/foods"
-        onSave={async () => false}
-        onSetArchived={vi.fn()}
-      />,
+      <FoodEditor food={oats} locale="en-US" onSave={async () => false} onSetArchived={vi.fn()} />,
     )
 
     await userEvent.click(screen.getByRole('button', { name: text.save }))
@@ -164,13 +140,7 @@ describe('FoodEditor', () => {
   it('prefills an existing food and archives or restores it', async () => {
     const onSetArchived = vi.fn(async () => {})
     const { rerender } = render(
-      <FoodEditor
-        food={oats}
-        locale="de-DE"
-        backHref="#/log/foods"
-        onSave={vi.fn()}
-        onSetArchived={onSetArchived}
-      />,
+      <FoodEditor food={oats} locale="de-DE" onSave={vi.fn()} onSetArchived={onSetArchived} />,
     )
     expect(screen.getByLabelText(text.name)).toHaveValue('Oats')
 
@@ -181,7 +151,6 @@ describe('FoodEditor', () => {
       <FoodEditor
         food={{ ...oats, archived: true, proteinG: 5.5 }}
         locale="de-DE"
-        backHref="#/log/foods"
         onSave={vi.fn()}
         onSetArchived={onSetArchived}
       />,
@@ -201,15 +170,7 @@ describe('archiving', () => {
           reject = fail
         }),
     )
-    render(
-      <FoodEditor
-        food={oats}
-        locale="en-US"
-        backHref="#/log/foods"
-        onSave={vi.fn()}
-        onSetArchived={onSetArchived}
-      />,
-    )
+    render(<FoodEditor food={oats} locale="en-US" onSave={vi.fn()} onSetArchived={onSetArchived} />)
 
     await userEvent.click(screen.getByRole('button', { name: text.archive }))
     expect(screen.getByRole('button', { name: text.archive })).toBeDisabled()
@@ -259,7 +220,6 @@ describe('RecipeEditor', () => {
         recipe={null}
         foods={[oats]}
         locale="en-US"
-        backHref="#/log/recipes"
         onSave={vi.fn()}
         onSetArchived={vi.fn()}
         builtIn={builtIn}
@@ -283,7 +243,6 @@ describe('RecipeEditor', () => {
         recipe={null}
         foods={[oats]}
         locale="en-US"
-        backHref="#/log/recipes"
         onSave={vi.fn()}
         onSetArchived={vi.fn()}
         builtIn={{ ...noBuiltIn(), state: [onion] }}
@@ -301,7 +260,6 @@ describe('RecipeEditor', () => {
         recipe={null}
         foods={[oats, milk, butter]}
         locale="en-US"
-        backHref="#/log/recipes"
         onSave={onSave}
         onSetArchived={vi.fn()}
         builtIn={noBuiltIn()}
@@ -409,7 +367,6 @@ describe('RecipeEditor', () => {
         recipe={recipe}
         foods={[oats, milk]}
         locale="en-US"
-        backHref="#/log/recipes"
         onSave={vi.fn()}
         onSetArchived={vi.fn()}
         builtIn={noBuiltIn()}
@@ -431,12 +388,7 @@ describe('CatalogList', () => {
     { id: 'a', name: 'Oats', archived: false, detail: '40 g', href: '#/log/foods/a' },
     { id: 'b', name: 'Butter', archived: true, detail: '10 g', href: '#/log/foods/b' },
   ]
-  const props = {
-    title: 'Foods',
-    back: { label: 'Back', href: '#/log' },
-    add: { label: 'Add food', href: '#/log/foods/new' },
-    text: strings.foods,
-  }
+  const props = { text: strings.foods }
 
   it('hides archived rows until asked, and filters by search', async () => {
     render(<CatalogList {...props} items={items} />)
@@ -452,7 +404,8 @@ describe('CatalogList', () => {
   it('shows the empty state', () => {
     render(<CatalogList {...props} items={[]} />)
     expect(screen.getByText(strings.foods.empty)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add food' })).toBeInTheDocument()
+    // Add food sits in the shell's header on this screen; Shell.test.tsx checks it there.
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 })
 

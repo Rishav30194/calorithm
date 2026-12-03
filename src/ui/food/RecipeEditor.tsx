@@ -24,7 +24,6 @@ type Props = {
   recipe: RecipeDetail | null
   foods: FoodView[]
   locale: string
-  backHref: string
   onSave: (input: RecipeInput) => Promise<boolean>
   onSetArchived: (archived: boolean) => Promise<void>
   // The built-in food list, searched in the ingredient picker (phase 14).
@@ -42,15 +41,7 @@ type Item = { foodId: string; servings: string }
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 
-export const RecipeEditor = ({
-  recipe,
-  foods,
-  locale,
-  backHref,
-  onSave,
-  onSetArchived,
-  builtIn,
-}: Props) => {
+export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, builtIn }: Props) => {
   const text = strings.recipes.editor
   const show = (value: number) => editableNumber(value, locale)
   const [name, setName] = useState(recipe?.name ?? '')
@@ -162,10 +153,6 @@ export const RecipeEditor = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <a href={backHref} className="inline-flex min-h-11 items-center self-start text-accent">
-        {text.back}
-      </a>
-      <h2 className="text-title font-semibold">{recipe ? text.editTitle : text.newTitle}</h2>
       {recipe?.archived && <p className="text-muted">{text.archivedNote}</p>}
       <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
         <TextField label={text.name} value={name} onChange={setName} error={errors.name} />

@@ -28,7 +28,7 @@ const addFood = async (page: Page, name: string, kcal: string) => {
   await page.getByLabel('Carbs per serving (g)').fill('27')
   await page.getByLabel('Fat per serving (g)').fill('2.5')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
 }
 
 const openDay = async (page: Page, day: string | null) => {
@@ -77,7 +77,7 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
   await page.getByLabel('Carbs per serving (g)').fill('0')
   await page.getByLabel('Fat per serving (g)').fill('3.6')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
   await openDay(page, randomDay())
 
   await page.getByRole('button', { name: 'Add to Lunch' }).click()
@@ -129,7 +129,7 @@ test('yesterday’s food is re-logged in one tap, and editing the food leaves th
   await page.getByRole('link', { name: new RegExp(`^${oats}`) }).click()
   await page.getByLabel('kcal per serving').fill('400')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
 
   await openDay(page, day)
   await expect(page.getByText('Day total').locator('..')).toContainText('300 kcal')

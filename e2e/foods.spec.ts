@@ -13,7 +13,7 @@ const openList = async (page: Page, list: 'Foods' | 'Recipes') => {
     .getByRole('navigation', { name: 'Foods and recipes' })
     .getByRole('link', { name: list })
     .click()
-  await expect(page.getByRole('heading', { name: list, level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: list, level: 1 })).toBeVisible()
 }
 
 const addFood = async (
@@ -38,7 +38,7 @@ const addFood = async (
   await page.getByLabel('Carbs per serving (g)').fill(food.carbs)
   await page.getByLabel('Fat per serving (g)').fill(food.fat)
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
 }
 
 const search = (page: Page, label: string, text: string) => page.getByLabel(label).fill(text)
@@ -100,7 +100,7 @@ test('a food keeps a barcode in its stored form, and the server gets it', async 
   // A 12-digit UPC-A code is stored as its 13-digit EAN form.
   await barcode.fill('036000 291452')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
   await expect.poll(() => serverBarcodeOf(seedUser.id, name)).toBe('0036000291452')
 
   await search(page, 'Search foods', name)
@@ -223,7 +223,7 @@ test.describe('built-in foods wherever a food is picked (phase 14)', () => {
 
     await expect(page.getByLabel('Servings of Garlic')).toHaveValue('1')
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByRole('heading', { name: 'Recipes', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Recipes', level: 1 })).toBeVisible()
     await page.getByLabel('Search recipes').fill(recipe)
     await expect(page.getByRole('link', { name: new RegExp(`^${recipe}`) })).toBeVisible()
   })
@@ -238,7 +238,7 @@ test.describe('built-in foods wherever a food is picked (phase 14)', () => {
       .getByRole('button', { name: /^Ginger(?! powder)/ })
       .click()
 
-    await expect(page.getByRole('heading', { name: 'Edit food', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Edit food', level: 1 })).toBeVisible()
     await expect(page.getByLabel('Name')).toHaveValue('Ginger')
     await page.getByRole('link', { name: 'Back to foods' }).click()
     await search(page, 'Search foods', 'adrak')
