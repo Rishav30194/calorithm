@@ -9,34 +9,44 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-12-02): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.34.0** (tag `v0.34.0`, #86). Phases 1 to
 11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription, so no phase is in progress. The hosted project has migrations
+MacroFactor subscription, and the UI and UX phases (23 to 29) are written but not started. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.34.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
+0. **Next: the UI and UX phases, 23 to 29** (written 2026-12-03, not started). The user's
+   goal now is a production-quality interface, not new features. The phases come from an
+   audit of every screen at 360 pixels in both themes; the findings sit at the top of
+   "UI and UX phases" in `docs/phases.md`. Start with phase 23 (design foundation): plan
+   it, get approval, then build. The session-start hook still names phase 12 as current,
+   because it picks the first phase not done; phase 12 stays on hold. First-load
+   JavaScript has 8.3 kB of headroom, which the kit and icons must fit in. The audit's
+   screenshot script and synthetic data lived in a session scratchpad and are gone;
+   phase 23 builds the lasting version. The local database holds that synthetic history
+   for `checkin.user`; `npm run db:reset` clears it.
+1. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
    scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed
    in oz or fl oz (0.33.0 and 0.34.0, #85 and #86, decision 0043). No phase is in progress.
-1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
+2. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
    `deploy.yml`. Until then every push to `main` deploys with no automatic check, and the
    local `check:full` before each PR is the only gate. Changes to `.github/workflows/` need
    the user's approval. Other open items, for the user to pick from: the optional iPhone
-   check (item 4), the open questions below, and phase 12 when the subscription arrives.
+   check (item 5), the open questions below, and phase 12 when the subscription arrives.
    Phase 20 (progress views) is done (2026-11-29, 0.24.0 to 0.27.0, #74 to #77, decision
    0037), with the user's iPhone check passed. Known limit: the chosen weight range isn't
    remembered between visits. The progress browser tests use `wednesdayFor` slots 0 to 7
    and clear each window first (`clearDaysOf`).
-2. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
+3. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
    decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
    18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
    reached goal writes the whole local profile row, as every profile save does), 19
    (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
    and 16 (quick add and recipes as ingredients, 0.18.0, decision 0034). Their implementation
    notes in `docs/phases.md` hold the details.
-3. **Phase 13 (nutrition labels) is done** (2026-11-29, decisions 0039 to 0041). Labels
+4. **Phase 13 (nutrition labels) is done** (2026-11-29, decisions 0039 to 0041). Labels
    are read with the iPhone's Live Text: **Copy All**, then **Paste** in the app (0.29.0 and
    0.30.0, #80 and #81), which passed the user's iPhone check. The app's own photo reading
    (`tesseract.js`) missed too much and was removed in 0.31.0, with its packages; the app
@@ -51,11 +61,11 @@ from a barcode scan or a nutrition label log one serving without the amount step
    The photos stay out of the repository; `~/Downloads/labels` is blocked for this editor,
    so Finder (through `osascript`) copies them out, and their EXIF orientation must be
    applied before reading them outside the browser. Indian and EU labels aren't measured.
-4. Optional iPhone check: **Export changes** in the sign-out warning. It shows only when
+5. Optional iPhone check: **Export changes** in the sign-out warning. It shows only when
    signing out with changes that haven't synced (for example, log an entry offline, then
    sign out). **Export data** in settings and **Import data** passed on the user's iPhone
    (2026-11-22).
-5. **Package updates run every 3 months** (decision 0038); the next is early March 2027.
+6. **Package updates run every 3 months** (decision 0038); the next is early March 2027.
    Between those, run `npm audit --omit=dev` once a month and update a shipped package at
    once if it reports one. Baseline on 2026-11-29: 0 vulnerabilities; next check early
    January 2027. On 2026-11-29, `npm outdated` listed 15 newer versions, none needed:
@@ -64,7 +74,7 @@ from a barcode scan or a nutrition label log one serving without the amount step
    and `user-event` 14.6.13, `@types/node` 26.6.11, `@types/react` 19.3.3, Vitest and
    `@vitest/coverage-v8` 5.1.2, `barcode-detector` 3.2.5, fast-check 4.11.0, the Supabase CLI
    3.4.0, and Vite 8.4.0.
-6. **Phase 12** (review against MacroFactor) stays on hold until the user has the
+7. **Phase 12** (review against MacroFactor) stays on hold until the user has the
    subscription.
 
 How the user works: macros only (kcal, protein, carbs, fat), no AI logging, no bulk food
@@ -201,4 +211,4 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   and `minimatch` through `workbox-build`). npm's only fix is a breaking downgrade. Shipped
   packages audit clean (2026-11-29), and CI audits only those.
 - Package versions stay pinned until the user approves an upgrade; updates follow the
-  schedule in decision 0038 (Next, item 5).
+  schedule in decision 0038 (Next, item 6).

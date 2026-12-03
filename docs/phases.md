@@ -1549,3 +1549,237 @@ one measured by volume.
   (`convertAmount`), not the rounded servings, so 5 oz becomes 141.7 g; with no amount, the
   field clears and an error moves to the servings. The day screen reads the **Units** setting
   once and passes it to the picker, so the profile is read before the picker opens.
+
+## UI and UX phases (23 to 29)
+
+Phases 23 to 29 bring the interface to production quality without adding features: the same
+screens, data, and actions, made clearer, faster to use, and consistent. They come from an
+audit on 2026-12-03 of every screen at 360 pixels in both themes (synthetic data, local
+build 0.34.0), with MacroFactor's "Getting Started" video as a reference for patterns, never
+for its visual design or text.
+
+What the audit found, across screens:
+- **No shared components.** Each screen styles its own buttons, cards, and lists; the
+  primary button's class list is repeated 26 times. Sizes, spacing, and headings drift
+  between screens.
+- **Flat hierarchy.** Most text is the same size and weight. The numbers that matter (kcal
+  left, protein, trend weight, the targets) don't stand out from labels and hints.
+- **Text where controls belong.** "Previous day" and "Next day" as word buttons, text-only
+  tabs, and **Add** plus **Copy from…** repeated under all four meals.
+- **Long, unbroken pages.** Settings is one form about 2,800 pixels tall; the weigh-ins
+  table grows by one row a day with no end.
+- **Wrong or missing titles.** The foods, recipes, and food editor screens are titled
+  "Log", with a "Back to…" text link instead of a header.
+- **Dense rows.** Each entry row lists servings, kcal, protein, carbs, and fat, which wraps
+  to two or three lines at 360 pixels.
+
+Rules for every phase here:
+- No schema change, no new stored data, and no change to a calculation. A phase that finds
+  it needs one stops and asks.
+- First-load JavaScript is 191.7 kB of the 200 kB budget. Each PR reports its size change;
+  anything new and large loads on demand. Raising the budget needs the user's approval.
+- New dependencies need the user's approval, as always (CLAUDE.md).
+- Every screen keeps its loading, empty, error, and loaded states, passes axe in both
+  themes at 360 pixels, and keeps 44-pixel targets and 16-pixel input text.
+- Every changed screen is checked in the running app in both themes, and each phase ends
+  with the user's iPhone check.
+- Existing browser tests find elements by role and name. A renamed control updates its
+  tests in the same PR; a test is never weakened to pass.
+
+## Phase 23 — Design foundation
+
+**Status:** Not started
+
+**Goal:** one set of tokens and components that every later phase builds with.
+
+**Scope:**
+- **Tokens** in `src/index.css`, light and dark: a type scale (display, title, heading,
+  body, caption) with tabular figures for numbers; a spacing scale; radii; two surface
+  levels for cards on a background; and colors for kcal, protein, carbs, and fat that keep
+  3 to 1 contrast as graphics and 4.5 to 1 as text in both themes.
+- **Components** in `src/ui/kit/`: `Button` (primary, secondary, quiet, danger),
+  `IconButton` (always named), `Card`, `ListRow`, `SectionHeader`, `SegmentedControl`,
+  `ProgressBar`, `Stat` (a number with its label and unit), `Menu` (an overflow menu),
+  `Sheet` (a bottom sheet on phones, a centered dialog on wide screens), `Toast`,
+  `EmptyState`, and `Skeleton`.
+- **Icons:** about 15 inline SVG icons (chevrons, plus, search, barcode, menu, check,
+  scale, chart, calendar, gear, close). A decision record chooses between drawing them in
+  the repository and an icon package, by bundle cost and licence.
+- Move every existing button, card, and segmented choice onto the kit, with the same names
+  and behavior. Layouts change only where a component replaces hand-written markup.
+- **A visual check:** a script that screenshots every screen at 360 pixels in both themes
+  from a synthetic data set, for review before and after each UI PR. A decision record
+  chooses between Playwright screenshot comparisons in the test suite and a review-only
+  gallery (screenshots differ between macOS and the Linux CI runners).
+
+**Acceptance criteria:**
+- [ ] No screen sets a color, radius, or font size outside the tokens; a test or lint rule
+  checks it.
+- [ ] Every kit component has unit tests for its states and accessible name, and axe passes
+  on a page of all of them in both themes.
+- [ ] All existing tests pass unchanged, apart from renamed controls.
+- [ ] First-load JavaScript stays under 200 kB.
+- [ ] The screenshot script runs against `npm run dev` with synthetic data only.
+
+## Phase 24 — App shell and navigation
+
+**Status:** Not started
+
+**Goal:** know where you are and get anywhere in one tap.
+
+**Scope:**
+- **Tab bar:** an icon above each label, a clear active state, and the iPhone's safe areas
+  respected at the bottom when installed.
+- **Screen header:** one header component with the screen title, a back chevron on inner
+  screens, and a slot for one action or an overflow menu. Foods, recipes, and the food
+  and recipe editors get their own titles ("Foods", "New food") in place of "Log" and the
+  "Back to…" links.
+- **Feedback:** saves, copies, and removals confirm with a toast instead of inline text
+  that shifts the page. Errors that need a retry stay inline, next to what failed.
+- Each tab keeps its scroll position when you leave and come back.
+- The sync badge and update banner use the kit and sit where they don't cover content.
+
+**Acceptance criteria:**
+- [ ] Every screen has a title that names it, and every inner screen has a back control.
+- [ ] The tab bar's icons have no separate names; the tab's label names it.
+- [ ] Installed on the iPhone, nothing sits under the home indicator or the status bar.
+- [ ] Toasts are announced to screen readers (`role="status"`) and never hold the only
+  way to undo or retry.
+
+## Phase 25 — The log screen
+
+**Status:** Not started
+
+**Goal:** see the day at a glance and add to any meal with one tap.
+
+**Scope:**
+- **Day header:** chevron buttons around the date (the date still opens the day picker),
+  and the week strip below it.
+- **Summary card:** one card in place of the day total line, the separate **Select**
+  button, and the target bars. kcal eaten or left as the large number, protein as the
+  second, carbs and fat as a quieter line; the eaten and left switch stays.
+- **Meal sections:** each meal a card whose header holds the name, its kcal and protein,
+  and a **+** button ("Add to Breakfast"). **Copy from…** moves to the meal's overflow menu.
+  An empty meal is one line, not a paragraph and two buttons.
+- **Entry rows:** name, amount, and kcal on one line, protein under it. The amount shows in
+  the food's own unit where it has one ("3 pieces", "80 g") instead of "servings". Carbs
+  and fat move to the entry dialog.
+- **Day actions:** **Select**, **Copy a day from…**, **Foods**, and **Recipes** go into the
+  day's overflow menu. **I logged everything I ate this day** becomes a card at the end of
+  the day with its hint.
+
+**Acceptance criteria:**
+- [ ] At 360 by 780 pixels, today's summary and the first meal with three entries fit
+  without scrolling.
+- [ ] Every action reachable today is still reachable, by a named control, and works
+  without swiping.
+- [ ] The amount in a row matches the entry dialog's amount for every unit kind (count,
+  weight, volume, and quick add), checked by unit tests.
+- [ ] The existing log, selection, copy, and plate browser tests pass with updated names.
+
+## Phase 26 — Adding food
+
+**Status:** Not started
+
+**Goal:** find, size, and log a food in as few taps as today or fewer, with less on screen.
+
+**Scope:**
+- **Picker as a sheet:** full height on phones, with the search field at the top and the
+  four sources (scan, enter barcode, nutrition label, quick add) as one row of compact
+  icon buttons under it.
+- **Rows:** every suggestion (usual, recent, most used, results) shows kcal and protein,
+  not only the servings. The **+** that adds to the plate stays.
+- **Plate:** a bar fixed to the bottom of the sheet with the count and total; tapping it
+  opens the plate. **Log all** stays one tap from any point in the picker.
+- **Amount step and entry dialog:** the amount as the main field, the unit choice as a
+  segmented control beside it, and a live preview of kcal and protein for that amount
+  plus what's left today after it.
+- **Sources note:** the built-in foods attribution (USDA, CoFID, Open Food Facts) moves
+  behind a **Sources** link at the end of the results, keeping the licence wording intact.
+- Barcode, label, and quick add panels use the same sheet layout and kit fields.
+
+**Acceptance criteria:**
+- [ ] Logging a recent food still takes two taps from the log screen (open, then the food).
+- [ ] The CoFID attribution statement still appears wherever its values show (licence).
+- [ ] Search, the plate, the amount step, and the three sources pass their existing browser
+  tests with updated names, and axe in both themes.
+- [ ] Focus moves into the sheet when it opens and returns to the **+** that opened it.
+
+## Phase 27 — Forms, foods, and settings
+
+**Status:** Not started
+
+**Goal:** short screens where each form does one job.
+
+**Scope:**
+- **Settings** becomes a list of sections, each its own screen: Profile, Goal and targets,
+  Higher-calorie days, Units, Sync, Your data, and Account. Each section saves on its own.
+  Delete account stays last, alone, in the danger style.
+- **Form layout:** labels, hints, and errors in one consistent pattern; fields that belong
+  together sit side by side (serving size and unit, the four nutrients as a 2 by 2 grid);
+  the save button stays visible at the end of a long form. A form with unsaved changes
+  asks before you leave it.
+- **Foods and recipes lists:** search at the top, archived as a filter, and rows with the
+  serving, kcal, and protein on two lines at most.
+- **Weight screen:** the trend as a card, the weigh-in form as one compact row (today by
+  default, the date one tap away), and the weigh-ins list grouped by month with the latest
+  month open and the rest loaded on demand.
+
+**Acceptance criteria:**
+- [ ] No settings section is taller than two screens at 360 by 780 pixels.
+- [ ] Saving one section never changes another section's values (unit tests on the form
+  state).
+- [ ] The profile, goal, units, export and import, sign-out, and account deletion browser
+  tests pass with updated names.
+- [ ] Leaving a changed form asks first; leaving an unchanged one doesn't.
+
+## Phase 28 — Check-in and progress visuals
+
+**Status:** Not started
+
+**Goal:** the numbers that drive the targets read at a glance.
+
+**Scope:**
+- **Check-in:** the daily targets as the main card, the maintenance estimate with its
+  change since last week as a small up or down label, the goal as a line from start to
+  goal weight with today's trend marked, and how the estimate was made under a **How
+  this was worked out** disclosure. The export reminder becomes a quiet card.
+- **Progress, this week:** each day as a row with its kcal and protein bars against that
+  day's target, days still ahead dimmed.
+- **Charts** (intake and weight): taller, with labelled gridlines, target and maintenance
+  lines in the macro colors, and tap (or arrow keys) to read one day's value. The table
+  text alternative stays.
+- **Habits:** the two grids keep their meaning, styled with the kit; today outlined.
+
+**Acceptance criteria:**
+- [ ] Every number on these screens still comes from the same `src/domain/` functions;
+  no calculation changes.
+- [ ] Each chart's value readout works by touch, mouse, and keyboard, and is announced.
+- [ ] Charts read correctly in both themes and at 200% text size.
+- [ ] Empty, partial, and full histories each show sensibly.
+
+## Phase 29 — Polish and quality pass
+
+**Status:** Not started
+
+**Goal:** the whole app feels finished on the iPhone.
+
+**Scope:**
+- **States:** skeletons in place of "Loading…" on every screen; empty states with one line
+  and one action; error states with **Try again**, all through the kit.
+- **Motion:** short transitions for sheets, menus, and toasts, turned off under
+  `prefers-reduced-motion`.
+- **Text size:** the layout holds at the iPhone's larger text settings and at 200% browser
+  zoom, without clipped numbers or overlapping controls.
+- **Installed app:** theme color per light and dark, and a launch look that matches the
+  first screen.
+- **Strings:** a pass over `src/strings.ts` for short, consistent labels (one verb per
+  action across screens).
+- **Review:** a screen-by-screen review against the audit list at the top of these phases,
+  and a full iPhone check by the user.
+
+**Acceptance criteria:**
+- [ ] No screen shows a bare "Loading…" text.
+- [ ] With reduced motion on, nothing animates.
+- [ ] Every finding in the audit list is fixed or recorded with a reason.
+- [ ] `npm run check:full` passes and the user's iPhone check passes on every screen.
