@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-02): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.32.0** (tag `v0.32.0`, #84). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.33.0** (tag `v0.33.0`, #85). Phases 1 to
 11 and 13 to 20 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. Phase 21 is deployed and waits for the iPhone check (item 0). The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
@@ -21,8 +21,10 @@ from a barcode scan or a nutrition label log one serving without the amount step
    `docs/phases.md`. Open Food Facts' data is the cause, not the app (decision 0042), so
    nothing is guessed. Next: phase 22 (oz and fl oz in the amount step, never converting
    between weight and volume). Plan approved 2026-12-02: PR 1 (conversions, 0.33.0) on
-   `feature/phase-22-conversions`, built and reviewed, `check:full` passed; not pushed. Then
-   PR 2 (the choice on screen, 0.34.0); until it ships, an ounce food's amount shows in g or ml.
+   PR 1 deployed as 0.33.0 (#85, tag `v0.33.0`, 2026-12-02). Next: PR 2 (the choice on
+   screen, 0.34.0) on `feature/phase-22-unit-choice`: built and reviewed, `check:full` passed
+   2026-12-02, not pushed. After deploy, the user's iPhone check: pick a food, switch the
+   **Unit** to oz or fl oz, log, and reopen the entry; then mark phase 22 done.
 1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in

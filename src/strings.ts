@@ -242,6 +242,8 @@ export const strings = {
     amount: {
       servings: 'Servings',
       amount: (unit: string) => `Amount (${unit})`,
+      unit: 'Unit',
+      units: { g: 'g', oz: 'oz', ml: 'ml', 'fl oz': 'fl oz' },
       // One serving's weight, beside the servings field.
       perServing: (amount: string) => `1 serving is ${amount}`,
       weight: (amount: string, unit: string) => `${amount} ${unit}`,

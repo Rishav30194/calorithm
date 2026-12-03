@@ -11,8 +11,19 @@ import {
   readProfile,
   type SaveProfileResult,
   saveProfileSettings,
+  type Units,
 } from './profile'
 import type { ProfileRow } from './tables'
+
+// The Units setting, for the unit an amount starts in; metric until the profile is read.
+export const useUnits = (): Units => {
+  const { ctx, userId } = useData()
+  const units = useLiveQuery(
+    async () => (await readProfile(ctx.db, userId))?.units,
+    [ctx.db, userId],
+  )
+  return units === 'imperial' ? 'imperial' : 'metric'
+}
 
 export type ProfileView = { settings: ProfileSettings; unit: WeightUnit }
 

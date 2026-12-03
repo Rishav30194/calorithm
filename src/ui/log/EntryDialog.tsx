@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
-
 import type { LoggedEntry } from '@/data/log'
+import type { Units } from '@/data/profile'
 import { entryFits, servingFits } from '@/domain/limits'
 import { strings } from '@/strings'
 import { Modal } from '../Modal'
@@ -9,13 +9,14 @@ import { AmountFields } from './AmountFields'
 type Props = {
   entry: LoggedEntry
   locale: string
+  units: Units
   // False when the entry is no longer stored, for example removed on another device.
   onSave: (servings: number) => Promise<boolean>
   onRemove: () => Promise<void>
   onClose: () => void
 }
 
-export const EntryDialog = ({ entry, locale, onSave, onRemove, onClose }: Props) => {
+export const EntryDialog = ({ entry, locale, units, onSave, onRemove, onClose }: Props) => {
   const text = strings.log.entry
   const [servings, setServings] = useState<number | null>(entry.servings)
   const [error, setError] = useState<string | undefined>()
@@ -60,6 +61,7 @@ export const EntryDialog = ({ entry, locale, onSave, onRemove, onClose }: Props)
           perServing={entry.perServing}
           initialServings={entry.servings}
           locale={locale}
+          units={units}
           error={error}
           onChange={(value) => {
             setServings(value)

@@ -71,21 +71,33 @@ const AMOUNT_UNITS: Record<AmountUnit, Portion> = {
 export const amountUnitsFor = (base: Portion['unit']): [AmountUnit, AmountUnit] =>
   base === 'g' ? ['g', 'oz'] : ['ml', 'fl oz']
 
-const inBase = (unit: AmountUnit, perServing: Portion): number => {
+const factorOf = (unit: AmountUnit, base: Portion['unit']): number => {
   const factor = AMOUNT_UNITS[unit]
-  if (factor.unit !== perServing.unit) {
-    throw new Error(`Can't convert ${unit} to ${perServing.unit}`)
-  }
+  if (factor.unit !== base) throw new Error(`Can't convert ${unit} to ${base}`)
   return factor.amount
 }
+
+// A tenth of a gram or ml is fine enough; a tenth of an ounce is nearly 3 g, so ounces get two
+// decimals.
+const decimalsOf = (unit: AmountUnit): number => (unit === 'g' || unit === 'ml' ? 1 : 2)
 
 // Servings for an amount typed in a unit, rounded to the two decimals stored.
 export const servingsForAmountIn = (
   amount: number,
   perServing: Portion,
   unit: AmountUnit,
-): number => servingsForAmount(amount * inBase(unit, perServing), perServing)
+): number => servingsForAmount(amount * factorOf(unit, perServing.unit), perServing)
 
-// The amount servings come to in a unit, to one decimal.
+// The amount servings come to in a unit, rounded for that unit.
 export const amountInUnit = (servings: number, perServing: Portion, unit: AmountUnit): number =>
-  roundTo((servings * perServing.amount) / inBase(unit, perServing), 1)
+  roundTo((servings * perServing.amount) / factorOf(unit, perServing.unit), decimalsOf(unit))
+
+// One serving in a unit, to two decimals, as the hint beside the servings shows it.
+export const portionInUnit = (perServing: Portion, unit: AmountUnit): number =>
+  roundTo(perServing.amount / factorOf(unit, perServing.unit), 2)
+
+// An amount typed in one unit, in another of the same dimension, rounded for that unit.
+export const convertAmount = (amount: number, from: AmountUnit, to: AmountUnit): number => {
+  const base = AMOUNT_UNITS[from].unit
+  return roundTo((amount * factorOf(from, base)) / factorOf(to, base), decimalsOf(to))
+}

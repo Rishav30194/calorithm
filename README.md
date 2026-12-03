@@ -11,7 +11,8 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 ## Features
 
 - **Food log:** log foods and recipes with kcal, protein, carbs, and fat, by serving or by
-  weight. Re-log recent and frequent foods with one tap, and copy meals from earlier days.
+  weight in g or oz (ml or fl oz for drinks). Re-log recent and frequent foods with one tap,
+  and copy meals from earlier days.
 - **Meals at once:** put several foods on a plate, adjust each amount, and log them together;
   the picker offers what you usually eat for that meal.
 - **Quick add:** log a one-off meal by its kcal and protein without saving a food, or swap a

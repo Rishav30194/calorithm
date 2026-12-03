@@ -5,6 +5,7 @@ import { searchCatalog } from '@/data/catalog/search'
 import type { CatalogCopy, FoodInput, FoodView, RecipeView } from '@/data/foods'
 import type { PlateItem, QuickAdd, QuickPicks } from '@/data/log'
 import type { CatalogState, PlateOutcome } from '@/data/logHooks'
+import type { Units } from '@/data/profile'
 import { formatAmount, formatKcal, formatProtein } from '@/domain/format'
 import { entryFits } from '@/domain/limits'
 import {
@@ -35,6 +36,7 @@ type Props = {
   // The built-in food list (decision 0027); undefined until the first search asks for it.
   builtIn: CatalogState | undefined
   locale: string
+  units: Units
   onPick: (source: Source, servings: number) => Promise<boolean>
   onPickBuiltIn: (item: CatalogFood, servings: number) => Promise<boolean>
   onSearch: () => void
@@ -129,6 +131,7 @@ export const LogPicker = ({
   recipes,
   builtIn,
   locale,
+  units,
   onPick,
   onPickBuiltIn,
   onSearch,
@@ -495,6 +498,7 @@ export const LogPicker = ({
             perServing={amountFor.weighed.perServing}
             initialServings={servingsOf(amountFor)}
             locale={locale}
+            units={units}
             error={amountError}
             onChange={(value) => {
               setServings(value)
@@ -531,6 +535,7 @@ export const LogPicker = ({
             perServing={editing.row.perServing ?? editing.row.weighed?.perServing ?? noNutrients}
             initialServings={editing.servings}
             locale={locale}
+            units={units}
             error={amountError}
             onChange={(value) => {
               setServings(value)

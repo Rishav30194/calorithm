@@ -74,6 +74,44 @@ test('a pack Open Food Facts lists in g can be saved in ml with the same values'
   )
 })
 
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`the unit choice in the ${scheme} theme`, () => {
+    test.use({ colorScheme: scheme })
+
+    test(`an entry measured in ml can be changed in fl oz, and keeps the same servings (${scheme})`, async ({
+      page,
+    }) => {
+      await answer(page, json(200, found))
+      await signIn(page)
+      await openDay(page, randomDay())
+
+      const picker = await enterBarcode(page, randomBarcode())
+      await picker.getByRole('radio', { name: 'Volume (ml)' }).check()
+      await picker.getByRole('button', { name: 'Save and log' }).click()
+      await expect(picker).toHaveCount(0)
+
+      const lunch = page.getByRole('region', { name: 'Lunch' })
+      await lunch.getByRole('button', { name: /^Nutella/ }).click()
+      const entry = page.getByRole('dialog', { name: 'Nutella' })
+      const unit = entry.getByRole('group', { name: 'Unit' })
+      await expect(unit.getByRole('radio', { name: 'ml', exact: true })).toBeChecked()
+      await expect(unit.getByRole('radio', { name: 'g', exact: true })).toHaveCount(0)
+      const target = await unit.locator('label', { hasText: 'fl oz' }).boundingBox()
+      expect(target?.height).toBeGreaterThanOrEqual(44)
+      await expectNoAxeViolations(page)
+
+      await unit.getByRole('radio', { name: 'fl oz' }).check()
+      await entry.getByLabel('Amount (fl oz)').fill('8')
+      await expect(entry.getByLabel('Servings')).toHaveValue('2.37')
+      await entry.getByRole('button', { name: 'Save' }).click()
+      await expect(entry).toHaveCount(0)
+
+      await lunch.getByRole('button', { name: /^Nutella/ }).click()
+      await expect(entry.getByLabel('Amount (ml)')).toHaveValue('237')
+    })
+  })
+}
+
 test('an unknown barcode opens an empty form with the barcode filled in', async ({ page }) => {
   const code = randomBarcode()
   await answer(page, json(404, notFound))

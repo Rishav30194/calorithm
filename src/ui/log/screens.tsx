@@ -13,6 +13,8 @@ import {
   useQuickPicks,
   useTargetView,
 } from '@/data/logHooks'
+import type { Units } from '@/data/profile'
+import { useUnits } from '@/data/profileHooks'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import { type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
@@ -42,11 +44,14 @@ const Picker = ({
   date,
   meal,
   locale,
+  units,
   onClose,
 }: {
   date: string
   meal: Meal
   locale: string
+  // Read by the day, so the profile is known before the picker opens.
+  units: Units
   onClose: () => void
 }) => {
   // Recent and most used are relative to the day being logged, not the device's date.
@@ -67,6 +72,7 @@ const Picker = ({
       builtIn={builtIn.state}
       onRetryBuiltIn={builtIn.retry}
       locale={locale}
+      units={units}
       onPick={(source, servings) => actions.log({ date, meal }, source, servings)}
       onPickBuiltIn={(item, servings) => actions.logCatalog({ date, meal }, item, servings)}
       onLogPlate={(items) => actions.logPlate({ date, meal }, items)}
@@ -161,6 +167,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
   const week = useWeekSummary(date)
   const [targetView, setTargetView] = useTargetView()
   const actions = useLogActions()
+  const units = useUnits()
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [picking, setPicking] = useState(false)
   // The entries ticked while selecting; null while not selecting.
@@ -226,7 +233,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         }}
       />
       {dialog.kind === 'add' && (
-        <Picker date={date} meal={dialog.meal} locale={locale} onClose={close} />
+        <Picker date={date} meal={dialog.meal} locale={locale} units={units} onClose={close} />
       )}
       {dialog.kind === 'copy' && (
         <Copy date={date} into={dialog.meal} locale={locale} onClose={close} />
@@ -261,6 +268,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         <EntryDialog
           entry={dialog.entry}
           locale={locale}
+          units={units}
           onSave={(servings) => actions.changeServings(dialog.entry.id, servings)}
           onRemove={() => actions.remove(dialog.entry.id)}
           onClose={close}

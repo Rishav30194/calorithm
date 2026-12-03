@@ -100,6 +100,7 @@ describe('LogPicker', () => {
         recipes={[chili]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -149,6 +150,7 @@ describe('LogPicker', () => {
         recipes={[]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -167,6 +169,7 @@ describe('LogPicker', () => {
 
     expect(onPick).toHaveBeenCalledWith({ kind: 'food', id: 'f9' }, 2)
     expect(screen.queryByLabelText(/^Amount/)).toBeNull()
+    expect(screen.queryByRole('group', { name: text.amount.unit })).toBeNull()
   })
 
   // Phase 22: a serving typed in fluid ounces is a volume, so it asks for the amount.
@@ -192,6 +195,7 @@ describe('LogPicker', () => {
         recipes={[]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -212,6 +216,55 @@ describe('LogPicker', () => {
     expect(screen.getByLabelText(text.amount.amount('ml'))).toHaveValue('29.6')
   })
 
+  // Phase 22: the amount can be typed in ounces, starting on the Units setting.
+  it('starts the amount step in oz for imperial units, and switches to g keeping the servings', async () => {
+    const onPick = vi.fn(async () => true)
+    render(
+      <LogPicker
+        meal="breakfast"
+        picks={picks}
+        foods={[oats]}
+        recipes={[]}
+        builtIn={undefined}
+        locale="en-US"
+        units="imperial"
+        onPickBuiltIn={vi.fn()}
+        onSearch={vi.fn()}
+        onRetryBuiltIn={vi.fn()}
+        onLookup={vi.fn()}
+        onLogScanned={vi.fn()}
+        onLogNew={vi.fn()}
+        onLogPlate={vi.fn()}
+        onQuickAdd={vi.fn()}
+        onPick={onPick}
+        onClose={vi.fn()}
+      />,
+    )
+    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
+    if (!recent) throw new Error('no recent section')
+    await userEvent.click(within(recent).getByRole('button', { name: /^Oats/ }))
+
+    const unit = screen.getByRole('group', { name: text.amount.unit })
+    expect(within(unit).getByRole('radio', { name: text.amount.units.oz })).toBeChecked()
+    expect(within(unit).queryByRole('radio', { name: text.amount.units.ml })).toBeNull()
+    // 2 servings of 40 g are 80 g, 2.82 oz.
+    const ounces = screen.getByLabelText(text.amount.amount(text.amount.units.oz))
+    expect(ounces).toHaveValue('2.82')
+    expect(screen.getByLabelText(text.amount.servings)).toHaveAccessibleDescription(
+      text.amount.perServing('1.41 oz'),
+    )
+
+    await userEvent.clear(ounces)
+    await userEvent.type(ounces, '5')
+    expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3.54')
+    await userEvent.click(within(unit).getByRole('radio', { name: text.amount.units.g }))
+    // The amount typed converts itself, not the rounded servings: 5 oz is 141.7 g.
+    expect(screen.getByLabelText(text.amount.amount(text.amount.units.g))).toHaveValue('141.7')
+    expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3.54')
+    await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
+    expect(onPick).toHaveBeenCalledWith({ kind: 'food', id: 'f1' }, 3.54)
+  })
+
   it('logs from the amount step with Enter, and clears its error on Back', async () => {
     const { onPick } = renderPicker(vi.fn(async () => false))
     await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
@@ -224,6 +277,27 @@ describe('LogPicker', () => {
 
     await userEvent.click(screen.getByRole('button', { name: text.label.back }))
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('moves an amount’s error to the servings when the unit changes and the amount is gone', async () => {
+    const { onPick } = renderPicker()
+    await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
+    await userEvent.click(screen.getByRole('button', { name: /^Oats/ }))
+    const grams = screen.getByLabelText(text.amount.amount('g'))
+    await userEvent.clear(grams)
+    await userEvent.type(grams, '0')
+    await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
+    expect(grams).toHaveAccessibleDescription(text.amount.error)
+
+    await userEvent.click(screen.getByRole('radio', { name: text.amount.units.oz }))
+    const ounces = screen.getByLabelText(text.amount.amount(text.amount.units.oz))
+    expect(ounces).toHaveValue('')
+    expect(ounces).not.toHaveAccessibleDescription(text.amount.error)
+    // After the hint under the servings.
+    expect(screen.getByLabelText(text.amount.servings)).toHaveAccessibleDescription(
+      expect.stringContaining(text.amount.error),
+    )
+    expect(onPick).not.toHaveBeenCalled()
   })
 
   it('refuses an amount whose totals are past what an entry holds', async () => {
@@ -279,6 +353,7 @@ describe('LogPicker', () => {
           recipes={[]}
           builtIn={builtIn}
           locale="en-US"
+          units="metric"
           onPick={vi.fn()}
           onLookup={vi.fn()}
           onLogScanned={vi.fn()}
@@ -397,6 +472,7 @@ describe('LogPicker', () => {
         recipes={[]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -437,6 +513,7 @@ describe('LogPicker', () => {
         recipes={undefined}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -464,6 +541,7 @@ describe('LogPicker', () => {
         recipes={[]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -496,6 +574,7 @@ describe('LogPicker plate', () => {
         recipes={[chili]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -569,6 +648,7 @@ describe('LogPicker plate', () => {
         recipes={[chili]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -690,6 +770,7 @@ describe('LogPicker quick add', () => {
         recipes={[]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPickBuiltIn={vi.fn()}
         onSearch={vi.fn()}
         onRetryBuiltIn={vi.fn()}
@@ -759,6 +840,7 @@ describe('EntryDialog', () => {
       <EntryDialog
         entry={entry()}
         locale="en-US"
+        units="metric"
         onSave={onSave}
         onRemove={onRemove}
         onClose={vi.fn()}
@@ -795,6 +877,7 @@ describe('EntryDialog', () => {
       <EntryDialog
         entry={chicken}
         locale="en-US"
+        units="metric"
         onSave={onSave}
         onRemove={vi.fn()}
         onClose={vi.fn()}
@@ -827,6 +910,39 @@ describe('EntryDialog', () => {
     expect(onSave).toHaveBeenCalledWith(0.7)
   })
 
+  it('offers ml or fl oz for an entry measured by volume, never g or oz', async () => {
+    const onSave = vi.fn(async () => true)
+    const milk = entry({
+      name: 'Milk',
+      servings: 1,
+      portion: { amount: 100, unit: 'ml' },
+      perServing: { kcal: 64, proteinG: 3.3, carbsG: 4.8, fatG: 3.6 },
+    })
+    render(
+      <EntryDialog
+        entry={milk}
+        locale="en-US"
+        units="metric"
+        onSave={onSave}
+        onRemove={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const unit = screen.getByRole('group', { name: text.amount.unit })
+    expect(within(unit).getByRole('radio', { name: text.amount.units.ml })).toBeChecked()
+    expect(within(unit).queryByRole('radio', { name: text.amount.units.g })).toBeNull()
+    expect(within(unit).queryByRole('radio', { name: text.amount.units.oz })).toBeNull()
+
+    await userEvent.click(within(unit).getByRole('radio', { name: text.amount.units['fl oz'] }))
+    const floz = screen.getByLabelText(text.amount.amount(text.amount.units['fl oz']))
+    expect(floz).toHaveValue('3.38')
+    await userEvent.clear(floz)
+    await userEvent.type(floz, '8')
+    await userEvent.click(screen.getByRole('button', { name: text.entry.save }))
+    // 8 fl oz is 236.6 ml: the same servings as typing the ml.
+    expect(onSave).toHaveBeenCalledWith(2.37)
+  })
+
   // 200 servings of 27 g carbs is 5400 g; 400 is 10800 g, past the 10000 g an entry holds.
   it('refuses servings whose totals are past what an entry holds', async () => {
     const onSave = vi.fn(async () => true)
@@ -834,6 +950,7 @@ describe('EntryDialog', () => {
       <EntryDialog
         entry={entry()}
         locale="en-US"
+        units="metric"
         onSave={onSave}
         onRemove={vi.fn()}
         onClose={vi.fn()}
@@ -860,6 +977,7 @@ describe('EntryDialog', () => {
       <EntryDialog
         entry={huge}
         locale="en-US"
+        units="metric"
         onSave={onSave}
         onRemove={vi.fn()}
         onClose={vi.fn()}
@@ -887,6 +1005,7 @@ describe('EntryDialog', () => {
         ]}
         builtIn={undefined}
         locale="en-US"
+        units="metric"
         onPick={onPick}
         onPickBuiltIn={vi.fn(async () => true)}
         onSearch={vi.fn()}
@@ -911,6 +1030,7 @@ describe('EntryDialog', () => {
       <EntryDialog
         entry={entry()}
         locale="en-US"
+        units="metric"
         onSave={vi.fn()}
         onRemove={vi.fn()}
         onClose={vi.fn()}
@@ -930,6 +1050,7 @@ describe('EntryDialog with a missing entry', () => {
       <EntryDialog
         entry={entry()}
         locale="en-US"
+        units="metric"
         onSave={async () => false}
         onRemove={vi.fn()}
         onClose={onClose}
