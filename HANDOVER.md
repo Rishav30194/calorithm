@@ -15,15 +15,14 @@ through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Phase 21 (scanned drinks in ml) is deployed** as 0.32.0 (#84, tag `v0.32.0`,
-   2026-12-02). It waits for the user's iPhone check: scan a drink listed in g, choose
-   **Volume (ml)**, save, and see **Amount (ml)** on the entry; then mark the phase done in
-   `docs/phases.md`. Open Food Facts' data is the cause, not the app (decision 0042), so
-   nothing is guessed. Next: phase 22 (oz and fl oz in the amount step, never converting
-   between weight and volume). Plan approved 2026-12-02: PR 1 (conversions, 0.33.0) on
-   PR 1 deployed as 0.33.0 (#85, tag `v0.33.0`, 2026-12-02). Next: PR 2 (the choice on
-   screen) deployed as 0.34.0 (#86, tag `v0.34.0`, 2026-12-02). The user's iPhone check: pick a food, switch the
-   **Unit** to oz or fl oz, log, and reopen the entry; then mark phase 22 done.
+0. **Phases 21 and 22 are deployed and wait for the user's iPhone checks** (2026-12-02);
+   mark each done in `docs/phases.md` once its check passes.
+   - Phase 21 (scanned drinks in ml, 0.32.0, #84, decision 0042): scan a drink listed in g,
+     choose **Volume (ml)**, save, and see **Amount (ml)** on the entry. Open Food Facts'
+     data is the cause, not the app, so nothing is guessed.
+   - Phase 22 (oz and fl oz for amounts, 0.33.0 and 0.34.0, #85 and #86, decision 0043):
+     pick a food, switch **Unit** to oz or fl oz, log, and reopen the entry. Never converts
+     between weight and volume; ounces show two decimals.
 1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
