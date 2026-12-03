@@ -63,3 +63,4 @@ change a decision, write a new record that supersedes the old one.
 | [0041](0041-label-photo-reading-removed.md) | Label photo reading removed; Live Text and Paste is the only way to read a label | Accepted |
 | [0042](0042-scanned-food-unit-chosen-by-hand.md) | A scanned food's g or ml chosen by hand, not guessed | Accepted |
 | [0043](0043-ounces-and-us-fluid-ounces.md) | Ounces and US fluid ounces, converted only within weight or volume | Accepted |
+| [0044](0044-first-load-budget-250-kb.md) | First-load JavaScript budget raised to 250 kB | Accepted |

@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const LIMIT_BYTES = 200_000
+// Raised from 200 kB for the UI phases (decision 0044).
+const LIMIT_BYTES = 250_000
 const manifestPath = 'dist/.vite/manifest.json'
 
 let manifest

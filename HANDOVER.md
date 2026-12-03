@@ -20,8 +20,9 @@ from a barcode scan or a nutrition label log one serving without the amount step
    audit of every screen at 360 pixels in both themes; the findings sit at the top of
    "UI and UX phases" in `docs/phases.md`. Start with phase 23 (design foundation): plan
    it, get approval, then build. The session-start hook still names phase 12 as current,
-   because it picks the first phase not done; phase 12 stays on hold. First-load
-   JavaScript has 8.3 kB of headroom, which the kit and icons must fit in. The audit's
+   because it picks the first phase not done; phase 12 stays on hold. The first-load
+   budget is 250 kB since decision 0044 (2026-12-03), about 58 kB of room; about 26 kB of
+   unused Supabase clients (realtime, storage, functions) could still be dropped later. The audit's
    screenshot script and synthetic data lived in a session scratchpad and are gone;
    phase 23 builds the lasting version. The local database holds that synthetic history
    for `checkin.user`; `npm run db:reset` clears it.
@@ -145,7 +146,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 191.7 kB of the 200 kB budget (0.31.0, 2026-11-29); the log,
+- First-load JavaScript is 191.8 kB of the 250 kB budget (0.34.0, 2026-12-03, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;

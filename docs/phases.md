@@ -1576,8 +1576,9 @@ What the audit found, across screens:
 Rules for every phase here:
 - No schema change, no new stored data, and no change to a calculation. A phase that finds
   it needs one stops and asks.
-- First-load JavaScript is 191.7 kB of the 200 kB budget. Each PR reports its size change;
-  anything new and large loads on demand. Raising the budget needs the user's approval.
+- First-load JavaScript is 191.8 kB of the 250 kB budget (raised from 200 kB for these
+  phases, decision 0044). Each PR reports its size change; anything new and large loads on
+  demand. Raising the budget again needs the user's approval.
 - New dependencies need the user's approval, as always (CLAUDE.md).
 - Every screen keeps its loading, empty, error, and loaded states, passes axe in both
   themes at 360 pixels, and keeps 44-pixel targets and 16-pixel input text.
@@ -1618,7 +1619,7 @@ Rules for every phase here:
 - [ ] Every kit component has unit tests for its states and accessible name, and axe passes
   on a page of all of them in both themes.
 - [ ] All existing tests pass unchanged, apart from renamed controls.
-- [ ] First-load JavaScript stays under 200 kB.
+- [ ] First-load JavaScript stays under 250 kB.
 - [ ] The screenshot script runs against `npm run dev` with synthetic data only.
 
 ## Phase 24 — App shell and navigation
