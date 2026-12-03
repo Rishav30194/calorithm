@@ -23,7 +23,8 @@ from a barcode scan or a nutrition label log one serving without the amount step
    running app, and the user's iPhone check of the whole phase. The plan is in
    `docs/phases.md`, phase 23. PRs 1 (#90, the gallery) and 2 (#91, tokens, 0.35.0) are
    merged; PR 3 (the kit, 0.36.0) is this branch. Use the kit for every new button, card,
-   row, and choice, and the tokens' class names only; `src/ui/theme.node.test.ts` fails on
+   row, and choice (`variant="danger"`, solid red, only for confirming what can't be
+   undone), and the tokens' class names only; `src/ui/theme.node.test.ts` fails on
    Tailwind's sizes, palette colors, and old radii. Icons: copy from Lucide into
    `src/ui/kit/icons.tsx` when first needed (decision 0045). Run `npm run screenshots`
    before and after each UI PR. The UI and UX phases (23 to 29) aim at a production-quality
