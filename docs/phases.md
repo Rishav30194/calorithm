@@ -1713,10 +1713,11 @@ iPhone check passed
 - The sync badge and update banner use the kit and sit where they don't cover content.
 
 **Acceptance criteria:**
-- [ ] Every screen has a title that names it, and every inner screen has a back control.
-- [ ] The tab bar's icons have no separate names; the tab's label names it.
+- [x] Every screen has a title that names it, and every inner screen has a back control.
+  (`src/ui/Shell.test.tsx`)
+- [x] The tab bar's icons have no separate names; the tab's label names it.
 - [ ] Installed on the iPhone, nothing sits under the home indicator or the status bar.
-- [ ] Toasts are announced to screen readers (`role="status"`) and never hold the only
+- [x] Toasts are announced to screen readers (`role="status"`) and never hold the only
   way to undo or retry.
 
 **Plan** (approved 2026-12-03): three PRs, one after the other.
@@ -1763,6 +1764,19 @@ iPhone check passed
   meal or a day toasts only when it copied something (0 means the source was emptied,
   which the dialog explains). The browser tests check the copy and move toasts. The
   gallery adds a `weight-saved-toast` shot. Decision 0047. First-load JavaScript 193.4 kB.
+- PR 3 (0.40.0): `useScrollMemory` in `src/ui/scrollMemory.ts`, called by the shell. The
+  five tabs' own screens (today's log among them) get back the position they were left
+  at, for the session; Foods, the editors, and the log on another day open at the top.
+  Positions are saved on each scroll event, since by the time a new screen renders the
+  browser may have clamped the old position; restoring runs before paint and retries every
+  50 ms for up to a second while content loads, stopping when the reader touches, wheels,
+  or types. From `/code-review`: positions the browser clamps during a restore aren't saved
+  (leaving early kept a too-low spot), and the restore runs on a new key or top-screen flag
+  only, not on a new route object. Unit tests fake the page's height; a browser test scrolls the log, visits
+  Weight, comes back, and opens Foods (it waits for the sync badge to go, since that row
+  changes the page's height). The update banner already used the kit (phase 23) and sits in
+  the page's flow above the shell, so it pushes content down; it needed no change. First-load
+  JavaScript 193.6 kB.
 
 ## Phase 25 — The log screen
 

@@ -16,6 +16,7 @@ import { ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
 import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
 import { SignOutDialog } from './SignOutDialog'
+import { useScrollMemory } from './scrollMemory'
 
 type Props = {
   email: string
@@ -176,6 +177,7 @@ export const Shell = (props: Props) => {
   const route = useRoute()
   const tab: Tab = route.tab
   const { title, back, action } = headerFor(route)
+  useScrollMemory(route)
   return (
     <div className="flex min-h-dvh flex-col">
       {/* The sync badge, when there's one, gets its own row, so it never squeezes the title. */}
