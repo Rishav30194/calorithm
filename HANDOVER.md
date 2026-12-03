@@ -7,24 +7,17 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-02): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.33.0** (tag `v0.33.0`, #85). Phases 1 to
-11 and 13 to 20 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription. Phase 21 is deployed and waits for the iPhone check (item 0). The hosted project has migrations
+`https://rishav30194.github.io/calorithm/` as **0.34.0** (tag `v0.34.0`, #86). Phases 1 to
+11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
+MacroFactor subscription, so no phase is in progress. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.32.0. Update them when a phase changes what users get. Foods
+`docs/architecture.md` match 0.34.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Phase 21 (scanned drinks in ml) is deployed** as 0.32.0 (#84, tag `v0.32.0`,
-   2026-12-02). It waits for the user's iPhone check: scan a drink listed in g, choose
-   **Volume (ml)**, save, and see **Amount (ml)** on the entry; then mark the phase done in
-   `docs/phases.md`. Open Food Facts' data is the cause, not the app (decision 0042), so
-   nothing is guessed. Next: phase 22 (oz and fl oz in the amount step, never converting
-   between weight and volume). Plan approved 2026-12-02: PR 1 (conversions, 0.33.0) on
-   PR 1 deployed as 0.33.0 (#85, tag `v0.33.0`, 2026-12-02). Next: PR 2 (the choice on
-   screen, 0.34.0) on `feature/phase-22-unit-choice`: built and reviewed, `check:full` passed
-   2026-12-02, not pushed. After deploy, the user's iPhone check: pick a food, switch the
-   **Unit** to oz or fl oz, log, and reopen the entry; then mark phase 22 done.
+0. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
+   scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed
+   in oz or fl oz (0.33.0 and 0.34.0, #85 and #86, decision 0043). No phase is in progress.
 1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
@@ -181,6 +174,9 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   scrolled, and the checkbox didn't change. It passed 16 of 16, then 30 of 30, on its own.
 - End-to-end tests that write food or log rows use unique names and random far-future days,
   because the local database keeps rows between runs and both projects share users.
+  After many full runs the random days start to collide: on 2026-12-02 `e2e/log.spec.ts`
+  "yesterday's food is re-logged" found 1,378 kcal already on its day. Run `npm run db:reset`
+  before `gh pr create` to clear them.
 - The sign-out end-to-end tests change `second.user@calorithm.test`'s profile and skip the
   phone project, as `sync.spec.ts` does for the seed user.
 - `e2e/sync.spec.ts` "a change made offline reaches the server" failed now and then since
