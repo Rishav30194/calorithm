@@ -13,6 +13,7 @@ import {
   useQuickPicks,
   useTargetView,
 } from '@/data/logHooks'
+import type { Units } from '@/data/profile'
 import { useUnits } from '@/data/profileHooks'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import { type Meal, meals } from '@/domain/nutrition'
@@ -43,11 +44,14 @@ const Picker = ({
   date,
   meal,
   locale,
+  units,
   onClose,
 }: {
   date: string
   meal: Meal
   locale: string
+  // Read by the day, so the profile is known before the picker opens.
+  units: Units
   onClose: () => void
 }) => {
   // Recent and most used are relative to the day being logged, not the device's date.
@@ -59,7 +63,6 @@ const Picker = ({
   const [searched, setSearched] = useState(false)
   const builtIn = useCatalog(searched)
   const lookUp = useBarcodeLookup()
-  const units = useUnits()
   return (
     <LogPicker
       meal={meal}
@@ -230,7 +233,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         }}
       />
       {dialog.kind === 'add' && (
-        <Picker date={date} meal={dialog.meal} locale={locale} onClose={close} />
+        <Picker date={date} meal={dialog.meal} locale={locale} units={units} onClose={close} />
       )}
       {dialog.kind === 'copy' && (
         <Copy date={date} into={dialog.meal} locale={locale} onClose={close} />

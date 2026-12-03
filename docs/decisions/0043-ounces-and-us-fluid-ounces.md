@@ -33,7 +33,7 @@ dimension: g and oz, or ml and fl oz. The amount step starts on the unit that ma
 ## Consequences
 
 - A UK pack in fluid ounces reads about 4% high in ml; the user can enter its ml instead.
-- An amount in ounces shows one decimal, so steps are about 2.8 g or 3 ml.
+- An amount in ounces shows two decimals, so steps are about 0.28 g or 0.3 ml.
 - A serving saved as `1 oz` keeps 28.35 g, since servings' weights round to two decimals.
 - On the scanned food's form (decision 0042), switching **Measured by** from `1 oz` gives
   `28.35 ml`: the serving keeps its size in g or ml, read as the same volume, as the switch

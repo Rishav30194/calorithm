@@ -7,7 +7,9 @@ import {
   type AmountUnit,
   amountInUnit,
   amountUnitsFor,
+  convertAmount,
   type Portion,
+  portionInUnit,
   servingsForAmountIn,
 } from '@/domain/portion'
 import { strings } from '@/strings'
@@ -85,10 +87,21 @@ export const AmountFields = ({
     setServingsText(parsed === null ? '' : show(parsed))
   }
 
-  // The servings stay as they are; only the amount is shown again in the new unit.
+  // The servings stay as they are. A typed amount converts itself, since the servings are
+  // rounded; otherwise the amount comes from the servings. With neither, the amount clears
+  // and any error moves to the servings.
   const chooseUnit = (next: AmountUnit) => {
+    if (!portion || !unit) return
+    const typed = toNumber(amountText)
+    if (typedAmount && servings !== null && Number.isFinite(typed)) {
+      setAmountText(show(convertAmount(typed, unit, next)))
+    } else if (servings !== null) {
+      setAmountText(show(amountInUnit(servings, portion, next)))
+    } else {
+      setAmountText('')
+      setTypedAmount(false)
+    }
     setUnit(next)
-    if (portion) setAmountText(servings === null ? '' : show(amountInUnit(servings, portion, next)))
   }
 
   return (
@@ -128,7 +141,7 @@ export const AmountFields = ({
         hint={
           portion && unit
             ? text.perServing(
-                text.weight(formatAmount(amountInUnit(1, portion, unit), locale), text.units[unit]),
+                text.weight(formatAmount(portionInUnit(portion, unit), locale), text.units[unit]),
               )
             : undefined
         }

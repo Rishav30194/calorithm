@@ -22,8 +22,9 @@ from a barcode scan or a nutrition label log one serving without the amount step
    nothing is guessed. Next: phase 22 (oz and fl oz in the amount step, never converting
    between weight and volume). Plan approved 2026-12-02: PR 1 (conversions, 0.33.0) on
    PR 1 deployed as 0.33.0 (#85, tag `v0.33.0`, 2026-12-02). Next: PR 2 (the choice on
-   screen, 0.34.0) on `feature/phase-22-unit-choice`; until it ships, an ounce food's amount
-   shows in g or ml.
+   screen, 0.34.0) on `feature/phase-22-unit-choice`: built and reviewed, `check:full` passed
+   2026-12-02, not pushed. After deploy, the user's iPhone check: pick a food, switch the
+   **Unit** to oz or fl oz, log, and reopen the entry; then mark phase 22 done.
 1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in

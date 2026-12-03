@@ -247,18 +247,19 @@ describe('LogPicker', () => {
     const unit = screen.getByRole('group', { name: text.amount.unit })
     expect(within(unit).getByRole('radio', { name: text.amount.units.oz })).toBeChecked()
     expect(within(unit).queryByRole('radio', { name: text.amount.units.ml })).toBeNull()
-    // 2 servings of 40 g are 80 g, 2.8 oz.
+    // 2 servings of 40 g are 80 g, 2.82 oz.
     const ounces = screen.getByLabelText(text.amount.amount(text.amount.units.oz))
-    expect(ounces).toHaveValue('2.8')
+    expect(ounces).toHaveValue('2.82')
     expect(screen.getByLabelText(text.amount.servings)).toHaveAccessibleDescription(
-      text.amount.perServing('1.4 oz'),
+      text.amount.perServing('1.41 oz'),
     )
 
     await userEvent.clear(ounces)
     await userEvent.type(ounces, '5')
     expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3.54')
     await userEvent.click(within(unit).getByRole('radio', { name: text.amount.units.g }))
-    expect(screen.getByLabelText(text.amount.amount(text.amount.units.g))).toHaveValue('141.6')
+    // The amount typed converts itself, not the rounded servings: 5 oz is 141.7 g.
+    expect(screen.getByLabelText(text.amount.amount(text.amount.units.g))).toHaveValue('141.7')
     expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3.54')
     await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
     expect(onPick).toHaveBeenCalledWith({ kind: 'food', id: 'f1' }, 3.54)
@@ -276,6 +277,27 @@ describe('LogPicker', () => {
 
     await userEvent.click(screen.getByRole('button', { name: text.label.back }))
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('moves an amount’s error to the servings when the unit changes and the amount is gone', async () => {
+    const { onPick } = renderPicker()
+    await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
+    await userEvent.click(screen.getByRole('button', { name: /^Oats/ }))
+    const grams = screen.getByLabelText(text.amount.amount('g'))
+    await userEvent.clear(grams)
+    await userEvent.type(grams, '0')
+    await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
+    expect(grams).toHaveAccessibleDescription(text.amount.error)
+
+    await userEvent.click(screen.getByRole('radio', { name: text.amount.units.oz }))
+    const ounces = screen.getByLabelText(text.amount.amount(text.amount.units.oz))
+    expect(ounces).toHaveValue('')
+    expect(ounces).not.toHaveAccessibleDescription(text.amount.error)
+    // After the hint under the servings.
+    expect(screen.getByLabelText(text.amount.servings)).toHaveAccessibleDescription(
+      expect.stringContaining(text.amount.error),
+    )
+    expect(onPick).not.toHaveBeenCalled()
   })
 
   it('refuses an amount whose totals are past what an entry holds', async () => {
@@ -888,7 +910,6 @@ describe('EntryDialog', () => {
     expect(onSave).toHaveBeenCalledWith(0.7)
   })
 
-  // 200 servings of 27 g carbs is 5400 g; 400 is 10800 g, past the 10000 g an entry holds.
   it('offers ml or fl oz for an entry measured by volume, never g or oz', async () => {
     const onSave = vi.fn(async () => true)
     const milk = entry({
@@ -914,7 +935,7 @@ describe('EntryDialog', () => {
 
     await userEvent.click(within(unit).getByRole('radio', { name: text.amount.units['fl oz'] }))
     const floz = screen.getByLabelText(text.amount.amount(text.amount.units['fl oz']))
-    expect(floz).toHaveValue('3.4')
+    expect(floz).toHaveValue('3.38')
     await userEvent.clear(floz)
     await userEvent.type(floz, '8')
     await userEvent.click(screen.getByRole('button', { name: text.entry.save }))
@@ -922,6 +943,7 @@ describe('EntryDialog', () => {
     expect(onSave).toHaveBeenCalledWith(2.37)
   })
 
+  // 200 servings of 27 g carbs is 5400 g; 400 is 10800 g, past the 10000 g an entry holds.
   it('refuses servings whose totals are past what an entry holds', async () => {
     const onSave = vi.fn(async () => true)
     render(

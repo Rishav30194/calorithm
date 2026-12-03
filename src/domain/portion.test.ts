@@ -6,7 +6,9 @@ import {
   amountForServings,
   amountInUnit,
   amountUnitsFor,
+  convertAmount,
   isMeasuredByWeight,
+  portionInUnit,
   servingsForAmount,
   servingsForAmountIn,
   weightPerServing,
@@ -121,15 +123,23 @@ describe('amountInUnit and servingsForAmountIn', () => {
     expect(servingsForAmountIn(236.6, hundredMl, 'ml')).toBe(2.37)
   })
 
-  it('shows servings in the unit chosen, to one decimal', () => {
-    expect(amountInUnit(1, hundredG, 'oz')).toBe(3.5)
+  it('shows servings in the unit chosen, to one decimal in g or ml and two in ounces', () => {
+    expect(amountInUnit(1, hundredG, 'oz')).toBe(3.53)
     expect(amountInUnit(1, hundredG, 'g')).toBe(100)
-    expect(amountInUnit(2.37, hundredMl, 'fl oz')).toBe(8)
+    expect(amountInUnit(2.37, hundredMl, 'fl oz')).toBe(8.01)
+    // Ounces get two decimals, so a gram of something isn't 0 oz.
+    expect(amountInUnit(1, { amount: 1, unit: 'g' }, 'oz')).toBe(0.04)
   })
 
   it('refuses a unit from the other dimension, which would need the food’s density', () => {
     expect(() => servingsForAmountIn(1, hundredG, 'fl oz')).toThrow()
     expect(() => amountInUnit(1, hundredMl, 'oz')).toThrow()
+  })
+
+  it('gives one serving in the unit chosen to two decimals, for the hint', () => {
+    expect(portionInUnit({ amount: 28.35, unit: 'g' }, 'g')).toBe(28.35)
+    expect(portionInUnit({ amount: 1, unit: 'g' }, 'oz')).toBe(0.04)
+    expect(portionInUnit(hundredMl, 'fl oz')).toBe(3.38)
   })
 
   it('round-trips servings through any unit within one shown step', () => {
@@ -160,6 +170,39 @@ describe('amountInUnit and servingsForAmountIn', () => {
       fc.property(fc.integer({ min: 1, max: 100_000 }), (grams) => {
         expect(servingsForAmountIn(grams, hundredG, 'g')).toBe(servingsForAmount(grams, hundredG))
       }),
+    )
+  })
+})
+
+describe('convertAmount', () => {
+  it('converts a typed amount within weight or volume, rounded for the unit', () => {
+    expect(convertAmount(5, 'oz', 'g')).toBe(141.7)
+    expect(convertAmount(0.1, 'oz', 'g')).toBe(2.8)
+    expect(convertAmount(141.7, 'g', 'oz')).toBe(5)
+    expect(convertAmount(8, 'fl oz', 'ml')).toBe(236.6)
+    expect(convertAmount(100, 'ml', 'ml')).toBe(100)
+  })
+
+  it('refuses to convert between weight and volume', () => {
+    expect(() => convertAmount(1, 'g', 'fl oz')).toThrow()
+    expect(() => convertAmount(1, 'oz', 'ml')).toThrow()
+  })
+
+  it('round-trips an amount through the other unit within the rounding', () => {
+    const pairs: [AmountUnit, AmountUnit][] = [
+      ['g', 'oz'],
+      ['ml', 'fl oz'],
+    ]
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 1_000_000 }).map((tenths) => tenths / 10),
+        fc.constantFrom(...pairs),
+        (amount, [metric, imperial]) => {
+          const back = convertAmount(convertAmount(amount, metric, imperial), imperial, metric)
+          // Half a hundredth of an ounce is under 0.15 g or ml, then a tenth rounds.
+          expect(Math.abs(back - amount)).toBeLessThanOrEqual(0.15 + 0.05)
+        },
+      ),
     )
   })
 })

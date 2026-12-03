@@ -1539,6 +1539,12 @@ one measured by volume.
   the amount step, the plate, and the entry dialog, starting on `useUnits()` (the **Units**
   setting, metric until the profile is read); a count food shows none. Switching keeps the
   servings and shows the amount again in the new unit; the hint under **Servings** follows
-  the unit, to one decimal. Tests: `src/ui/log/log.test.tsx` and `e2e/barcode.spec.ts` (fl
+  the unit. Tests: `src/ui/log/log.test.tsx` and `e2e/barcode.spec.ts` (fl
   oz in both themes, 44-pixel targets, axe). Checked in the running app in the dark theme
   only; the light theme by axe. Version 0.34.0.
+- PR 2, from `/code-review`: ounces show two decimals (`decimalsOf` in
+  `src/domain/portion.ts`), so a 1 g serving isn't 0 oz, and the hint uses `portionInUnit`
+  (two decimals in any unit). Switching the unit converts a typed amount itself
+  (`convertAmount`), not the rounded servings, so 5 oz becomes 141.7 g; with no amount, the
+  field clears and an error moves to the servings. The day screen reads the **Units** setting
+  once and passes it to the picker, so the profile is read before the picker opens.
