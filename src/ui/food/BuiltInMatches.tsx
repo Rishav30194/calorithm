@@ -48,7 +48,7 @@ export const BuiltInMatches = ({
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-11 rounded-lg border border-border px-3 font-medium"
+            className="min-h-11 rounded-control border border-control px-3 font-medium"
           >
             {text.builtInRetry}
           </button>
@@ -56,8 +56,8 @@ export const BuiltInMatches = ({
       )}
       {matches.length > 0 && (
         <>
-          <h3 className="text-sm font-semibold text-muted">{text.builtIn}</h3>
-          <ul className="flex flex-col divide-y divide-border">
+          <h3 className="text-caption font-semibold text-muted">{text.builtIn}</h3>
+          <ul className="flex flex-col divide-y divide-divider">
             {matches.map((item) => (
               <li key={item.id}>
                 <button
@@ -67,7 +67,7 @@ export const BuiltInMatches = ({
                   className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left disabled:opacity-60"
                 >
                   <span className="font-medium">{item.name}</span>
-                  <span className="text-sm text-muted">
+                  <span className="text-caption text-muted">
                     {strings.foods.detail(
                       strings.foods.serving(
                         formatAmount(item.servingSize, locale),
@@ -80,7 +80,7 @@ export const BuiltInMatches = ({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted">{text.builtInSource}</p>
+          <p className="text-small text-muted">{text.builtInSource}</p>
         </>
       )}
     </section>

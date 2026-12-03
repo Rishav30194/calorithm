@@ -69,7 +69,7 @@ export const CopyDialog = ({
             type="date"
             value={date}
             onChange={(event) => onDateChange(event.target.value)}
-            className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base"
+            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -82,7 +82,7 @@ export const CopyDialog = ({
             onChange={(event) => {
               if (isMeal(event.target.value)) onMealChange(event.target.value)
             }}
-            className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base"
+            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
           >
             {meals.map((option) => (
               <option key={option} value={option}>
@@ -108,14 +108,14 @@ export const CopyDialog = ({
           <button
             type="submit"
             disabled={busy || !count || problem !== null}
-            className="min-h-11 flex-1 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
           >
             {text.copy}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 flex-1 rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
           >
             {text.cancel}
           </button>

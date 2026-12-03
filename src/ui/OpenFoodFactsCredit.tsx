@@ -3,7 +3,7 @@ import { strings } from '@/strings'
 
 // The ODbL credit, wherever Open Food Facts data shows (decision 0029).
 export const OpenFoodFactsCredit = () => (
-  <p className="text-sm text-muted">
+  <p className="text-caption text-muted">
     <a
       href={OPEN_FOOD_FACTS_URL}
       target="_blank"

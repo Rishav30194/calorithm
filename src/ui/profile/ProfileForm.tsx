@@ -68,7 +68,7 @@ const Choices = ({
     <fieldset className="flex flex-col gap-1" aria-describedby={hint ? hintId : undefined}>
       <legend className="mb-1 font-medium">{legend}</legend>
       {hint && (
-        <p id={hintId} className="text-sm text-muted">
+        <p id={hintId} className="text-caption text-muted">
           {hint}
         </p>
       )}
@@ -248,7 +248,7 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className="text-heading font-semibold">
         {text.title}
       </h2>
       <p className="text-muted">{text.intro}</p>
@@ -283,7 +283,7 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
               />
             </div>
             {heightError && (
-              <p id={heightErrorId} className="text-sm text-danger">
+              <p id={heightErrorId} className="text-caption text-danger">
                 {heightError}
               </p>
             )}
@@ -369,9 +369,9 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
         <section aria-label={text.goalPreview} className="flex flex-col gap-1">
           <h3 className="font-medium">{text.goalPreview}</h3>
           {basis.maintenanceKcal === null ? (
-            <p className="text-sm text-muted">{text.previewLater}</p>
+            <p className="text-caption text-muted">{text.previewLater}</p>
           ) : outlook === null ? (
-            <p className="text-sm text-muted">
+            <p className="text-caption text-muted">
               {basis.trendWeightKg === null ? text.previewNoTrend : text.previewIncomplete}
             </p>
           ) : (
@@ -399,7 +399,7 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
             value={values.proteinGPerKg}
             onChange={(event) => set('proteinGPerKg', event.target.value)}
             aria-invalid={errors.protein ? true : undefined}
-            className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base"
+            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
           >
             {proteinOptions.map((option) => (
               <option key={option} value={String(option)}>
@@ -410,7 +410,7 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
               </option>
             ))}
           </select>
-          {errors.protein && <p className="text-sm text-danger">{text.errors.protein}</p>}
+          {errors.protein && <p className="text-caption text-danger">{text.errors.protein}</p>}
         </div>
 
         <TextField
@@ -452,13 +452,13 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
             <section aria-label={text.week} className="flex flex-col gap-1">
               <h3 className="font-medium">{text.week}</h3>
               {plan === null ? (
-                <p className="text-sm text-muted">{text.weekLater}</p>
+                <p className="text-caption text-muted">{text.weekLater}</p>
               ) : (
                 preview && (
                   <>
                     <WeekTargets kcal={preview.kcal} locale={locale} />
                     {previewLimit !== null && (
-                      <p className="text-sm text-muted">
+                      <p className="text-caption text-muted">
                         {previewLimit === 0
                           ? text.errors.calorieDaysNone
                           : text.errors.calorieDaysMax(formatKcal(previewLimit, locale))}
@@ -474,7 +474,7 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
         <button
           type="submit"
           disabled={status === 'busy'}
-          className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
         >
           {text.save}
         </button>

@@ -103,9 +103,9 @@ export const BarcodeCamera = ({ onCode, onProblem }: Props) => {
         aria-label={text.camera}
         muted
         playsInline
-        className="aspect-[4/3] w-full rounded-lg bg-surface object-cover"
+        className="aspect-[4/3] w-full rounded-card bg-surface object-cover"
       />
-      <p role="status" className="text-sm text-muted">
+      <p role="status" className="text-caption text-muted">
         {ready ? text.aim : text.startingCamera}
       </p>
     </div>

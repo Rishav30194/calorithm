@@ -55,7 +55,7 @@ export type Selection = {
 const EntryText = ({ entry, locale }: { entry: LoggedEntry; locale: string }) => (
   <>
     <span className="font-medium">{entry.name}</span>
-    <span className="text-sm text-muted">
+    <span className="text-caption text-muted">
       {strings.log.entryDetail(
         strings.log.servings(formatAmount(entry.servings, locale), entry.servings === 1),
         macroText(entry, locale),
@@ -137,7 +137,7 @@ export const LogDay = ({
         {date > EARLIEST_DAY ? (
           <a
             href={dayHref(addDays(date, -1), today)}
-            className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium"
+            className="inline-flex min-h-11 items-center rounded-control border border-control px-3 font-medium"
           >
             {text.previousDay}
           </a>
@@ -147,12 +147,12 @@ export const LogDay = ({
             {text.previousDay}
           </span>
         )}
-        <h2 className="text-center text-lg font-semibold">
+        <h2 className="text-center text-heading font-semibold">
           <button
             type="button"
             aria-expanded={picking}
             onClick={() => setPicking(!picking)}
-            className="min-h-11 rounded-lg px-2 underline decoration-dotted underline-offset-4"
+            className="min-h-11 rounded-control px-2 underline decoration-dotted underline-offset-4"
           >
             {dayTitle(date, today, locale)}
             <span className="sr-only">{text.pickDayName}</span>
@@ -160,7 +160,7 @@ export const LogDay = ({
         </h2>
         <a
           href={dayHref(addDays(date, 1), today)}
-          className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium"
+          className="inline-flex min-h-11 items-center rounded-control border border-control px-3 font-medium"
         >
           {text.nextDay}
         </a>
@@ -178,13 +178,13 @@ export const LogDay = ({
               min={EARLIEST_DAY}
               value={picked}
               onChange={(event) => setPicked(event.target.value)}
-              className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base"
+              className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
             />
           </div>
           <button
             type="submit"
             disabled={!pickedValid}
-            className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
           >
             {text.show}
           </button>
@@ -202,20 +202,20 @@ export const LogDay = ({
       )}
 
       <div className="flex flex-col gap-2">
-        <p className="rounded-lg bg-surface p-3">
+        <p className="rounded-card bg-surface p-3">
           <span className="text-muted">{text.dayTotal} </span>
           <span className="font-semibold">
             {macroText(day.total, locale, allEntries.length === 0)}
           </span>
         </p>
         {missingCarbsOrFat(allEntries) && (
-          <p className="text-sm text-muted">{text.missingCarbsOrFat}</p>
+          <p className="text-caption text-muted">{text.missingCarbsOrFat}</p>
         )}
         {selection && selection.ids === null && allEntries.length > 0 && (
           <button
             type="button"
             onClick={selection.onStart}
-            className="min-h-11 self-end rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 self-end rounded-control border border-control px-4 font-medium"
           >
             {text.select}
           </button>
@@ -251,15 +251,15 @@ export const LogDay = ({
         return (
           <section key={meal} aria-label={name} className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-lg font-semibold">{name}</h3>
-              <span className="text-sm text-muted">
+              <h3 className="text-heading font-semibold">{name}</h3>
+              <span className="text-caption text-muted">
                 {macroText(day.mealTotals[meal], locale, entries.length === 0)}
               </span>
             </div>
             {entries.length === 0 ? (
               <p className="text-muted">{text.emptyMeal}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-border border-y border-border">
+              <ul className="flex flex-col divide-y divide-divider border-y border-divider">
                 {entries.map((entry) => (
                   <li key={entry.id}>
                     {selecting ? (
@@ -293,7 +293,7 @@ export const LogDay = ({
                   type="button"
                   aria-label={text.addTo(name)}
                   onClick={() => onAdd(meal)}
-                  className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text"
+                  className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
                 >
                   {text.add}
                 </button>
@@ -301,7 +301,7 @@ export const LogDay = ({
                   type="button"
                   aria-label={text.copyFromLabel(name)}
                   onClick={() => onCopy(meal)}
-                  className="min-h-11 rounded-lg border border-border px-4 font-medium"
+                  className="min-h-11 rounded-control border border-control px-4 font-medium"
                 >
                   {text.copyFrom}
                 </button>
@@ -315,7 +315,7 @@ export const LogDay = ({
         <button
           type="button"
           onClick={onCopyDay}
-          className="min-h-11 self-start rounded-lg border border-border px-4 font-medium"
+          className="min-h-11 self-start rounded-control border border-control px-4 font-medium"
         >
           {text.copyDay}
         </button>
@@ -333,7 +333,7 @@ export const LogDay = ({
           />
           {text.complete}
         </label>
-        <p className="text-sm text-muted">{text.completeHint}</p>
+        <p className="text-caption text-muted">{text.completeHint}</p>
         {failed && (
           <p role="alert" className="text-danger">
             {text.completeFailed}

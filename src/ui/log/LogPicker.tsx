@@ -95,8 +95,8 @@ const PickList = ({
 }) =>
   rows.length === 0 ? null : (
     <section className="flex flex-col">
-      <h3 className="text-sm font-semibold text-muted">{title}</h3>
-      <ul className="flex flex-col divide-y divide-border">
+      <h3 className="text-caption font-semibold text-muted">{title}</h3>
+      <ul className="flex flex-col divide-y divide-divider">
         {rows.map((row) => (
           <li key={row.key} className="flex items-center gap-2">
             <button
@@ -105,13 +105,13 @@ const PickList = ({
               className="flex min-h-14 flex-1 flex-col items-start justify-center py-2 text-left"
             >
               <span className="font-medium">{row.name}</span>
-              <span className="text-sm text-muted">{row.detail}</span>
+              <span className="text-caption text-muted">{row.detail}</span>
             </button>
             <button
               type="button"
               aria-label={strings.log.plate.add(row.name)}
               onClick={() => onAdd(row)}
-              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-xl font-semibold"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-control text-title font-semibold"
             >
               +
             </button>
@@ -462,7 +462,7 @@ export const LogPicker = ({
       title={strings.log.addTo(strings.log.meals[meal])}
       onClose={close}
       action={
-        <button type="button" onClick={close} className="min-h-11 rounded-lg px-3 font-medium">
+        <button type="button" onClick={close} className="min-h-11 rounded-control px-3 font-medium">
           {text.close}
         </button>
       }
@@ -508,7 +508,7 @@ export const LogPicker = ({
           <button
             type="submit"
             disabled={busy}
-            className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
           >
             {strings.log.amount.log}
           </button>
@@ -544,7 +544,7 @@ export const LogPicker = ({
           />
           <button
             type="submit"
-            className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text"
+            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
           >
             {strings.log.plate.update}
           </button>
@@ -552,7 +552,7 @@ export const LogPicker = ({
             <button
               type="button"
               onClick={splitRecipe}
-              className="min-h-11 rounded-lg border border-border px-4 font-medium"
+              className="min-h-11 rounded-control border border-control px-4 font-medium"
             >
               {strings.log.plate.useIngredients}
             </button>
@@ -586,20 +586,20 @@ export const LogPicker = ({
             </p>
           )}
           {confirmClose && (
-            <div className="flex flex-col gap-2 rounded-lg bg-surface p-3">
+            <div className="flex flex-col gap-2 rounded-card bg-surface p-3">
               <p role="alert">{strings.log.plate.discardPrompt}</p>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmClose(false)}
-                  className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text"
+                  className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
                 >
                   {strings.log.plate.keep}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-11 rounded-lg border border-border px-4 font-medium text-danger"
+                  className="min-h-11 rounded-control border border-control px-4 font-medium text-danger"
                 >
                   {strings.log.plate.discard}
                 </button>
@@ -609,21 +609,21 @@ export const LogPicker = ({
           {plate.length > 0 && (
             <section
               aria-label={strings.log.plate.title}
-              className="flex flex-col gap-2 rounded-lg bg-surface p-3"
+              className="flex flex-col gap-2 rounded-card bg-surface p-3"
             >
               <h3 className="font-semibold">{strings.log.plate.title}</h3>
-              <ul className="flex flex-col divide-y divide-border">
+              <ul className="flex flex-col divide-y divide-divider">
                 {plate.map((entry) => (
                   <li key={entry.id} className="flex items-center gap-2 py-1">
                     <span className="flex flex-1 flex-col">
                       <span className="font-medium">{entry.row.name}</span>
-                      <span className="text-sm text-muted">{amountText(entry)}</span>
+                      <span className="text-caption text-muted">{amountText(entry)}</span>
                     </span>
                     <button
                       type="button"
                       aria-label={strings.log.plate.edit(entry.row.name)}
                       onClick={() => editAmount(entry)}
-                      className="min-h-11 rounded-lg px-2 font-medium text-accent"
+                      className="min-h-11 rounded-control px-2 font-medium text-accent"
                     >
                       {strings.log.plate.editShort}
                     </button>
@@ -631,19 +631,19 @@ export const LogPicker = ({
                       type="button"
                       aria-label={strings.log.plate.remove(entry.row.name)}
                       onClick={() => removeFromPlate(entry.id)}
-                      className="min-h-11 rounded-lg px-2 font-medium text-danger"
+                      className="min-h-11 rounded-control px-2 font-medium text-danger"
                     >
                       {strings.log.plate.removeShort}
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="text-sm">{strings.log.plate.total(plateTotal)}</p>
+              <p className="text-caption">{strings.log.plate.total(plateTotal)}</p>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void logPlate()}
-                className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+                className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
               >
                 {strings.log.plate.logAll}
               </button>
@@ -653,28 +653,28 @@ export const LogPicker = ({
             <button
               type="button"
               onClick={() => setPanel('scan')}
-              className="min-h-11 rounded-lg border border-border px-3 font-medium"
+              className="min-h-11 rounded-control border border-control px-3 font-medium"
             >
               {text.scan}
             </button>
             <button
               type="button"
               onClick={() => setPanel('enter')}
-              className="min-h-11 rounded-lg border border-border px-3 font-medium"
+              className="min-h-11 rounded-control border border-control px-3 font-medium"
             >
               {text.enter}
             </button>
             <button
               type="button"
               onClick={() => setPanel('label')}
-              className="min-h-11 rounded-lg border border-border px-3 font-medium"
+              className="min-h-11 rounded-control border border-control px-3 font-medium"
             >
               {text.label}
             </button>
             <button
               type="button"
               onClick={() => setPanel('quick')}
-              className="min-h-11 rounded-lg border border-border px-3 font-medium"
+              className="min-h-11 rounded-control border border-control px-3 font-medium"
             >
               {strings.log.quickAdd.open}
             </button>
@@ -738,7 +738,7 @@ export const LogPicker = ({
                       <button
                         type="button"
                         onClick={onRetryBuiltIn}
-                        className="min-h-11 rounded-lg border border-border px-3 font-medium"
+                        className="min-h-11 rounded-control border border-control px-3 font-medium"
                       >
                         {text.builtInRetry}
                       </button>
@@ -751,7 +751,7 @@ export const LogPicker = ({
                     onAdd={addToPlate}
                   />
                   {builtInRows.length > 0 && (
-                    <p className="text-xs text-muted">{text.builtInSource}</p>
+                    <p className="text-small text-muted">{text.builtInSource}</p>
                   )}
                 </section>
               )}

@@ -18,7 +18,7 @@ type Props = {
 }
 
 const linkClass =
-  'inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium'
+  'inline-flex min-h-11 items-center self-start rounded-control border border-control px-4 font-medium'
 
 export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
   const text = strings.checkin
@@ -73,7 +73,7 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
             type="button"
             onClick={() => void save(outcome.checkin)}
             disabled={status === 'busy'}
-            className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
           >
             {status === 'busy' ? text.saving : text.save}
           </button>
@@ -100,7 +100,7 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{text.title}</h2>
+      <h2 className="text-heading font-semibold">{text.title}</h2>
       {body()}
       <p role="status" className="min-h-6">
         {status === 'saved' ? text.saved : ''}

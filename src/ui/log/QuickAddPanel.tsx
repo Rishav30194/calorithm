@@ -51,7 +51,7 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
         {strings.log.label.back}
       </button>
       <h3 className="font-semibold">{text.title}</h3>
-      <p className="text-sm text-muted">{text.hint}</p>
+      <p className="text-caption text-muted">{text.hint}</p>
       {failed && (
         <p role="alert" className="text-danger">
           {strings.log.picker.failed}
@@ -95,7 +95,7 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
       <button
         type="submit"
         disabled={busy}
-        className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+        className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
       >
         {text.log}
       </button>

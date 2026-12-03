@@ -37,7 +37,7 @@ export const FoodEditor = ({ food, locale, backHref, onSave, onSetArchived }: Pr
       <a href={backHref} className="inline-flex min-h-11 items-center self-start text-accent">
         {text.back}
       </a>
-      <h2 className="text-xl font-semibold">{food ? text.editTitle : text.newTitle}</h2>
+      <h2 className="text-title font-semibold">{food ? text.editTitle : text.newTitle}</h2>
       {food?.archived && <p className="text-muted">{text.archivedNote}</p>}
       <FoodForm
         locale={locale}
@@ -46,11 +46,11 @@ export const FoodEditor = ({ food, locale, backHref, onSave, onSetArchived }: Pr
         note={
           food?.catalogId === OPEN_FOOD_FACTS_SOURCE ? (
             <div>
-              <p className="text-sm text-muted">{text.fromOpenFoodFacts}</p>
+              <p className="text-caption text-muted">{text.fromOpenFoodFacts}</p>
               <OpenFoodFactsCredit />
             </div>
           ) : (
-            food?.catalogId && <p className="text-sm text-muted">{text.fromBuiltIn}</p>
+            food?.catalogId && <p className="text-caption text-muted">{text.fromBuiltIn}</p>
           )
         }
         onSave={onSave}
@@ -66,7 +66,7 @@ export const FoodEditor = ({ food, locale, backHref, onSave, onSetArchived }: Pr
             type="button"
             disabled={archiving}
             onClick={() => void toggleArchived(!food.archived)}
-            className="min-h-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+            className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
           >
             {food.archived ? text.restore : text.archive}
           </button>

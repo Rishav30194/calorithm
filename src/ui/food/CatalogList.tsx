@@ -47,10 +47,10 @@ export const CatalogList = ({ title, back, add, text, items, extra, onSearch }: 
         {back.label}
       </a>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="text-title font-semibold">{title}</h2>
         <a
           href={add.href}
-          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-accent-text"
+          className="inline-flex min-h-11 items-center rounded-control bg-accent px-4 font-semibold text-accent-text"
         >
           {add.label}
         </a>
@@ -80,17 +80,19 @@ export const CatalogList = ({ title, back, add, text, items, extra, onSearch }: 
           {shown.length === 0 ? (
             items.length > 0 && !extra && <p className="text-muted">{text.noMatch}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border border-y border-border">
+            <ul className="flex flex-col divide-y divide-divider border-y border-divider">
               {shown.map((item) => (
                 <li key={item.id}>
                   <a href={item.href} className="flex min-h-14 flex-col justify-center py-2">
                     <span className="font-medium">
                       {item.name}
                       {item.archived && (
-                        <span className="ml-2 text-sm font-normal text-muted">{text.archived}</span>
+                        <span className="ml-2 text-caption font-normal text-muted">
+                          {text.archived}
+                        </span>
                       )}
                     </span>
-                    <span className="text-sm text-muted">{item.detail}</span>
+                    <span className="text-caption text-muted">{item.detail}</span>
                   </a>
                 </li>
               ))}

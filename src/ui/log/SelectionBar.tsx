@@ -15,7 +15,8 @@ type Props = {
   onMakeRecipe: () => void
 }
 
-const buttonClass = 'min-h-11 rounded-lg border border-border px-3 font-medium disabled:opacity-60'
+const buttonClass =
+  'min-h-11 rounded-control border border-control px-3 font-medium disabled:opacity-60'
 
 // What the selected entries can do. Removing asks once more, since nothing undoes it.
 export const SelectionBar = ({
@@ -50,7 +51,10 @@ export const SelectionBar = ({
   }
 
   return (
-    <section aria-label={text.selection} className="flex flex-col gap-2 rounded-lg bg-surface p-3">
+    <section
+      aria-label={text.selection}
+      className="flex flex-col gap-2 rounded-card bg-surface p-3"
+    >
       <div className="flex items-center justify-between gap-2">
         <p aria-live="polite" className="font-medium">
           {none ? text.selectHint : text.selected(shown, count === 1)}
@@ -66,7 +70,7 @@ export const SelectionBar = ({
             type="button"
             disabled={busy || none}
             onClick={() => void remove()}
-            className="min-h-11 rounded-lg bg-danger px-3 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 rounded-control bg-danger px-3 font-semibold text-accent-text disabled:opacity-60"
           >
             {text.remove}
           </button>
@@ -102,7 +106,7 @@ export const SelectionBar = ({
         </div>
       )}
       {!none && !allFoods && !confirming && (
-        <p id={foodsOnlyId} className="text-sm text-muted">
+        <p id={foodsOnlyId} className="text-caption text-muted">
           {text.makeRecipeFoodsOnly}
         </p>
       )}

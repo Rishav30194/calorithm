@@ -1596,8 +1596,8 @@ Rules for every phase here:
 **Scope:**
 - **Tokens** in `src/index.css`, light and dark: a type scale (display, title, heading,
   body, caption, small) with tabular figures for numbers; radii for controls and cards; a
-  raised surface level for cards; `--divider` for separators and `--control-border` for
-  the edges of inputs and buttons at 3 to 1 or more (today's `--border` measures 2.3 to 2.6
+  raised surface level for cards; `--divider` for separators and `--control` for the
+  edges of inputs and buttons at 3 to 1 or more (today's `--border` measures 2.3 to 2.6
   to 1, under WCAG's 3 to 1 for control edges, which axe doesn't check); and colors for
   kcal, protein, carbs, and fat that keep 3 to 1 contrast as graphics and 4.5 to 1 as text
   in both themes.
@@ -1646,6 +1646,22 @@ Rules for every phase here:
   weeks always end today, then saves that day's check-in through the app on its own
   development server (port 5199). Whole pages are shot by growing the window to the page's
   height, so the fixed tab bar sits at the end. 25 shots per theme, about a minute.
+- PR 2 (0.35.0): tokens in `src/index.css`: `control` (3 to 1 edges for buttons, inputs,
+  and toggles), `divider` (row and bar separators, lighter than before), `border` kept for
+  container outlines, colors for kcal, protein (violet, so it isn't read as the danger
+  red), carbs, and fat; a type scale (`display`, `title`, `heading`, `body`, `caption`,
+  `small`) that replaces Tailwind's sizes, which no longer exist; radii `rounded-control`
+  and `rounded-card`; and tabular digits on the whole page. The raised surface level is
+  left for the kit, which uses it first. Radii are enforced now, not in PR 4, since the
+  same pass sorted every control from every card.
+- PR 2: `src/ui/theme.node.test.ts` checks the contrast pairs and the class names (no
+  palette colors, colors or sizes in brackets, old sizes, or old radii). Vitest turns CSS
+  imports into empty strings, so the test reads files with Node: `*.node.test.ts` is
+  excluded from `tsconfig.app.json` and checked by `tsconfig.node.json` (approved by the
+  user). Biome flags Tailwind's `--text-*: initial` reset as a variable without `var()`;
+  one suppression with its reason covers it. Visible changes: darker control edges in
+  light, brighter in dark, lighter dividers, and the trend and estimate numbers at 1.75
+  rem. The gallery's entries now have distinct times, so two runs give identical images.
 
 ## Phase 24 — App shell and navigation
 

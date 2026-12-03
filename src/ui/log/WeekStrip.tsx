@@ -71,7 +71,7 @@ export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
             </>
           )
           const cell =
-            'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-lg text-xs'
+            'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-control text-small'
           // The log keeps no day before EARLIEST_DAY, so the strip can't open one.
           if (day.date < EARLIEST_DAY) {
             return (

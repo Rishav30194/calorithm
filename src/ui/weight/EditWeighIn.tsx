@@ -87,7 +87,7 @@ export const EditWeighIn = ({ weighIn, today, unit, locale, onSave, onRemove, on
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
         >
           {text.save}
         </button>
@@ -101,7 +101,7 @@ export const EditWeighIn = ({ weighIn, today, unit, locale, onSave, onRemove, on
                 return true
               })
             }
-            className="min-h-11 flex-1 rounded-lg border border-border px-4 font-medium text-danger disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium text-danger disabled:opacity-60"
           >
             {text.remove}
           </button>
@@ -109,7 +109,7 @@ export const EditWeighIn = ({ weighIn, today, unit, locale, onSave, onRemove, on
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="min-h-11 flex-1 rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium disabled:opacity-60"
           >
             {text.cancel}
           </button>

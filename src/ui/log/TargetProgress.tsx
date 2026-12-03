@@ -69,17 +69,17 @@ export const TargetProgress = ({ total, targets, locale, view = 'eaten', onViewC
     )
   }
   return (
-    <section aria-label={text.title} className="flex flex-col gap-3 rounded-lg bg-surface p-3">
+    <section aria-label={text.title} className="flex flex-col gap-3 rounded-card bg-surface p-3">
       {onViewChange && (
         <fieldset className="flex items-center gap-2 self-end">
           <legend className="sr-only">{text.view}</legend>
           {views.map((option) => (
             <label
               key={option}
-              className={`flex min-h-11 min-w-16 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm font-medium has-focus-visible:outline-2 ${
+              className={`flex min-h-11 min-w-16 cursor-pointer items-center justify-center rounded-control border px-3 text-caption font-medium has-focus-visible:outline-2 ${
                 view === option
                   ? 'border-accent bg-accent font-semibold text-accent-text'
-                  : 'border-border'
+                  : 'border-control'
               }`}
             >
               <input
@@ -107,7 +107,7 @@ export const TargetProgress = ({ total, targets, locale, view = 'eaten', onViewC
         )}
         share={total.proteinG / targets.proteinG}
       />
-      {targets.trimmed && <p className="text-sm text-muted">{text.trimmed}</p>}
+      {targets.trimmed && <p className="text-caption text-muted">{text.trimmed}</p>}
     </section>
   )
 }

@@ -76,7 +76,7 @@ export const EntryDialog = ({ entry, locale, units, onSave, onRemove, onClose }:
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
         >
           {text.save}
         </button>
@@ -90,14 +90,14 @@ export const EntryDialog = ({ entry, locale, units, onSave, onRemove, onClose }:
                 return true
               })
             }
-            className="min-h-11 flex-1 rounded-lg border border-border px-4 font-medium text-danger disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium text-danger disabled:opacity-60"
           >
             {text.remove}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 flex-1 rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
           >
             {text.cancel}
           </button>

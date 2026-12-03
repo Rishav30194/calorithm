@@ -81,14 +81,14 @@ export const RecipeDialog = ({ onMake, onMade, onClose }: Props) => {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-11 flex-1 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
           >
             {text.make}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 flex-1 rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
           >
             {text.cancel}
           </button>

@@ -1,0 +1,125 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+// Runs with Node's types (tsconfig.node.json), since it reads files: Vitest turns CSS imports
+// into empty strings. The theme tokens live in src/index.css, so a change to a token's value
+// is checked against WCAG's contrast minimums in both themes.
+const css = readFileSync('src/index.css', 'utf8')
+
+const tokensIn = (block: string): Record<string, string> =>
+  Object.fromEntries(
+    [...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1], m[2]]),
+  )
+
+const blockAfter = (marker: string): string => {
+  const start = css.indexOf(marker)
+  if (start < 0) throw new Error(`src/index.css has no ${marker}`)
+  const open = css.indexOf('{', css.indexOf(':root', start))
+  return css.slice(open, css.indexOf('}', open))
+}
+
+const light = tokensIn(css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {'))))
+const dark = tokensIn(blockAfter('@media (prefers-color-scheme: dark)'))
+
+// WCAG 2.2 relative luminance and contrast ratio.
+const luminance = (hex: string): number => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a: string, b: string): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// Text: 4.5 to 1 (WCAG 1.4.3). Control edges and meaningful graphics such as bars and
+// rings: 3 to 1 (WCAG 1.4.11). Each is checked on both surfaces a screen puts it on.
+const textTokens = ['text', 'muted', 'accent', 'danger', 'kcal', 'protein', 'carbs', 'fat']
+const graphicTokens = ['control', 'accent', 'danger', 'kcal', 'protein', 'carbs', 'fat']
+const surfaces = ['bg', 'surface']
+
+describe.each([
+  ['light', light],
+  ['dark', dark],
+])('the %s theme', (_, tokens) => {
+  const value = (name: string): string => {
+    const hex = tokens[name]
+    if (hex === undefined) throw new Error(`no --${name} token`)
+    return hex
+  }
+
+  it.each(textTokens.flatMap((text) => surfaces.map((surface) => [text, surface])))(
+    '%s text on %s reaches 4.5 to 1',
+    (text, surface) => {
+      expect(contrast(value(text), value(surface))).toBeGreaterThanOrEqual(4.5)
+    },
+  )
+
+  it.each(graphicTokens.flatMap((graphic) => surfaces.map((surface) => [graphic, surface])))(
+    '%s graphics on %s reach 3 to 1',
+    (graphic, surface) => {
+      expect(contrast(value(graphic), value(surface))).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  it('text on the accent reaches 4.5 to 1', () => {
+    expect(contrast(value('accent-text'), value('accent'))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('the contrast calculation', () => {
+  it('matches the known extremes', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5)
+    expect(contrast('#777777', '#777777')).toBe(1)
+  })
+})
+
+// Screens use the tokens' class names only: no Tailwind palette colors, no colors or sizes
+// in square brackets, and only the type scale's sizes.
+// Every source file under src/ui as text, by path; tests are left out.
+const sourcesIn = (dir: string): [string, string][] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry): [string, string][] => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return sourcesIn(path)
+    if (!/\.tsx?$/.test(entry.name) || /\.test\.tsx?$/.test(entry.name)) return []
+    return [[path, readFileSync(path, 'utf8')]]
+  })
+const sources = sourcesIn('src/ui')
+
+const palette =
+  'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black'
+const forbidden: [string, RegExp][] = [
+  [
+    'a Tailwind palette color',
+    new RegExp(
+      `\\b(bg|text|border|divide|fill|stroke|ring|outline|accent|caret|decoration)-(${palette})\\b`,
+    ),
+  ],
+  ['a color in square brackets', /-\[(#|rgb|hsl|oklch)/],
+  ['a font size outside the type scale', /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[\d/],
+  // rounded-full (pills and circles) and rounded-sm (a legend swatch) stay; the rest use
+  // the control and card radii.
+  ['a radius outside the tokens', /\brounded-(md|lg|xl|[2-3]xl|\[)/],
+  [
+    'the old border token on a control or separator',
+    /\bborder-border\b.*\bmin-h-11\b|\bmin-h-11\b.*\bborder-border\b|\bdivide-border\b/,
+  ],
+]
+
+describe('class names in src/ui', () => {
+  it('finds the screens', () => {
+    expect(sources.length).toBeGreaterThan(20)
+    expect(sources.some(([path]) => /\.test\.tsx?$/.test(path))).toBe(false)
+  })
+
+  it.each(forbidden)('never use %s', (_, pattern) => {
+    const hits = sources.flatMap(([path, text]) =>
+      text.split('\n').flatMap((line, i) => (pattern.test(line) ? [`${path}:${i + 1}`] : [])),
+    )
+    expect(hits).toEqual([])
+  })
+})

@@ -150,7 +150,7 @@ export const FoodForm = ({
       {unitChoice && (
         <fieldset aria-describedby={unitHintId} className="flex flex-col gap-1">
           <legend className="font-medium">{text.measuredBy}</legend>
-          <p id={unitHintId} className="text-sm text-muted">
+          <p id={unitHintId} className="text-caption text-muted">
             {text.measuredByHint}
           </p>
           <div className="flex gap-6">
@@ -215,7 +215,7 @@ export const FoodForm = ({
       <button
         type="submit"
         disabled={saving}
-        className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+        className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
       >
         {saving ? text.saving : (submitLabel ?? text.save)}
       </button>

@@ -277,13 +277,13 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
       <nav aria-label={strings.logLinks.label} className="mt-6 flex gap-3">
         <a
           href={routeHref({ tab: 'log', screen: 'foods' })}
-          className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 font-medium"
+          className="inline-flex min-h-11 items-center rounded-control border border-control px-4 font-medium"
         >
           {strings.logLinks.foods}
         </a>
         <a
           href={routeHref({ tab: 'log', screen: 'recipes' })}
-          className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 font-medium"
+          className="inline-flex min-h-11 items-center rounded-control border border-control px-4 font-medium"
         >
           {strings.logLinks.recipes}
         </a>

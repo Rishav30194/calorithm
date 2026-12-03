@@ -11,7 +11,7 @@ export const ExportReminder = ({ reminder, locale }: Props) => {
   return (
     <aside
       aria-label={strings.backup.title}
-      className="flex flex-col gap-2 rounded-lg border border-border p-3"
+      className="flex flex-col gap-2 rounded-card border border-border p-3"
     >
       <p>
         {reminder.kind === 'never'
@@ -20,7 +20,7 @@ export const ExportReminder = ({ reminder, locale }: Props) => {
       </p>
       <a
         href={routeHref({ tab: 'settings', screen: 'settings' })}
-        className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium"
+        className="inline-flex min-h-11 items-center self-start rounded-control border border-control px-4 font-medium"
       >
         {text.link}
       </a>
