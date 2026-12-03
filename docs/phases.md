@@ -1432,29 +1432,45 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
 
 ## Phase 21 — Scanned drinks in ml
 
-**Status:** Not started
+**Status:** In progress
 
-**Goal:** a drink found by barcode gets its serving in ml, not g.
+**Goal:** a drink found by barcode can be saved in ml with one tap.
 
 **Scope:**
-- The barcode lookup (`src/data/openFoodFacts/lookup.ts`) sets `ml` only when Open Food
-  Facts' `product_quantity_unit` is exactly `ml`; anything else, including a missing unit,
-  becomes `g`. A can of milk scanned on 2026-12-02 came out in g.
-- First confirm the cause with the product's barcode (one read of the Open Food Facts API),
-  then fix the lookup: also read the product's `quantity` text (for example "325 ml") when
-  the unit is missing, and accept the unit in any letter case and as `ml`, `cl`, or `l`.
-- Values stay per 100 g or per 100 ml as Open Food Facts gives them (decision 0029); only
-  the unit label changes. No conversion between weight and volume.
+- The barcode lookup (`src/data/openFoodFacts/lookup.ts`) sets `ml` when Open Food Facts'
+  `product_quantity_unit` is `ml`, and `g` otherwise. A can of milk scanned on 2026-12-02
+  came out in g.
+- The data, not the app, is the cause. Of 100 products in Open Food Facts' "milks" category
+  (sampled 2026-12-02, mostly French and Moroccan), 66 had `ml`, 23 had `g` (for example
+  "1000 g" for UHT milk), and 11 had no unit, mostly with no quantity text either. Reading
+  the quantity text would fix almost none.
+- Guessing from categories was tried on the same sample and refused: milk powders are tagged
+  "beverages", a semi-skimmed milk "dehydrated beverages", yogurt and fresh cheese "milks",
+  and about 10 had no tag beyond "milks". A wrong guess changes kcal without the user
+  noticing.
+- So the scanned food's form gets a **g or ml** choice beside the serving, set from Open Food
+  Facts. Choosing changes only the unit; the values stay per 100 as Open Food Facts gives
+  them (decision 0029). No conversion between weight and volume.
+- A saved food is reused on the next scan of its barcode (decision 0029), so each product is
+  corrected at most once.
 - No schema change: `serving_unit` already accepts `ml`.
 
 **Acceptance criteria:**
-- [ ] The scanned can's response, reduced to a synthetic fixture with the same unit fields,
-  fills the form with 100 ml.
-- [ ] A product with `quantity` in ml, cl, or l and no `product_quantity_unit` gets `ml`;
-  one in g or kg, or with neither, keeps `g` (unit tests).
-- [ ] A unit in any letter case (`mL`, `ML`) reads the same (unit tests).
+- [x] A food found on Open Food Facts shows the choice, set to the unit it gave; choosing ml
+  saves the food with `ml` and the same values (component and browser tests).
+- [x] Typing another unit, such as `cup`, leaves neither option chosen; choosing one again
+  replaces it.
+- [x] A form not filled from Open Food Facts (the food editor, an unknown barcode, a pasted
+  label) shows no choice.
+- [x] The choice has a name, 44-pixel targets, and passes axe in both themes at 360 pixels.
 
 **Implementation notes:**
+- `FoodForm` takes `unitChoice`, which `BarcodePanel` sets only for a food found on Open
+  Food Facts: a **Measured by** group with **Weight (g)** and **Volume (ml)**, under a hint
+  that only the unit changes. Choosing writes `g` or `ml` into **Serving unit**; a typed unit
+  other than those leaves neither chosen. Tests: `src/ui/log/barcode.test.tsx` and
+  `e2e/barcode.spec.ts` (saves in ml, entry shows **Amount (ml)**, 44-pixel targets; the
+  existing axe test covers both themes at 360 pixels). Version 0.32.0.
 
 ## Phase 22 — Choosing the unit for an amount
 

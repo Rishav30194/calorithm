@@ -271,6 +271,7 @@ export const BarcodePanel = ({
             }}
             savedBarcode={null}
             note={step.product && <OpenFoodFactsCredit />}
+            unitChoice={step.product !== null}
             submitLabel={text.saveAndLog}
             onSave={(input) =>
               logNew(step.product ? { ...input, catalogId: OPEN_FOOD_FACTS_SOURCE } : input)

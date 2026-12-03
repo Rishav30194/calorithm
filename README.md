@@ -19,7 +19,7 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 - **Built-in foods:** common Indian home foods, gym staples, groceries, and spices, ready to
   pick without typing numbers. Values come from USDA FoodData Central and CoFID, and the
   few estimates are labelled.
-- **Barcode scanning:** scan a packaged food to fill it in from Open Food Facts.
+- **Barcode scanning:** scan a packaged food to fill it in from Open Food Facts, in g or ml.
 - **Nutrition labels:** copy a label, or a photo of one, with the iPhone's Live Text and tap
   Paste to fill in the food form.
 - **Week strip:** the log shows the week, each day's kcal against its target as a ring; tap a

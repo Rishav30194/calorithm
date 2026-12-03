@@ -44,6 +44,7 @@ describe('LabelPanel', () => {
     expect(screen.getByLabelText(editor.servingUnit)).toHaveValue('g')
     expect(screen.getByLabelText(editor.kcal)).toHaveValue('373')
     expect(screen.getByLabelText(editor.fatG)).toHaveValue('6.8')
+    expect(screen.queryByRole('group', { name: editor.measuredBy })).toBeNull()
     await userEvent.type(screen.getByLabelText(editor.name), 'Muesli')
     await userEvent.click(screen.getByRole('button', { name: strings.log.barcode.saveAndLog }))
 

@@ -322,7 +322,9 @@ Phase 11, decisions 0028 and 0029.
 - `src/data/openFoodFacts/lookup.ts` is the app's only network call outside Supabase. It
   sends only the barcode, with no cookies, to the pinned v3.4 API, names the app in an
   `X-User-Agent` header, and gives up after 8 seconds. Any failure counts as unreachable.
-- A found product fills the food form per 100 g for the user to check. **Save and log**
+- A found product fills the food form per 100 g, or 100 ml when Open Food Facts gives ml,
+  for the user to check; **Measured by** switches the unit between g and ml without changing
+  the values, since some drinks are listed in g (phase 21). **Save and log**
   saves the food with its barcode and `catalog_id = 'openfoodfacts'`, so the food keeps the
   ODbL credit, and logs one serving.
 

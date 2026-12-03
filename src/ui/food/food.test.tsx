@@ -60,6 +60,8 @@ describe('FoodEditor', () => {
     expect(screen.getByText(text.fromOpenFoodFacts)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: strings.openFoodFacts.credit })).toBeInTheDocument()
     expect(screen.queryByText(text.fromBuiltIn)).toBeNull()
+    // The g or ml choice is only for checking a scan before saving (phase 21).
+    expect(screen.queryByRole('group', { name: text.measuredBy })).toBeNull()
   })
 
   it('saves the parsed food', async () => {
