@@ -15,7 +15,11 @@ through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-1. **Proposed next: turn CI back on** (not yet approved; the user plans to work next
+0. **Next: phase 21, then phase 22** (planned 2026-12-02 in `docs/phases.md`, one at a time).
+   A scanned milk can came out in g, not ml. Phase 21 starts by reading that product from
+   Open Food Facts: ask the user for the barcode first. Phase 22 adds oz and fl oz to the
+   amount step, never converting between weight and volume.
+1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
    `deploy.yml`. Until then every push to `main` deploys with no automatic check, and the

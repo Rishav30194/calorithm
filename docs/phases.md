@@ -1429,3 +1429,59 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   opens at 3 months each visit (not stored). The trend at the top still needs a weigh-in in
   the last 90 days (`RECENT_DAYS`). A range with no weigh-in says so and shows no chart.
   All four PRs done; the user's iPhone check passed (2026-11-29).
+
+## Phase 21 — Scanned drinks in ml
+
+**Status:** Not started
+
+**Goal:** a drink found by barcode gets its serving in ml, not g.
+
+**Scope:**
+- The barcode lookup (`src/data/openFoodFacts/lookup.ts`) sets `ml` only when Open Food
+  Facts' `product_quantity_unit` is exactly `ml`; anything else, including a missing unit,
+  becomes `g`. A can of milk scanned on 2026-12-02 came out in g.
+- First confirm the cause with the product's barcode (one read of the Open Food Facts API),
+  then fix the lookup: also read the product's `quantity` text (for example "325 ml") when
+  the unit is missing, and accept the unit in any letter case and as `ml`, `cl`, or `l`.
+- Values stay per 100 g or per 100 ml as Open Food Facts gives them (decision 0029); only
+  the unit label changes. No conversion between weight and volume.
+- No schema change: `serving_unit` already accepts `ml`.
+
+**Acceptance criteria:**
+- [ ] The scanned can's response, reduced to a synthetic fixture with the same unit fields,
+  fills the form with 100 ml.
+- [ ] A product with `quantity` in ml, cl, or l and no `product_quantity_unit` gets `ml`;
+  one in g or kg, or with neither, keeps `g` (unit tests).
+- [ ] A unit in any letter case (`mL`, `ML`) reads the same (unit tests).
+
+**Implementation notes:**
+
+## Phase 22 — Choosing the unit for an amount
+
+**Status:** Not started
+
+**Goal:** enter an amount in g or oz for a food measured by weight, and in ml or fl oz for
+one measured by volume.
+
+**Scope:**
+- The amount step and the entry dialog get a unit choice in the food's own dimension: `g`
+  or `oz` for weight, `ml` or `fl oz` for volume. It starts on the **Units** setting
+  (metric or imperial).
+- Conversions live in `src/domain/portion.ts`: 1 oz = 28.349523125 g, 1 US fl oz =
+  29.5735295625 ml. Which fluid ounce (US or UK) to use gets a decision record.
+- Never convert between weight and volume: that needs each food's density, which no source
+  the app uses gives (milk is about 1.03 g per ml, oil about 0.92).
+- Entries still store servings, so no schema change and no migration. The serving unit on a
+  food may also be `oz` or `fl oz`.
+
+**Acceptance criteria:**
+- [ ] For any amount, converting to the other unit and back returns it within the stored
+  rounding (property test in `src/domain/portion.test.ts`).
+- [ ] A food measured by weight never offers ml or fl oz, and one measured by volume never
+  offers g or oz.
+- [ ] Logging 8 fl oz of a 100 ml food stores the same servings as logging 236.6 ml.
+- [ ] A count food (1 roti) shows no unit choice.
+- [ ] The unit choice has a label, 44-pixel targets, and passes axe in both themes at 360
+  pixels.
+
+**Implementation notes:**
