@@ -1696,7 +1696,8 @@ iPhone check passed
 
 ## Phase 24 — App shell and navigation
 
-**Status:** In progress
+**Status:** Done (2026-12-03): deployed in 0.38.0 to 0.40.0 (#94 to #96), and the user's
+iPhone check passed
 
 **Goal:** know where you are and get anywhere in one tap.
 
@@ -1716,7 +1717,8 @@ iPhone check passed
 - [x] Every screen has a title that names it, and every inner screen has a back control.
   (`src/ui/Shell.test.tsx`)
 - [x] The tab bar's icons have no separate names; the tab's label names it.
-- [ ] Installed on the iPhone, nothing sits under the home indicator or the status bar.
+- [x] Installed on the iPhone, nothing sits under the home indicator or the status bar.
+  (the user's iPhone check, 2026-12-03)
 - [x] Toasts are announced to screen readers (`role="status"`) and never hold the only
   way to undo or retry.
 

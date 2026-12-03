@@ -9,23 +9,18 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-12-02): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.34.0** (tag `v0.34.0`, #86). Phases 1 to
 11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phase 23 (the first UI and UX phase) is done, and phase 24 is next. The hosted project has migrations
+MacroFactor subscription; phases 23 and 24 (the first UI and UX phases) are done, and phase 25 is next. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.34.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: the user's iPhone check of phase 24, then phase 25** (the log screen). Phase
-   24's three PRs are built: header and tab bar (#94, 0.38.0), toasts (#95, 0.39.0,
-   decision 0047), and scroll memory (0.40.0, this branch). Three of four criteria are
-   ticked; the last, nothing under the home indicator or the status bar when installed,
-   needs the phone. Things to check: tab icons and the current tab's pill, back chevrons on
-   Foods and the editors, a toast after a weigh-in, each tab keeping its scroll position,
-   and the safe areas when installed. Once it passes, set phase 24 to Done. Confirm a
-   success with `useToast().show(...)`; errors stay inline (decision 0047). A command that
-   edits files and then commits runs nothing if the commit hook blocks it, since the hook
-   checks the whole command first; edit in one command, commit in the next. Phase 23 (design foundation) is done (2026-12-03, 0.35.0 to 0.37.0, #90
-   to #93), with the user's iPhone check passed. Use the kit for every button, card, row,
+0. **Next: phase 25 (the log screen)**, planned 2026-12-03 and waiting for the user's
+   approval. Phase 24 (app shell and navigation) is done (2026-12-03, 0.38.0 to 0.40.0, #94
+   to #96), with the user's iPhone check passed, safe areas included. Confirm a success
+   with `useToast().show(...)`; errors stay inline (decision 0047). A command that edits
+   files and then commits runs nothing if the commit hook blocks it, since the hook checks
+   the whole command first; edit in one command, commit in the next. Use the kit for every button, card, row,
    and choice (`variant="danger"` only for confirming what can't be undone) and the tokens'
    class names only; `src/ui/theme.node.test.ts` fails otherwise. Icons: copy from Lucide
    into `src/ui/kit/icons.tsx` when first needed (decision 0045). Run `npm run screenshots`
