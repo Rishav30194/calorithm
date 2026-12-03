@@ -47,6 +47,33 @@ test('a pack found on Open Food Facts is checked, saved, and logged; a second lo
   await context.setOffline(false)
 })
 
+test('a pack Open Food Facts lists in g can be saved in ml with the same values', async ({
+  page,
+}) => {
+  await answer(page, json(200, found))
+  await signIn(page)
+  await openDay(page, randomDay())
+
+  const picker = await enterBarcode(page, randomBarcode())
+  const measuredBy = picker.getByRole('group', { name: 'Measured by' })
+  await expect(measuredBy.getByRole('radio', { name: 'Weight (g)' })).toBeChecked()
+  const volume = measuredBy.getByRole('radio', { name: 'Volume (ml)' })
+  const target = await measuredBy.locator('label', { hasText: 'Volume (ml)' }).boundingBox()
+  expect(target?.height).toBeGreaterThanOrEqual(44)
+  await volume.check()
+  await expect(picker.getByLabel('Serving unit')).toHaveValue('ml')
+  await expect(picker.getByLabel('kcal per serving')).toHaveValue('539')
+  await picker.getByRole('button', { name: 'Save and log' }).click()
+  await expect(picker).toHaveCount(0)
+  await page
+    .getByRole('region', { name: 'Lunch' })
+    .getByRole('button', { name: /^Nutella/ })
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Nutella' }).getByLabel('Amount (ml)')).toHaveValue(
+    '100',
+  )
+})
+
 test('an unknown barcode opens an empty form with the barcode filled in', async ({ page }) => {
   const code = randomBarcode()
   await answer(page, json(404, notFound))

@@ -38,6 +38,24 @@ describe('parseProductResponse', () => {
     })
   })
 
+  it('reads a volume unit in any letter case, and cl, dl, and l, as ml', () => {
+    for (const unit of ['mL', 'ML', 'l', 'L', 'cl', 'dl']) {
+      const drink = { ...found.product, product_quantity_unit: unit }
+      expect(parseProductResponse(200, { ...found, product: drink })).toMatchObject({
+        product: { servingUnit: 'ml' },
+      })
+    }
+  })
+
+  it('keeps g for a weight unit or none', () => {
+    for (const unit of ['g', 'G', 'kg', undefined]) {
+      const pack = { ...found.product, product_quantity_unit: unit }
+      expect(parseProductResponse(200, { ...found, product: pack })).toMatchObject({
+        product: { servingUnit: 'g' },
+      })
+    }
+  })
+
   it('reads a recorded unknown code as not found', () => {
     expect(parseProductResponse(404, notFound)).toEqual({ kind: 'not_found' })
   })

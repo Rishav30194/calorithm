@@ -101,6 +101,79 @@ describe('BarcodePanel', () => {
     expect(handlers.onDone).toHaveBeenCalled()
   })
 
+  it('saves a pack Open Food Facts lists in g as ml when you choose volume, with the same values', async () => {
+    const handlers = renderPanel({
+      kind: 'product',
+      barcode: '96385074',
+      product: {
+        name: 'Milk',
+        servingSize: 100,
+        servingUnit: 'g',
+        kcal: 64,
+        proteinG: 3.3,
+        carbsG: 4.8,
+        fatG: 3.6,
+      },
+    })
+    await lookUp('96385074')
+
+    const measuredBy = screen.getByRole('group', { name: editor.measuredBy })
+    expect(measuredBy).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: editor.byWeight })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: editor.byVolume }))
+    expect(screen.getByLabelText(editor.servingUnit)).toHaveValue('ml')
+    await userEvent.click(screen.getByRole('button', { name: text.saveAndLog }))
+
+    expect(handlers.onLogNew).toHaveBeenCalledWith({
+      name: 'Milk',
+      servingSize: 100,
+      servingUnit: 'ml',
+      kcal: 64,
+      proteinG: 3.3,
+      carbsG: 4.8,
+      fatG: 3.6,
+      barcode: '96385074',
+      catalogId: 'openfoodfacts',
+    })
+  })
+
+  it('starts the choice on ml when Open Food Facts gives ml, and clears it for another unit', async () => {
+    renderPanel({
+      kind: 'product',
+      barcode: '96385074',
+      product: {
+        name: 'Juice',
+        servingSize: 100,
+        servingUnit: 'ml',
+        kcal: 45,
+        proteinG: 0.5,
+        carbsG: 10,
+        fatG: 0,
+      },
+    })
+    await lookUp('96385074')
+    expect(screen.getByRole('radio', { name: editor.byVolume })).toBeChecked()
+
+    const unit = screen.getByLabelText(editor.servingUnit)
+    await userEvent.clear(unit)
+    await userEvent.type(unit, 'cup')
+    expect(screen.getByRole('radio', { name: editor.byWeight })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: editor.byVolume })).not.toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: editor.byWeight }))
+    expect(unit).toHaveValue('g')
+
+    // Another spelling the app reads as a weight or volume still shows as chosen.
+    const spellings: [string, string][] = [
+      ['grams', editor.byWeight],
+      ['Litre', editor.byVolume],
+    ]
+    for (const [typed, chosen] of spellings) {
+      await userEvent.clear(unit)
+      await userEvent.type(unit, typed)
+      expect(screen.getByRole('radio', { name: chosen })).toBeChecked()
+    }
+  })
+
   it('opens an empty form with the barcode for an unknown code, and for no network', async () => {
     renderPanel({ kind: 'not_found', barcode: '96385074' })
     await lookUp('96385074')
@@ -108,6 +181,7 @@ describe('BarcodePanel', () => {
     expect(screen.getByLabelText(editor.name)).toHaveValue('')
     expect(screen.getByLabelText(editor.barcode)).toHaveValue('96385074')
     expect(screen.queryByRole('link', { name: strings.openFoodFacts.credit })).toBeNull()
+    expect(screen.queryByRole('group', { name: editor.measuredBy })).toBeNull()
   })
 
   it('says when Open Food Facts can’t be reached, and saves a food typed in without its credit', async () => {

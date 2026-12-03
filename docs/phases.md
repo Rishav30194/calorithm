@@ -1429,3 +1429,91 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
   opens at 3 months each visit (not stored). The trend at the top still needs a weigh-in in
   the last 90 days (`RECENT_DAYS`). A range with no weigh-in says so and shows no chart.
   All four PRs done; the user's iPhone check passed (2026-11-29).
+
+## Phase 21 — Scanned drinks in ml
+
+**Status:** In progress
+
+**Goal:** a drink found by barcode can be saved in ml with one tap.
+
+**Scope:**
+- The barcode lookup (`src/data/openFoodFacts/lookup.ts`) sets `ml` when Open Food Facts'
+  `product_quantity_unit` is `ml`, and `g` otherwise. A can of milk scanned on 2026-12-02
+  came out in g.
+- The data, not the app, is the cause. Of 100 products in Open Food Facts' "milks" category
+  (sampled 2026-12-02, mostly French and Moroccan), 66 had `ml`, 23 had `g` (for example
+  "1000 g" for UHT milk), and 11 had no unit, mostly with no quantity text either. Reading
+  the quantity text would fix almost none.
+- Guessing from categories was tried on the same sample and refused: milk powders are tagged
+  "beverages", a semi-skimmed milk "dehydrated beverages", yogurt and fresh cheese "milks",
+  and about 10 had no tag beyond "milks". A wrong guess changes kcal without the user
+  noticing.
+- So the scanned food's form gets a **g or ml** choice beside the serving, set from Open Food
+  Facts. Choosing changes only the unit; the values stay per 100 as Open Food Facts gives
+  them (decision 0029). No conversion between weight and volume.
+- A saved food is reused on the next scan of its barcode (decision 0029), so each product is
+  corrected at most once.
+- No schema change: `serving_unit` already accepts `ml`.
+
+**Acceptance criteria:**
+- [x] A food found on Open Food Facts shows the choice, set to the unit it gave; choosing ml
+  saves the food with `ml` and the same values (component and browser tests).
+- [x] Typing another unit, such as `cup`, leaves neither option chosen; choosing one again
+  replaces it.
+- [x] A form not filled from Open Food Facts (the food editor, an unknown barcode, a pasted
+  label) shows no choice.
+- [x] The choice has a name, 44-pixel targets, and passes axe in both themes at 360 pixels.
+
+**Plan** (approved 2026-12-02, after the code was first written; see the note below): one
+PR, decision 0042.
+1. `src/strings.ts`: **Measured by**, its hint, **Weight (g)**, and **Volume (ml)**.
+2. `src/ui/food/FoodForm.tsx`: an optional `unitChoice` that shows the two options and writes
+   `g` or `ml` into **Serving unit**; `src/ui/log/BarcodePanel.tsx` sets it only for a food
+   found on Open Food Facts.
+3. Tests: component tests in `src/ui/log/barcode.test.tsx`, `src/ui/food/food.test.tsx`, and
+   `src/ui/log/label.test.tsx`; a browser test in `e2e/barcode.spec.ts`, with the existing
+   axe test covering both themes at 360 pixels.
+4. Risks: none to stored data, as no schema, sync, or calculation changes. Version 0.32.0.
+
+**Implementation notes:**
+- `FoodForm` takes `unitChoice`, which `BarcodePanel` sets only for a food found on Open
+  Food Facts: a **Measured by** group with **Weight (g)** and **Volume (ml)**, under a hint
+  that only the unit changes. Choosing writes `g` or `ml` into **Serving unit**; a typed unit
+  other than those leaves neither chosen. Tests: `src/ui/log/barcode.test.tsx` and
+  `e2e/barcode.spec.ts` (saves in ml, entry shows **Amount (ml)**, 44-pixel targets; the
+  existing axe test covers both themes at 360 pixels). Version 0.32.0.
+- From `/code-review`: the lookup now reads `ml`, `cl`, `dl`, and `l` in any letter case as
+  ml (it took only an exact `ml`), and the choice shows as chosen for any spelling
+  `src/domain/portion.ts` reads as a weight or volume, such as `grams` or `litre`.
+- Built before its plan was written down; the plan, decision 0042, and the in-app check
+  followed at the user's request the same day.
+
+## Phase 22 — Choosing the unit for an amount
+
+**Status:** Not started
+
+**Goal:** enter an amount in g or oz for a food measured by weight, and in ml or fl oz for
+one measured by volume.
+
+**Scope:**
+- The amount step and the entry dialog get a unit choice in the food's own dimension: `g`
+  or `oz` for weight, `ml` or `fl oz` for volume. It starts on the **Units** setting
+  (metric or imperial).
+- Conversions live in `src/domain/portion.ts`: 1 oz = 28.349523125 g, 1 US fl oz =
+  29.5735295625 ml. Which fluid ounce (US or UK) to use gets a decision record.
+- Never convert between weight and volume: that needs each food's density, which no source
+  the app uses gives (milk is about 1.03 g per ml, oil about 0.92).
+- Entries still store servings, so no schema change and no migration. The serving unit on a
+  food may also be `oz` or `fl oz`.
+
+**Acceptance criteria:**
+- [ ] For any amount, converting to the other unit and back returns it within the stored
+  rounding (property test in `src/domain/portion.test.ts`).
+- [ ] A food measured by weight never offers ml or fl oz, and one measured by volume never
+  offers g or oz.
+- [ ] Logging 8 fl oz of a 100 ml food stores the same servings as logging 236.6 ml.
+- [ ] A count food (1 roti) shows no unit choice.
+- [ ] The unit choice has a label, 44-pixel targets, and passes axe in both themes at 360
+  pixels.
+
+**Implementation notes:**

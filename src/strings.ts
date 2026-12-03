@@ -320,6 +320,11 @@ export const strings = {
       fromBuiltIn:
         'Added from the built-in foods: USDA FoodData Central, or the UK’s CoFID, which contains public sector information licensed under the Open Government Licence v3.0. Check the values against your pack.',
       fromOpenFoodFacts: 'Values from Open Food Facts.',
+      measuredBy: 'Measured by',
+      measuredByHint:
+        'Open Food Facts lists some drinks in g. This changes only the unit, not the values.',
+      byWeight: 'Weight (g)',
+      byVolume: 'Volume (ml)',
       notFound: 'This food isn’t on this device. It may have been removed on another device.',
       saveFailed: 'Couldn’t save. Try again.',
       archiveFailed: 'Couldn’t change that. Try again.',

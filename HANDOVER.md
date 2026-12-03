@@ -9,13 +9,20 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-11-29): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.31.0** (tag `v0.31.0`, #82). Phases 1 to
 11 and 13 to 20 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription, so no phase is in progress. The hosted project has migrations
+MacroFactor subscription. Phase 21 is in progress on `feature/scanned-drinks-ml` (item 0). The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.31.0. Update them when a phase changes what users get. Foods
+`docs/architecture.md` match 0.32.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-1. **Proposed next: turn CI back on** (not yet approved; the user plans to work next
+0. **Phase 21 (scanned drinks in ml) is built** on `feature/scanned-drinks-ml` (0.32.0),
+   stacked on `chore/plan-phases-21-22`; `check:full` passed 2026-12-02. Not pushed: the
+   user asks for push, PR, and merge. Before the PR, run `/code-review`. After deploy, the
+   user's iPhone check: scan a drink listed in g, choose **Volume (ml)**, save, and see
+   **Amount (ml)** on the entry; then mark the phase done. Open Food Facts' data is the
+   cause, not the app (phases.md has the sample), so no automatic guess. Next: phase 22
+   (oz and fl oz in the amount step, never converting between weight and volume).
+1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
    `deploy.yml`. Until then every push to `main` deploys with no automatic check, and the

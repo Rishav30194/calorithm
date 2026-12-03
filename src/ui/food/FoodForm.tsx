@@ -1,10 +1,16 @@
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import type { FoodInput, FoodView } from '@/data/foods'
+import { isMeasuredByWeight, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { TextField } from '../TextField'
 import { editableNumber, type FoodField, type FoodFormValues, parseFoodForm } from './forms'
+
+const measuredByOptions: { unit: string; label: string }[] = [
+  { unit: 'g', label: strings.foods.editor.byWeight },
+  { unit: 'ml', label: strings.foods.editor.byVolume },
+]
 
 export const emptyFoodValues: FoodFormValues = {
   name: '',
@@ -39,6 +45,9 @@ type Props = {
   // Shown under the serving fields, such as where the values came from.
   note?: ReactNode
   submitLabel?: string
+  // Offers g or ml for the serving, for values Open Food Facts gives per 100 g or 100 ml but
+  // sometimes labels g for a drink (phase 21). Only the unit changes, never the values.
+  unitChoice?: boolean
   // Told of every edit, so a screen can keep what was typed when it swaps the form out.
   onValuesChange?: (values: FoodFormValues) => void
   onSave: (input: FoodInput) => Promise<boolean>
@@ -50,6 +59,7 @@ export const FoodForm = ({
   savedBarcode,
   note,
   submitLabel,
+  unitChoice = false,
   onValuesChange,
   onSave,
 }: Props) => {
@@ -60,6 +70,11 @@ export const FoodForm = ({
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const form = useRef<HTMLFormElement>(null)
+  const unitHintId = useId()
+  // Any spelling the amount step reads as a weight or volume, such as grams or litre.
+  const chosenUnit = isMeasuredByWeight(values.servingUnit)
+    ? weightPerServing(1, values.servingUnit)?.unit
+    : undefined
 
   // After a rejected save, focus moves to the first field with an error.
   useEffect(() => {
@@ -108,6 +123,29 @@ export const FoodForm = ({
           error={errors.servingUnit}
         />
       </div>
+      {unitChoice && (
+        <fieldset aria-describedby={unitHintId} className="flex flex-col gap-1">
+          <legend className="font-medium">{text.measuredBy}</legend>
+          <p id={unitHintId} className="text-sm text-muted">
+            {text.measuredByHint}
+          </p>
+          <div className="flex gap-6">
+            {measuredByOptions.map(({ unit, label }) => (
+              <label key={unit} className="flex min-h-11 items-center gap-3">
+                <input
+                  type="radio"
+                  name={unitHintId}
+                  value={unit}
+                  checked={chosenUnit === unit}
+                  onChange={() => set('servingUnit')(unit)}
+                  className="size-5 accent-accent"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {note}
       <TextField
         label={text.kcal}
