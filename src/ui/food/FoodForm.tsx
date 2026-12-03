@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import type { FoodInput, FoodView } from '@/data/foods'
+import { isMeasuredByWeight, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { TextField } from '../TextField'
@@ -70,7 +71,10 @@ export const FoodForm = ({
   const [attempt, setAttempt] = useState(0)
   const form = useRef<HTMLFormElement>(null)
   const unitHintId = useId()
-  const chosenUnit = values.servingUnit.trim().toLowerCase()
+  // Any spelling the amount step reads as a weight or volume, such as grams or litre.
+  const chosenUnit = isMeasuredByWeight(values.servingUnit)
+    ? weightPerServing(1, values.servingUnit)?.unit
+    : undefined
 
   // After a rejected save, focus moves to the first field with an error.
   useEffect(() => {

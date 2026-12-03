@@ -9,7 +9,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-11-29): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.31.0** (tag `v0.31.0`, #82). Phases 1 to
 11 and 13 to 20 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription, so no phase is in progress. The hosted project has migrations
+MacroFactor subscription. Phase 21 is in progress on `feature/scanned-drinks-ml` (item 0). The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.32.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision

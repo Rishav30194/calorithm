@@ -1482,6 +1482,9 @@ PR, decision 0042.
   other than those leaves neither chosen. Tests: `src/ui/log/barcode.test.tsx` and
   `e2e/barcode.spec.ts` (saves in ml, entry shows **Amount (ml)**, 44-pixel targets; the
   existing axe test covers both themes at 360 pixels). Version 0.32.0.
+- From `/code-review`: the lookup now reads `ml`, `cl`, `dl`, and `l` in any letter case as
+  ml (it took only an exact `ml`), and the choice shows as chosen for any spelling
+  `src/domain/portion.ts` reads as a weight or volume, such as `grams` or `litre`.
 - Built before its plan was written down; the plan, decision 0042, and the in-app check
   followed at the user's request the same day.
 

@@ -161,6 +161,17 @@ describe('BarcodePanel', () => {
     expect(screen.getByRole('radio', { name: editor.byVolume })).not.toBeChecked()
     await userEvent.click(screen.getByRole('radio', { name: editor.byWeight }))
     expect(unit).toHaveValue('g')
+
+    // Another spelling the app reads as a weight or volume still shows as chosen.
+    const spellings: [string, string][] = [
+      ['grams', editor.byWeight],
+      ['Litre', editor.byVolume],
+    ]
+    for (const [typed, chosen] of spellings) {
+      await userEvent.clear(unit)
+      await userEvent.type(unit, typed)
+      expect(screen.getByRole('radio', { name: chosen })).toBeChecked()
+    }
   })
 
   it('opens an empty form with the barcode for an unknown code, and for no network', async () => {

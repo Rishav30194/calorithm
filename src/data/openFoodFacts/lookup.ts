@@ -49,6 +49,8 @@ const foundSchema = z.object({
 const notFoundSchema = z.object({ result: z.object({ id: z.literal('product_not_found') }) })
 
 const MAX_NAME = 100
+// Units Open Food Facts may give for a pack sold by volume; its values are then per 100 ml.
+const VOLUME_UNITS = new Set(['ml', 'cl', 'dl', 'l'])
 const KJ_PER_KCAL = 4.184
 
 const numberIn = (record: Record<string, unknown>, key: string): number | null => {
@@ -74,7 +76,9 @@ const draftOf = (product: z.infer<typeof foundSchema>['product']): ProductDraft 
     name,
     // Open Food Facts keys its values per 100 g, or per 100 ml for a pack sold by volume.
     servingSize: 100,
-    servingUnit: product.product_quantity_unit === 'ml' ? 'ml' : 'g',
+    servingUnit: VOLUME_UNITS.has(product.product_quantity_unit?.trim().toLowerCase() ?? '')
+      ? 'ml'
+      : 'g',
     kcal: inRange(kcal === null ? null : Math.round(kcal), 10_000),
     proteinG: grams('proteins_100g'),
     carbsG: grams('carbohydrates_100g'),
