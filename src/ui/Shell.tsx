@@ -13,6 +13,7 @@ import {
   WeightIcon,
 } from './kit/icons'
 import { ScreenHeader } from './kit/ScreenHeader'
+import { ToastProvider } from './kit/Toast'
 import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
 import { SignOutDialog } from './SignOutDialog'
 
@@ -188,7 +189,9 @@ export const Shell = (props: Props) => {
         </div>
         {props.badge}
       </header>
-      <main className="flex-1 px-4 py-4 pb-24">{screen(route, props)}</main>
+      <main className="flex-1 px-4 py-4 pb-24">
+        <ToastProvider>{screen(route, props)}</ToastProvider>
+      </main>
       <nav
         aria-label={strings.navigation}
         className="fixed inset-x-0 bottom-0 border-t border-divider bg-bg pb-[env(safe-area-inset-bottom)]"

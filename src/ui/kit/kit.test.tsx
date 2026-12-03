@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Button, ButtonLink } from './Button'
 import { Card } from './Card'
@@ -12,6 +12,7 @@ import { ScreenHeader } from './ScreenHeader'
 import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
 import { Stat } from './Stat'
+import { TOAST_MS, ToastProvider, useToast } from './Toast'
 
 // jsdom lays nothing out, so a 44-pixel target is checked through the class that sets it.
 const hasTarget = (element: HTMLElement) =>
@@ -324,5 +325,74 @@ describe('ScreenHeader', () => {
       />,
     )
     expect(screen.getByRole('link', { name: 'Add food' })).toBeInTheDocument()
+  })
+})
+
+// A button that shows whatever message it's given, as a screen would after a save.
+const Trigger = ({ message }: { message: string }) => {
+  const toast = useToast()
+  return (
+    <button type="button" onClick={() => toast.show(message)}>
+      {`Show ${message}`}
+    </button>
+  )
+}
+
+describe('Toast', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const setup = () => {
+    vi.useFakeTimers()
+    render(
+      <ToastProvider>
+        <Trigger message="Saved." />
+        <Trigger message="Copied 2 entries." />
+      </ToastProvider>,
+    )
+    const show = (message: string) =>
+      act(() => screen.getByRole('button', { name: `Show ${message}` }).click())
+    return { region: screen.getByRole('status'), show }
+  }
+
+  it('keeps an empty status region on the page, so the first message is announced', () => {
+    const { region } = setup()
+    expect(region).toBeEmptyDOMElement()
+  })
+
+  it('announces a message, then clears it after a few seconds', () => {
+    const { region, show } = setup()
+    show('Saved.')
+    expect(region).toHaveTextContent('Saved.')
+    act(() => vi.advanceTimersByTime(TOAST_MS - 1))
+    expect(region).toHaveTextContent('Saved.')
+    act(() => vi.advanceTimersByTime(1))
+    expect(region).toBeEmptyDOMElement()
+  })
+
+  it('replaces the message with a newer one and times it afresh', () => {
+    const { region, show } = setup()
+    show('Saved.')
+    act(() => vi.advanceTimersByTime(TOAST_MS - 100))
+    show('Copied 2 entries.')
+    expect(region).toHaveTextContent('Copied 2 entries.')
+    expect(region).not.toHaveTextContent('Saved.')
+    act(() => vi.advanceTimersByTime(TOAST_MS - 1))
+    expect(region).toHaveTextContent('Copied 2 entries.')
+    act(() => vi.advanceTimersByTime(1))
+    expect(region).toBeEmptyDOMElement()
+  })
+
+  it('holds no button, so it never carries the only way to undo or retry', () => {
+    const { region, show } = setup()
+    show('Saved.')
+    expect(region.querySelector('button, a')).toBeNull()
+  })
+
+  it('does nothing outside a provider, so a screen tested alone still renders', () => {
+    render(<Trigger message="Saved." />)
+    act(() => screen.getByRole('button', { name: 'Show Saved.' }).click())
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

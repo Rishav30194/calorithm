@@ -181,6 +181,7 @@ test('a meal is copied from an earlier day', async ({ page }) => {
   await dialog.getByLabel('From date').fill(day)
   await expect(dialog.getByText('2 entries to copy')).toBeVisible()
   await dialog.getByRole('button', { name: 'Copy' }).click()
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Copied 2 entries.')
 
   await expect(meal(page, 'Breakfast')).toContainText(toast)
   await expect(meal(page, 'Breakfast')).toContainText(egg)
@@ -422,6 +423,7 @@ test('three selected entries move to the next day’s dinner', async ({ page }) 
   await expectNoAxeViolations(page)
   await dialog.getByRole('button', { name: 'Move', exact: true }).click()
   await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Moved 3 entries.')
   await expect(page.getByText('Day total').locator('..')).toContainText('0 kcal')
 
   await openDay(page, nextDay(day))
@@ -485,6 +487,7 @@ test('a day is copied meal by meal into another day', async ({ page }) => {
   await expectNoAxeViolations(page)
   await dialog.getByRole('button', { name: 'Copy', exact: true }).click()
   await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Copied 2 entries.')
 
   await expect(meal(page, 'Breakfast')).toContainText(poha)
   await expect(meal(page, 'Dinner')).toContainText(dal)

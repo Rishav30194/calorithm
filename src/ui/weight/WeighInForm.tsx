@@ -7,6 +7,7 @@ import type { WeighIn } from '@/domain/trend'
 import { WEIGHT_KG_MAX, WEIGHT_KG_MIN, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
+import { useToast } from '../kit/Toast'
 import { TextField } from '../TextField'
 import { parseWeighInForm, type WeighInErrors } from './parse'
 
@@ -36,6 +37,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
   const [weight, setWeight] = useState('')
   const [errors, setErrors] = useState<WeighInErrors>({})
   const [status, setStatus] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
+  const toast = useToast()
   // Right after a save the day is in savedDays, but the hint is about the next save.
   const replaces = savedDays.has(day) && status !== 'saved'
 
@@ -59,6 +61,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
     try {
       const result = await onSave(parsed.weighIn)
       setStatus(result.ok ? 'saved' : 'failed')
+      if (result.ok) toast.show(text.saved)
       if (result.ok) setWeight('')
     } catch {
       setStatus('failed')
@@ -117,9 +120,6 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
         <Button type="submit" disabled={status === 'busy'} variant="primary">
           {text.save}
         </Button>
-        <p role="status" className="min-h-6">
-          {status === 'saved' ? text.saved : ''}
-        </p>
         {status === 'failed' && (
           <p role="alert" className="text-danger">
             {text.failed}

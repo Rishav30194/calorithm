@@ -8,6 +8,7 @@ import { strings } from '@/strings'
 
 import { longDate } from '../dates'
 import { Button, ButtonLink } from '../kit/Button'
+import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { CheckinSummary } from './CheckinSummary'
 
@@ -21,6 +22,7 @@ type Props = {
 export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
   const text = strings.checkin
   const [status, setStatus] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
+  const toast = useToast()
   const { latest, outcome, unit } = state
   // A new check-in becoming due, such as on the next day, clears the last save's message.
   const dueDate = outcome?.kind === 'ready' ? outcome.checkin.date : null
@@ -33,6 +35,7 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
     try {
       await onSave(checkin)
       setStatus('saved')
+      toast.show(text.saved)
     } catch {
       setStatus('failed')
     }
@@ -99,9 +102,6 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
     <div className="flex flex-col gap-4">
       <h2 className="text-heading font-semibold">{text.title}</h2>
       {body()}
-      <p role="status" className="min-h-6">
-        {status === 'saved' ? text.saved : ''}
-      </p>
       {status === 'failed' && (
         <p role="alert" className="text-danger">
           {text.failed}

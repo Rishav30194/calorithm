@@ -1753,6 +1753,16 @@ iPhone check passed
   heading checks move from level 2 to level 1 (Foods, Recipes, Edit food); names of links
   are unchanged. Header rows are at least 44 pixels, so the top-level headers grew a little.
   First-load JavaScript 193.1 kB.
+- PR 2 (0.39.0): `ToastProvider` and `useToast` in `src/ui/kit/Toast.tsx`, inside the
+  shell's `<main>`, so the browser tests' `getByRole('main').getByRole('status')` still
+  find "Saved.". Outside a provider `show` does nothing, so screens tested alone render;
+  the weight, profile, and check-in unit tests wrap their renders in the provider. The
+  check-in test that cleared a stale "Saved." on a new due date now checks that a failed
+  save's message clears instead, since the saved message times out by itself. Log toasts:
+  copied, moved, and removed counts (`strings.log.done`), and "Recipe made."; copying a
+  meal or a day toasts only when it copied something (0 means the source was emptied,
+  which the dialog explains). The browser tests check the copy and move toasts. The
+  gallery adds a `weight-saved-toast` shot. Decision 0047. First-load JavaScript 193.4 kB.
 
 ## Phase 25 — The log screen
 

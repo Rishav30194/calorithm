@@ -71,6 +71,16 @@ export const strings = {
     pickDayName: ', pick a day',
     dayField: 'Day to show',
     show: 'Show',
+    // Phase 24: toasts after a change to the log; counts arrive formatted with Intl.
+    done: {
+      copied: (count: string, one: boolean) =>
+        one ? `Copied ${count} entry.` : `Copied ${count} entries.`,
+      moved: (count: string, one: boolean) =>
+        one ? `Moved ${count} entry.` : `Moved ${count} entries.`,
+      removed: (count: string, one: boolean) =>
+        one ? `Removed ${count} entry.` : `Removed ${count} entries.`,
+      recipeMade: 'Recipe made.',
+    },
     // Phase 17: selecting entries.
     select: 'Select',
     selectDone: 'Done',

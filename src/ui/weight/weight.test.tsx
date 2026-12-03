@@ -1,13 +1,17 @@
-import { render, screen, within } from '@testing-library/react'
+import { render as renderBare, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { SetWeighInResult } from '@/data/weights'
 import type { WeighIn } from '@/domain/trend'
 import type { WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
-
+import { ToastProvider } from '../kit/Toast'
 import { WeightView } from './WeightView'
+
+// Toasts need the provider the shell puts around every screen.
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: ToastProvider })
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
 beforeAll(() => {
