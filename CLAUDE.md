@@ -107,6 +107,7 @@ src/
   data/         Dexie database, repositories, Supabase client, generated types
     sync/       outbox push, pull, conflicts, schema versions
   ui/           screens and components, one folder per feature
+    kit/        shared components (buttons, cards, rows, header, toast) and icons
   strings.ts    all interface text
 supabase/
   migrations/   schema, policies, constraints (append-only)
@@ -114,7 +115,7 @@ supabase/
   seed.sql      synthetic local data
 e2e/            Playwright tests
 public/         icons and static files
-scripts/        local-env wrapper, type and bundle checks, icon rendering
+scripts/        local-env wrapper, type and bundle checks, icon rendering, screenshots
 docs/           architecture, phases, decisions, workflow
 ```
 
@@ -159,6 +160,9 @@ docs/           architecture, phases, decisions, workflow
 - Accessibility is a requirement: a label on every input, a name on every icon button, visible
   focus, and 4.5 to 1 text contrast. The end-to-end tests run axe on every screen.
 - Light and dark themes follow the system setting through theme tokens, never fixed colors.
+- Build buttons, cards, rows, segmented choices, and headers from `src/ui/kit/`, and use only
+  the tokens' class names; `src/ui/theme.node.test.ts` fails otherwise. Before and after a
+  UI change, run `npm run screenshots` and compare.
 
 ## Database
 

@@ -1696,7 +1696,8 @@ iPhone check passed
 
 ## Phase 24 — App shell and navigation
 
-**Status:** In progress
+**Status:** Done (2026-12-03): deployed in 0.38.0 to 0.40.0 (#94 to #96), and the user's
+iPhone check passed
 
 **Goal:** know where you are and get anywhere in one tap.
 
@@ -1716,7 +1717,8 @@ iPhone check passed
 - [x] Every screen has a title that names it, and every inner screen has a back control.
   (`src/ui/Shell.test.tsx`)
 - [x] The tab bar's icons have no separate names; the tab's label names it.
-- [ ] Installed on the iPhone, nothing sits under the home indicator or the status bar.
+- [x] Installed on the iPhone, nothing sits under the home indicator or the status bar.
+  (the user's iPhone check, 2026-12-03)
 - [x] Toasts are announced to screen readers (`role="status"`) and never hold the only
   way to undo or retry.
 
@@ -1809,6 +1811,38 @@ iPhone check passed
 - [ ] The amount in a row matches the entry dialog's amount for every unit kind (count,
   weight, volume, and quick add), checked by unit tests.
 - [ ] The existing log, selection, copy, and plate browser tests pass with updated names.
+
+**Plan** (proposed 2026-12-03, waiting for the user's approval): three PRs, one after the
+other.
+1. **Day header, day menu, and completion card** (0.41.0): the date between **Previous
+   day** and **Next day** chevron links (names kept; the date still opens the picker); a kit
+   `Menu` holding **Select**, **Copy a day from…**, **Foods**, and **Recipes**; **I logged
+   everything I ate this day** as a card at the end with its hint. Decision 0048: the menu
+   is a disclosure (a named button with `aria-expanded` showing ordinary buttons and links,
+   closed by Escape, a tap outside, or a choice, focus back to the button), not an ARIA
+   `menu` (which promises arrow-key handling) or the `popover` API (no jsdom support, and
+   Safari has no anchor positioning).
+2. **Summary card** (0.42.0): one card in place of the day total line, the **Select**
+   button, and the target bars: kcal eaten or left as the large number, protein second,
+   each with its bar; carbs and fat quieter; the **Eaten** and **Left** switch stays. Days
+   without targets show the totals and the check-in link, no bars.
+3. **Meal cards and entry rows** (0.43.0): each meal a card whose header holds the name, kcal
+   and protein, a **+** (still named "Add to Breakfast"), and a small menu with **Copy
+   from…** (still named "Copy from… into Breakfast"); an empty meal is one line. Rows: name,
+   amount, and kcal on one line, protein under; carbs and fat only in the entry dialog.
+- Amounts (decided by the user, 2026-12-03): weight and volume foods as **80 g** or **250
+  ml** (oz or fl oz with the **Units** setting); count foods as **3 × piece**, **1 × bowl**,
+  or **2 × medium**, and **2 × 2 slice** when a serving is more than one, since the unit is
+  free text and a guessed plural can be wrong; quick adds and entries from before phase 14
+  keep "1 serving". `LoggedEntry` needs the serving's size and unit passed through from the
+  row (no schema change); the wording is a tested function in `src/domain/` (examples and
+  properties).
+- Tests first: `Menu`, the amount function, the summary card's states, and the meal header.
+  Browser tests open a menu before using a control that moved into it, with names unchanged:
+  **Select** (2 tests), **Copy a day from…** (1), the **Foods** and **Recipes** links (14),
+  and **Copy from…** (2). A browser test measures the acceptance criterion: at 360 by 780,
+  today's summary and a first meal with three entries fit without scrolling.
+- Bundle: about 1 to 2 kB more (estimate). Swiping between days stays as it is.
 
 ## Phase 26 — Adding food
 

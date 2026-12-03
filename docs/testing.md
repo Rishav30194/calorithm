@@ -12,7 +12,9 @@ What each test layer covers, and the cases that must exist. A phase's acceptance
 | Database | pgTAP | Row-level security, constraints, triggers, account deletion | `check:full` |
 | End-to-end | Playwright with axe | User journeys and accessibility, against local Supabase | `check:full` |
 | Types | `supabase gen types` diff | Generated types match the migrations | `check:full` |
-| Bundle | Size script | First-load JavaScript stays within budget | `check:full` |
+| Theme | Vitest with Node (`src/ui/theme.node.test.ts`) | Token contrast in both themes; screens use only token classes and the kit's controls | `check:fast` |
+| Bundle | Size script | First-load JavaScript stays within its 250 kB budget (decision 0044) | `check:full` |
+| Visual review | `npm run screenshots` | Every screen and main dialog at 360 pixels in both themes, compared by eye before and after a UI change (decision 0046) | By hand |
 
 ## Rules
 

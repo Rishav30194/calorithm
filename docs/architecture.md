@@ -356,6 +356,22 @@ Phases 15 and 16, decision 0034.
   and copies with its meal but is never suggested. `min_app_version` is 0.17.0, the first
   version that shows such entries.
 
+## Interface
+
+- **Tokens:** `src/index.css` holds every color, the type scale (`display` to `small`, which
+  replace Tailwind's sizes), and the control and card radii, for light and dark.
+  `src/ui/theme.node.test.ts` checks text at 4.5 to 1 and control edges and graphics at 3 to
+  1 on every surface, and fails on palette colors, bracketed colors or sizes, Tailwind's
+  sizes, and hand-written buttons, segmented choices, or cards outside the kit.
+- **Kit:** `src/ui/kit/` holds the shared components: `Button` and `ButtonLink`,
+  `IconButton`, `Card`, `SectionHeader`, `ListRow`, `SegmentedControl`, `ProgressBar`,
+  `Stat`, `ScreenHeader`, `Toast`, and `icons.tsx` (copied from Lucide with its licences,
+  decision 0045). Components are added when a screen first needs one.
+- **Shell:** `src/ui/Shell.tsx` gives every route a header (title, back on inner screens, one
+  action), the tab bar with icons, the toast region inside `<main>` (decision 0047), and
+  scroll memory (`src/ui/scrollMemory.ts`): the tabs' own screens keep their position for
+  the session, and inner screens open at the top.
+
 ## Hosting and environments
 
 | Environment | Front end | Database |
