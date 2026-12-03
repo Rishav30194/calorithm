@@ -1432,7 +1432,7 @@ its ranges stays on the **Weight** tab (the user's choice); **Progress** holds t
 
 ## Phase 21 — Scanned drinks in ml
 
-**Status:** In progress
+**Status:** Done (2026-12-02): deployed in 0.32.0 (#84), and the user's iPhone check passed
 
 **Goal:** a drink found by barcode can be saved in ml with one tap.
 
@@ -1490,7 +1490,8 @@ PR, decision 0042.
 
 ## Phase 22 — Choosing the unit for an amount
 
-**Status:** In progress
+**Status:** Done (2026-12-02): deployed in 0.33.0 and 0.34.0 (#85 and #86), and the user's
+iPhone check passed
 
 **Goal:** enter an amount in g or oz for a food measured by weight, and in ml or fl oz for
 one measured by volume.

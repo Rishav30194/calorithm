@@ -8,21 +8,16 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-12-02): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.34.0** (tag `v0.34.0`, #86). Phases 1 to
-11 and 13 to 20 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription. Phase 21 is deployed and waits for the iPhone check (item 0). The hosted project has migrations
+11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
+MacroFactor subscription, so no phase is in progress. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.32.0. Update them when a phase changes what users get. Foods
+`docs/architecture.md` match 0.34.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Phases 21 and 22 are deployed and wait for the user's iPhone checks** (2026-12-02);
-   mark each done in `docs/phases.md` once its check passes.
-   - Phase 21 (scanned drinks in ml, 0.32.0, #84, decision 0042): scan a drink listed in g,
-     choose **Volume (ml)**, save, and see **Amount (ml)** on the entry. Open Food Facts'
-     data is the cause, not the app, so nothing is guessed.
-   - Phase 22 (oz and fl oz for amounts, 0.33.0 and 0.34.0, #85 and #86, decision 0043):
-     pick a food, switch **Unit** to oz or fl oz, log, and reopen the entry. Never converts
-     between weight and volume; ounces show two decimals.
+0. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
+   scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed
+   in oz or fl oz (0.33.0 and 0.34.0, #85 and #86, decision 0043). No phase is in progress.
 1. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
    session). The features are done, so the app is in maintenance, which is when "Watch out
    for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
