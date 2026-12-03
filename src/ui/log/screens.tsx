@@ -16,9 +16,12 @@ import {
 import type { Units } from '@/data/profile'
 import { useUnits } from '@/data/profileHooks'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
+import { formatCount } from '@/domain/format'
 import { type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
+
 import { ButtonLink } from '../kit/Button'
+import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
@@ -86,6 +89,17 @@ const Picker = ({
   )
 }
 
+// Copying a meal or a day reports how many entries it copied; 0 means the source was emptied
+// meanwhile, which the dialog explains itself, so only a real copy gets a toast.
+const useCopiedToast = (locale: string) => {
+  const toast = useToast()
+  return async (write: Promise<number>) => {
+    const count = await write
+    if (count > 0) toast.show(strings.log.done.copied(formatCount(count, locale), count === 1))
+    return count
+  }
+}
+
 const Copy = ({
   date,
   into,
@@ -98,6 +112,7 @@ const Copy = ({
   onClose: () => void
 }) => {
   const actions = useLogActions()
+  const counted = useCopiedToast(locale)
   const [fromDate, setFromDate] = useState(addDays(date, -1))
   const [fromMeal, setFromMeal] = useState<Meal>(into)
   // A cleared or half-typed date counts nothing rather than querying an invalid day.
@@ -119,7 +134,7 @@ const Copy = ({
             : null
       }
       locale={locale}
-      onCopy={(from) => actions.copyMeal(from, { date, meal: into })}
+      onCopy={(from) => counted(actions.copyMeal(from, { date, meal: into }))}
       onClose={onClose}
     />
   )
@@ -135,6 +150,7 @@ const CopyDay = ({
   onClose: () => void
 }) => {
   const actions = useLogActions()
+  const counted = useCopiedToast(locale)
   const [from, setFrom] = useState(addDays(date, -1))
   // A cleared or half-typed date counts nothing rather than querying an invalid day.
   const valid = isDay(from) && from >= EARLIEST_DAY
@@ -155,7 +171,7 @@ const CopyDay = ({
               : null
       }
       locale={locale}
-      onCopy={() => actions.copyDay(from, date)}
+      onCopy={() => counted(actions.copyDay(from, date))}
       onClose={onClose}
     />
   )
@@ -167,6 +183,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
   const week = useWeekSummary(date)
   const [targetView, setTargetView] = useTargetView()
   const actions = useLogActions()
+  const toast = useToast()
   const units = useUnits()
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [picking, setPicking] = useState(false)
@@ -199,9 +216,17 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
       else next.add(id)
       return next
     })
-  const done = async (write: Promise<boolean>) => {
+  // Ends selecting and confirms with a toast once the write succeeds.
+  const done = async (
+    write: Promise<boolean>,
+    message: (count: string, one: boolean) => string,
+  ) => {
+    const count = ids.length
     const ok = await write
-    if (ok) setSelected(null)
+    if (ok) {
+      setSelected(null)
+      toast.show(message(formatCount(count, locale), count === 1))
+    }
     return ok
   }
 
@@ -228,7 +253,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           onToggle: toggle,
           onCopy: () => setDialog({ kind: 'to', action: 'copy' }),
           onMove: () => setDialog({ kind: 'to', action: 'move' }),
-          onRemove: () => done(actions.removeEntries(ids)),
+          onRemove: () => done(actions.removeEntries(ids), strings.log.done.removed),
           onMakeRecipe: () => setDialog({ kind: 'recipe' }),
         }}
       />
@@ -247,11 +272,9 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           from={chosen.map((entry) => ({ date: entry.date, meal: entry.meal }))}
           locale={locale}
           onSubmit={(to) =>
-            done(
-              dialog.action === 'copy'
-                ? actions.copyEntries(ids, to)
-                : actions.moveEntries(ids, to),
-            )
+            dialog.action === 'copy'
+              ? done(actions.copyEntries(ids, to), strings.log.done.copied)
+              : done(actions.moveEntries(ids, to), strings.log.done.moved)
           }
           onClose={close}
         />
@@ -259,7 +282,10 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
       {dialog.kind === 'recipe' && (
         <RecipeDialog
           onMake={(recipe) => actions.makeRecipe(ids, recipe)}
-          onMade={(id) => window.location.assign(routeHref({ tab: 'log', screen: 'recipe', id }))}
+          onMade={(id) => {
+            toast.show(strings.log.done.recipeMade)
+            window.location.assign(routeHref({ tab: 'log', screen: 'recipe', id }))
+          }}
           onClose={close}
         />
       )}
@@ -270,7 +296,10 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           locale={locale}
           units={units}
           onSave={(servings) => actions.changeServings(dialog.entry.id, servings)}
-          onRemove={() => actions.remove(dialog.entry.id)}
+          onRemove={async () => {
+            await actions.remove(dialog.entry.id)
+            toast.show(strings.log.done.removed(formatCount(1, locale), true))
+          }}
           onClose={close}
         />
       )}

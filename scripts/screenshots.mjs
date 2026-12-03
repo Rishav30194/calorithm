@@ -207,6 +207,17 @@ const run = async (browser, scheme) => {
     },
     false,
   )
+  // A toast, after saving today's weigh-in again with its own value.
+  await shot(
+    'weight-saved-toast',
+    async () => {
+      await open('#/weight')
+      await page.getByLabel('Weight (kg)').fill('77.5')
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      await page.getByRole('main').getByRole('status').getByText('Saved.').waitFor()
+    },
+    false,
+  )
 
   await context.close()
 }

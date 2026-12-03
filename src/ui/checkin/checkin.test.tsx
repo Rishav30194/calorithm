@@ -1,13 +1,17 @@
-import { render, screen } from '@testing-library/react'
+import { render as renderBare, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { CheckinState } from '@/data/checkins'
 import type { CheckinFields } from '@/domain/checkin'
 import { strings } from '@/strings'
-
+import { ToastProvider } from '../kit/Toast'
 import { TargetProgress } from '../log/TargetProgress'
 import { CheckinView } from './CheckinView'
+
+// Toasts need the provider the shell puts around every screen.
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: ToastProvider })
 
 const text = strings.checkin
 
@@ -136,11 +140,15 @@ describe('CheckinView', () => {
     expect(screen.getByText(text.rateCapped('1.8 lb'))).toBeInTheDocument()
   })
 
-  it('clears the saved message when a new check-in becomes due', async () => {
-    const onSave = vi.fn(async () => {})
+  // The saved message is a toast now, which goes by itself (src/ui/kit/kit.test.tsx); a failed
+  // save's message stays until the next check-in becomes due.
+  it('clears a failed save’s message when a new check-in becomes due', async () => {
+    const onSave = vi.fn(async () => {
+      throw new Error('offline')
+    })
     const { rerender } = render(<CheckinView state={due(updated)} locale="en-GB" onSave={onSave} />)
     await userEvent.setup().click(screen.getByRole('button', { name: text.save }))
-    expect(await screen.findByRole('status')).toHaveTextContent(text.saved)
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.failed)
 
     rerender(
       <CheckinView
@@ -149,7 +157,7 @@ describe('CheckinView', () => {
         onSave={onSave}
       />,
     )
-    expect(screen.getByRole('status')).toHaveTextContent('')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('points to what a blocked check-in needs', () => {

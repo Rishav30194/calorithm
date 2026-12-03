@@ -26,6 +26,7 @@ import { strings } from '@/strings'
 
 import { longDate, weekdayNames } from '../dates'
 import { Button } from '../kit/Button'
+import { useToast } from '../kit/Toast'
 import { TextField } from '../TextField'
 import { WeekTargets } from '../WeekTargets'
 import {
@@ -98,6 +99,7 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
   )
   const [errors, setErrors] = useState<ProfileFormErrors>({})
   const [status, setStatus] = useState<Status>('idle')
+  const toast = useToast()
   // Set when the extra is more than the calorie floor allows at the latest target.
   const [daysLimit, setDaysLimit] = useState<number | null>(null)
 
@@ -139,6 +141,7 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
       if (result.ok) {
         setShown(values)
         setStatus('saved')
+        toast.show(text.saved)
       } else if (result.reason === 'offline' || result.reason === 'signed_out')
         setStatus(result.reason)
       else setStatus('failed')
@@ -475,9 +478,6 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
         <Button type="submit" disabled={status === 'busy'} variant="primary">
           {text.save}
         </Button>
-        <p role="status" className="min-h-6">
-          {status === 'saved' ? text.saved : ''}
-        </p>
         {(status === 'failed' || status === 'offline' || status === 'signed_out') && (
           <p role="alert" className="text-danger">
             {status === 'offline'

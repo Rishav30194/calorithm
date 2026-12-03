@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { render as renderBare, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { GoalBasis } from '@/data/checkins'
@@ -8,8 +9,11 @@ import type { WeekPlan } from '@/domain/calorieDays'
 import type { ProfileSettings } from '@/domain/profile'
 import type { WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
-
+import { ToastProvider } from '../kit/Toast'
 import { ProfileForm } from './ProfileForm'
+
+// Toasts need the provider the shell puts around every screen.
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: ToastProvider })
 
 const text = strings.profile
 const today = '2026-11-21'
