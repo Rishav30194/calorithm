@@ -174,6 +174,9 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   scrolled, and the checkbox didn't change. It passed 16 of 16, then 30 of 30, on its own.
 - End-to-end tests that write food or log rows use unique names and random far-future days,
   because the local database keeps rows between runs and both projects share users.
+  After many full runs the random days start to collide: on 2026-12-02 `e2e/log.spec.ts`
+  "yesterday's food is re-logged" found 1,378 kcal already on its day. Run `npm run db:reset`
+  before `gh pr create` to clear them.
 - The sign-out end-to-end tests change `second.user@calorithm.test`'s profile and skip the
   phone project, as `sync.spec.ts` does for the seed user.
 - `e2e/sync.spec.ts` "a change made offline reaches the server" failed now and then since
