@@ -50,7 +50,7 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
           formatCount(days.length, locale),
         )}
       </p>
-      <table className="w-full table-fixed text-center text-sm">
+      <table className="w-full table-fixed text-center text-caption">
         <thead className="text-muted">
           <tr>
             {short.map((name, i) => (
@@ -71,7 +71,7 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
                 return (
                   <td key={name} className="p-0.5">
                     <span
-                      className={`mx-auto flex size-9 items-center justify-center rounded-md border-2 tabular-nums ${
+                      className={`mx-auto flex size-9 items-center justify-center rounded-control border-2 tabular-nums ${
                         isDone
                           ? 'border-accent bg-accent text-accent-text'
                           : 'border-border text-muted'
@@ -101,7 +101,7 @@ export const HabitsView = ({ days, today, locale }: Props) => {
   const counts = habitCounts(days, today)
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className="text-heading font-semibold">
         {text.habits}
       </h2>
       <HabitGrid

@@ -28,12 +28,12 @@ export class ScreenErrorBoundary extends Component<Props, State> {
     if (this.state.failed) {
       return (
         <div role="alert" className="flex flex-col items-start gap-3">
-          <h2 className="text-lg font-semibold">{strings.screenError.title}</h2>
+          <h2 className="text-heading font-semibold">{strings.screenError.title}</h2>
           <p>{strings.screenError.body}</p>
           <button
             type="button"
             onClick={this.retry}
-            className="min-h-11 rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 rounded-control border border-control px-4 font-medium"
           >
             {strings.screenError.retry}
           </button>

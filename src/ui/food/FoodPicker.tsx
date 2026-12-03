@@ -65,13 +65,17 @@ export const FoodPicker = ({ foods, detailOf, onPick, builtIn, onClose }: Props)
         event.preventDefault()
         onClose()
       }}
-      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-bg p-4 text-text backdrop:bg-bg/80"
+      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-bg p-4 text-text backdrop:bg-bg/80"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className="text-heading font-semibold">
           {text.title}
         </h2>
-        <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-3 font-medium">
+        <button
+          type="button"
+          onClick={onClose}
+          className="min-h-11 rounded-control px-3 font-medium"
+        >
           {text.close}
         </button>
       </div>
@@ -83,7 +87,7 @@ export const FoodPicker = ({ foods, detailOf, onPick, builtIn, onClose }: Props)
       <TextField label={text.search} value={query} onChange={search} type="search" autoFocus />
       {foods.length === 0 && query.trim() === '' && <p className="text-muted">{text.empty}</p>}
       {shown.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="flex flex-col divide-y divide-divider">
           {shown.map((food) => (
             <li key={food.id}>
               <button
@@ -92,7 +96,7 @@ export const FoodPicker = ({ foods, detailOf, onPick, builtIn, onClose }: Props)
                 className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left"
               >
                 <span className="font-medium">{food.name}</span>
-                <span className="text-sm text-muted">{detailOf(food)}</span>
+                <span className="text-caption text-muted">{detailOf(food)}</span>
               </button>
             </li>
           ))}

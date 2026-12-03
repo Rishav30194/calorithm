@@ -200,7 +200,7 @@ export const BarcodePanel = ({
           />
           <button
             type="submit"
-            className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text"
+            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
           >
             {text.lookUp}
           </button>
@@ -213,8 +213,8 @@ export const BarcodePanel = ({
       )}
       {step.kind === 'saved' && (
         <section className="flex flex-col">
-          <h3 className="text-sm font-semibold text-muted">{text.saved}</h3>
-          <ul className="flex flex-col divide-y divide-border">
+          <h3 className="text-caption font-semibold text-muted">{text.saved}</h3>
+          <ul className="flex flex-col divide-y divide-divider">
             {step.foods.map((food) => (
               <li key={food.id}>
                 <button
@@ -224,7 +224,7 @@ export const BarcodePanel = ({
                   className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left"
                 >
                   <span className="font-medium">{food.name}</span>
-                  <span className="text-sm text-muted">
+                  <span className="text-caption text-muted">
                     {food.archived
                       ? text.archived
                       : strings.foods.detail(
@@ -250,7 +250,7 @@ export const BarcodePanel = ({
               onClick={() =>
                 setStep({ kind: 'label', barcode: step.barcode, message: step.message })
               }
-              className="min-h-11 self-start rounded-lg border border-border px-3 font-medium"
+              className="min-h-11 self-start rounded-control border border-control px-3 font-medium"
             >
               {text.readLabel}
             </button>
@@ -259,7 +259,7 @@ export const BarcodePanel = ({
             <button
               type="button"
               onClick={() => void lookUp(step.barcode)}
-              className="min-h-11 self-start rounded-lg border border-border px-3 font-medium"
+              className="min-h-11 self-start rounded-control border border-control px-3 font-medium"
             >
               {text.tryAgain}
             </button>

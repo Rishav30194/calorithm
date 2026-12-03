@@ -164,7 +164,7 @@ export const RecipeEditor = ({
       <a href={backHref} className="inline-flex min-h-11 items-center self-start text-accent">
         {text.back}
       </a>
-      <h2 className="text-xl font-semibold">{recipe ? text.editTitle : text.newTitle}</h2>
+      <h2 className="text-title font-semibold">{recipe ? text.editTitle : text.newTitle}</h2>
       {recipe?.archived && <p className="text-muted">{text.archivedNote}</p>}
       <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
         <TextField label={text.name} value={name} onChange={setName} error={errors.name} />
@@ -177,7 +177,7 @@ export const RecipeEditor = ({
         />
 
         <section aria-labelledby="ingredients-heading" className="flex flex-col gap-3">
-          <h3 id="ingredients-heading" className="text-lg font-semibold">
+          <h3 id="ingredients-heading" className="text-heading font-semibold">
             {text.ingredients}
           </h3>
           {sorted.length === 0 && <p className="text-muted">{text.noIngredients}</p>}
@@ -186,7 +186,7 @@ export const RecipeEditor = ({
               const itemName = nameOf(item.foodId)
               const food = foodById.get(item.foodId)
               return (
-                <li key={item.foodId} className="flex items-end gap-2 border-b border-border pb-3">
+                <li key={item.foodId} className="flex items-end gap-2 border-b border-divider pb-3">
                   <div className="flex-1">
                     <TextField
                       label={text.ingredientServings(itemName)}
@@ -201,7 +201,7 @@ export const RecipeEditor = ({
                     type="button"
                     aria-label={text.remove(itemName)}
                     onClick={() => setItems((old) => old.filter((i) => i.foodId !== item.foodId))}
-                    className="min-h-11 rounded-lg border border-border px-3 font-medium"
+                    className="min-h-11 rounded-control border border-control px-3 font-medium"
                   >
                     {text.removeLabel}
                   </button>
@@ -218,20 +218,20 @@ export const RecipeEditor = ({
             ref={addButton}
             type="button"
             onClick={() => setPicking(true)}
-            className="min-h-11 self-start rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 self-start rounded-control border border-control px-4 font-medium"
           >
             {text.addIngredient}
           </button>
         </section>
 
-        <dl className="grid grid-cols-2 gap-2 rounded-lg bg-surface p-3">
+        <dl className="grid grid-cols-2 gap-2 rounded-card bg-surface p-3">
           <dt className="text-muted">{text.totals}</dt>
           <dd>{nutrientText(totals)}</dd>
           <dt className="text-muted">{text.perServing}</dt>
           <dd>{perServing ? nutrientText(perServing) : text.noPerServing}</dd>
         </dl>
         {missingCarbsOrFat(ingredients.map((ingredient) => ingredient.perServing)) && (
-          <p className="text-sm text-muted">{strings.recipes.missingCarbsOrFat}</p>
+          <p className="text-caption text-muted">{strings.recipes.missingCarbsOrFat}</p>
         )}
 
         {failed && (
@@ -242,7 +242,7 @@ export const RecipeEditor = ({
         <button
           type="submit"
           disabled={saving}
-          className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
         >
           {saving ? text.saving : text.save}
         </button>
@@ -258,7 +258,7 @@ export const RecipeEditor = ({
             type="button"
             disabled={archiving}
             onClick={() => void toggleArchived(!recipe.archived)}
-            className="min-h-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+            className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
           >
             {recipe.archived ? text.restore : text.archive}
           </button>

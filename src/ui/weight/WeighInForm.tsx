@@ -71,7 +71,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
 
   return (
     <section aria-labelledby={`${dayId}-title`} className="flex flex-col gap-3">
-      <h2 id={`${dayId}-title`} className="text-lg font-semibold">
+      <h2 id={`${dayId}-title`} className="text-heading font-semibold">
         {text.add}
       </h2>
       <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
@@ -80,7 +80,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
             {text.day}
           </label>
           {replaces && (
-            <p id={dayHintId} className="text-sm text-muted">
+            <p id={dayHintId} className="text-caption text-muted">
               {text.replaces}
             </p>
           )}
@@ -96,10 +96,10 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
             }}
             aria-invalid={errors.day ? true : undefined}
             aria-describedby={describedBy || undefined}
-            className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base aria-[invalid=true]:border-danger"
+            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body aria-[invalid=true]:border-danger"
           />
           {errors.day && (
-            <p id={dayErrorId} className="text-sm text-danger">
+            <p id={dayErrorId} className="text-caption text-danger">
               {text.errors.day}
             </p>
           )}
@@ -117,7 +117,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
         <button
           type="submit"
           disabled={status === 'busy'}
-          className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
         >
           {text.save}
         </button>

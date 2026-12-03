@@ -22,14 +22,14 @@ export const ProfileSettingsScreen = ({ locale }: { locale: string }) => {
     case 'unavailable':
       return (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{strings.profile.title}</h2>
+          <h2 className="text-heading font-semibold">{strings.profile.title}</h2>
           <p role="alert">
             {state.reason === 'offline' ? strings.profile.unavailable : strings.sync.signedOut}
           </p>
           <button
             type="button"
             onClick={state.retry}
-            className="min-h-11 self-start rounded-lg border border-border px-4 font-semibold"
+            className="min-h-11 self-start rounded-control border border-control px-4 font-semibold"
           >
             {strings.profile.retry}
           </button>

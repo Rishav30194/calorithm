@@ -55,7 +55,7 @@ const itemCount = (file: ExportFile): number =>
   )
 
 const buttonClass =
-  'min-h-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60'
+  'min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60'
 
 export const BackupView = ({
   lastExportDay,
@@ -146,7 +146,7 @@ export const BackupView = ({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-lg font-semibold">
+      <h2 id={headingId} className="text-heading font-semibold">
         {text.title}
       </h2>
       <p>{text.body}</p>
@@ -196,14 +196,14 @@ export const BackupView = ({
             <button
               type="button"
               onClick={() => void importFile(pending.text)}
-              className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text"
+              className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
             >
               {text.confirm}
             </button>
             <button
               type="button"
               onClick={() => setPending(null)}
-              className="min-h-11 rounded-lg px-4 font-medium"
+              className="min-h-11 rounded-control px-4 font-medium"
             >
               {text.cancel}
             </button>

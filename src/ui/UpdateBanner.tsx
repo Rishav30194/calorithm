@@ -23,7 +23,7 @@ export const UpdateBanner = ({ onUpdate, onDismiss }: Props) => {
   return (
     <section
       aria-label={text.region}
-      className="border-b border-border bg-bg px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3"
+      className="border-b border-divider bg-bg px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3"
     >
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2">
         <p className="min-w-0 flex-1 basis-60">{text.available}</p>
@@ -32,7 +32,7 @@ export const UpdateBanner = ({ onUpdate, onDismiss }: Props) => {
             type="button"
             onClick={update}
             disabled={pending}
-            className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
           >
             {pending ? text.updating : text.reload}
           </button>
@@ -40,7 +40,7 @@ export const UpdateBanner = ({ onUpdate, onDismiss }: Props) => {
             type="button"
             onClick={onDismiss}
             disabled={pending}
-            className="min-h-11 rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+            className="min-h-11 rounded-control border border-control px-4 font-medium disabled:opacity-60"
           >
             {text.later}
           </button>

@@ -42,7 +42,7 @@ const Settings = ({ email, signOut, settings }: Props) => {
         type="button"
         onClick={() => void signOut.start()}
         disabled={busy}
-        className="min-h-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+        className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
       >
         {busy ? strings.settings.signingOut : strings.settings.signOut}
       </button>
@@ -50,7 +50,7 @@ const Settings = ({ email, signOut, settings }: Props) => {
         type="button"
         onClick={() => setDeleting(true)}
         disabled={busy}
-        className="min-h-11 self-start rounded-lg border border-border px-4 font-medium text-danger disabled:opacity-60"
+        className="min-h-11 self-start rounded-control border border-control px-4 font-medium text-danger disabled:opacity-60"
       >
         {strings.deleteAccount.open}
       </button>
@@ -99,16 +99,16 @@ export const Shell = (props: Props) => {
   const tab: Tab = route.tab
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-border px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 [.update-banner_&]:pt-3">
+      <header className="border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 [.update-banner_&]:pt-3">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-semibold">{strings.tabs[tab]}</h1>
+          <h1 className="text-title font-semibold">{strings.tabs[tab]}</h1>
           {props.badge}
         </div>
       </header>
       <main className="flex-1 px-4 py-4 pb-24">{screen(route, props)}</main>
       <nav
         aria-label={strings.navigation}
-        className="fixed inset-x-0 bottom-0 border-t border-border bg-bg pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 border-t border-divider bg-bg pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((name) => (
@@ -116,7 +116,7 @@ export const Shell = (props: Props) => {
               <a
                 href={hrefFor(name)}
                 aria-current={name === tab ? 'page' : undefined}
-                className="flex min-h-14 items-center justify-center text-sm text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
+                className="flex min-h-14 items-center justify-center text-caption text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
               >
                 {strings.tabs[name]}
               </a>

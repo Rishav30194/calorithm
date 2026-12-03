@@ -38,8 +38,8 @@ export const SignIn = ({ onSignIn }: Props) => {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-4 py-8">
-      <h1 className="mb-1 text-3xl font-semibold">{strings.appName}</h1>
-      <h2 className="mb-6 text-lg text-muted">{strings.signIn.title}</h2>
+      <h1 className="mb-1 text-display font-semibold">{strings.appName}</h1>
+      <h2 className="mb-6 text-heading text-muted">{strings.signIn.title}</h2>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <div className="flex flex-col gap-1">
           <label htmlFor={emailId} className="font-medium">
@@ -51,7 +51,7 @@ export const SignIn = ({ onSignIn }: Props) => {
             type="email"
             autoComplete="username"
             required
-            className="min-h-11 rounded-lg border border-border bg-surface px-3 text-base"
+            className="min-h-11 rounded-control border border-control bg-surface px-3 text-body"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -64,7 +64,7 @@ export const SignIn = ({ onSignIn }: Props) => {
             type="password"
             autoComplete="current-password"
             required
-            className="min-h-11 rounded-lg border border-border bg-surface px-3 text-base"
+            className="min-h-11 rounded-control border border-control bg-surface px-3 text-body"
           />
         </div>
         {failure && (
@@ -75,7 +75,7 @@ export const SignIn = ({ onSignIn }: Props) => {
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
         >
           {pending ? strings.signIn.submitting : strings.signIn.submit}
         </button>

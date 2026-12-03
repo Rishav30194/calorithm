@@ -48,7 +48,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
   if (summary.averageKcal === null) {
     return (
       <section aria-labelledby={titleId} className="flex flex-col gap-2">
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className="text-heading font-semibold">
           {text.intake}
         </h2>
         <p className="text-muted">{text.intakeNone}</p>
@@ -63,10 +63,10 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className="text-heading font-semibold">
         {text.intake}
       </h2>
-      <div className="rounded-lg bg-surface p-3">
+      <div className="rounded-card bg-surface p-3">
         <p className="font-semibold">
           {text.intakeAverage(
             formatKcal(summary.averageKcal, locale),
@@ -104,11 +104,11 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
           geometry.targetPath !== '',
         )}
       </p>
-      <div aria-hidden="true" className="flex flex-col gap-1 text-sm text-muted">
+      <div aria-hidden="true" className="flex flex-col gap-1 text-caption text-muted">
         <span>{formatKcal(topKcal, locale)}</span>
         <svg
           viewBox={`0 0 ${INTAKE_CHART.width} ${INTAKE_CHART.height}`}
-          className="h-auto w-full rounded-lg bg-surface"
+          className="h-auto w-full rounded-card bg-surface"
           role="presentation"
         >
           {geometry.bars.map((bar) => (
@@ -164,7 +164,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
 
       <details>
         <summary className="min-h-11 cursor-pointer py-2.5 font-medium">{text.showDays}</summary>
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-caption">
           <thead className="text-muted">
             <tr>
               <th scope="col" className="py-1 font-medium">
@@ -183,7 +183,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
           </thead>
           <tbody>
             {[...days].reverse().map((day) => (
-              <tr key={day.date} className="border-t border-border">
+              <tr key={day.date} className="border-t border-divider">
                 <th scope="row" className="py-1 font-normal">
                   {formatDay(day.date, locale)}
                 </th>

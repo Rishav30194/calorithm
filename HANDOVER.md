@@ -15,10 +15,13 @@ through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: phase 23 (design foundation), PR 2 of 4** (tokens and the contrast test,
-   0.35.0). The plan is approved (2026-12-03) and written in `docs/phases.md`, phase 23,
-   with the scope change: only components today's screens use are built now. PR 1 (the
-   screenshot gallery, decisions 0045 and 0046) is this branch. Run `npm run screenshots`
+0. **Next: phase 23 (design foundation), PR 3 of 4** (the kit, 0.36.0: components, icons,
+   and the log screen, picker, and dialogs moved onto them). The plan is approved
+   (2026-12-03) and written in `docs/phases.md`, phase 23, with the scope change: only
+   components today's screens use are built now. PR 1 (the screenshot gallery, #90) is
+   merged; PR 2 (tokens and `src/ui/theme.node.test.ts`, 0.35.0) is this branch. Use the
+   tokens' class names only (`text-caption`, `rounded-control`, `border-control`, and so
+   on); the test fails on Tailwind's sizes, palette colors, and old radii. Run `npm run screenshots`
    before and after each UI PR and compare the PNGs in `screenshots/`. Icons come from
    Lucide, copied into the repository with both the ISC and Feather MIT notices (decision
    0045). The UI and UX phases (23 to 29) aim at a production-quality interface, not new

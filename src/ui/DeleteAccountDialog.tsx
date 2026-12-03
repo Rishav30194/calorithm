@@ -59,7 +59,7 @@ export const DeleteAccountDialog = ({ email, onDelete, onClose }: Props) => {
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             required
-            className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base aria-[invalid=true]:border-danger"
+            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body aria-[invalid=true]:border-danger"
           />
         </div>
         {error && (
@@ -71,7 +71,7 @@ export const DeleteAccountDialog = ({ email, onDelete, onClose }: Props) => {
           <button
             type="submit"
             disabled={busy || password === ''}
-            className="min-h-11 rounded-lg border border-danger px-4 font-semibold text-danger disabled:opacity-60"
+            className="min-h-11 rounded-control border border-danger px-4 font-semibold text-danger disabled:opacity-60"
           >
             {busy ? text.deleting : text.confirm}
           </button>
@@ -79,7 +79,7 @@ export const DeleteAccountDialog = ({ email, onDelete, onClose }: Props) => {
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="min-h-11 rounded-lg px-4 font-medium disabled:opacity-60"
+            className="min-h-11 rounded-control px-4 font-medium disabled:opacity-60"
           >
             {text.cancel}
           </button>

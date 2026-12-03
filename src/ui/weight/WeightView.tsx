@@ -55,10 +55,10 @@ const RangePicker = ({
     {weightRanges.map((option) => (
       <label
         key={option}
-        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium has-focus-visible:outline-2 ${
+        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-control border text-caption font-medium has-focus-visible:outline-2 ${
           range === option
             ? 'border-accent bg-accent font-semibold text-accent-text'
-            : 'border-border'
+            : 'border-control'
         }`}
       >
         <input
@@ -108,8 +108,8 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
   return (
     <div className="flex flex-col gap-6">
       {latest ? (
-        <div className="rounded-lg bg-surface p-3">
-          <p className="text-2xl font-semibold">
+        <div className="rounded-card bg-surface p-3">
+          <p className="text-display font-semibold">
             {text.trend(formatWeight(latest.trendKg, unit, locale))}
           </p>
           {change !== null && (
@@ -152,8 +152,8 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
       {listed.length > 0 && (
         <section className="flex flex-col gap-2">
           <table className="w-full text-left">
-            <caption className="mb-2 text-left text-lg font-semibold">{text.history}</caption>
-            <thead className="text-sm text-muted">
+            <caption className="mb-2 text-left text-heading font-semibold">{text.history}</caption>
+            <thead className="text-caption text-muted">
               <tr>
                 <th scope="col" className="py-1 font-medium">
                   {text.date}
@@ -171,7 +171,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
                 const day = formatDay(point.date, locale)
                 const kg = point.weighInKg ?? 0
                 return (
-                  <tr key={point.date} className="border-t border-border">
+                  <tr key={point.date} className="border-t border-divider">
                     <th scope="row" className="font-normal">
                       <button
                         type="button"

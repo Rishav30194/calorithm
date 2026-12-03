@@ -26,6 +26,7 @@
     }
   },
   "include": ["src"],
-  // Integration tests run in Node; tsconfig.integration.json checks them.
-  "exclude": ["src/**/*.integration.test.ts"]
+  // Integration tests run in Node; tsconfig.integration.json checks them. Tests that read
+  // files (*.node.test.ts) use Node's types; tsconfig.node.json checks them.
+  "exclude": ["src/**/*.integration.test.ts", "src/**/*.node.test.ts"]
 }

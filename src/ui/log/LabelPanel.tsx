@@ -145,7 +145,7 @@ export const LabelPanel = ({
               type="button"
               onClick={() => void paste()}
               disabled={pasting}
-              className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+              className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
             >
               {text.paste}
             </button>
@@ -172,7 +172,7 @@ export const LabelPanel = ({
           <button
             type="submit"
             disabled={pasting}
-            className="min-h-11 rounded-lg border border-border px-4 font-semibold disabled:opacity-60"
+            className="min-h-11 rounded-control border border-control px-4 font-semibold disabled:opacity-60"
           >
             {text.read}
           </button>
@@ -180,7 +180,7 @@ export const LabelPanel = ({
             <button
               type="button"
               onClick={() => setStep({ kind: 'form', reading: null })}
-              className="min-h-11 self-start rounded-lg border border-border px-3 font-medium"
+              className="min-h-11 self-start rounded-control border border-control px-3 font-medium"
             >
               {text.enterByHand}
             </button>

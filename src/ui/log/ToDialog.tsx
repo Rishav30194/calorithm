@@ -66,9 +66,9 @@ export const ToDialog = ({ action, count, date, meal, from, locale, onSubmit, on
             value={toDate}
             onChange={(event) => setToDate(event.target.value)}
             aria-invalid={dateValid ? undefined : true}
-            className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base"
+            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
           />
-          {!dateValid && <p className="text-sm text-danger">{text.invalidDate}</p>}
+          {!dateValid && <p className="text-caption text-danger">{text.invalidDate}</p>}
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={mealId} className="font-medium">
@@ -80,7 +80,7 @@ export const ToDialog = ({ action, count, date, meal, from, locale, onSubmit, on
             onChange={(event) => {
               if (isMeal(event.target.value)) setToMeal(event.target.value)
             }}
-            className="min-h-11 rounded-lg border border-border bg-bg px-3 text-base"
+            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
           >
             {meals.map((option) => (
               <option key={option} value={option}>
@@ -99,14 +99,14 @@ export const ToDialog = ({ action, count, date, meal, from, locale, onSubmit, on
           <button
             type="submit"
             disabled={busy || !valid}
-            className="min-h-11 flex-1 rounded-lg bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
           >
             {action === 'copy' ? text.copy : text.move}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 flex-1 rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
           >
             {text.cancel}
           </button>

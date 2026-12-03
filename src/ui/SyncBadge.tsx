@@ -36,7 +36,10 @@ export const SyncBadge = (props: Props) => {
   const text = message(props)
   if (!text) return null
   return (
-    <p role="status" className="rounded-full border border-border px-3 py-1 text-sm text-muted">
+    <p
+      role="status"
+      className="rounded-full border border-border px-3 py-1 text-caption text-muted"
+    >
       {text}
     </p>
   )

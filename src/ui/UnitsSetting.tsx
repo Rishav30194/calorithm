@@ -33,7 +33,7 @@ export const UnitsSetting = ({ units, onChange }: Props) => {
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-lg font-semibold">{strings.units.legend}</legend>
+      <legend className="mb-1 text-heading font-semibold">{strings.units.legend}</legend>
       {options.map(({ value, label }) => (
         <label key={value} className="flex min-h-11 items-center gap-3">
           <input

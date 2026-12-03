@@ -98,17 +98,17 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays }: Props) =>
   return (
     <div className="flex flex-col gap-4">
       {checkin.status === 'skipped' ? (
-        <p className="rounded-lg bg-surface p-3">
+        <p className="rounded-card bg-surface p-3">
           {text.skipped(count(checkin.completeDaysInWeek, locale))}
         </p>
       ) : (
         <section aria-label={text.estimate} className="flex flex-col gap-1">
           <h3 className="font-semibold">{text.estimate}</h3>
-          <p className="text-2xl font-semibold">
+          <p className="text-display font-semibold">
             {text.perDay(formatKcal(checkin.maintenanceKcal, locale))}
           </p>
           <p>{estimateChange(checkin, locale)}</p>
-          <p className="text-sm text-muted">{howEstimated(checkin, unit, locale)}</p>
+          <p className="text-caption text-muted">{howEstimated(checkin, unit, locale)}</p>
         </section>
       )}
       {goal.length > 0 && (
@@ -141,7 +141,7 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays }: Props) =>
             <p>{text.weekNone}</p>
           ) : (
             <>
-              <p className="text-sm text-muted">{text.weekHint}</p>
+              <p className="text-caption text-muted">{text.weekHint}</p>
               <WeekTargets kcal={week.kcal} locale={locale} />
               {week.trimmed && <p>{text.weekTrimmed(formatKcal(week.extraKcal, locale))}</p>}
             </>

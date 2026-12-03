@@ -48,12 +48,12 @@ select gen_random_uuid(), :'uid', 'e0000000-0000-4000-8000-000000000001', id, se
 from gallery_foods
 join (values ('Dal tadka', 1), ('Roti', 2)) as items (food, servings) on items.food = name;
 
-create temp table gallery_day (meal text, food text, servings numeric) on commit drop;
+create temp table gallery_day (position int, meal text, food text, servings numeric) on commit drop;
 insert into gallery_day values
-  ('breakfast', 'Oats', 2), ('breakfast', 'Whey protein', 1), ('breakfast', 'Banana', 1),
-  ('lunch', 'Dal tadka', 1), ('lunch', 'Roti', 3), ('lunch', 'Greek yogurt', 1),
-  ('dinner', 'Chicken breast curry', 1), ('dinner', 'Roti', 2),
-  ('snacks', 'Paneer bhurji', 1);
+  (1, 'breakfast', 'Oats', 2), (2, 'breakfast', 'Whey protein', 1), (3, 'breakfast', 'Banana', 1),
+  (4, 'lunch', 'Dal tadka', 1), (5, 'lunch', 'Roti', 3), (6, 'lunch', 'Greek yogurt', 1),
+  (7, 'dinner', 'Chicken breast curry', 1), (8, 'dinner', 'Roti', 2),
+  (9, 'snacks', 'Paneer bhurji', 1);
 
 -- Six weeks up to yesterday: snacks doubled at weekends and skipped on some days, so the
 -- days differ. Today has breakfast and lunch only.
@@ -67,7 +67,8 @@ select
   round(food.kcal * amount.servings), round(food.protein * amount.servings, 1),
   round(food.carbs * amount.servings, 1), round(food.fat * amount.servings, 1),
   food.kcal, food.protein, food.carbs, food.fat, food.size, food.unit,
-  day + interval '9 hours', now(), 3
+  -- A minute apart, so entries keep the same order in every run.
+  day + interval '9 hours' + plan.position * interval '1 minute', now(), 3
 from generate_series(current_date - 42, current_date, interval '1 day') as day
 cross join gallery_day as plan
 join gallery_foods as food on food.name = plan.food

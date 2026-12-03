@@ -37,15 +37,15 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className="text-heading font-semibold">
         {strings.weight.chartTitle}
       </h2>
       <p className="sr-only">{strings.weight.chartSummary(start, end, lowest, highest)}</p>
-      <div aria-hidden="true" className="flex flex-col gap-1 text-sm text-muted">
+      <div aria-hidden="true" className="flex flex-col gap-1 text-caption text-muted">
         <span>{high}</span>
         <svg
           viewBox={`0 0 ${CHART.width} ${CHART.height}`}
-          className="h-auto w-full rounded-lg bg-surface"
+          className="h-auto w-full rounded-card bg-surface"
           role="presentation"
         >
           <path

@@ -39,7 +39,7 @@ const Refused = ({
     if (result.status === 'needs_auth') setError(strings.sync.signedOut)
   }
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border p-3">
+    <li className="flex flex-col gap-2 rounded-card border border-border p-3">
       <p>{strings.sync.failedReason(change.message)}</p>
       {error && (
         <p role="alert" className="text-danger">
@@ -50,7 +50,7 @@ const Refused = ({
         type="button"
         onClick={discard}
         disabled={pending}
-        className="min-h-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+        className="min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60"
       >
         {pending ? strings.sync.discarding : strings.sync.discard}
       </button>
@@ -72,7 +72,7 @@ export const SyncPanel = ({ status, outbox, now, locale, onDiscard }: Props) => 
   const problem = status.state === 'update_required' ? null : status.problem
   return (
     <section aria-labelledby="sync-title" className="flex flex-col gap-2">
-      <h2 id="sync-title" className="text-lg font-semibold">
+      <h2 id="sync-title" className="text-heading font-semibold">
         {strings.sync.title}
       </h2>
       <p>{lastSyncedLine(status, now, locale)}</p>
@@ -83,7 +83,7 @@ export const SyncPanel = ({ status, outbox, now, locale, onDiscard }: Props) => 
           <button
             type="button"
             onClick={outbox.retry}
-            className="min-h-11 rounded-lg border border-border px-4 font-medium"
+            className="min-h-11 rounded-control border border-control px-4 font-medium"
           >
             {strings.sync.retry}
           </button>

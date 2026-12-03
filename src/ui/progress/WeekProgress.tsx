@@ -43,7 +43,7 @@ const Amount = ({
     <span className="block">{format(eaten)}</span>
     {target !== null && (
       <>
-        <span className="block text-sm text-muted">
+        <span className="block text-caption text-muted">
           {strings.progress.ofTarget(format(target))}
         </span>
         {target > 0 && <Bar eaten={eaten} target={target} markOver={markOver} />}
@@ -65,7 +65,7 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className="text-heading font-semibold">
         {text.week}
       </h2>
       <p className="text-muted">
@@ -76,7 +76,7 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
           : text.averageOver(formatCount(average.days, locale), average.days === 1)}
       </p>
       <table className="w-full table-fixed text-left">
-        <thead className="text-sm text-muted">
+        <thead className="text-caption text-muted">
           <tr>
             <th scope="col" className="w-20 py-1 font-medium">
               {text.day}
@@ -96,7 +96,7 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
               <tr
                 key={day.date}
                 aria-current={isToday ? 'date' : undefined}
-                className="border-t border-border align-top"
+                className="border-t border-divider align-top"
               >
                 <th scope="row" className="py-2 font-normal">
                   <span className={isToday ? 'font-semibold text-accent' : ''}>
@@ -120,10 +120,10 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
                   </>
                 ) : day.date > today ? (
                   <>
-                    <td className="py-2 pr-3 text-sm text-muted tabular-nums">
+                    <td className="py-2 pr-3 text-caption text-muted tabular-nums">
                       {day.targetKcal !== null && text.target(kcal(day.targetKcal))}
                     </td>
-                    <td className="py-2 text-sm text-muted tabular-nums">
+                    <td className="py-2 text-caption text-muted tabular-nums">
                       {day.targetProteinG !== null && text.target(protein(day.targetProteinG))}
                     </td>
                   </>
@@ -138,7 +138,7 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
         </tbody>
         {average !== null && (
           <tfoot>
-            <tr className="border-t-2 border-border align-top">
+            <tr className="border-t-2 border-divider align-top">
               <th scope="row" className="py-2 font-semibold">
                 {text.average}
               </th>
