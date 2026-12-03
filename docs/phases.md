@@ -1589,7 +1589,8 @@ Rules for every phase here:
 
 ## Phase 23 — Design foundation
 
-**Status:** In progress
+**Status:** Done (2026-12-03): deployed in 0.35.0 to 0.37.0 (#90 to #93), and the user's
+iPhone check passed
 
 **Goal:** one set of tokens and components that every later phase builds with.
 
