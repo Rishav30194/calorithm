@@ -198,6 +198,7 @@ export const LabelPanel = ({
             </p>
           )}
           <FoodForm
+            locale={locale}
             initial={valuesOf(
               step.reading,
               draft ?? { ...emptyFoodValues, barcode: barcode ?? '' },

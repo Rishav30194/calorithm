@@ -1530,3 +1530,8 @@ one measured by volume.
 **Implementation notes:**
 - PR 1: a food served in `oz` or `fl oz` opens the amount step, in g or ml until PR 2
   adds the choice. Weights round to two decimals, so `1 oz` is 28.35 g.
+- PR 1, from `/code-review`: ounce spellings are read with periods dropped and spaces
+  collapsed (`fl.oz`, `oz.`, `fluid ounces`), and in brackets (`cup (8 fl oz)`). On the
+  scanned food's form, **Measured by** keeps the serving's size in g or ml when switching
+  from another unit (`1 oz` becomes `28.35 ml`, not `1 ml`); `FoodForm` takes `locale` for
+  that. Until PR 2, 0.33.0 shows an ounce food's amount in g or ml.

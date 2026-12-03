@@ -172,6 +172,16 @@ describe('BarcodePanel', () => {
       await userEvent.type(unit, typed)
       expect(screen.getByRole('radio', { name: chosen })).toBeChecked()
     }
+    // Switching from a unit that isn't g or ml keeps the serving's size in g or ml, so
+    // 1 oz doesn't become 1 ml.
+    const size = screen.getByLabelText(editor.servingSize)
+    await userEvent.clear(size)
+    await userEvent.type(size, '1')
+    await userEvent.clear(unit)
+    await userEvent.type(unit, 'oz')
+    await userEvent.click(screen.getByRole('radio', { name: editor.byVolume }))
+    expect(size).toHaveValue('28.35')
+    expect(unit).toHaveValue('ml')
   })
 
   it('opens an empty form with the barcode for an unknown code, and for no network', async () => {

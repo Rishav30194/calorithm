@@ -40,6 +40,7 @@ export const FoodEditor = ({ food, locale, backHref, onSave, onSetArchived }: Pr
       <h2 className="text-xl font-semibold">{food ? text.editTitle : text.newTitle}</h2>
       {food?.archived && <p className="text-muted">{text.archivedNote}</p>}
       <FoodForm
+        locale={locale}
         initial={food ? foodValues(food, locale) : emptyFoodValues}
         savedBarcode={food?.barcode ?? null}
         note={

@@ -15,8 +15,9 @@ unit only changes what's typed and shown.
 ## Decision
 
 `fl oz` is the US fluid ounce, and `oz` the avoirdupois ounce, both exact by definition in
-`src/domain/portion.ts`. A food served in `oz` or `fl oz` (also `ounce`, `ounces`, `fl. oz`,
-and `floz`) counts as measured by weight or volume. An amount converts only within its own
+`src/domain/portion.ts`. A food served in `oz` or `fl oz` (also `ounce`, `ounces`, `floz`,
+`fluid ounce`, and `fluid ounces`, with any periods or spacing) counts as measured by weight
+or volume, as does a bracketed one such as `cup (8 fl oz)`. An amount converts only within its own
 dimension: g and oz, or ml and fl oz. The amount step starts on the unit that matches the
 **Units** setting, and no per-food choice is stored.
 
@@ -34,4 +35,7 @@ dimension: g and oz, or ml and fl oz. The amount step starts on the unit that ma
 - A UK pack in fluid ounces reads about 4% high in ml; the user can enter its ml instead.
 - An amount in ounces shows one decimal, so steps are about 2.8 g or 3 ml.
 - A serving saved as `1 oz` keeps 28.35 g, since servings' weights round to two decimals.
+- On the scanned food's form (decision 0042), switching **Measured by** from `1 oz` gives
+  `28.35 ml`: the serving keeps its size in g or ml, read as the same volume, as the switch
+  between g and ml already does.
 - Revisit if the user meets UK fluid ounces often.

@@ -28,6 +28,21 @@ describe('weightPerServing', () => {
     expect(weightPerServing(1, 'FL. OZ')).toEqual({ amount: 29.57, unit: 'ml' })
   })
 
+  it('reads ounces however a pack punctuates or spells them', () => {
+    for (const unit of ['oz.', 'Ounce']) {
+      expect(weightPerServing(1, unit)).toEqual({ amount: 28.35, unit: 'g' })
+    }
+    for (const unit of ['fl.oz', 'fl oz.', 'fl  oz', 'floz', 'fluid ounce', 'Fluid Ounces']) {
+      expect(weightPerServing(1, unit)).toEqual({ amount: 29.57, unit: 'ml' })
+    }
+  })
+
+  it('reads ounces in brackets too', () => {
+    expect(weightPerServing(1, 'cup (8 fl oz)')).toEqual({ amount: 236.59, unit: 'ml' })
+    expect(weightPerServing(2, 'slice (1 oz)')).toEqual({ amount: 56.7, unit: 'g' })
+    expect(weightPerServing(1, 'glass (6 fl. oz)')).toEqual({ amount: 177.44, unit: 'ml' })
+  })
+
   it('reads the weight in brackets, as the built-in foods give it, per serving counted', () => {
     expect(weightPerServing(1, 'tsp (3 g)')).toEqual({ amount: 3, unit: 'g' })
     expect(weightPerServing(2, 'slice (30 g)')).toEqual({ amount: 60, unit: 'g' })

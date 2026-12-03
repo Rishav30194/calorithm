@@ -23,28 +23,29 @@ const UNITS: Record<string, Portion> = {
   ounce: { amount: GRAMS_PER_OZ, unit: 'g' },
   ounces: { amount: GRAMS_PER_OZ, unit: 'g' },
   'fl oz': { amount: ML_PER_FL_OZ, unit: 'ml' },
-  'fl. oz': { amount: ML_PER_FL_OZ, unit: 'ml' },
   floz: { amount: ML_PER_FL_OZ, unit: 'ml' },
+  'fluid ounce': { amount: ML_PER_FL_OZ, unit: 'ml' },
+  'fluid ounces': { amount: ML_PER_FL_OZ, unit: 'ml' },
 }
 
-const unitOf = (servingUnit: string): Portion | undefined => UNITS[servingUnit.trim().toLowerCase()]
+// Packs punctuate units freely ("fl. oz", "oz."), so periods go and spaces collapse.
+const unitOf = (servingUnit: string): Portion | undefined =>
+  UNITS[servingUnit.trim().toLowerCase().replaceAll('.', '').replace(/\s+/g, ' ')]
 
 // True when the serving itself is a weight or volume, such as "100 g", rather than a piece.
 export const isMeasuredByWeight = (servingUnit: string): boolean =>
   unitOf(servingUnit) !== undefined
 
 // A serving's weight: from its unit ("100 g"), or from a weight in brackets, as the built-in
-// foods give it ("tsp (3 g)"), times the servings counted. Null for pieces ("1 roti").
+// foods give it ("tsp (3 g)", or "cup (8 fl oz)"), times the servings counted. Null for pieces ("1 roti").
 export const weightPerServing = (servingSize: number, servingUnit: string): Portion | null => {
   const unit = unitOf(servingUnit)
   if (unit) return { amount: roundTo(servingSize * unit.amount, 2), unit: unit.unit }
-  const bracket = /\(\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\s*\)/i.exec(servingUnit)
-  if (!bracket) return null
+  const bracket = /\(\s*(\d+(?:[.,]\d+)?)\s*(g|ml|oz\.?|fl\.?\s*oz\.?)\s*\)/i.exec(servingUnit)
+  const inside = unitOf(bracket?.[2] ?? '')
+  if (!bracket || !inside) return null
   const each = Number((bracket[1] ?? '').replace(',', '.'))
-  return {
-    amount: roundTo(servingSize * each, 2),
-    unit: bracket[2]?.toLowerCase() === 'ml' ? 'ml' : 'g',
-  }
+  return { amount: roundTo(servingSize * each * inside.amount, 2), unit: inside.unit }
 }
 
 // Servings for an amount, rounded to the two decimals stored.

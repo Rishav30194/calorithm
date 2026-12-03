@@ -265,6 +265,7 @@ export const BarcodePanel = ({
             </button>
           )}
           <FoodForm
+            locale={locale}
             initial={draft.current ?? formValues(step.barcode, step.product, locale)}
             onValuesChange={(values) => {
               draft.current = values
