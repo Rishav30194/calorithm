@@ -16,7 +16,11 @@ from a barcode scan or a nutrition label log one serving without the amount step
 0031); the user is fine with that.
 
 0. **Next: phase 25 (the log screen)**, planned 2026-12-03 and waiting for the user's
-   approval. Phase 24 (app shell and navigation) is done (2026-12-03, 0.38.0 to 0.40.0, #94
+   approval. The plan is written under phase 25 in `docs/phases.md`, with the user's choice
+   for count amounts (**3 × piece**). On approval: mark the plan approved, set phase 25 to
+   In progress, and start PR 1 (day header, day menu, completion card, decision 0048). The
+   branch holding phase 24's Done mark and this plan may still be unmerged; check the
+   session-start facts. Phase 24 (app shell and navigation) is done (2026-12-03, 0.38.0 to 0.40.0, #94
    to #96), with the user's iPhone check passed, safe areas included. Confirm a success
    with `useToast().show(...)`; errors stay inline (decision 0047). A command that edits
    files and then commits runs nothing if the commit hook blocks it, since the hook checks
@@ -44,7 +48,9 @@ from a barcode scan or a nutrition label log one serving without the amount step
    0037), with the user's iPhone check passed. Known limit: the chosen weight range isn't
    remembered between visits. The progress browser tests use `wednesdayFor` slots 0 to 7
    and clear each window first (`clearDaysOf`).
-3. Phases done in recent sessions, for reference: 20 (progress views, 0.24.0 to 0.27.0,
+3. Phases done in recent sessions, for reference: 23 (design foundation, 0.35.0 to
+   0.37.0, #90 to #93, decisions 0044 to 0046), 24 (app shell and navigation, 0.38.0 to
+   0.40.0, #94 to #96, decision 0047), 20 (progress views, 0.24.0 to 0.27.0,
    decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
    18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
    reached goal writes the whole local profile row, as every profile save does), 19
@@ -134,6 +140,16 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 
 ## Watch out for
 
+- `npm run screenshots` needs local Supabase running (it writes `screens.user`'s history
+  through `docker exec`) and starts its own development server on port 5199. A failed shot
+  is reported and the rest still run; the PNGs in `screenshots/` are replaced each run.
+- `src/index.css` carries one Biome suppression, for Tailwind's `--text-*: initial` reset,
+  which Biome reads as a variable without `var()`. Tailwind's own sizes (`text-sm` and the
+  rest) don't exist; use the type scale.
+- Vitest turns CSS imports into empty strings, so a test that reads files is named
+  `*.node.test.ts` and type-checked with Node's types (`tsconfig.node.json`).
+- Vitest restores mocks after each test (`restoreMocks`), so a spy made at module level stops
+  working after the first test; make spies in `beforeEach`.
 - CI is paused (2026-11-21, the user's request, to speed up feature work): `ci.yml` runs only
   by hand, and `deploy.yml` deploys every push to `main`. `npm run check:full` before each
   PR is the only gate, so never skip it. Turn CI back on when the app moves to maintenance:
@@ -150,7 +166,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 191.8 kB of the 250 kB budget (0.34.0, 2026-12-03, decision 0044); the log,
+- First-load JavaScript is 193.6 kB of the 250 kB budget (0.40.0, 2026-12-03, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
