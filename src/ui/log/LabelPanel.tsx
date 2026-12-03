@@ -7,6 +7,7 @@ import { strings } from '@/strings'
 import { emptyFoodValues, FoodForm } from '../food/FoodForm'
 import type { FoodFormValues } from '../food/forms'
 import { editableNumber } from '../food/forms'
+import { Button } from '../kit/Button'
 import { TextField } from '../TextField'
 
 type Props = {
@@ -123,13 +124,9 @@ export const LabelPanel = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex min-h-11 items-center self-start text-accent"
-      >
+      <Button onClick={onBack} variant="quiet" tone="accent" className="-mx-2 self-start">
         {backLabel ?? text.back}
-      </button>
+      </Button>
       {step.kind === 'paste' && (
         <form onSubmit={read} noValidate className="flex flex-col gap-3">
           <section aria-labelledby={stepsId} className="flex flex-col gap-2">
@@ -141,14 +138,9 @@ export const LabelPanel = ({
               <li>{text.stepCopy}</li>
               <li>{text.stepPaste}</li>
             </ol>
-            <button
-              type="button"
-              onClick={() => void paste()}
-              disabled={pasting}
-              className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-            >
+            <Button onClick={() => void paste()} disabled={pasting} variant="primary">
               {text.paste}
-            </button>
+            </Button>
             {pasteProblem && (
               <p role="alert" className="text-danger">
                 {pasteProblem === 'failed' ? text.pasteFailed : text.pasteEmpty}
@@ -169,21 +161,17 @@ export const LabelPanel = ({
             // A paste replaces the box's contents, so it waits meanwhile.
             disabled={pasting}
           />
-          <button
-            type="submit"
-            disabled={pasting}
-            className="min-h-11 rounded-control border border-control px-4 font-semibold disabled:opacity-60"
-          >
+          <Button type="submit" disabled={pasting}>
             {text.read}
-          </button>
+          </Button>
           {error && (
-            <button
-              type="button"
+            <Button
               onClick={() => setStep({ kind: 'form', reading: null })}
-              className="min-h-11 self-start rounded-control border border-control px-3 font-medium"
+              compact
+              className="self-start"
             >
               {text.enterByHand}
-            </button>
+            </Button>
           )}
         </form>
       )}

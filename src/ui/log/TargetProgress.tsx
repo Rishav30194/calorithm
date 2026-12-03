@@ -4,6 +4,9 @@ import type { DailyTargets } from '@/domain/nutrition'
 import { leftOf } from '@/domain/targets'
 import { strings } from '@/strings'
 
+import { Card } from '../kit/Card'
+import { ProgressBar, type ProgressTone } from '../kit/ProgressBar'
+import { SegmentedControl } from '../kit/SegmentedControl'
 import { routeHref } from '../routes'
 
 // trimmed: the calorie floor left the higher-calorie days less than set (decision 0033).
@@ -36,19 +39,23 @@ const barText = (
     : text.leftOf(format(amount), format(target))
 }
 
-// The bar repeats the text beside it, so it's hidden from screen readers.
-const Bar = ({ label, text, share }: { label: string; text: string; share: number }) => (
+const Bar = ({
+  label,
+  text,
+  share,
+  tone,
+}: {
+  label: string
+  text: string
+  share: number
+  tone: ProgressTone
+}) => (
   <div className="flex flex-col gap-1">
     <div className="flex items-baseline justify-between gap-2">
       <span className="font-medium">{label}</span>
       <span>{text}</span>
     </div>
-    <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-border">
-      <div
-        className="h-full rounded-full bg-accent"
-        style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }}
-      />
-    </div>
+    <ProgressBar share={share} tone={tone} />
   </div>
 )
 
@@ -69,36 +76,22 @@ export const TargetProgress = ({ total, targets, locale, view = 'eaten', onViewC
     )
   }
   return (
-    <section aria-label={text.title} className="flex flex-col gap-3 rounded-card bg-surface p-3">
+    <Card as="section" label={text.title} className="flex flex-col gap-3">
       {onViewChange && (
-        <fieldset className="flex items-center gap-2 self-end">
-          <legend className="sr-only">{text.view}</legend>
-          {views.map((option) => (
-            <label
-              key={option}
-              className={`flex min-h-11 min-w-16 cursor-pointer items-center justify-center rounded-control border px-3 text-caption font-medium has-focus-visible:outline-2 ${
-                view === option
-                  ? 'border-accent bg-accent font-semibold text-accent-text'
-                  : 'border-control'
-              }`}
-            >
-              <input
-                type="radio"
-                name="target-view"
-                value={option}
-                checked={view === option}
-                onChange={() => onViewChange(option)}
-                className="sr-only"
-              />
-              {text[option]}
-            </label>
-          ))}
-        </fieldset>
+        <SegmentedControl
+          legend={text.view}
+          name="target-view"
+          options={views.map((option) => ({ value: option, label: text[option] }))}
+          value={view}
+          onChange={onViewChange}
+          className="flex items-center gap-2 self-end"
+        />
       )}
       <Bar
         label={strings.checkin.kcalTarget}
         text={barText(view, total.kcal, targets.kcal, 0, (value) => formatKcal(value, locale))}
         share={total.kcal / targets.kcal}
+        tone="kcal"
       />
       <Bar
         label={strings.checkin.proteinTarget}
@@ -106,8 +99,9 @@ export const TargetProgress = ({ total, targets, locale, view = 'eaten', onViewC
           formatProtein(value, locale),
         )}
         share={total.proteinG / targets.proteinG}
+        tone="protein"
       />
       {targets.trimmed && <p className="text-caption text-muted">{text.trimmed}</p>}
-    </section>
+    </Card>
   )
 }

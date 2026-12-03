@@ -3,6 +3,7 @@ import { type FormEvent, useId, useState } from 'react'
 import { EARLIEST_DAY } from '@/domain/dates'
 import { strings } from '@/strings'
 
+import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
 
 type Props = {
@@ -86,20 +87,17 @@ export const CopyDayDialog = ({
           </p>
         )}
         <div className="flex gap-2">
-          <button
+          <Button
             type="submit"
             disabled={busy || !count || problem !== null}
-            className="min-h-11 flex-1 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
+            variant="primary"
+            className="flex-1"
           >
             {text.copy.copy}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium"
-          >
+          </Button>
+          <Button onClick={onClose} className="flex-1">
             {text.copy.cancel}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

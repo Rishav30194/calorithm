@@ -15,21 +15,23 @@ through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: phase 23 (design foundation), PR 3 of 4** (the kit, 0.36.0: components, icons,
-   and the log screen, picker, and dialogs moved onto them). The plan is approved
-   (2026-12-03) and written in `docs/phases.md`, phase 23, with the scope change: only
-   components today's screens use are built now. PR 1 (the screenshot gallery, #90) is
-   merged; PR 2 (tokens and `src/ui/theme.node.test.ts`, 0.35.0) is this branch. Use the
-   tokens' class names only (`text-caption`, `rounded-control`, `border-control`, and so
-   on); the test fails on Tailwind's sizes, palette colors, and old radii. Run `npm run screenshots`
-   before and after each UI PR and compare the PNGs in `screenshots/`. Icons come from
-   Lucide, copied into the repository with both the ISC and Feather MIT notices (decision
-   0045). The UI and UX phases (23 to 29) aim at a production-quality interface, not new
-   features; the audit's findings sit at the top of "UI and UX phases". The session-start
-   hook names phase 12 as current, since it picks the first phase not done; phase 12 stays
-   on hold, so read this item instead. The first-load budget is 250 kB (decision 0044),
-   about 58 kB of room; about 26 kB of unused Supabase clients (realtime, storage,
-   functions) could still be dropped later.
+0. **Next: phase 23 (design foundation), PR 4 of 4** (0.37.0): weight, check-in,
+   progress, settings, foods, recipes, backup, the shell's buttons, `SyncPanel`,
+   `UpdateBanner`, and `ScreenErrorBoundary` move onto the kit; `Stat` is built for the
+   trend and the maintenance estimate; and a test fails on `bg-accent` or a hand-written
+   button look outside `src/ui/kit/`. Then the "after" screenshots, both themes in the
+   running app, and the user's iPhone check of the whole phase. The plan is in
+   `docs/phases.md`, phase 23. PRs 1 (#90, the gallery) and 2 (#91, tokens, 0.35.0) are
+   merged; PR 3 (the kit, 0.36.0) is this branch. Use the kit for every new button, card,
+   row, and choice, and the tokens' class names only; `src/ui/theme.node.test.ts` fails on
+   Tailwind's sizes, palette colors, and old radii. Icons: copy from Lucide into
+   `src/ui/kit/icons.tsx` when first needed (decision 0045). Run `npm run screenshots`
+   before and after each UI PR. The UI and UX phases (23 to 29) aim at a production-quality
+   interface, not new features; the audit's findings sit at the top of "UI and UX phases".
+   The session-start hook names phase 12 as current, since it picks the first phase not
+   done; phase 12 stays on hold, so read this item instead. The first-load budget is 250 kB
+   (decision 0044), 192.1 kB used; about 26 kB of unused Supabase clients (realtime,
+   storage, functions) could still be dropped later.
 1. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
    scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed
    in oz or fl oz (0.33.0 and 0.34.0, #85 and #86, decision 0043). No phase is in progress.

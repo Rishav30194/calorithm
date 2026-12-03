@@ -3,6 +3,8 @@
 /* Theme tokens. Components use the Tailwind names (bg-bg, text-muted) and never fixed colors.
    src/ui/theme.test.ts checks every text color at 4.5:1 and every control edge and
    meaningful graphic at 3:1, on bg and surface, in both themes.
+   raised: dialogs, which sit above the page; lighter than surface in dark, where
+   shadows don't show.
    border: outlines of containers such as dialogs and cards, which need no minimum.
    control: edges of buttons, inputs, and toggles (WCAG 1.4.11, 3:1).
    divider: lines between rows and around bars, which only separate.
@@ -11,6 +13,7 @@
   color-scheme: light dark;
   --bg: #ffffff;
   --surface: #f4f4f5;
+  --raised: #ffffff;
   --text: #18181b;
   --muted: #52525b;
   --border: #a1a1aa;
@@ -29,6 +32,7 @@
   :root {
     --bg: #0b0f10;
     --surface: #161b1d;
+    --raised: #1c2326;
     --text: #f4f4f5;
     --muted: #a1a1aa;
     --border: #52525b;
@@ -47,6 +51,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-border: var(--border);

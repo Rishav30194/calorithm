@@ -3,6 +3,7 @@ import { type FormEvent, useId, useState } from 'react'
 import type { DeleteAccountResult } from '@/data/auth'
 import { strings } from '@/strings'
 
+import { Button } from './kit/Button'
 import { Modal } from './Modal'
 
 type Props = {
@@ -68,21 +69,18 @@ export const DeleteAccountDialog = ({ email, onDelete, onClose }: Props) => {
           </p>
         )}
         <div className="flex flex-col gap-2">
-          <button
+          <Button
             type="submit"
             disabled={busy || password === ''}
-            className="min-h-11 rounded-control border border-danger px-4 font-semibold text-danger disabled:opacity-60"
+            variant="quiet"
+            tone="danger"
+            className="border-danger"
           >
             {busy ? text.deleting : text.confirm}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="min-h-11 rounded-control px-4 font-medium disabled:opacity-60"
-          >
+          </Button>
+          <Button onClick={onClose} disabled={busy} variant="quiet">
             {text.cancel}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

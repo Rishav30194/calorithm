@@ -18,7 +18,7 @@ import { useUnits } from '@/data/profileHooks'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import { type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
-
+import { ButtonLink } from '../kit/Button'
 import { routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
@@ -275,18 +275,12 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         />
       )}
       <nav aria-label={strings.logLinks.label} className="mt-6 flex gap-3">
-        <a
-          href={routeHref({ tab: 'log', screen: 'foods' })}
-          className="inline-flex min-h-11 items-center rounded-control border border-control px-4 font-medium"
-        >
+        <ButtonLink href={routeHref({ tab: 'log', screen: 'foods' })}>
           {strings.logLinks.foods}
-        </a>
-        <a
-          href={routeHref({ tab: 'log', screen: 'recipes' })}
-          className="inline-flex min-h-11 items-center rounded-control border border-control px-4 font-medium"
-        >
+        </ButtonLink>
+        <ButtonLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
           {strings.logLinks.recipes}
-        </a>
+        </ButtonLink>
       </nav>
     </div>
   )

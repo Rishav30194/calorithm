@@ -2,6 +2,9 @@ import { useId, useState } from 'react'
 
 import { strings } from '@/strings'
 
+import { Button } from '../kit/Button'
+import { Card } from '../kit/Card'
+
 type Props = {
   count: number
   locale: string
@@ -14,9 +17,6 @@ type Props = {
   allFoods: boolean
   onMakeRecipe: () => void
 }
-
-const buttonClass =
-  'min-h-11 rounded-control border border-control px-3 font-medium disabled:opacity-60'
 
 // What the selected entries can do. Removing asks once more, since nothing undoes it.
 export const SelectionBar = ({
@@ -51,58 +51,49 @@ export const SelectionBar = ({
   }
 
   return (
-    <section
-      aria-label={text.selection}
-      className="flex flex-col gap-2 rounded-card bg-surface p-3"
-    >
+    <Card as="section" label={text.selection} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <p aria-live="polite" className="font-medium">
           {none ? text.selectHint : text.selected(shown, count === 1)}
         </p>
-        <button type="button" onClick={onDone} className={buttonClass}>
+        <Button onClick={onDone} compact>
           {text.selectDone}
-        </button>
+        </Button>
       </div>
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium">{text.removeConfirm(shown, count === 1)}</p>
-          <button
-            type="button"
+          <Button
             disabled={busy || none}
             onClick={() => void remove()}
-            className="min-h-11 rounded-control bg-danger px-3 font-semibold text-accent-text disabled:opacity-60"
+            variant="quiet"
+            className="bg-danger"
           >
             {text.remove}
-          </button>
-          <button type="button" onClick={() => setConfirming(false)} className={buttonClass}>
+          </Button>
+          <Button onClick={() => setConfirming(false)} compact>
             {text.keep}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={none} onClick={onCopy} className={buttonClass}>
+          <Button disabled={none} onClick={onCopy} compact>
             {text.copyTo}
-          </button>
-          <button type="button" disabled={none} onClick={onMove} className={buttonClass}>
+          </Button>
+          <Button disabled={none} onClick={onMove} compact>
             {text.moveTo}
-          </button>
-          <button
-            type="button"
-            disabled={none}
-            onClick={() => setConfirming(true)}
-            className={buttonClass}
-          >
+          </Button>
+          <Button disabled={none} onClick={() => setConfirming(true)} compact>
             {text.remove}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             disabled={none || !allFoods}
             aria-describedby={!none && !allFoods ? foodsOnlyId : undefined}
             onClick={onMakeRecipe}
-            className={buttonClass}
+            compact
           >
             {text.makeRecipe}
-          </button>
+          </Button>
         </div>
       )}
       {!none && !allFoods && !confirming && (
@@ -115,6 +106,6 @@ export const SelectionBar = ({
           {problem}
         </p>
       )}
-    </section>
+    </Card>
   )
 }

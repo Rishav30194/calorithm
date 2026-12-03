@@ -5,6 +5,7 @@ import { formatCount } from '@/domain/format'
 import { strings } from '@/strings'
 
 import { download } from './download'
+import { Button } from './kit/Button'
 
 type Props = {
   count: number
@@ -41,7 +42,7 @@ export const SignOutDialog = ({ count, locale, onExport, onConfirm, onCancel }: 
         event.preventDefault()
         onCancel()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-card border border-border bg-bg p-4 text-text backdrop:bg-bg/80"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-card border border-border bg-raised p-4 text-text backdrop:bg-bg/80"
     >
       <h2 id={titleId} className="mb-2 text-heading font-semibold">
         {strings.signOutWarning.title}
@@ -50,27 +51,15 @@ export const SignOutDialog = ({ count, locale, onExport, onConfirm, onCancel }: 
         {strings.signOutWarning.body(formatCount(count, locale), count === 1)}
       </p>
       <div className="flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={exportChanges}
-          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
-        >
+        <Button onClick={exportChanges} variant="primary">
           {strings.signOutWarning.export}
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="min-h-11 rounded-control border border-control px-4 font-medium text-danger"
-        >
+        </Button>
+        <Button onClick={onConfirm} tone="danger">
           {strings.signOutWarning.confirm}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded-control px-4 font-medium"
-        >
+        </Button>
+        <Button onClick={onCancel} variant="quiet">
           {strings.signOutWarning.cancel}
-        </button>
+        </Button>
       </div>
     </dialog>
   )

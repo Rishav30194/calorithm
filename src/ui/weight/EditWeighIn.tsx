@@ -6,6 +6,7 @@ import { fromKg, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 
 import { editableNumber } from '../food/forms'
+import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
 import { TextField } from '../TextField'
 import { formatDay } from './days'
@@ -84,16 +85,11 @@ export const EditWeighIn = ({ weighIn, today, unit, locale, onSave, onRemove, on
             {text.failed}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-        >
+        <Button type="submit" disabled={busy} variant="primary">
           {text.save}
-        </button>
+        </Button>
         <div className="flex gap-2">
-          <button
-            type="button"
+          <Button
             disabled={busy}
             onClick={() =>
               void run(async () => {
@@ -101,18 +97,14 @@ export const EditWeighIn = ({ weighIn, today, unit, locale, onSave, onRemove, on
                 return true
               })
             }
-            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium text-danger disabled:opacity-60"
+            tone="danger"
+            className="flex-1"
           >
             {text.remove}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="min-h-11 flex-1 rounded-control border border-control px-4 font-medium disabled:opacity-60"
-          >
+          </Button>
+          <Button onClick={onClose} disabled={busy} className="flex-1">
             {text.cancel}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

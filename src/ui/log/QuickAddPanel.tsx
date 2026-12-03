@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import type { QuickAdd } from '@/data/log'
 import { strings } from '@/strings'
 
+import { Button } from '../kit/Button'
 import { TextField } from '../TextField'
 import { parseQuickAdd, type QuickAddField, type QuickAddValues } from './parse'
 
@@ -43,13 +44,9 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex min-h-11 items-center self-start text-accent"
-      >
+      <Button onClick={onBack} variant="quiet" tone="accent" className="-mx-2 self-start">
         {strings.log.label.back}
-      </button>
+      </Button>
       <h3 className="font-semibold">{text.title}</h3>
       <p className="text-caption text-muted">{text.hint}</p>
       {failed && (
@@ -92,13 +89,9 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
         inputMode="decimal"
         error={errors.fatG ? text.errors.grams : undefined}
       />
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-      >
+      <Button type="submit" disabled={busy} variant="primary">
         {text.log}
-      </button>
+      </Button>
     </form>
   )
 }
