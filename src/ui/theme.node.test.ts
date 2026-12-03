@@ -128,3 +128,33 @@ describe('class names in src/ui', () => {
     expect(hits).toEqual([])
   })
 })
+
+// Buttons, button-like links, segmented choices, and cards come from src/ui/kit, so they look
+// the same everywhere. Form fields (text-body on bg or surface) and the charts stay outside.
+const kitOnly: [string, RegExp][] = [
+  [
+    'a hand-written filled button',
+    /\brounded-control\b.*\bbg-(accent|danger)\b|\bbg-(accent|danger)\b.*\brounded-control\b/,
+  ],
+  [
+    'a hand-written outlined button',
+    /^(?!.*\btext-body\b).*\brounded-control\b.*\bborder-control\b/,
+  ],
+  ['a hand-written segmented choice', /\bhas-focus-visible:outline-2\b/],
+  ['a hand-written card', /\brounded-card bg-surface p-3\b/],
+]
+
+describe('controls outside src/ui/kit', () => {
+  const outside = sources.filter(([path]) => !path.startsWith(join('src', 'ui', 'kit')))
+
+  it('leaves the kit out of the check', () => {
+    expect(outside.length).toBeLessThan(sources.length)
+  })
+
+  it.each(kitOnly)('never draw %s', (_, pattern) => {
+    const hits = outside.flatMap(([path, text]) =>
+      text.split('\n').flatMap((line, i) => (pattern.test(line) ? [`${path}:${i + 1}`] : [])),
+    )
+    expect(hits).toEqual([])
+  })
+})

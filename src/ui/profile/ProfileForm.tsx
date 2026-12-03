@@ -25,6 +25,7 @@ import type { WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 
 import { longDate, weekdayNames } from '../dates'
+import { Button } from '../kit/Button'
 import { TextField } from '../TextField'
 import { WeekTargets } from '../WeekTargets'
 import {
@@ -471,13 +472,9 @@ export const ProfileForm = ({ settings, unit, today, locale, plan, basis, onSave
           </>
         )}
 
-        <button
-          type="submit"
-          disabled={status === 'busy'}
-          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-        >
+        <Button type="submit" disabled={status === 'busy'} variant="primary">
           {text.save}
-        </button>
+        </Button>
         <p role="status" className="min-h-6">
           {status === 'saved' ? text.saved : ''}
         </p>

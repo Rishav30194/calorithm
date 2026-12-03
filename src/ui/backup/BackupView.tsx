@@ -8,6 +8,7 @@ import { formatCount } from '@/domain/format'
 import { strings } from '@/strings'
 
 import { longDate, longMoment } from '../dates'
+import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
 
 type Props = {
@@ -53,9 +54,6 @@ const itemCount = (file: ExportFile): number =>
       total + rows.filter((row) => row.deleted_at === null).length,
     0,
   )
-
-const buttonClass =
-  'min-h-11 self-start rounded-control border border-control px-4 font-medium disabled:opacity-60'
 
 export const BackupView = ({
   lastExportDay,
@@ -158,22 +156,12 @@ export const BackupView = ({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => void exportData()}
-          disabled={busy}
-          className={buttonClass}
-        >
+        <Button onClick={() => void exportData()} disabled={busy} className="self-start">
           {busy && status.action === 'export' ? text.exporting : text.export}
-        </button>
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          disabled={busy}
-          className={buttonClass}
-        >
+        </Button>
+        <Button onClick={() => fileInput.current?.click()} disabled={busy} className="self-start">
           {busy && status.action === 'import' ? text.importing : text.import}
-        </button>
+        </Button>
         <input
           ref={fileInput}
           type="file"
@@ -193,20 +181,12 @@ export const BackupView = ({
             )}
           </p>
           <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => void importFile(pending.text)}
-              className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text"
-            >
+            <Button onClick={() => void importFile(pending.text)} variant="primary">
               {text.confirm}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPending(null)}
-              className="min-h-11 rounded-control px-4 font-medium"
-            >
+            </Button>
+            <Button onClick={() => setPending(null)} variant="quiet">
               {text.cancel}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

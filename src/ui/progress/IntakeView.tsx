@@ -3,7 +3,7 @@ import { useId } from 'react'
 import { formatCount, formatKcal } from '@/domain/format'
 import { type DayProgress, type Difference, intakeScaleTop, intakeSummary } from '@/domain/progress'
 import { strings } from '@/strings'
-
+import { Card } from '../kit/Card'
 import { formatDay } from '../weight/days'
 import { INTAKE_CHART, intakeGeometry } from './intakeChart'
 
@@ -66,7 +66,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
       <h2 id={titleId} className="text-heading font-semibold">
         {text.intake}
       </h2>
-      <div className="rounded-card bg-surface p-3">
+      <Card>
         <p className="font-semibold">
           {text.intakeAverage(
             formatKcal(summary.averageKcal, locale),
@@ -95,7 +95,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
             )}
           </ul>
         )}
-      </div>
+      </Card>
 
       <p className="sr-only">
         {text.intakeChartSummary(

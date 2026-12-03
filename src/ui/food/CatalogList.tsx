@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useState } from 'react'
-
+import { ButtonLink } from '../kit/Button'
 import { TextField } from '../TextField'
 
 export type CatalogItem = {
@@ -48,12 +48,9 @@ export const CatalogList = ({ title, back, add, text, items, extra, onSearch }: 
       </a>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-title font-semibold">{title}</h2>
-        <a
-          href={add.href}
-          className="inline-flex min-h-11 items-center rounded-control bg-accent px-4 font-semibold text-accent-text"
-        >
+        <ButtonLink href={add.href} variant="primary">
           {add.label}
-        </a>
+        </ButtonLink>
       </div>
       {items.length === 0 && <p className="text-muted">{text.empty}</p>}
       {(items.length > 0 || extra) && (

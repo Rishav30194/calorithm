@@ -4,6 +4,8 @@ import { z } from 'zod/mini'
 import type { SignInFailure, SignInResult } from '@/data/auth'
 import { strings } from '@/strings'
 
+import { Button } from './kit/Button'
+
 type Props = {
   onSignIn: (email: string, password: string) => Promise<SignInResult>
 }
@@ -72,13 +74,9 @@ export const SignIn = ({ onSignIn }: Props) => {
             {strings.signIn.failures[failure]}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-        >
+        <Button type="submit" disabled={pending} variant="primary">
           {pending ? strings.signIn.submitting : strings.signIn.submit}
-        </button>
+        </Button>
       </form>
     </main>
   )

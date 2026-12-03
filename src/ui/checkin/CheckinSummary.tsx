@@ -6,6 +6,8 @@ import { fromKg, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 
 import { longDate } from '../dates'
+import { Card } from '../kit/Card'
+import { Stat } from '../kit/Stat'
 import { WeekTargets } from '../WeekTargets'
 
 type Props = {
@@ -98,15 +100,11 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays }: Props) =>
   return (
     <div className="flex flex-col gap-4">
       {checkin.status === 'skipped' ? (
-        <p className="rounded-card bg-surface p-3">
-          {text.skipped(count(checkin.completeDaysInWeek, locale))}
-        </p>
+        <Card as="p">{text.skipped(count(checkin.completeDaysInWeek, locale))}</Card>
       ) : (
         <section aria-label={text.estimate} className="flex flex-col gap-1">
           <h3 className="font-semibold">{text.estimate}</h3>
-          <p className="text-display font-semibold">
-            {text.perDay(formatKcal(checkin.maintenanceKcal, locale))}
-          </p>
+          <Stat value={text.perDay(formatKcal(checkin.maintenanceKcal, locale))} />
           <p>{estimateChange(checkin, locale)}</p>
           <p className="text-caption text-muted">{howEstimated(checkin, unit, locale)}</p>
         </section>

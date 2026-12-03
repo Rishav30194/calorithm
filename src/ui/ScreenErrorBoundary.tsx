@@ -2,6 +2,8 @@ import { Component, type ReactNode } from 'react'
 
 import { strings } from '@/strings'
 
+import { Button } from './kit/Button'
+
 // onRetry runs before the screen remounts, for example to start a failed lazy load again.
 type Props = { children: ReactNode; onRetry?: () => void }
 type State = { failed: boolean; attempt: number }
@@ -30,13 +32,7 @@ export class ScreenErrorBoundary extends Component<Props, State> {
         <div role="alert" className="flex flex-col items-start gap-3">
           <h2 className="text-heading font-semibold">{strings.screenError.title}</h2>
           <p>{strings.screenError.body}</p>
-          <button
-            type="button"
-            onClick={this.retry}
-            className="min-h-11 rounded-control border border-control px-4 font-medium"
-          >
-            {strings.screenError.retry}
-          </button>
+          <Button onClick={this.retry}>{strings.screenError.retry}</Button>
         </div>
       )
     }

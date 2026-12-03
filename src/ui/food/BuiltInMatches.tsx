@@ -2,7 +2,8 @@ import { type CatalogFood, searchCatalog } from '@/data/catalog/search'
 import type { CatalogState } from '@/data/logHooks'
 import { formatAmount } from '@/domain/format'
 import { strings } from '@/strings'
-
+import { Button } from '../kit/Button'
+import { ListRow } from '../kit/ListRow'
 import { macroText } from '../macros'
 
 type Props = {
@@ -45,13 +46,9 @@ export const BuiltInMatches = ({
       {state === 'failed' && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-muted">{text.builtInFailed}</p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="min-h-11 rounded-control border border-control px-3 font-medium"
-          >
+          <Button onClick={onRetry} compact>
             {text.builtInRetry}
-          </button>
+          </Button>
         </div>
       )}
       {matches.length > 0 && (
@@ -59,25 +56,16 @@ export const BuiltInMatches = ({
           <h3 className="text-caption font-semibold text-muted">{text.builtIn}</h3>
           <ul className="flex flex-col divide-y divide-divider">
             {matches.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onPick(item)}
-                  className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left disabled:opacity-60"
-                >
-                  <span className="font-medium">{item.name}</span>
-                  <span className="text-caption text-muted">
-                    {strings.foods.detail(
-                      strings.foods.serving(
-                        formatAmount(item.servingSize, locale),
-                        item.servingUnit,
-                      ),
-                      macroText(item, locale),
-                    )}
-                  </span>
-                </button>
-              </li>
+              <ListRow
+                key={item.id}
+                title={item.name}
+                detail={strings.foods.detail(
+                  strings.foods.serving(formatAmount(item.servingSize, locale), item.servingUnit),
+                  macroText(item, locale),
+                )}
+                onClick={() => onPick(item)}
+                disabled={busy}
+              />
             ))}
           </ul>
           <p className="text-small text-muted">{text.builtInSource}</p>

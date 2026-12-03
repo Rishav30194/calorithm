@@ -2,6 +2,7 @@ import type { ExportReminder as Reminder } from '@/domain/backup'
 import { strings } from '@/strings'
 
 import { longDate } from '../dates'
+import { ButtonLink } from '../kit/Button'
 import { routeHref } from '../routes'
 
 type Props = { reminder: Reminder; locale: string }
@@ -18,12 +19,9 @@ export const ExportReminder = ({ reminder, locale }: Props) => {
           ? text.never
           : text.stale(longDate(reminder.lastExportDay, locale))}
       </p>
-      <a
-        href={routeHref({ tab: 'settings', screen: 'settings' })}
-        className="inline-flex min-h-11 items-center self-start rounded-control border border-control px-4 font-medium"
-      >
+      <ButtonLink href={routeHref({ tab: 'settings', screen: 'settings' })} className="self-start">
         {text.link}
-      </a>
+      </ButtonLink>
     </aside>
   )
 }

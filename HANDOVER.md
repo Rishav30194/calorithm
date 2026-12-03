@@ -15,24 +15,23 @@ through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: phase 23 (design foundation), PR 4 of 4** (0.37.0): weight, check-in,
-   progress, settings, foods, recipes, backup, the shell's buttons, `SyncPanel`,
-   `UpdateBanner`, and `ScreenErrorBoundary` move onto the kit; `Stat` is built for the
-   trend and the maintenance estimate; and a test fails on `bg-accent` or a hand-written
-   button look outside `src/ui/kit/`. Then the "after" screenshots, both themes in the
-   running app, and the user's iPhone check of the whole phase. The plan is in
-   `docs/phases.md`, phase 23. PRs 1 (#90, the gallery) and 2 (#91, tokens, 0.35.0) are
-   merged; PR 3 (the kit, 0.36.0) is this branch. Use the kit for every new button, card,
-   row, and choice (`variant="danger"`, solid red, only for confirming what can't be
-   undone), and the tokens' class names only; `src/ui/theme.node.test.ts` fails on
-   Tailwind's sizes, palette colors, and old radii. Icons: copy from Lucide into
-   `src/ui/kit/icons.tsx` when first needed (decision 0045). Run `npm run screenshots`
-   before and after each UI PR. The UI and UX phases (23 to 29) aim at a production-quality
-   interface, not new features; the audit's findings sit at the top of "UI and UX phases".
-   The session-start hook names phase 12 as current, since it picks the first phase not
-   done; phase 12 stays on hold, so read this item instead. The first-load budget is 250 kB
-   (decision 0044), 192.1 kB used; about 26 kB of unused Supabase clients (realtime,
-   storage, functions) could still be dropped later.
+0. **Next: the user's iPhone check of phase 23, then phase 24** (app shell and
+   navigation). Phase 23's four PRs are built: the gallery (#90), tokens (#91, 0.35.0), the
+   kit (#92, 0.36.0), and the remaining screens (0.37.0, this branch). Every acceptance
+   criterion is ticked; once the user's iPhone check passes, set phase 23 to Done in
+   `docs/phases.md`. Things to check on the phone: control edges, the teal and violet bars
+   on the log and progress screens, dialogs on the raised surface in dark, the solid red
+   **Remove** and **Delete account** confirmations (don't confirm), and the weight ranges.
+   For phase 24: plan it, get approval, then build; it builds `Toast` and the tab icons
+   (copy from Lucide into `src/ui/kit/icons.tsx`, decision 0045). Use the kit for every
+   button, card, row, and choice (`variant="danger"` only for confirming what can't be
+   undone) and the tokens' class names only; `src/ui/theme.node.test.ts` fails otherwise.
+   Run `npm run screenshots` before and after each UI PR. The UI and UX phases (23 to 29)
+   aim at a production-quality interface, not new features; the audit's findings sit at the
+   top of "UI and UX phases". The session-start hook names phase 12 as current, since it
+   picks the first phase not done; phase 12 stays on hold, so read this item instead. The
+   first-load budget is 250 kB (decision 0044), 192.2 kB used; about 26 kB of unused
+   Supabase clients (realtime, storage, functions) could still be dropped later.
 1. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
    scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed
    in oz or fl oz (0.33.0 and 0.34.0, #85 and #86, decision 0043). No phase is in progress.

@@ -3,7 +3,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } fr
 import type { FoodInput, FoodView } from '@/data/foods'
 import { isMeasuredByWeight, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
-
+import { Button } from '../kit/Button'
 import { TextField } from '../TextField'
 import {
   editableNumber,
@@ -212,13 +212,9 @@ export const FoodForm = ({
           {text.saveFailed}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={saving}
-        className="min-h-11 rounded-control bg-accent px-4 font-semibold text-accent-text disabled:opacity-60"
-      >
+      <Button type="submit" disabled={saving} variant="primary">
         {saving ? text.saving : (submitLabel ?? text.save)}
-      </button>
+      </Button>
     </form>
   )
 }

@@ -10,6 +10,7 @@ import { ListRow } from './ListRow'
 import { ProgressBar } from './ProgressBar'
 import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
+import { Stat } from './Stat'
 
 // jsdom lays nothing out, so a 44-pixel target is checked through the class that sets it.
 const hasTarget = (element: HTMLElement) =>
@@ -211,6 +212,29 @@ describe('SegmentedControl', () => {
     expect(onChange).toHaveBeenCalledWith('left')
   })
 
+  it('takes a label with a shorter visible text than its name', () => {
+    render(
+      <SegmentedControl
+        legend="Range"
+        name="range"
+        options={[
+          {
+            value: 'week',
+            label: (
+              <>
+                <span aria-hidden="true">1W</span>
+                <span className="sr-only">1 week</span>
+              </>
+            ),
+          },
+        ]}
+        value="week"
+        onChange={() => {}}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: '1 week' })).toBeChecked()
+  })
+
   it('gives each option a 44-pixel target', () => {
     render(
       <SegmentedControl
@@ -249,8 +273,29 @@ describe('ProgressBar', () => {
     expect(fill().style.width).toBe('0%')
   })
 
-  it.each(['kcal', 'protein', 'accent'] as const)('colors the %s fill from its token', (tone) => {
-    render(<ProgressBar share={0.5} tone={tone} />)
-    expect(fill()).toHaveClass(`bg-${tone}`)
+  it('can be drawn thin, for a table cell', () => {
+    const { container } = render(<ProgressBar share={0.5} tone="kcal" thin />)
+    expect(container.firstElementChild).toHaveClass('h-1.5')
+  })
+
+  it.each(['kcal', 'protein', 'accent', 'danger'] as const)(
+    'colors the %s fill from its token',
+    (tone) => {
+      render(<ProgressBar share={0.5} tone={tone} />)
+      expect(fill()).toHaveClass(`bg-${tone}`)
+    },
+  )
+})
+
+describe('Stat', () => {
+  it('shows the number at display size, with its detail', () => {
+    render(<Stat value="Trend 77.7 kg" detail="Down 0.5 kg in the last 7 days" />)
+    expect(screen.getByText('Trend 77.7 kg')).toHaveClass('text-display')
+    expect(screen.getByText('Down 0.5 kg in the last 7 days')).toHaveClass('text-muted')
+  })
+
+  it('shows the number alone when there is no detail', () => {
+    const { container } = render(<Stat value="2,593 kcal a day" />)
+    expect(container.querySelectorAll('p')).toHaveLength(1)
   })
 })
