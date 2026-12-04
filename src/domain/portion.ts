@@ -107,8 +107,9 @@ export const convertAmount = (amount: number, from: AmountUnit, to: AmountUnit):
 // free text and a guessed plural can be wrong; anything without a unit by its servings.
 export type EntryAmount =
   | { kind: 'measured'; amount: number; unit: AmountUnit }
-  // `size` stays for a serving of more than one piece, such as 2 servings of "2 slice".
-  | { kind: 'count'; servings: number; size: number; unit: string }
+  // `size` is null for a serving of one piece ("3 × piece"), and kept otherwise, as for 2
+  // servings of "2 slice" ("2 × 2 slice").
+  | { kind: 'count'; servings: number; size: number | null; unit: string }
   | { kind: 'servings'; servings: number }
 
 // The serving copied onto an entry when it was logged; null for recipes, quick adds, and
@@ -135,5 +136,5 @@ export const entryAmount = (
     .trim()
   return unit === ''
     ? { kind: 'servings', servings }
-    : { kind: 'count', servings, size: serving.size, unit }
+    : { kind: 'count', servings, size: serving.size === 1 ? null : serving.size, unit }
 }

@@ -8,6 +8,7 @@ import type { WeekDay } from '@/data/checkins'
 import type { FoodView, RecipeView } from '@/data/foods'
 import type { LoggedEntry, QuickPicks } from '@/data/log'
 import type { CatalogState, DayView, PlateOutcome } from '@/data/logHooks'
+import { weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 import { CopyDayDialog } from './CopyDayDialog'
 import { CopyDialog } from './CopyDialog'
@@ -1956,10 +1957,14 @@ describe('entry amounts', () => {
 
   it.each([
     [{ size: 1, unit: 'piece' }, 3, '3 × piece', '3'],
-    [{ size: 1, unit: 'medium (118 g)' }, 2, '2 × medium', '2'],
     [{ size: 2, unit: 'slice' }, 2, '2 × 2 slice', '2'],
-  ])('counts %o as the dialog’s servings', (serving, servings, shown, dialogServings) => {
-    const roti = entry({ name: 'Roti', servings, serving, portion: null })
+    // A built-in food's piece has its weight in brackets, so the dialog also offers grams; the
+    // row counts it as the user chose (phase 25), matching the dialog's servings.
+    [{ size: 1, unit: 'medium (118 g)' }, 2, '2 × medium', '2'],
+  ])('counts %o, matching the dialog’s servings', (serving, servings, shown, dialogServings) => {
+    // The portion as entriesOn builds it from the stored serving.
+    const portion = weightPerServing(serving.size, serving.unit)
+    const roti = entry({ name: 'Roti', servings, serving, portion })
     const { unmount } = renderRow(roti, 'metric')
     expect(screen.getByRole('button', { name: /^Roti/ })).toHaveTextContent(shown)
     unmount()

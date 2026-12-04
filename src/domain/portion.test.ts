@@ -241,30 +241,36 @@ describe('entryAmount', () => {
     expect(entryAmount(3, { size: 1, unit: 'piece' }, false)).toEqual({
       kind: 'count',
       servings: 3,
-      size: 1,
+      size: null,
       unit: 'piece',
     })
     expect(entryAmount(2, { size: 1, unit: 'medium (118 g)' }, true)).toEqual({
       kind: 'count',
       servings: 2,
-      size: 1,
+      size: null,
       unit: 'medium',
     })
     expect(entryAmount(1.5, { size: 1, unit: 'tbsp, ground (7 g)' }, false)).toEqual({
       kind: 'count',
       servings: 1.5,
-      size: 1,
+      size: null,
       unit: 'tbsp, ground',
     })
     expect(entryAmount(1, { size: 1, unit: 'cup (240 g' }, false)).toEqual({
       kind: 'count',
       servings: 1,
-      size: 1,
+      size: null,
       unit: 'cup 240 g',
     })
   })
 
-  it('keeps the serving size when a serving is more than one piece', () => {
+  it('keeps the serving size only when a serving isn’t one piece', () => {
+    expect(entryAmount(3, { size: 0.5, unit: 'cup' }, false)).toEqual({
+      kind: 'count',
+      servings: 3,
+      size: 0.5,
+      unit: 'cup',
+    })
     expect(entryAmount(2, { size: 2, unit: 'slice' }, false)).toEqual({
       kind: 'count',
       servings: 2,
@@ -325,6 +331,7 @@ describe('entryAmount', () => {
           if (shown.kind === 'measured') return
           expect(shown.servings).toBe(servings)
           if (shown.kind === 'count') {
+            expect(shown.size).toBe(size === 1 ? null : size)
             expect(shown.unit).not.toMatch(/[()]/)
             expect(shown.unit).toBe(shown.unit.trim())
             expect(shown.unit).not.toBe('')

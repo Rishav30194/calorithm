@@ -73,6 +73,8 @@ export const strings = {
     count: (servings: string, size: string | null, unit: string) =>
       size === null ? `${servings} × ${unit}` : `${servings} × ${size} ${unit}`,
     kcalAndProtein: (kcal: string, protein: string) => `${kcal} · ${protein} protein`,
+    // Read between an entry row's name, amount, kcal, and protein; not shown.
+    partSeparator: ',',
     proteinOnly: (protein: string) => `${protein} protein`,
     missingCarbsOrFat: 'Some foods here have no carbs or fat set, so those totals are partial.',
     complete: 'I logged everything I ate this day',

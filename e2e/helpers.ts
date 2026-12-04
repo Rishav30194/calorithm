@@ -57,6 +57,14 @@ export const deleteMeUser = {
   password: 'Local-Seed-Pass-2026',
 }
 
+// The log screen's fit test only. Its one check-in, on 2000-01-01, puts targets on every later
+// day; each project logs on its own range of past days.
+export const layoutUser = {
+  id: 'd0000000-0000-4000-8000-000000000011',
+  email: 'layout.user@calorithm.test',
+  password: 'Local-Seed-Pass-2026',
+}
+
 type SeedUser = typeof seedUser
 
 export const signIn = (page: Page, password = seedUser.password) =>

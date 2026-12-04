@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { clearDaysOf, removeBuiltInCopies } from './database'
-import { expectNoAxeViolations, seedUser, signIn } from './helpers'
+import { expectNoAxeViolations, layoutUser, seedUser, signIn, signInAs } from './helpers'
 
 // The local database keeps rows between runs, and the phone and desktop projects share the
 // seed user, so each test works on its own far-future day with uniquely named foods.
@@ -71,30 +71,35 @@ test('a saved food is logged in two taps from the log screen (phase 3 criterion)
   ).toContainText('1 × 40 bowl, 150 kcal, 5 g protein')
 })
 
-// Phase 25 criterion. "Today" is a fixed past day, so no other test's entries land on it, and
-// a past moment keeps the sign-in session from looking expired.
+// Phase 25 criterion, with the target bars showing. "Today" is a fixed past day, since a later
+// moment would make the sign-in session look expired; each project takes its own range of
+// days, so the two never clear each other's.
 test('today’s summary and a breakfast of three fit a 360 by 780 screen (phase 25 criterion)', async ({
   page,
-}) => {
-  const today = new Date(Date.UTC(2012, 0, 1) + Math.floor(Math.random() * 3_000) * 86_400_000)
+}, testInfo) => {
+  const first = Date.UTC(testInfo.project.name === 'desktop' ? 2001 : 2013, 0, 1)
+  const today = new Date(first + Math.floor(Math.random() * 4_000) * 86_400_000)
     .toISOString()
     .slice(0, 10)
-  clearDaysOf(seedUser.id, today, today)
-  await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`))
+  clearDaysOf(layoutUser.id, today, today)
+  // Noon on the device's own clock, so the app's today is this day in any time zone.
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
   await page.setViewportSize({ width: 360, height: 780 })
-  await signIn(page)
+  await signInAs(page, layoutUser)
   // Names of a usual length: a longer one wraps its amount onto a line of its own.
-  const short = (name: string) => `${name} ${Math.random().toString(36).slice(2, 6)}`
+  const short = (name: string) => `${name} ${Math.random().toString(36).slice(2, 8)}`
   const foods = [short('Oats'), short('Milk'), short('Banana')]
   for (const food of foods) await addFood(page, food, '150')
   await openDay(page, null)
   await expect(page.getByRole('heading', { name: 'Today', level: 2 })).toBeVisible()
   for (const food of foods) await logFromSearch(page, 'Breakfast', food)
   await expect(meal(page, 'Breakfast').getByRole('listitem')).toHaveCount(3)
+  const summaryCard = page.getByRole('region', { name: 'Day total' })
+  await expect(summaryCard).toContainText('Target 2,000 kcal')
 
   await page.evaluate(() => window.scrollTo(0, 0))
   const nav = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
-  const summary = await page.getByRole('region', { name: 'Day total' }).boundingBox()
+  const summary = await summaryCard.boundingBox()
   const breakfast = await meal(page, 'Breakfast').boundingBox()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(nav && summary && breakfast).toBeTruthy()

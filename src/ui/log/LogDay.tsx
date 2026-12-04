@@ -12,7 +12,7 @@ import { entryAmount } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
-import { Card } from '../kit/Card'
+import { Card, CardHeader } from '../kit/Card'
 import { IconButton, IconLink } from '../kit/IconButton'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../kit/icons'
 import { Menu, MenuButton, MenuLink } from '../kit/Menu'
@@ -72,7 +72,7 @@ const amountText = (entry: LoggedEntry, units: Units, locale: string): string =>
     case 'count':
       return strings.log.count(
         formatAmount(shown.servings, locale),
-        shown.size === 1 ? null : formatAmount(shown.size, locale),
+        shown.size === null ? null : formatAmount(shown.size, locale),
         shown.unit,
       )
     case 'servings':
@@ -96,15 +96,15 @@ const EntryText = ({
     <span className="flex w-full items-baseline gap-3">
       <span className="min-w-0 flex-1">
         <span className="font-medium">{entry.name}</span>
-        <span className="sr-only">,</span>{' '}
+        <span className="sr-only">{strings.log.partSeparator}</span>{' '}
         <span className="whitespace-nowrap text-caption text-muted">
           {amountText(entry, units, locale)}
         </span>
       </span>
-      <span className="sr-only">,</span>{' '}
+      <span className="sr-only">{strings.log.partSeparator}</span>{' '}
       <span className="shrink-0 whitespace-nowrap">{formatKcal(entry.kcal, locale)}</span>
     </span>
-    <span className="sr-only">,</span>{' '}
+    <span className="sr-only">{strings.log.partSeparator}</span>{' '}
     <span className="text-caption text-muted">
       {strings.log.proteinOnly(formatProtein(entry.proteinG, locale))}
     </span>
@@ -288,31 +288,32 @@ export const LogDay = ({
         const totals = day.mealTotals[meal]
         return (
           <Card key={meal} as="section" label={name} className="flex flex-col gap-1">
-            <div className="flex items-center gap-1">
-              <div className="flex min-w-0 flex-1 flex-col">
-                <h3 className="text-heading font-semibold">{name}</h3>
-                <p className="text-caption text-muted">
-                  {entries.length === 0
-                    ? text.emptyMeal
-                    : text.kcalAndProtein(
-                        formatKcal(totals.kcal, locale),
-                        formatProtein(totals.proteinG, locale),
-                      )}
-                </p>
-              </div>
-              {!selecting && (
-                <>
-                  <Menu label={text.mealMenu(name)}>
-                    <MenuButton label={text.copyFromLabel(name)} onClick={() => onCopy(meal)}>
-                      {text.copyFrom}
-                    </MenuButton>
-                  </Menu>
-                  <IconButton label={text.addTo(name)} onClick={() => onAdd(meal)}>
-                    <PlusIcon />
-                  </IconButton>
-                </>
-              )}
-            </div>
+            <CardHeader
+              title={name}
+              level={3}
+              detail={
+                entries.length === 0
+                  ? text.emptyMeal
+                  : text.kcalAndProtein(
+                      formatKcal(totals.kcal, locale),
+                      formatProtein(totals.proteinG, locale),
+                    )
+              }
+              actions={
+                !selecting && (
+                  <>
+                    <Menu label={text.mealMenu(name)}>
+                      <MenuButton label={text.copyFromLabel(name)} onClick={() => onCopy(meal)}>
+                        {text.copyFrom}
+                      </MenuButton>
+                    </Menu>
+                    <IconButton label={text.addTo(name)} onClick={() => onAdd(meal)}>
+                      <PlusIcon />
+                    </IconButton>
+                  </>
+                )
+              }
+            />
             {entries.length > 0 && (
               <ul className="flex flex-col divide-y divide-divider border-t border-divider">
                 {entries.map((entry) => (
