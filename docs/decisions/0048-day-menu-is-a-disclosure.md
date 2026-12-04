@@ -15,10 +15,12 @@ built later.
 ## Decision
 
 The kit's `Menu` is a disclosure: a named button with `aria-expanded` and `aria-controls`
-that shows ordinary buttons and links under it. Escape, a tap outside, focus moving out, or a
-choice closes it; Escape and a choice put focus back on the button. While it's open, a clear
-layer covers the page, so a tap outside only closes the menu instead of also acting on what's
-under it. On the log screen it
+that shows ordinary buttons and links under it. Escape, a tap outside, focus moving out, its
+own button, or a choice closes it; Escape and a choice put focus back on the
+button. While it's open, a clear layer covers the page, so a tap outside only closes the menu
+instead of also acting on what's under it; the layer closes it on the tap's click, which comes
+after its pointerdown on a touchscreen. The panel is fixed to the viewport under the button,
+like the layer, and moves with the button on a scroll. On the log screen it
 sits in the header's action slot (an ellipsis, named **Day options**), which the shell
 leaves empty for the log screen to fill through a portal, since the menu depends on the day.
 
@@ -33,8 +35,10 @@ leaves empty for the log screen to fill through a portal, since the menu depends
 ## Consequences
 
 - Every choice is reached with Tab and named as what it is: a button or a link.
-- Without the layer, axe's target-size rule failed the date button the open panel partly
-  covered; a target covered whole passes.
+- axe's target-size rule keeps fixed elements in a grid apart from the page's (`getGrid` in
+  axe-core 4.14), so it doesn't see the fixed layer covering the date button. An absolute
+  panel read as partly covering it, and failed whenever a short date left under 24 pixels
+  uncovered. With the panel fixed too, axe matches what a reader can tap.
 - Tests that used a moved control open **Day options** first.
 - A screen that wants its own header action uses `HeaderAction`; the shell must give that
   route a slot.

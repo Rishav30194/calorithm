@@ -20,30 +20,46 @@ type Props = {
   children: ReactNode
 }
 
+type Place = { top: number; right: number }
+
+// 4 pixels under the button, its right edge on the button's, in viewport pixels.
+const placeUnder = (button: HTMLElement | null): Place | null => {
+  if (!button) return null
+  const rect = button.getBoundingClientRect()
+  return { top: rect.bottom + 4, right: document.documentElement.clientWidth - rect.right }
+}
+
 // A button that shows a short list of choices under it (decision 0048). It's a disclosure,
 // not an ARIA menu: the choices are ordinary buttons and links reached with Tab, so no
-// arrow-key handling is promised. Escape, a tap outside, focus leaving, or a choice closes
-// it; Escape and a choice put focus back on the button.
+// arrow-key handling is promised. Escape, a tap outside, focus leaving, its own button, or a
+// choice closes it; Escape and a choice put focus back on the button.
 export const Menu = ({ label, children }: Props) => {
-  const [open, setOpen] = useState(false)
+  // Where the panel sits in the viewport, measured from the button when it opens; null while
+  // closed.
+  const [place, setPlace] = useState<Place | null>(null)
+  const open = place !== null
   const panelId = useId()
   const panel = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
 
+  const toggle = () => setPlace(open ? null : placeUnder(trigger.current))
+
   const choose = () => {
-    setOpen(false)
+    setPlace(null)
     trigger.current?.focus()
   }
 
   useEffect(() => {
     if (!open) return
+    const close = () => setPlace(null)
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      setOpen(false)
+      close()
       trigger.current?.focus()
     }
-    // A tap outside, or focus moving outside (Tab past the last choice), closes it. The
-    // layer counts as outside.
+    // Focus moving outside (Tab past the last choice) or a tap outside closes it. A tap
+    // outside lands on the layer, and closes on its click, not its pointerdown: a touch tap's
+    // click comes last, and with the layer gone it would reach what was under it.
     const onOutside = (event: Event) => {
       const target = event.target
       if (
@@ -51,39 +67,49 @@ export const Menu = ({ label, children }: Props) => {
         (trigger.current?.contains(target) || panel.current?.contains(target))
       )
         return
-      setOpen(false)
+      close()
     }
     document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onOutside)
     document.addEventListener('focusin', onOutside)
+    document.addEventListener('click', onOutside)
+    // The panel is fixed to the viewport, so it moves with its button. Closing on a scroll
+    // instead would close it when a tap first scrolls the button into view.
+    const follow = () => setPlace((current) => (current ? placeUnder(trigger.current) : null))
+    window.addEventListener('scroll', follow)
+    window.addEventListener('resize', follow)
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onOutside)
       document.removeEventListener('focusin', onOutside)
+      document.removeEventListener('click', onOutside)
+      window.removeEventListener('scroll', follow)
+      window.removeEventListener('resize', follow)
     }
   }, [open])
 
   return (
-    <div className="relative">
+    <div>
       <button
         ref={trigger}
         type="button"
         aria-label={label}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen(!open)}
-        className="flex size-11 shrink-0 items-center justify-center rounded-control text-accent"
+        onClick={toggle}
+        className="relative z-20 flex size-11 shrink-0 items-center justify-center rounded-control text-accent"
       >
         <EllipsisIcon />
       </button>
       {/* While open, a clear layer covers the page, so a tap outside only closes the menu
-          rather than also acting on what's under it; the pointer listener does the closing. */}
-      {open && <div aria-hidden="true" className="fixed inset-0 z-10" />}
-      {open && (
+          rather than also acting on what's under it. The panel is fixed like the layer: axe's
+          target-size rule keeps fixed elements apart from the page, so an absolute panel read
+          as partly covering targets the layer covers whole. */}
+      {open && <div data-menu-layer="" aria-hidden="true" className="fixed inset-0 z-10" />}
+      {place && (
         <div
           ref={panel}
           id={panelId}
-          className="absolute top-full right-0 z-20 mt-1 flex min-w-56 flex-col rounded-card border border-border bg-raised py-1"
+          style={{ top: place.top, right: place.right }}
+          className="fixed z-20 flex min-w-56 flex-col rounded-card border border-border bg-raised py-1"
         >
           <CloseContext value={choose}>{children}</CloseContext>
         </div>

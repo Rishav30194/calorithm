@@ -17,8 +17,8 @@ export type SwipeHandlers = {
 }
 
 // Touch swipes only: a mouse drag selects text instead. Nothing fires while `enabled` is
-// false, such as while a dialog or the day field is open, nor for a swipe from a form field
-// or a screen edge.
+// false, such as while a dialog or the day field is open, nor for a swipe from a form field,
+// a screen edge, or a portal outside the element.
 export const useSwipe = (
   enabled: boolean,
   onSwipeLeft: () => void,
@@ -27,10 +27,13 @@ export const useSwipe = (
   const start = useRef<Start | null>(null)
   return {
     onPointerDown: (event) => {
+      // React passes a portal's events up its own tree, so the day menu in the header would
+      // reach here; only a swipe that starts on the page itself counts.
+      const inside = event.target instanceof Node && event.currentTarget.contains(event.target)
       const onField = event.target instanceof Element && event.target.closest(FIELD) !== null
       const nearEdge = event.clientX < EDGE || event.clientX > window.innerWidth - EDGE
       start.current =
-        enabled && event.pointerType === 'touch' && !onField && !nearEdge
+        enabled && inside && event.pointerType === 'touch' && !onField && !nearEdge
           ? { x: event.clientX, y: event.clientY, id: event.pointerId }
           : null
     },

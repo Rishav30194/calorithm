@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { WeekDay } from '@/data/checkins'
@@ -1519,6 +1520,24 @@ describe('useSwipe', () => {
     swipe(90, 10)
     expect(left).toHaveBeenCalledTimes(1)
     expect(right).toHaveBeenCalledTimes(1)
+  })
+
+  // Phase 25: the day menu is portalled into the header, but its events still bubble through
+  // React to the day's swipe handlers.
+  it('ignores a swipe that starts outside its own element, as in a portal', () => {
+    const left = vi.fn()
+    const outside = document.createElement('div')
+    document.body.append(outside)
+    render(
+      <Swipeable enabled left={left} right={vi.fn()}>
+        {createPortal(<p>Menu</p>, outside)}
+      </Swipeable>,
+    )
+    const menu = screen.getByText('Menu')
+    fireEvent.pointerDown(menu, { pointerType: 'touch', clientX: 200, clientY: 200, pointerId: 1 })
+    fireEvent.pointerUp(menu, { pointerType: 'touch', clientX: 100, clientY: 200, pointerId: 1 })
+    expect(left).not.toHaveBeenCalled()
+    outside.remove()
   })
 
   it('ignores a swipe from a form field or a screen edge', () => {

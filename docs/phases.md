@@ -1856,7 +1856,19 @@ iPhone check passed
   ellipsis. Browser tests open **Day options** before **Select** (2), **Copy a day from…**
   (1), and the **Foods** and **Recipes** links (the `openList`, `openFoods`, and scroll
   helpers); the copy-a-day test runs axe with the menu open. The gallery adds
-  `log-day-menu`.
+  `log-day-menu`. While open, a clear layer covers the page: axe's target-size rule failed
+  the date button the panel partly covered, and a tap outside would also have acted on what
+  was under it. From `/code-review`: the layer closes the menu on its click, not on
+  pointerdown, since a touch tap's click comes last and would reach what was under the
+  removed layer; the ellipsis sits above the layer, so tapping it closes the menu instead
+  of reopening it (a browser test taps with the phone project's touchscreen, and failed on
+  the first version); `useSwipe` ignores pointer events from outside its element, which
+  the header portal's events are; the scroll-memory test scrolls back to 300 after opening
+  the menu, so it still proves Foods opens at the top. The panel is fixed to the viewport
+  under its button and follows it on a scroll (closing on a scroll instead broke the
+  selection tests, where tapping the button first scrolls it into view): axe keeps fixed elements in their own grid, so
+  with an absolute panel it failed the date button on short dates (about 5 runs in 12 on
+  the phone project) though the layer covers it whole. First-load JavaScript 193.8 kB.
 
 ## Phase 26 — Adding food
 

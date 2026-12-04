@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -183,6 +183,36 @@ describe('Menu', () => {
     await userEvent.click(screen.getByText('Outside'))
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+  })
+
+  // A touch tap's click comes after its pointerdown, so the layer must still be there to take
+  // it; closing on pointerdown would let the click reach what's under the layer.
+  it('stays open through a pointerdown on its layer and closes on the click', async () => {
+    const { trigger } = setup()
+    await userEvent.click(trigger)
+    const layer = document.querySelector('[data-menu-layer]')
+    expect(layer).not.toBeNull()
+    fireEvent.pointerDown(layer as Element)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(layer as Element)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(document.querySelector('[data-menu-layer]')).toBeNull()
+  })
+
+  // The panel is fixed to the viewport under its button, so it moves when the button does;
+  // closing on a scroll instead would close it when a tap first scrolls the button into view.
+  it('keeps its panel under its button when the page scrolls', async () => {
+    const { trigger } = setup()
+    const at = (top: number) =>
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, top, 44, 44))
+    at(10)
+    await userEvent.click(trigger)
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    expect(panel).toHaveStyle({ top: '58px' })
+    at(-90)
+    fireEvent.scroll(window)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).toHaveStyle({ top: '-42px' })
   })
 
   it('closes when focus leaves it', async () => {

@@ -473,7 +473,7 @@ test('two food entries become a recipe at their servings', async ({ page }) => {
 })
 
 // Phase 25: a tap outside the open day menu closes it and does nothing else.
-test('a tap outside the day menu only closes it', async ({ page }) => {
+test('a tap outside the day menu only closes it', async ({ page }, testInfo) => {
   const day = randomDay()
   await signIn(page)
   await openDay(page, day)
@@ -483,10 +483,22 @@ test('a tap outside the day menu only closes it', async ({ page }) => {
   const menu = page.getByRole('button', { name: 'Day options' })
   await menu.click()
   await expect(menu).toHaveAttribute('aria-expanded', 'true')
-  // Where Previous day sits, now under the menu's layer.
-  await page.mouse.click((box?.x ?? 0) + 22, (box?.y ?? 0) + 22)
+  // Where Previous day sits, now under the menu's layer. A touch tap's click comes after its
+  // pointerdown, so the phone project taps; the desktop project clicks.
+  const [x, y] = [(box?.x ?? 0) + 22, (box?.y ?? 0) + 22]
+  if (testInfo.project.name === 'phone') await page.touchscreen.tap(x, y)
+  else await page.mouse.click(x, y)
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
   await expect(page).toHaveURL(new RegExp(`#/log/day/${day}$`))
+
+  // Tapping the menu's own button closes it too, rather than opening it again.
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  if (testInfo.project.name === 'phone') {
+    const own = await menu.boundingBox()
+    await page.touchscreen.tap((own?.x ?? 0) + 22, (own?.y ?? 0) + 22)
+  } else await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
 })
 
 // Phase 17 criterion: copying a day copies each meal into the same meal on the other day.
