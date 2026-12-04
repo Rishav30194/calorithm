@@ -7,7 +7,6 @@ import type { CheckinState } from '@/data/checkins'
 import type { CheckinFields } from '@/domain/checkin'
 import { strings } from '@/strings'
 import { ToastProvider } from '../kit/Toast'
-import { TargetProgress } from '../log/TargetProgress'
 import { CheckinView } from './CheckinView'
 
 // Toasts need the provider the shell puts around every screen.
@@ -235,28 +234,6 @@ describe('CheckinView with higher-calorie days', () => {
   })
 })
 
-describe('TargetProgress', () => {
-  it('shows the day’s intake against each target', () => {
-    render(
-      <TargetProgress
-        total={{ kcal: 950, proteinG: 80.5 }}
-        targets={{ kcal: 1900, proteinG: 147.6 }}
-        locale="en-GB"
-      />,
-    )
-    expect(screen.getByText(strings.targets.progress('950 kcal', '1,900 kcal'))).toBeInTheDocument()
-    expect(screen.getByText(strings.targets.progress('80.5 g', '147.6 g'))).toBeInTheDocument()
-  })
-
-  it('points to the check-in before the first one', () => {
-    render(<TargetProgress total={{ kcal: 0, proteinG: 0 }} targets={null} locale="en-GB" />)
-    expect(screen.getByRole('link', { name: strings.targets.goToCheckin })).toHaveAttribute(
-      'href',
-      '#/checkin',
-    )
-  })
-})
-
 // Phase 18 (decision 0035): the trend is 82 kg.
 describe('CheckinView goal', () => {
   const goalText = () => screen.getByRole('region', { name: text.goal })
@@ -339,45 +316,5 @@ describe('CheckinView goal under the floor or in a skipped week', () => {
   it('shows no goal section in a skipped week', () => {
     setup(due({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }))
     expect(screen.queryByRole('region', { name: text.goal })).not.toBeInTheDocument()
-  })
-})
-
-// Phase 17: eaten or left.
-describe('TargetProgress eaten and left', () => {
-  const targets = { kcal: 2000, proteinG: 150 }
-  const progress = strings.targets
-
-  it('shows what’s left, or how far over, and reports the choice', async () => {
-    const onViewChange = vi.fn()
-    const { rerender } = render(
-      <TargetProgress
-        total={{ kcal: 1200, proteinG: 160.4 }}
-        targets={targets}
-        locale="en-GB"
-        view="eaten"
-        onViewChange={onViewChange}
-      />,
-    )
-    expect(screen.getByText(progress.progress('1,200 kcal', '2,000 kcal'))).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('radio', { name: progress.left }))
-    expect(onViewChange).toHaveBeenCalledWith('left')
-
-    rerender(
-      <TargetProgress
-        total={{ kcal: 1200, proteinG: 160.4 }}
-        targets={targets}
-        locale="en-GB"
-        view="left"
-        onViewChange={onViewChange}
-      />,
-    )
-    expect(screen.getByRole('radio', { name: progress.left })).toBeChecked()
-    expect(screen.getByText(progress.leftOf('800 kcal', '2,000 kcal'))).toBeInTheDocument()
-    expect(screen.getByText(progress.overBy('10.4 g', '150 g'))).toBeInTheDocument()
-  })
-
-  it('offers no toggle without a handler', () => {
-    render(<TargetProgress total={{ kcal: 0, proteinG: 0 }} targets={targets} locale="en-GB" />)
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 })

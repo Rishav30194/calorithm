@@ -32,7 +32,7 @@ export const randomDay = (): string => {
 
 export const openDay = async (page: Page, day: string) => {
   await page.goto(`./#/log/day/${day}`)
-  await expect(page.getByText('Day total')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Day total' })).toBeVisible()
 }
 
 export const openPicker = async (page: Page) => {

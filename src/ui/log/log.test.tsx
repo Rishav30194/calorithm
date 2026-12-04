@@ -1154,9 +1154,10 @@ describe('LogDay', () => {
 
   it('shows the day and meal totals, and every meal', () => {
     renderDay()
-    expect(screen.getByText(text.dayTotal).parentElement).toHaveTextContent(
-      '300 kcal · 10 g protein · 54 g carbs · 5 g fat',
-    )
+    const summary = screen.getByRole('region', { name: text.dayTotal })
+    expect(within(summary).getByText('300 kcal')).toBeInTheDocument()
+    expect(summary).toHaveTextContent('10 g')
+    expect(summary).toHaveTextContent(text.summary.carbsAndFat('54 g', '5 g'))
     const lunch = screen.getByRole('region', { name: text.meals.lunch })
     expect(within(lunch).getByText(text.emptyMeal)).toBeInTheDocument()
     // Nothing logged: 0 g, not "not set".
@@ -1186,14 +1187,16 @@ describe('LogDay', () => {
         {...handlers}
       />,
     )
-    expect(screen.getByText(text.dayTotal).parentElement).toHaveTextContent('54 g carbs · 5 g fat')
+    expect(screen.getByRole('region', { name: text.dayTotal })).toHaveTextContent(
+      text.summary.carbsAndFat('54 g', '5 g'),
+    )
     expect(screen.getByText(text.missingCarbsOrFat)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Old toast/ })).toHaveTextContent(
       'carbs not set · fat not set',
     )
   })
 
-  it('measures today against the targets, beside the day total, and no other day', () => {
+  it('measures today against the targets, in the day total, and no other day', () => {
     const handlers = {
       onAdd: vi.fn(),
       onCopy: vi.fn(),
@@ -1211,10 +1214,9 @@ describe('LogDay', () => {
         {...handlers}
       />,
     )
-    expect(screen.getByText(text.dayTotal)).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: strings.targets.title })).toHaveTextContent(
-      strings.targets.progress('300 kcal', '1,900 kcal'),
-    )
+    const summary = () => screen.getByRole('region', { name: text.dayTotal })
+    expect(summary()).toHaveTextContent(text.summary.target('1,900 kcal'))
+    expect(summary()).toHaveTextContent(strings.targets.progress('10 g', '147.6 g'))
     unmount()
 
     render(
@@ -1227,7 +1229,9 @@ describe('LogDay', () => {
         {...handlers}
       />,
     )
-    expect(screen.queryByRole('region', { name: strings.targets.title })).toBeNull()
+    expect(summary()).toHaveTextContent('300 kcal')
+    expect(summary()).not.toHaveTextContent(text.summary.target('1,900 kcal'))
+    expect(summary().querySelector('[data-fill]')).toBeNull()
   })
 
   // Phase 19: a floor that trims the higher-calorie days says so where the target shows.
@@ -1245,7 +1249,7 @@ describe('LogDay', () => {
         onSetComplete={vi.fn(async () => {})}
       />,
     )
-    expect(screen.getByRole('region', { name: strings.targets.title })).toHaveTextContent(
+    expect(screen.getByRole('region', { name: text.dayTotal })).toHaveTextContent(
       strings.targets.trimmed,
     )
   })
