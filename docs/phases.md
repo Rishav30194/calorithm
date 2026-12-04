@@ -1782,7 +1782,7 @@ iPhone check passed
 
 ## Phase 25 — The log screen
 
-**Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98), PR 2 built
+**Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98), PR 2 in 0.42.0 (#99)
 
 **Goal:** see the day at a glance and add to any meal with one tap.
 
