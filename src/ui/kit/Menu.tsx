@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -20,13 +21,20 @@ type Props = {
   children: ReactNode
 }
 
-type Place = { top: number; right: number }
+type Place = { top: number; right: number } | { bottom: number; right: number }
 
-// 4 pixels under the button, its right edge on the button's, in viewport pixels.
-const placeUnder = (button: HTMLElement | null): Place | null => {
+// 4 pixels under the button, its right edge on the button's, in viewport pixels; above it
+// instead where a panel that tall would run off the screen and fits above, as for a meal's
+// menu low on the page. The height is 0 until the panel has rendered once.
+const placeBy = (button: HTMLElement | null, panelHeight: number): Place | null => {
   if (!button) return null
   const rect = button.getBoundingClientRect()
-  return { top: rect.bottom + 4, right: document.documentElement.clientWidth - rect.right }
+  const right = document.documentElement.clientWidth - rect.right
+  const viewport = window.innerHeight
+  if (rect.bottom + 4 + panelHeight > viewport && rect.top - 4 - panelHeight >= 0) {
+    return { bottom: viewport - rect.top + 4, right }
+  }
+  return { top: rect.bottom + 4, right }
 }
 
 // A button that shows a short list of choices under it (decision 0048). It's a disclosure,
@@ -42,7 +50,13 @@ export const Menu = ({ label, children }: Props) => {
   const panel = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
 
-  const toggle = () => setPlace(open ? null : placeUnder(trigger.current))
+  const toggle = () => setPlace(open ? null : placeBy(trigger.current, 0))
+
+  // Once the panel has its height, it moves above the button if it doesn't fit under it.
+  useLayoutEffect(() => {
+    if (!open) return
+    setPlace(placeBy(trigger.current, panel.current?.offsetHeight ?? 0))
+  }, [open])
 
   const choose = () => {
     setPlace(null)
@@ -74,7 +88,10 @@ export const Menu = ({ label, children }: Props) => {
     document.addEventListener('click', onOutside)
     // The panel is fixed to the viewport, so it moves with its button. Closing on a scroll
     // instead would close it when a tap first scrolls the button into view.
-    const follow = () => setPlace((current) => (current ? placeUnder(trigger.current) : null))
+    const follow = () =>
+      setPlace((current) =>
+        current ? placeBy(trigger.current, panel.current?.offsetHeight ?? 0) : null,
+      )
     window.addEventListener('scroll', follow)
     window.addEventListener('resize', follow)
     return () => {
@@ -95,7 +112,14 @@ export const Menu = ({ label, children }: Props) => {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={toggle}
-        className="relative z-20 flex size-11 shrink-0 items-center justify-center rounded-control text-accent"
+        // Above the layer only while open: closed, it would also sit above the bottom
+        // navigation as the page scrolls under it.
+        className={[
+          'flex size-11 shrink-0 items-center justify-center rounded-control text-accent',
+          open && 'relative z-20',
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <EllipsisIcon />
       </button>
@@ -108,7 +132,7 @@ export const Menu = ({ label, children }: Props) => {
         <div
           ref={panel}
           id={panelId}
-          style={{ top: place.top, right: place.right }}
+          style={place}
           className="fixed z-20 flex min-w-56 flex-col rounded-card border border-border bg-raised py-1"
         >
           <CloseContext value={choose}>{children}</CloseContext>
@@ -120,11 +144,22 @@ export const Menu = ({ label, children }: Props) => {
 
 const itemClass = 'flex min-h-11 w-full items-center px-4 text-left hover:bg-surface'
 
-export const MenuButton = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => {
+export const MenuButton = ({
+  onClick,
+  children,
+  label,
+}: {
+  onClick: () => void
+  children: ReactNode
+  // A fuller name where the text alone is ambiguous, such as "Copy from… into Breakfast"; it
+  // starts with the visible text, so speech control users can say what they see.
+  label?: string
+}) => {
   const choose = useContext(CloseContext)
   return (
     <button
       type="button"
+      aria-label={label}
       onClick={() => {
         choose()
         onClick()

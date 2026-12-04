@@ -19,3 +19,26 @@ export const Card = ({ children, as: Tag = 'div', label, className }: Props) => 
     {children}
   </Tag>
 )
+
+type HeaderProps = {
+  title: string
+  level: 2 | 3
+  // A line under the title, such as a meal's totals.
+  detail?: ReactNode
+  // Buttons at the end of the row, such as a menu and an add button.
+  actions?: ReactNode
+}
+
+// A card's heading, with its detail under it and its actions at the end of the row.
+export const CardHeader = ({ title, level, detail, actions }: HeaderProps) => {
+  const Heading = level === 2 ? 'h2' : 'h3'
+  return (
+    <div className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Heading className="text-heading font-semibold">{title}</Heading>
+        {detail !== undefined && <p className="text-caption text-muted">{detail}</p>}
+      </div>
+      {actions}
+    </div>
+  )
+}

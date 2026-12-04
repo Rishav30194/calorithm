@@ -1782,7 +1782,8 @@ iPhone check passed
 
 ## Phase 25 — The log screen
 
-**Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98), PR 2 built
+**Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98), PR 2 in 0.42.0 (#99);
+PR 3 (0.43.0) built on `feature/phase-25-meal-cards`, then the user's iPhone check
 
 **Goal:** see the day at a glance and add to any meal with one tap.
 
@@ -1884,6 +1885,32 @@ iPhone check passed
   kcal"; carbs and fat share one formatter with the full macro line (`carbsAndFatText` in
   `src/ui/macros.ts`); the "Day total" caption is hidden from screen readers, since the
   region already has that name. First-load JavaScript 193.8 kB.
+- PR 3 (0.43.0): each meal is a kit `Card` named by the meal, with a `CardHeader` (kit, new):
+  the name, then its kcal and protein or "Nothing logged yet." under it, a **Breakfast
+  options** menu holding **Copy from…** (named "Copy from… into Breakfast" through
+  `MenuButton`'s new `label`), and a round **+** named "Add to Breakfast". An empty meal is
+  that header alone. Rows: the name with its amount after it in the caption style, kcal at
+  the end of the line, protein under them; carbs and fat only in the entry dialog. The
+  accessible name keeps the parts apart with hidden commas ("Oats, 80 g, 300 kcal, 10.4 g
+  protein"). `entryAmount` in `src/domain/portion.ts` decides the amount: a unit that is
+  itself a weight or volume ("g", "ml", "kg") shows the entry dialog's starting amount in the
+  **Units** setting's unit ("80 g", "2.82 oz"); any other unit is a count with its brackets
+  dropped ("2 × medium" for "medium (118 g)", "2 × 2 slice" when a serving is more than one
+  piece); recipes, quick adds, and entries from before phase 14 keep "1 serving".
+  `LoggedEntry` carries the stored `serving` for it. For a built-in piece with its weight in
+  brackets the row counts it as the user chose, while the entry dialog also offers grams and
+  starts on them; the dialog's **Servings** field matches the row. `strings.log.add` and
+  `entryDetail` went with the old layout; `SectionHeader` is now unused. To fit the
+  acceptance criterion, the log screen's gaps are 12 pixels (20 elsewhere), the date row and
+  week strip 4 pixels apart, and entry rows 48 pixels high at least (56 before). A browser
+  test measures it with `layout.user` (seeded, with one check-in on 2000-01-01, so today
+  shows its target bars): breakfast's three entries end above the tab bar. The gallery's
+  log at 360 by 780 ends its breakfast at about 710 of 723. From `/code-review`: the `Menu`
+  button sits above the page only while open, since closed at `z-20` it drew over the tab
+  bar; the panel opens above its button where it would run off the screen (decision 0048
+  amended); the count's size rule lives in `entryAmount`; the row's hidden commas come from
+  `strings.ts`. Kept as approved: rows no longer say which entry has carbs or fat not set;
+  the day's partial note still does.
 
 ## Phase 26 — Adding food
 

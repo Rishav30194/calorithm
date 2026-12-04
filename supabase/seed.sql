@@ -18,6 +18,8 @@
 --   screens.user@calorithm.test  d0000000-0000-4000-8000-000000000010 (the screenshot
 --                                gallery, `npm run screenshots`, which writes its synthetic
 --                                history each run; no test uses it)
+--   layout.user@calorithm.test   d0000000-0000-4000-8000-000000000011 (the log screen's fit
+--                                test; one check-in, so today shows its target bars)
 --
 -- Sign-ups are off, so the user is written straight into the auth schema. Auth needs the
 -- matching auth.identities row to sign in, and empty strings rather than nulls in the token
@@ -167,6 +169,20 @@ values
     now(),
     now(),
     '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    'd0000000-0000-4000-8000-000000000011',
+    'authenticated',
+    'authenticated',
+    'layout.user@calorithm.test',
+    extensions.crypt('Local-Seed-Pass-2026', extensions.gen_salt('bf')),
+    now(),
+    '{"provider": "email", "providers": ["email"]}',
+    '{}',
+    now(),
+    now(),
+    '', '', '', ''
   );
 
 insert into auth.identities (
@@ -178,3 +194,21 @@ select
   now(), now(), now()
 from auth.users u
 where u.email like '%@calorithm.test';
+
+-- The layout user's one check-in, on the first day the database keeps a check-in for, so its
+-- targets are in effect on any later day. The id follows the app's rule (decision 0020); the
+-- namespace is CHECKINS_NAMESPACE in src/data/dayId.ts.
+insert into public.checkins (
+  id, user_id, date, status, method, raw_maintenance_kcal, maintenance_kcal, kcal_target,
+  protein_target_g, trend_weight_kg, complete_days_in_week, goal_rate_requested_kg_per_week,
+  goal_rate_applied_kg_per_week, protein_g_per_kg, calorie_floor_kcal, floor_applied,
+  rate_capped, client_updated_at, schema_version
+)
+values (
+  extensions.uuid_generate_v5(
+    '7211687f-5471-4201-a682-62b6fde94019',
+    'd0000000-0000-4000-8000-000000000011/2000-01-01'
+  ),
+  'd0000000-0000-4000-8000-000000000011', '2000-01-01', 'updated', 'formula', 2500, 2500, 2000,
+  144.0, 80.00, 0, -0.50, -0.50, 1.8, 1500, false, false, now(), 2
+);

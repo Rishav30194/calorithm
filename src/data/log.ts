@@ -46,6 +46,9 @@ export type LoggedEntry = Entry & {
   // The weight of one serving as logged, for showing and editing the entry in grams or ml;
   // null for recipes, pieces, and entries logged before phase 14.
   portion: Portion | null
+  // The food's serving as logged, for showing the amount in its own unit (phase 25); null for
+  // recipes, quick adds, and entries logged before phase 14.
+  serving: Serving | null
   // The values for one serving, as stored when logged, for previewing a change of servings.
   perServing: Nutrients
 }
@@ -203,6 +206,10 @@ const toEntry = (row: LogEntryRow): LoggedEntry | null => {
     portion:
       row.serving_size !== null && row.serving_unit !== null
         ? weightPerServing(row.serving_size, row.serving_unit)
+        : null,
+    serving:
+      row.serving_size !== null && row.serving_unit !== null
+        ? { size: row.serving_size, unit: row.serving_unit }
         : null,
     perServing: perServingOf(row),
   }

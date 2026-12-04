@@ -3,20 +3,20 @@ import { type FormEvent, useEffect, useId, useState } from 'react'
 import type { WeekDay } from '@/data/checkins'
 import type { LoggedEntry } from '@/data/log'
 import type { DayView } from '@/data/logHooks'
+import type { Units } from '@/data/profile'
 import type { TargetView } from '@/data/storage'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
-import { formatAmount } from '@/domain/format'
+import { formatAmount, formatKcal, formatProtein } from '@/domain/format'
 import { type Meal, meals, missingCarbsOrFat } from '@/domain/nutrition'
+import { entryAmount } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
-import { Card } from '../kit/Card'
-import { IconLink } from '../kit/IconButton'
-import { ChevronLeftIcon, ChevronRightIcon } from '../kit/icons'
+import { Card, CardHeader } from '../kit/Card'
+import { IconButton, IconLink } from '../kit/IconButton'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../kit/icons'
 import { Menu, MenuButton, MenuLink } from '../kit/Menu'
 import { HeaderAction } from '../kit/ScreenHeader'
-import { SectionHeader } from '../kit/SectionHeader'
-import { macroText } from '../macros'
 import { routeHref } from '../routes'
 import { DaySummary, type ShownTargets } from './DaySummary'
 import { SelectionBar } from './SelectionBar'
@@ -32,6 +32,8 @@ type Props = {
   // The day's week for the strip; undefined while loading.
   week?: readonly WeekDay[] | undefined
   locale: string
+  // Weighed amounts show in g and ml, or oz and fl oz, as the entry dialog starts them.
+  units: Units
   onAdd: (meal: Meal) => void
   onCopy: (meal: Meal) => void
   // Copies a whole day into this one; no button when left out.
@@ -58,15 +60,53 @@ export type Selection = {
   onMakeRecipe: () => void
 }
 
-// An entry's name, and its servings and nutrients, as both the button and the checkbox show it.
-const EntryText = ({ entry, locale }: { entry: LoggedEntry; locale: string }) => (
+// The amount in the food's own unit (phase 25): "80 g", "3 × piece", or "1 serving".
+const amountText = (entry: LoggedEntry, units: Units, locale: string): string => {
+  const shown = entryAmount(entry.servings, entry.serving, units === 'imperial')
+  switch (shown.kind) {
+    case 'measured':
+      return strings.log.amount.weight(
+        formatAmount(shown.amount, locale),
+        strings.log.amount.units[shown.unit],
+      )
+    case 'count':
+      return strings.log.count(
+        formatAmount(shown.servings, locale),
+        shown.size === null ? null : formatAmount(shown.size, locale),
+        shown.unit,
+      )
+    case 'servings':
+      return strings.log.servings(formatAmount(shown.servings, locale), shown.servings === 1)
+  }
+}
+
+// An entry's name, amount, and kcal on one line and its protein under them, as both the
+// button and the checkbox show it; carbs and fat are in the entry dialog. The hidden commas
+// keep the parts apart when read as one name.
+const EntryText = ({
+  entry,
+  units,
+  locale,
+}: {
+  entry: LoggedEntry
+  units: Units
+  locale: string
+}) => (
   <>
-    <span className="font-medium">{entry.name}</span>
+    <span className="flex w-full items-baseline gap-3">
+      <span className="min-w-0 flex-1">
+        <span className="font-medium">{entry.name}</span>
+        <span className="sr-only">{strings.log.partSeparator}</span>{' '}
+        <span className="whitespace-nowrap text-caption text-muted">
+          {amountText(entry, units, locale)}
+        </span>
+      </span>
+      <span className="sr-only">{strings.log.partSeparator}</span>{' '}
+      <span className="shrink-0 whitespace-nowrap">{formatKcal(entry.kcal, locale)}</span>
+    </span>
+    <span className="sr-only">{strings.log.partSeparator}</span>{' '}
     <span className="text-caption text-muted">
-      {strings.log.entryDetail(
-        strings.log.servings(formatAmount(entry.servings, locale), entry.servings === 1),
-        macroText(entry, locale),
-      )}
+      {strings.log.proteinOnly(formatProtein(entry.proteinG, locale))}
     </span>
   </>
 )
@@ -90,6 +130,7 @@ export const LogDay = ({
   targets,
   week,
   locale,
+  units,
   onAdd,
   onCopy,
   onCopyDay,
@@ -139,7 +180,9 @@ export const LogDay = ({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    // Tighter than other screens, so today's summary and a first meal of three fit at 360 by
+    // 780 pixels (phase 25).
+    <div className="flex flex-col gap-3">
       <HeaderAction>
         <Menu label={text.dayMenu}>
           {selection && selection.ids === null && allEntries.length > 0 && (
@@ -155,61 +198,63 @@ export const LogDay = ({
         </Menu>
       </HeaderAction>
 
-      <div className="flex items-center justify-between gap-2">
-        {date > EARLIEST_DAY ? (
-          <IconLink href={dayHref(addDays(date, -1), today)} label={text.previousDay}>
-            <ChevronLeftIcon />
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          {date > EARLIEST_DAY ? (
+            <IconLink href={dayHref(addDays(date, -1), today)} label={text.previousDay}>
+              <ChevronLeftIcon />
+            </IconLink>
+          ) : (
+            // Keeps the title centred where there's no earlier day to go to.
+            <span aria-hidden="true" className="size-11 shrink-0" />
+          )}
+          <h2 className="text-center text-heading font-semibold">
+            <button
+              type="button"
+              aria-expanded={picking}
+              onClick={() => setPicking(!picking)}
+              className="min-h-11 rounded-control px-2 underline decoration-dotted underline-offset-4"
+            >
+              {dayTitle(date, today, locale)}
+              <span className="sr-only">{text.pickDayName}</span>
+            </button>
+          </h2>
+          <IconLink href={dayHref(addDays(date, 1), today)} label={text.nextDay}>
+            <ChevronRightIcon />
           </IconLink>
-        ) : (
-          // Keeps the title centred where there's no earlier day to go to.
-          <span aria-hidden="true" className="size-11 shrink-0" />
+        </div>
+
+        {picking && (
+          <form onSubmit={goToPicked} className="flex items-end gap-2">
+            <div className="flex flex-1 flex-col gap-1">
+              <label htmlFor={dayFieldId} className="font-medium">
+                {text.dayField}
+              </label>
+              <input
+                id={dayFieldId}
+                type="date"
+                min={EARLIEST_DAY}
+                value={picked}
+                onChange={(event) => setPicked(event.target.value)}
+                className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
+              />
+            </div>
+            <Button type="submit" disabled={!pickedValid} variant="primary">
+              {text.show}
+            </Button>
+          </form>
         )}
-        <h2 className="text-center text-heading font-semibold">
-          <button
-            type="button"
-            aria-expanded={picking}
-            onClick={() => setPicking(!picking)}
-            className="min-h-11 rounded-control px-2 underline decoration-dotted underline-offset-4"
-          >
-            {dayTitle(date, today, locale)}
-            <span className="sr-only">{text.pickDayName}</span>
-          </button>
-        </h2>
-        <IconLink href={dayHref(addDays(date, 1), today)} label={text.nextDay}>
-          <ChevronRightIcon />
-        </IconLink>
+
+        {week && (
+          <WeekStrip
+            days={week}
+            date={date}
+            today={today}
+            locale={locale}
+            hrefFor={(day) => dayHref(day, today)}
+          />
+        )}
       </div>
-
-      {picking && (
-        <form onSubmit={goToPicked} className="flex items-end gap-2">
-          <div className="flex flex-1 flex-col gap-1">
-            <label htmlFor={dayFieldId} className="font-medium">
-              {text.dayField}
-            </label>
-            <input
-              id={dayFieldId}
-              type="date"
-              min={EARLIEST_DAY}
-              value={picked}
-              onChange={(event) => setPicked(event.target.value)}
-              className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
-            />
-          </div>
-          <Button type="submit" disabled={!pickedValid} variant="primary">
-            {text.show}
-          </Button>
-        </form>
-      )}
-
-      {week && (
-        <WeekStrip
-          days={week}
-          date={date}
-          today={today}
-          locale={locale}
-          hrefFor={(day) => dayHref(day, today)}
-        />
-      )}
 
       <div className="flex flex-col gap-2">
         {/* Bars measure the day still being eaten; past days show in the week strip's rings. */}
@@ -240,55 +285,65 @@ export const LogDay = ({
       {meals.map((meal) => {
         const name = text.meals[meal]
         const entries = day.byMeal[meal]
+        const totals = day.mealTotals[meal]
         return (
-          <section key={meal} aria-label={name} className="flex flex-col gap-2">
-            <SectionHeader
+          <Card key={meal} as="section" label={name} className="flex flex-col gap-1">
+            <CardHeader
               title={name}
               level={3}
-              detail={macroText(day.mealTotals[meal], locale, entries.length === 0)}
+              detail={
+                entries.length === 0
+                  ? text.emptyMeal
+                  : text.kcalAndProtein(
+                      formatKcal(totals.kcal, locale),
+                      formatProtein(totals.proteinG, locale),
+                    )
+              }
+              actions={
+                !selecting && (
+                  <>
+                    <Menu label={text.mealMenu(name)}>
+                      <MenuButton label={text.copyFromLabel(name)} onClick={() => onCopy(meal)}>
+                        {text.copyFrom}
+                      </MenuButton>
+                    </Menu>
+                    <IconButton label={text.addTo(name)} onClick={() => onAdd(meal)}>
+                      <PlusIcon />
+                    </IconButton>
+                  </>
+                )
+              }
             />
-            {entries.length === 0 ? (
-              <p className="text-muted">{text.emptyMeal}</p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-divider border-y border-divider">
+            {entries.length > 0 && (
+              <ul className="flex flex-col divide-y divide-divider border-t border-divider">
                 {entries.map((entry) => (
                   <li key={entry.id}>
                     {selecting ? (
-                      <label className="flex min-h-14 w-full items-center gap-3 py-2">
+                      <label className="flex min-h-12 w-full items-center gap-3 py-1.5">
                         <input
                           type="checkbox"
                           checked={selecting.has(entry.id)}
                           onChange={() => selection?.onToggle(entry.id)}
                           className="size-5 shrink-0 accent-accent"
                         />
-                        <span className="flex flex-col">
-                          <EntryText entry={entry} locale={locale} />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <EntryText entry={entry} units={units} locale={locale} />
                         </span>
                       </label>
                     ) : (
                       <button
                         type="button"
                         onClick={() => onOpenEntry(entry)}
-                        className="flex min-h-14 w-full flex-col items-start justify-center py-2 text-left"
+                        className="flex min-h-12 w-full flex-col items-start justify-center py-1.5 text-left"
                       >
-                        <EntryText entry={entry} locale={locale} />
+                        <EntryText entry={entry} units={units} locale={locale} />
                       </button>
                     )}
                   </li>
                 ))}
               </ul>
             )}
-            {!selecting && (
-              <div className="flex gap-2">
-                <Button aria-label={text.addTo(name)} onClick={() => onAdd(meal)} variant="primary">
-                  {text.add}
-                </Button>
-                <Button aria-label={text.copyFromLabel(name)} onClick={() => onCopy(meal)}>
-                  {text.copyFrom}
-                </Button>
-              </div>
-            )}
-          </section>
+          </Card>
         )
       })}
 

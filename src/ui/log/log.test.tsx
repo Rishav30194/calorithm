@@ -8,6 +8,7 @@ import type { WeekDay } from '@/data/checkins'
 import type { FoodView, RecipeView } from '@/data/foods'
 import type { LoggedEntry, QuickPicks } from '@/data/log'
 import type { CatalogState, DayView, PlateOutcome } from '@/data/logHooks'
+import { weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 import { CopyDayDialog } from './CopyDayDialog'
 import { CopyDialog } from './CopyDialog'
@@ -84,6 +85,7 @@ const entry = (overrides: Partial<LoggedEntry> = {}): LoggedEntry => ({
   carbsG: 54,
   fatG: 5,
   portion: null,
+  serving: null,
   perServing: { kcal: 150, proteinG: 5, carbsG: 27, fatG: 2.5 },
   ...overrides,
 })
@@ -1136,7 +1138,16 @@ describe('LogDay', () => {
 
   const renderDay = (onSetComplete = vi.fn(async () => {})) => {
     const handlers = { onAdd: vi.fn(), onCopy: vi.fn(), onOpenEntry: vi.fn(), onSetComplete }
-    render(<LogDay date="2026-11-21" today="2026-11-21" day={day} locale="en-US" {...handlers} />)
+    render(
+      <LogDay
+        date="2026-11-21"
+        today="2026-11-21"
+        day={day}
+        locale="en-US"
+        units="metric"
+        {...handlers}
+      />,
+    )
     return handlers
   }
 
@@ -1147,7 +1158,16 @@ describe('LogDay', () => {
       onOpenEntry: vi.fn(),
       onSetComplete: vi.fn(),
     }
-    render(<LogDay date="2000-01-01" today="2026-11-21" day={day} locale="en-US" {...handlers} />)
+    render(
+      <LogDay
+        date="2000-01-01"
+        today="2026-11-21"
+        day={day}
+        locale="en-US"
+        units="metric"
+        {...handlers}
+      />,
+    )
     expect(screen.queryByRole('link', { name: text.previousDay })).toBeNull()
     expect(screen.getByRole('link', { name: text.nextDay })).toBeInTheDocument()
   })
@@ -1158,11 +1178,17 @@ describe('LogDay', () => {
     expect(within(summary).getByText('300 kcal')).toBeInTheDocument()
     expect(summary).toHaveTextContent('10 g')
     expect(summary).toHaveTextContent(text.summary.carbsAndFat('54 g', '5 g'))
+    const breakfast = screen.getByRole('region', { name: text.meals.breakfast })
+    expect(breakfast).toHaveTextContent('300 kcal · 10 g protein')
     const lunch = screen.getByRole('region', { name: text.meals.lunch })
-    expect(within(lunch).getByText(text.emptyMeal)).toBeInTheDocument()
-    // Nothing logged: 0 g, not "not set".
-    expect(lunch).toHaveTextContent('0 kcal · 0 g protein · 0 g carbs · 0 g fat')
-    expect(screen.getByRole('button', { name: /^Oats/ })).toHaveTextContent('2 servings')
+    expect(lunch).toHaveTextContent(text.emptyMeal)
+    // An empty meal is its header alone: no totals and no list.
+    expect(lunch).not.toHaveTextContent('0 kcal')
+    expect(within(lunch).queryByRole('list')).toBeNull()
+    // Carbs and fat show in the entry dialog, not the row.
+    const oats = screen.getByRole('button', { name: /^Oats/ })
+    expect(oats).toHaveAccessibleName('Oats, 2 servings, 300 kcal, 10 g protein')
+    expect(oats).not.toHaveTextContent('carbs')
     expect(screen.queryByText(text.missingCarbsOrFat)).not.toBeInTheDocument()
   })
 
@@ -1184,6 +1210,7 @@ describe('LogDay', () => {
           total: { kcal: 600, proteinG: 20, carbsG: 54, fatG: 5 },
         }}
         locale="en-US"
+        units="metric"
         {...handlers}
       />,
     )
@@ -1191,9 +1218,7 @@ describe('LogDay', () => {
       text.summary.carbsAndFat('54 g', '5 g'),
     )
     expect(screen.getByText(text.missingCarbsOrFat)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Old toast/ })).toHaveTextContent(
-      'carbs not set · fat not set',
-    )
+    expect(screen.getByRole('button', { name: /^Old toast/ })).not.toHaveTextContent('carbs')
   })
 
   it('measures today against the targets, in the day total, and no other day', () => {
@@ -1211,6 +1236,7 @@ describe('LogDay', () => {
         day={day}
         targets={targets}
         locale="en-US"
+        units="metric"
         {...handlers}
       />,
     )
@@ -1226,6 +1252,7 @@ describe('LogDay', () => {
         day={day}
         targets={targets}
         locale="en-US"
+        units="metric"
         {...handlers}
       />,
     )
@@ -1243,6 +1270,7 @@ describe('LogDay', () => {
         day={day}
         targets={{ kcal: 1550, proteinG: 147.6, trimmed: true }}
         locale="en-US"
+        units="metric"
         onAdd={vi.fn()}
         onCopy={vi.fn()}
         onOpenEntry={vi.fn()}
@@ -1259,10 +1287,16 @@ describe('LogDay', () => {
     await userEvent.click(screen.getByRole('button', { name: text.addTo(text.meals.dinner) }))
     expect(handlers.onAdd).toHaveBeenCalledWith('dinner')
 
+    // Copy from… sits in the meal's own menu (phase 25).
+    expect(screen.queryByRole('button', { name: text.copyFromLabel(text.meals.snacks) })).toBeNull()
+    const snacks = screen.getByRole('region', { name: text.meals.snacks })
+    const menu = within(snacks).getByRole('button', { name: text.mealMenu(text.meals.snacks) })
+    await userEvent.click(menu)
     await userEvent.click(
       screen.getByRole('button', { name: text.copyFromLabel(text.meals.snacks) }),
     )
     expect(handlers.onCopy).toHaveBeenCalledWith('snacks')
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
 
     await userEvent.click(screen.getByRole('button', { name: /^Oats/ }))
     expect(handlers.onOpenEntry).toHaveBeenCalledWith(entry())
@@ -1342,6 +1376,7 @@ describe('LogDay day menu', () => {
         today="2026-11-21"
         day={day}
         locale="en-US"
+        units="metric"
         onAdd={vi.fn()}
         onCopy={vi.fn()}
         onCopyDay={onCopyDay}
@@ -1430,6 +1465,7 @@ describe('LogDay week strip', () => {
         day={day}
         week={week}
         locale="en-GB"
+        units="metric"
         onAdd={vi.fn()}
         onCopy={vi.fn()}
         onOpenEntry={vi.fn()}
@@ -1480,6 +1516,7 @@ describe('LogDay week strip', () => {
           { date: '2000-01-02', kcal: 0, targetKcal: null },
         ]}
         locale="en-GB"
+        units="metric"
         onAdd={vi.fn()}
         onCopy={vi.fn()}
         onOpenEntry={vi.fn()}
@@ -1600,6 +1637,7 @@ describe('LogDay selection', () => {
         today="2026-11-21"
         day={day}
         locale="en-GB"
+        units="metric"
         onAdd={vi.fn()}
         onCopy={vi.fn()}
         onOpenEntry={vi.fn()}
@@ -1622,6 +1660,7 @@ describe('LogDay selection', () => {
     renderSelecting(state)
     expect(screen.queryByRole('button', { name: /^Oats/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.addTo(text.meals.breakfast) })).toBeNull()
+    expect(screen.queryByRole('button', { name: text.mealMenu(text.meals.breakfast) })).toBeNull()
     expect(screen.getByRole('button', { name: text.copyTo })).toBeDisabled()
     expect(screen.getByRole('button', { name: text.moveTo })).toBeDisabled()
     await userEvent.setup().click(screen.getByRole('checkbox', { name: /^Tea/ }))
@@ -1743,6 +1782,7 @@ describe('Make a recipe', () => {
         today="2026-11-21"
         day={day}
         locale="en-GB"
+        units="metric"
         onAdd={vi.fn()}
         onCopy={vi.fn()}
         onOpenEntry={vi.fn()}
@@ -1844,5 +1884,100 @@ describe('CopyDayDialog', () => {
     )
     expect(screen.getByText(text.copyDaySame)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: text.copy.copy })).toBeDisabled()
+  })
+})
+
+// Phase 25: a row shows the amount in the food's own unit, as the entry dialog starts it.
+describe('entry amounts', () => {
+  const renderRow = (one: LoggedEntry, units: 'metric' | 'imperial') =>
+    render(
+      <LogDay
+        date="2026-11-21"
+        today="2026-11-21"
+        day={{
+          byMeal: { ...emptyMeals, breakfast: [one] },
+          mealTotals: { breakfast: one, lunch: zero, dinner: zero, snacks: zero },
+          total: one,
+          complete: false,
+        }}
+        locale="en-US"
+        units={units}
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn(async () => {})}
+      />,
+    )
+
+  const renderDialog = (one: LoggedEntry, units: 'metric' | 'imperial') =>
+    render(
+      <EntryDialog
+        entry={one}
+        locale="en-US"
+        units={units}
+        onSave={vi.fn(async () => true)}
+        onRemove={vi.fn(async () => {})}
+        onClose={vi.fn()}
+      />,
+    )
+
+  it.each([
+    ['metric', '80 g', 'Amount (g)', '80'],
+    ['imperial', '2.82 oz', 'Amount (oz)', '2.82'],
+  ] as const)(
+    'shows a weighed food in %s units as the dialog’s amount',
+    (units, shown, label, value) => {
+      const chicken = entry({
+        name: 'Chicken',
+        servings: 0.8,
+        serving: { size: 100, unit: 'g' },
+        portion: { amount: 100, unit: 'g' },
+      })
+      const { unmount } = renderRow(chicken, units)
+      expect(screen.getByRole('button', { name: /^Chicken/ })).toHaveTextContent(shown)
+      unmount()
+      renderDialog(chicken, units)
+      expect(screen.getByLabelText(label)).toHaveValue(value)
+    },
+  )
+
+  it('shows a drink in ml, or fl oz for imperial', () => {
+    const milk = entry({
+      name: 'Milk',
+      servings: 1,
+      serving: { size: 250, unit: 'ml' },
+      portion: { amount: 250, unit: 'ml' },
+    })
+    const { unmount } = renderRow(milk, 'metric')
+    expect(screen.getByRole('button', { name: /^Milk/ })).toHaveTextContent('250 ml')
+    unmount()
+    renderRow(milk, 'imperial')
+    expect(screen.getByRole('button', { name: /^Milk/ })).toHaveTextContent('8.45 fl oz')
+  })
+
+  it.each([
+    [{ size: 1, unit: 'piece' }, 3, '3 × piece', '3'],
+    [{ size: 2, unit: 'slice' }, 2, '2 × 2 slice', '2'],
+    // A built-in food's piece has its weight in brackets, so the dialog also offers grams; the
+    // row counts it as the user chose (phase 25), matching the dialog's servings.
+    [{ size: 1, unit: 'medium (118 g)' }, 2, '2 × medium', '2'],
+  ])('counts %o, matching the dialog’s servings', (serving, servings, shown, dialogServings) => {
+    // The portion as entriesOn builds it from the stored serving.
+    const portion = weightPerServing(serving.size, serving.unit)
+    const roti = entry({ name: 'Roti', servings, serving, portion })
+    const { unmount } = renderRow(roti, 'metric')
+    expect(screen.getByRole('button', { name: /^Roti/ })).toHaveTextContent(shown)
+    unmount()
+    renderDialog(roti, 'metric')
+    expect(screen.getByLabelText(strings.log.amount.servings)).toHaveValue(dialogServings)
+  })
+
+  it('keeps servings for quick adds, recipes, and older entries', () => {
+    const quick = entry({ name: 'Snack bar', source: null, servings: 1, serving: null })
+    const { unmount } = renderRow(quick, 'imperial')
+    expect(screen.getByRole('button', { name: /^Snack bar/ })).toHaveTextContent('1 serving')
+    unmount()
+    renderRow(entry({ name: 'Porridge', servings: 1.5, serving: null }), 'metric')
+    expect(screen.getByRole('button', { name: /^Porridge/ })).toHaveTextContent('1.5 servings')
   })
 })

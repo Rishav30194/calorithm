@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Button, ButtonLink } from './Button'
-import { Card } from './Card'
+import { Card, CardHeader } from './Card'
 import { IconButton, IconLink } from './IconButton'
 import { ChevronRightIcon, PlusIcon } from './icons'
 import { ListRow } from './ListRow'
@@ -166,6 +166,20 @@ describe('Menu', () => {
     expect(trigger).toHaveFocus()
   })
 
+  it('names a choice more fully where its text alone is ambiguous', async () => {
+    render(
+      <Menu label="Breakfast options">
+        <MenuButton label="Copy from… into Breakfast" onClick={vi.fn()}>
+          Copy from…
+        </MenuButton>
+      </Menu>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Breakfast options' }))
+    expect(screen.getByRole('button', { name: 'Copy from… into Breakfast' })).toHaveTextContent(
+      'Copy from…',
+    )
+  })
+
   it('closes on Escape and puts focus back on its button', async () => {
     const user = userEvent.setup()
     const { trigger } = setup()
@@ -213,6 +227,21 @@ describe('Menu', () => {
     fireEvent.scroll(window)
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
     expect(panel).toHaveStyle({ top: '-42px' })
+  })
+
+  // Meal menus sit low on the page (phase 25), where a panel under the button would run off
+  // the screen.
+  it('opens its panel above its button where there’s no room under it', async () => {
+    const { trigger } = setup()
+    const viewport = window.innerHeight
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100)
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(300, viewport - 60, 44, 44),
+    )
+    await userEvent.click(trigger)
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    expect(panel).toHaveStyle({ bottom: '64px' })
+    expect(panel?.style.top).toBe('')
   })
 
   it('closes when focus leaves it', async () => {
@@ -296,6 +325,28 @@ describe('Card', () => {
   it('is a plain block otherwise', () => {
     render(<Card>Body</Card>)
     expect(screen.getByText('Body').tagName).toBe('DIV')
+  })
+})
+
+describe('CardHeader', () => {
+  it('shows a heading at the level asked, its detail under it, and its actions', async () => {
+    const onAdd = vi.fn()
+    render(
+      <CardHeader
+        title="Lunch"
+        level={3}
+        detail="Nothing logged yet."
+        actions={
+          <IconButton label="Add to Lunch" onClick={onAdd}>
+            <PlusIcon />
+          </IconButton>
+        }
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 3, name: 'Lunch' })).toBeInTheDocument()
+    expect(screen.getByText('Nothing logged yet.')).toHaveClass('text-muted')
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Lunch' }))
+    expect(onAdd).toHaveBeenCalled()
   })
 })
 
