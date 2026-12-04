@@ -1,0 +1,117 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import { strings } from '@/strings'
+
+import { DaySummary } from './DaySummary'
+
+const text = strings.log.summary
+const targetText = strings.targets
+const total = { kcal: 950, proteinG: 80.5, carbsG: 120, fatG: 30.5 }
+const targets = { kcal: 1900, proteinG: 147.6 }
+
+const card = () => screen.getByRole('region', { name: strings.log.dayTotal })
+const bars = () => card().querySelectorAll('[data-fill]')
+
+// Phase 25: one card holds the day's totals and, today, its targets.
+describe('DaySummary', () => {
+  it('shows kcal as the large number, protein second, and carbs and fat quieter', () => {
+    render(<DaySummary total={total} targets={targets} locale="en-GB" />)
+    const big = within(card()).getByText('950 kcal')
+    expect(big).toHaveClass('text-display')
+    expect(card()).toHaveTextContent(text.target('1,900 kcal'))
+    expect(card()).toHaveTextContent(targetText.progress('80.5 g', '147.6 g'))
+    const quiet = within(card()).getByText(text.carbsAndFat('120 g', '30.5 g'))
+    expect(quiet).toHaveClass('text-muted')
+    expect(bars()).toHaveLength(2)
+  })
+
+  it('shows what’s left, or how far over, and reports the choice', async () => {
+    const onViewChange = vi.fn()
+    const { rerender } = render(
+      <DaySummary
+        total={total}
+        targets={targets}
+        locale="en-GB"
+        view="eaten"
+        onViewChange={onViewChange}
+      />,
+    )
+    await userEvent.setup().click(screen.getByRole('radio', { name: targetText.left }))
+    expect(onViewChange).toHaveBeenCalledWith('left')
+
+    rerender(
+      <DaySummary
+        total={total}
+        targets={targets}
+        locale="en-GB"
+        view="left"
+        onViewChange={onViewChange}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: targetText.left })).toBeChecked()
+    expect(within(card()).getByText(text.kcalLeft('950 kcal'))).toHaveClass('text-display')
+    expect(card()).toHaveTextContent(targetText.leftOf('67.1 g', '147.6 g'))
+
+    rerender(
+      <DaySummary
+        total={{ ...total, kcal: 2100, proteinG: 160.4 }}
+        targets={targets}
+        locale="en-GB"
+        view="left"
+        onViewChange={onViewChange}
+      />,
+    )
+    expect(within(card()).getByText(text.kcalOver('200 kcal'))).toBeInTheDocument()
+    expect(card()).toHaveTextContent(targetText.overBy('12.8 g', '147.6 g'))
+  })
+
+  it('offers no switch without a handler', () => {
+    render(<DaySummary total={total} targets={targets} locale="en-GB" />)
+    expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('points to the check-in before the first one, with totals and no bars', () => {
+    render(<DaySummary total={total} targets={null} locale="en-GB" onViewChange={vi.fn()} />)
+    expect(within(card()).getByText('950 kcal')).toBeInTheDocument()
+    expect(card()).toHaveTextContent('80.5 g')
+    expect(card()).not.toHaveTextContent(text.target('1,900 kcal'))
+    expect(bars()).toHaveLength(0)
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.getByRole('link', { name: targetText.goToCheckin })).toHaveAttribute(
+      'href',
+      '#/checkin',
+    )
+  })
+
+  it('shows only the totals on a day that isn’t measured', () => {
+    render(<DaySummary total={total} locale="en-GB" />)
+    expect(within(card()).getByText('950 kcal')).toBeInTheDocument()
+    expect(bars()).toHaveLength(0)
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('shows nothing logged as 0 g of carbs and fat', () => {
+    render(
+      <DaySummary
+        total={{ kcal: 0, proteinG: 0, carbsG: null, fatG: null }}
+        empty
+        locale="en-GB"
+      />,
+    )
+    expect(card()).toHaveTextContent(text.carbsAndFat('0 g', '0 g'))
+  })
+
+  it('says when carbs or fat are partial, and shows the known part', () => {
+    render(<DaySummary total={{ ...total, fatG: null }} partial locale="en-GB" />)
+    expect(card()).toHaveTextContent(text.carbsAndFat('120 g', null))
+    expect(card()).toHaveTextContent(strings.log.missingCarbsOrFat)
+  })
+
+  // Phase 19: a floor that trims the higher-calorie days says so where the target shows.
+  it('says when the calorie floor trims today’s higher-calorie days', () => {
+    render(<DaySummary total={total} targets={{ ...targets, trimmed: true }} locale="en-GB" />)
+    expect(card()).toHaveTextContent(targetText.trimmed)
+  })
+})

@@ -119,15 +119,17 @@ test.describe('the weekly check-in', () => {
     await expect(page.getByText(/^Next check-in/)).toBeVisible()
 
     await page.goto('./#/log')
-    const bars = page.getByRole('region', { name: 'Today against your targets' })
-    await expect(bars).toContainText(`0 kcal of ${kcal}`)
+    // Phase 25: the summary card holds the targets.
+    const bars = page.getByRole('region', { name: 'Day total' })
+    await expect(bars.getByText('0 kcal', { exact: true })).toBeVisible()
+    await expect(bars).toContainText(`Target ${kcal}`)
 
     // Phase 17: left instead of eaten, remembered on the device.
     await bars.getByText('Left', { exact: true }).click()
-    await expect(bars).toContainText(`${kcal} left of ${kcal}`)
+    await expect(bars.getByText(`${kcal} left`, { exact: true })).toBeVisible()
     await expectNoAxeViolations(page)
     await page.reload()
-    await expect(bars).toContainText(`${kcal} left of ${kcal}`)
+    await expect(bars.getByText(`${kcal} left`, { exact: true })).toBeVisible()
     await waitForSync(page)
   })
 

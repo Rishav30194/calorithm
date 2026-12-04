@@ -18,8 +18,8 @@ import { HeaderAction } from '../kit/ScreenHeader'
 import { SectionHeader } from '../kit/SectionHeader'
 import { macroText } from '../macros'
 import { routeHref } from '../routes'
+import { DaySummary, type ShownTargets } from './DaySummary'
 import { SelectionBar } from './SelectionBar'
-import { type ShownTargets, TargetProgress } from './TargetProgress'
 import { WeekStrip } from './WeekStrip'
 
 type Props = {
@@ -212,15 +212,15 @@ export const LogDay = ({
       )}
 
       <div className="flex flex-col gap-2">
-        <Card as="p">
-          <span className="text-muted">{text.dayTotal} </span>
-          <span className="font-semibold">
-            {macroText(day.total, locale, allEntries.length === 0)}
-          </span>
-        </Card>
-        {missingCarbsOrFat(allEntries) && (
-          <p className="text-caption text-muted">{text.missingCarbsOrFat}</p>
-        )}
+        {/* Bars measure the day still being eaten; past days show in the week strip's rings. */}
+        <DaySummary
+          total={day.total}
+          {...(date === today && { targets })}
+          empty={allEntries.length === 0}
+          partial={missingCarbsOrFat(allEntries)}
+          locale={locale}
+          {...(targetView && { view: targetView.view, onViewChange: targetView.onChange })}
+        />
         {selection?.ids && (
           <SelectionBar
             count={selection.ids.size}
@@ -233,15 +233,6 @@ export const LogDay = ({
               (entry) => !selection.ids?.has(entry.id) || entry.source?.kind === 'food',
             )}
             onMakeRecipe={selection.onMakeRecipe}
-          />
-        )}
-        {/* Bars measure the day still being eaten; past days show in the week strip's rings. */}
-        {date === today && targets !== undefined && (
-          <TargetProgress
-            total={day.total}
-            targets={targets}
-            locale={locale}
-            {...(targetView && { view: targetView.view, onViewChange: targetView.onChange })}
           />
         )}
       </div>

@@ -1782,7 +1782,7 @@ iPhone check passed
 
 ## Phase 25 — The log screen
 
-**Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98)
+**Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98), PR 2 built
 
 **Goal:** see the day at a glance and add to any meal with one tap.
 
@@ -1869,6 +1869,17 @@ iPhone check passed
   selection tests, where tapping the button first scrolls it into view): axe keeps fixed elements in their own grid, so
   with an absolute panel it failed the date button on short dates (about 5 runs in 12 on
   the phone project) though the layer covers it whole. First-load JavaScript 193.8 kB.
+- PR 2 (0.42.0): `DaySummary` in `src/ui/log/DaySummary.tsx` replaces the day total line,
+  the partial carbs and fat note under it, and `TargetProgress` (deleted with the user's
+  approval; its tests moved to `src/ui/log/summary.test.tsx`). One card named "Day total":
+  a caption row with the **Eaten** and **Left** switch, kcal as the kit's `Stat` ("1,165
+  kcal", "847 kcal left", or "120 kcal over") over "Target 2,012 kcal" and its bar, a
+  Protein row with the bar's old text ("74.2 g of 139.8 g") and its bar, then carbs and
+  fat as a caption, and the partial and trimmed notes. Before the first check-in it shows
+  the totals and the pointer to Check-in, without bars; past days, and today while targets
+  load, show the totals only. `strings.targets.title` went with the old region. Browser
+  tests read the "Day total" region instead of the day total line's parent (7 checks) and
+  the check-in test reads "Target …" and "… left" in it.
 
 ## Phase 26 — Adding food
 

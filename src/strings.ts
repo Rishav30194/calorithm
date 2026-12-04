@@ -49,6 +49,17 @@ export const strings = {
     today: 'Today',
     yesterday: 'Yesterday',
     dayTotal: 'Day total',
+    // Phase 25: the summary card; amounts arrive formatted with their units.
+    summary: {
+      target: (target: string) => `Target ${target}`,
+      kcalLeft: (amount: string) => `${amount} left`,
+      kcalOver: (amount: string) => `${amount} over`,
+      carbsAndFat: (carbs: string | null, fat: string | null) =>
+        [
+          carbs === null ? 'carbs not set' : `${carbs} carbs`,
+          fat === null ? 'fat not set' : `${fat} fat`,
+        ].join(' · '),
+    },
     meals: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' },
     add: 'Add',
     addTo: (meal: string) => `Add to ${meal}`,
@@ -518,7 +529,6 @@ export const strings = {
   },
 
   targets: {
-    title: 'Today against your targets',
     progress: (eaten: string, target: string) => `${eaten} of ${target}`,
     // Phase 17: eaten or left.
     view: 'Show',
