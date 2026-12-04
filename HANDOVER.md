@@ -11,7 +11,7 @@ Where things stand (2026-12-04): the app is live at
 11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 23 and 24 (the first UI and UX phases) are done, and phase 25 is in progress. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.34.0. Update them when a phase changes what users get. Foods
+`docs/architecture.md` match 0.42.0 (2026-12-04). Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
