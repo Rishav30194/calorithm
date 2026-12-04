@@ -1,5 +1,5 @@
 import type { TargetView } from '@/data/storage'
-import { formatGrams, formatKcal, formatProtein } from '@/domain/format'
+import { formatKcal, formatProtein } from '@/domain/format'
 import type { DailyTargets, Nutrients } from '@/domain/nutrition'
 import { leftOf } from '@/domain/targets'
 import { strings } from '@/strings'
@@ -8,6 +8,7 @@ import { Card } from '../kit/Card'
 import { ProgressBar } from '../kit/ProgressBar'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { Stat } from '../kit/Stat'
+import { carbsAndFatText } from '../macros'
 import { routeHref } from '../routes'
 
 // trimmed: the calorie floor left the higher-calorie days less than set (decision 0033).
@@ -65,14 +66,15 @@ export const DaySummary = ({
 }: Props) => {
   const text = strings.log
   const measured = targets ?? null
-  const grams = (value: number | null) =>
-    value === null ? (empty ? formatGrams(0, locale) : null) : formatGrams(value, locale)
   return (
     <Card as="section" label={text.dayTotal} className="flex flex-col gap-3">
       <div
         className={`flex items-center justify-between gap-2 ${measured && onViewChange ? 'min-h-11' : ''}`}
       >
-        <p className="text-caption font-medium text-muted">{text.dayTotal}</p>
+        {/* The region already carries this name; hidden so it isn't read twice. */}
+        <p aria-hidden="true" className="text-caption font-medium text-muted">
+          {text.dayTotal}
+        </p>
         {measured && onViewChange && (
           <SegmentedControl
             legend={strings.targets.view}
@@ -99,9 +101,7 @@ export const DaySummary = ({
         </div>
         {measured && <ProgressBar share={total.proteinG / measured.proteinG} tone="protein" />}
       </div>
-      <p className="text-caption text-muted">
-        {text.summary.carbsAndFat(grams(total.carbsG), grams(total.fatG))}
-      </p>
+      <p className="text-caption text-muted">{carbsAndFatText(total, locale, empty)}</p>
       {partial && <p className="text-caption text-muted">{text.missingCarbsOrFat}</p>}
       {measured?.trimmed && <p className="text-caption text-muted">{strings.targets.trimmed}</p>}
       {targets === null && (

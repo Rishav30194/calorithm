@@ -17,8 +17,11 @@ from a barcode scan or a nutrition label log one serving without the amount step
 
 0. **Phase 25 (the log screen) is in progress** (approved 2026-12-04). PR 1 (day menu,
    chevrons, completion card, 0.41.0, decision 0048) is merged and deployed (#98,
-   2026-12-04). Next: PR 2 (the summary card, 0.42.0) on `feature/phase-25-summary-card`,
-   which holds only this handover update so far, then PR 3 (meal cards and entry rows, 0.43.0),
+   2026-12-04). PR 2 (the summary card, 0.42.0) is built and committed on
+   `feature/phase-25-summary-card`, with `/code-review` findings fixed and `check:full`
+   green; it isn't pushed. `TargetProgress.tsx` is deleted (the user approved) and
+   `DaySummary.tsx` replaces it; browser tests read the "Day total" region. Next: the user
+   asks to push, open the PR, and merge; then PR 3 (meal cards and entry rows, 0.43.0),
    each as written under phase 25 in `docs/phases.md`, with the user's choice for count
    amounts (**3 × piece**). The day's **Select**, **Copy a day from…**, **Foods**, and
    **Recipes** now sit in the header's **Day options** menu; browser tests open it first.

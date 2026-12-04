@@ -1,13 +1,15 @@
+// Carbs and fat in one line, for the full macro line and the day summary; null when not set.
+const carbsAndFat = (carbs: string | null, fat: string | null) =>
+  [
+    carbs === null ? 'carbs not set' : `${carbs} carbs`,
+    fat === null ? 'fat not set' : `${fat} fat`,
+  ].join(' · ')
+
 // All interface text. Screens import from here so translation later is one new file.
 export const strings = {
   // kcal, protein, carbs, and fat in one line; carbs or fat is null when not set.
   macros: (kcal: string, protein: string, carbs: string | null, fat: string | null) =>
-    [
-      kcal,
-      `${protein} protein`,
-      carbs === null ? 'carbs not set' : `${carbs} carbs`,
-      fat === null ? 'fat not set' : `${fat} fat`,
-    ].join(' · '),
+    [kcal, `${protein} protein`, carbsAndFat(carbs, fat)].join(' · '),
 
   appName: 'Calorithm',
   loading: 'Loading…',
@@ -54,11 +56,7 @@ export const strings = {
       target: (target: string) => `Target ${target}`,
       kcalLeft: (amount: string) => `${amount} left`,
       kcalOver: (amount: string) => `${amount} over`,
-      carbsAndFat: (carbs: string | null, fat: string | null) =>
-        [
-          carbs === null ? 'carbs not set' : `${carbs} carbs`,
-          fat === null ? 'fat not set' : `${fat} fat`,
-        ].join(' · '),
+      carbsAndFat,
     },
     meals: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' },
     add: 'Add',

@@ -1879,7 +1879,11 @@ iPhone check passed
   the totals and the pointer to Check-in, without bars; past days, and today while targets
   load, show the totals only. `strings.targets.title` went with the old region. Browser
   tests read the "Day total" region instead of the day total line's parent (7 checks) and
-  the check-in test reads "Target …" and "… left" in it.
+  the check-in test reads "Target …" and "… left" in it. From `/code-review`: the browser
+  checks match the large number whole (`expectDayKcal`), since "0 kcal" also matched "820
+  kcal"; carbs and fat share one formatter with the full macro line (`carbsAndFatText` in
+  `src/ui/macros.ts`); the "Day total" caption is hidden from screen readers, since the
+  region already has that name. First-load JavaScript 193.8 kB.
 
 ## Phase 26 — Adding food
 

@@ -33,10 +33,16 @@ const addFood = async (page: Page, name: string, kcal: string) => {
 
 const openDay = async (page: Page, day: string | null) => {
   await page.goto(day ? `./#/log/day/${day}` : './#/log')
-  await expect(page.getByText('Day total')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Day total' })).toBeVisible()
 }
 
 const meal = (page: Page, name: string) => page.getByRole('region', { name })
+
+// The summary card's large number, matched whole so "0 kcal" can't match "820 kcal".
+const expectDayKcal = (page: Page, kcal: string) =>
+  expect(
+    page.getByRole('region', { name: 'Day total' }).getByText(kcal, { exact: true }),
+  ).toBeVisible()
 
 // Adds from the picker's full list, which every saved food is in.
 const logFromSearch = async (page: Page, mealName: string, food: string) => {
@@ -116,7 +122,7 @@ test('yesterday’s food is re-logged in one tap, and editing the food leaves th
     .click()
   await page.getByLabel('Servings').fill('2')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('region', { name: 'Day total' })).toContainText('300 kcal')
+  await expectDayKcal(page, '300 kcal')
 
   // The day after, through its Next day link, rather than the device's real days.
   await page.getByRole('link', { name: 'Next day' }).click()
@@ -132,7 +138,7 @@ test('yesterday’s food is re-logged in one tap, and editing the food leaves th
   await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
 
   await openDay(page, day)
-  await expect(page.getByRole('region', { name: 'Day total' })).toContainText('300 kcal')
+  await expectDayKcal(page, '300 kcal')
   await expect(meal(page, 'Lunch')).toContainText('2 servings · 300 kcal')
 })
 
@@ -185,7 +191,7 @@ test('a meal is copied from an earlier day', async ({ page }) => {
 
   await expect(meal(page, 'Breakfast')).toContainText(toast)
   await expect(meal(page, 'Breakfast')).toContainText(egg)
-  await expect(page.getByRole('region', { name: 'Day total' })).toContainText('150 kcal')
+  await expectDayKcal(page, '150 kcal')
 })
 
 test('a day is marked complete and stays so after a reload', async ({ page }) => {
@@ -371,7 +377,7 @@ test('the week strip shows each day’s kcal and opens a day', async ({ page }) 
   const strip = page.getByRole('navigation', { name: 'This week' })
   await expect(strip.getByRole('link')).toHaveCount(7)
   const shown = strip.locator('[aria-current="date"]')
-  await expect(page.getByRole('region', { name: 'Day total' })).toContainText('850 kcal')
+  await expectDayKcal(page, '850 kcal')
   await expect(shown).toHaveAccessibleName(/, 850 kcal/)
   await expectNoAxeViolations(page)
 
@@ -379,13 +385,13 @@ test('the week strip shows each day’s kcal and opens a day', async ({ page }) 
   const other = strip.locator('a:not([aria-current])').first()
   await other.click()
   await expect(page).not.toHaveURL(new RegExp(`${day}$`))
-  await expect(page.getByText('Day total')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Day total' })).toBeVisible()
 
   await page.getByRole('button', { name: /pick a day$/ }).click()
   await page.getByLabel('Day to show').fill(day)
   await page.getByRole('button', { name: 'Show', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`${day}$`))
-  await expect(page.getByRole('region', { name: 'Day total' })).toContainText('850 kcal')
+  await expectDayKcal(page, '850 kcal')
 })
 
 const quickAdd = async (page: Page, mealName: string, name: string, kcal: string) => {
@@ -425,7 +431,7 @@ test('three selected entries move to the next day’s dinner', async ({ page }) 
   await dialog.getByRole('button', { name: 'Move', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('status')).toHaveText('Moved 3 entries.')
-  await expect(page.getByRole('region', { name: 'Day total' })).toContainText('0 kcal')
+  await expectDayKcal(page, '0 kcal')
 
   await openDay(page, nextDay(day))
   const names = meal(page, 'Dinner').getByRole('button').filter({ hasText: /kcal/ })
@@ -526,5 +532,5 @@ test('a day is copied meal by meal into another day', async ({ page }) => {
   await expect(meal(page, 'Breakfast')).toContainText(poha)
   await expect(meal(page, 'Dinner')).toContainText(dal)
   await expect(meal(page, 'Lunch')).toContainText('Nothing logged yet.')
-  await expect(page.getByRole('region', { name: 'Day total' })).toContainText('730 kcal')
+  await expectDayKcal(page, '730 kcal')
 })
