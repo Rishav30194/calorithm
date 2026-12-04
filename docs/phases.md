@@ -1783,7 +1783,7 @@ iPhone check passed
 ## Phase 25 — The log screen
 
 **Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98), PR 2 in 0.42.0 (#99);
-PR 3 (0.43.0) built on `feature/phase-25-meal-cards`, then the user's iPhone check
+PR 3 in 0.43.0 (#100); the user's iPhone check is next
 
 **Goal:** see the day at a glance and add to any meal with one tap.
 
