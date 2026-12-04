@@ -200,9 +200,18 @@ const run = async (browser, scheme) => {
     false,
   )
   await shot(
+    'log-day-menu',
+    async () => {
+      await open('#/log')
+      await page.getByRole('button', { name: 'Day options' }).click()
+    },
+    false,
+  )
+  await shot(
     'log-select',
     async () => {
       await open('#/log')
+      await page.getByRole('button', { name: 'Day options' }).click()
       await page.getByRole('button', { name: 'Select', exact: true }).click()
     },
     false,

@@ -1782,7 +1782,7 @@ iPhone check passed
 
 ## Phase 25 — The log screen
 
-**Status:** Not started
+**Status:** In progress (2026-12-04): PR 1 built
 
 **Goal:** see the day at a glance and add to any meal with one tap.
 
@@ -1812,8 +1812,7 @@ iPhone check passed
   weight, volume, and quick add), checked by unit tests.
 - [ ] The existing log, selection, copy, and plate browser tests pass with updated names.
 
-**Plan** (proposed 2026-12-03, waiting for the user's approval): three PRs, one after the
-other.
+**Plan** (approved 2026-12-04): three PRs, one after the other.
 1. **Day header, day menu, and completion card** (0.41.0): the date between **Previous
    day** and **Next day** chevron links (names kept; the date still opens the picker); a kit
    `Menu` holding **Select**, **Copy a day from…**, **Foods**, and **Recipes**; **I logged
@@ -1843,6 +1842,33 @@ other.
   and **Copy from…** (2). A browser test measures the acceptance criterion: at 360 by 780,
   today's summary and a first meal with three entries fit without scrolling.
 - Bundle: about 1 to 2 kB more (estimate). Swiping between days stays as it is.
+
+**Implementation notes:**
+- PR 1 (0.41.0): `Menu`, `MenuButton`, and `MenuLink` in `src/ui/kit/Menu.tsx` (decision
+  0048), opened by an ellipsis button named **Day options**. The menu sits in the log's
+  header, not the date row: the shell gives the log route an empty action slot, and
+  `HeaderAction` (in `ScreenHeader.tsx`) portals the menu into it; outside a provider, as in
+  unit tests, it renders in place. **Select** shows only on a day with entries and not while
+  selecting; **Copy a day from…** not while selecting; **Foods** and **Recipes** always.
+  The "Foods and recipes" navigation under the day is gone. **Previous day** and **Next
+  day** are 44-pixel chevron links (`IconLink`, kit) with those names. The completion box
+  and its hint are a card after Snacks. Icons copied from Lucide: chevron-right and
+  ellipsis. Browser tests open **Day options** before **Select** (2), **Copy a day from…**
+  (1), and the **Foods** and **Recipes** links (the `openList`, `openFoods`, and scroll
+  helpers); the copy-a-day test runs axe with the menu open. The gallery adds
+  `log-day-menu`. While open, a clear layer covers the page: axe's target-size rule failed
+  the date button the panel partly covered, and a tap outside would also have acted on what
+  was under it. From `/code-review`: the layer closes the menu on its click, not on
+  pointerdown, since a touch tap's click comes last and would reach what was under the
+  removed layer; the ellipsis sits above the layer, so tapping it closes the menu instead
+  of reopening it (a browser test taps with the phone project's touchscreen, and failed on
+  the first version); `useSwipe` ignores pointer events from outside its element, which
+  the header portal's events are; the scroll-memory test scrolls back to 300 after opening
+  the menu, so it still proves Foods opens at the top. The panel is fixed to the viewport
+  under its button and follows it on a scroll (closing on a scroll instead broke the
+  selection tests, where tapping the button first scrolls it into view): axe keeps fixed elements in their own grid, so
+  with an absolute panel it failed the date button on short dates (about 5 runs in 12 on
+  the phone project) though the layer covers it whole. First-load JavaScript 193.8 kB.
 
 ## Phase 26 — Adding food
 

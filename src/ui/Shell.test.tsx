@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SignOutControls, SignOutState } from '@/data/DataProvider'
 import { strings } from '@/strings'
 
+import { HeaderAction } from './kit/ScreenHeader'
 import { Shell } from './Shell'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
@@ -174,6 +175,25 @@ describe('Shell header', () => {
     expect(within(banner).getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
     expect(within(banner).getByRole('link', { name: back })).toHaveAttribute('href', backHref)
     if (action) expect(within(banner).getByRole('link', { name: action })).toBeInTheDocument()
+  })
+
+  // Phase 25: the log screen puts its day menu into the header's action slot.
+  it.each(['#/log', '#/log/day/2026-11-20'])('gives the log at %s a header slot', (hash) => {
+    window.location.hash = hash
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        logScreen={() => (
+          <HeaderAction>
+            <button type="button">Day options</button>
+          </HeaderAction>
+        )}
+      />,
+    )
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Day options' }),
+    ).toBeInTheDocument()
   })
 
   it('names each tab by its label alone', () => {

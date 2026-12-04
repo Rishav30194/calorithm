@@ -6,21 +6,25 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-02): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.34.0** (tag `v0.34.0`, #86). Phases 1 to
+Where things stand (2026-12-04): the app is live at
+`https://rishav30194.github.io/calorithm/` as **0.40.0** (tag `v0.40.0`, #96). Phases 1 to
 11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 23 and 24 (the first UI and UX phases) are done, and phase 25 is next. The hosted project has migrations
+MacroFactor subscription; phases 23 and 24 (the first UI and UX phases) are done, and phase 25 is in progress. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.34.0. Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Next: phase 25 (the log screen)**, planned 2026-12-03 and waiting for the user's
-   approval. The plan is written under phase 25 in `docs/phases.md`, with the user's choice
-   for count amounts (**3 × piece**). On approval: mark the plan approved, set phase 25 to
-   In progress, and start PR 1 (day header, day menu, completion card, decision 0048). The
-   branch holding phase 24's Done mark and this plan may still be unmerged; check the
-   session-start facts. Phase 24 (app shell and navigation) is done (2026-12-03, 0.38.0 to 0.40.0, #94
+0. **Phase 25 (the log screen) is in progress** (approved 2026-12-04). PR 1 (day menu,
+   chevrons, completion card, 0.41.0, decision 0048) is built and committed on
+   `feature/phase-25-day-menu`, with `/code-review` findings fixed and `check:full` green;
+   it isn't pushed. Next: the user asks to push, open the PR, and merge; then PR 2 (the
+   summary card, 0.42.0) on a new branch, then PR 3 (meal cards and entry rows, 0.43.0),
+   each as written under phase 25 in `docs/phases.md`, with the user's choice for count
+   amounts (**3 × piece**). The day's **Select**, **Copy a day from…**, **Foods**, and
+   **Recipes** now sit in the header's **Day options** menu; browser tests open it first.
+   A screen that needs its own header action uses `HeaderAction`, and the shell gives that
+   route a slot (only the log has one). Phase 24 (app shell and navigation) is done (2026-12-03, 0.38.0 to 0.40.0, #94
    to #96), with the user's iPhone check passed, safe areas included. Confirm a success
    with `useToast().show(...)`; errors stay inline (decision 0047). A command that edits
    files and then commits runs nothing if the commit hook blocks it, since the hook checks
@@ -140,6 +144,13 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 
 ## Watch out for
 
+- axe's target-size rule keeps `position: fixed` elements in a grid apart from the page's
+  (axe-core 4.14), so a fixed layer doesn't count as covering what's under it. The kit's
+  `Menu` panel is fixed to the viewport for that reason (decision 0048); an absolute panel
+  failed axe on short dates about 5 runs in 12. Keep an overlay and its panel both fixed.
+- `e2e/update.spec.ts` "Later hides the prompt until a newer deployment or the next start"
+  failed once in a full run (2026-12-04, desktop: the update region never appeared) and
+  passed 3 of 3 on its own and in the next full runs.
 - `npm run screenshots` needs local Supabase running (it writes `screens.user`'s history
   through `docker exec`) and starts its own development server on port 5199. A failed shot
   is reported and the rest still run; the PNGs in `screenshots/` are replaced each run.

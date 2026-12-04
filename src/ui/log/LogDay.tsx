@@ -9,8 +9,12 @@ import { formatAmount } from '@/domain/format'
 import { type Meal, meals, missingCarbsOrFat } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
-import { Button, ButtonLink } from '../kit/Button'
+import { Button } from '../kit/Button'
 import { Card } from '../kit/Card'
+import { IconLink } from '../kit/IconButton'
+import { ChevronLeftIcon, ChevronRightIcon } from '../kit/icons'
+import { Menu, MenuButton, MenuLink } from '../kit/Menu'
+import { HeaderAction } from '../kit/ScreenHeader'
 import { SectionHeader } from '../kit/SectionHeader'
 import { macroText } from '../macros'
 import { routeHref } from '../routes'
@@ -136,16 +140,29 @@ export const LogDay = ({
 
   return (
     <div className="flex flex-col gap-5">
+      <HeaderAction>
+        <Menu label={text.dayMenu}>
+          {selection && selection.ids === null && allEntries.length > 0 && (
+            <MenuButton onClick={selection.onStart}>{text.select}</MenuButton>
+          )}
+          {onCopyDay && !selecting && <MenuButton onClick={onCopyDay}>{text.copyDay}</MenuButton>}
+          <MenuLink href={routeHref({ tab: 'log', screen: 'foods' })}>
+            {strings.logLinks.foods}
+          </MenuLink>
+          <MenuLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
+            {strings.logLinks.recipes}
+          </MenuLink>
+        </Menu>
+      </HeaderAction>
+
       <div className="flex items-center justify-between gap-2">
         {date > EARLIEST_DAY ? (
-          <ButtonLink href={dayHref(addDays(date, -1), today)} compact>
-            {text.previousDay}
-          </ButtonLink>
+          <IconLink href={dayHref(addDays(date, -1), today)} label={text.previousDay}>
+            <ChevronLeftIcon />
+          </IconLink>
         ) : (
           // Keeps the title centred where there's no earlier day to go to.
-          <span aria-hidden="true" className="invisible px-3">
-            {text.previousDay}
-          </span>
+          <span aria-hidden="true" className="size-11 shrink-0" />
         )}
         <h2 className="text-center text-heading font-semibold">
           <button
@@ -158,9 +175,9 @@ export const LogDay = ({
             <span className="sr-only">{text.pickDayName}</span>
           </button>
         </h2>
-        <ButtonLink href={dayHref(addDays(date, 1), today)} compact>
-          {text.nextDay}
-        </ButtonLink>
+        <IconLink href={dayHref(addDays(date, 1), today)} label={text.nextDay}>
+          <ChevronRightIcon />
+        </IconLink>
       </div>
 
       {picking && (
@@ -203,11 +220,6 @@ export const LogDay = ({
         </Card>
         {missingCarbsOrFat(allEntries) && (
           <p className="text-caption text-muted">{text.missingCarbsOrFat}</p>
-        )}
-        {selection && selection.ids === null && allEntries.length > 0 && (
-          <Button onClick={selection.onStart} className="self-end">
-            {text.select}
-          </Button>
         )}
         {selection?.ids && (
           <SelectionBar
@@ -289,13 +301,7 @@ export const LogDay = ({
         )
       })}
 
-      {onCopyDay && !selecting && (
-        <Button onClick={onCopyDay} className="self-start">
-          {text.copyDay}
-        </Button>
-      )}
-
-      <div className="flex flex-col gap-1">
+      <Card className="flex flex-col gap-1">
         <label htmlFor={completeId} className="flex min-h-11 items-center gap-3 font-medium">
           <input
             id={completeId}
@@ -313,7 +319,7 @@ export const LogDay = ({
             {text.completeFailed}
           </p>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

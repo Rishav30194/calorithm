@@ -85,10 +85,15 @@ test('each tab keeps its scroll position, and inner screens open at the top', as
   await expect(page.getByRole('heading', { name: 'Log' })).toBeVisible()
   await expect.poll(scrollY).toBe(300)
 
-  await page
-    .getByRole('navigation', { name: 'Foods and recipes' })
-    .getByRole('link', { name: 'Foods' })
-    .click()
+  // Opening Day options scrolls up to the header, so the log goes back to 300 first; the
+  // menu's panel scrolls away with it, so Foods opens through its link's address.
+  await page.getByRole('button', { name: 'Day options' }).click()
+  const foods = await page.getByRole('link', { name: 'Foods', exact: true }).getAttribute('href')
+  await page.evaluate(() => window.scrollTo(0, 300))
+  await expect.poll(scrollY).toBe(300)
+  await page.evaluate((hash) => {
+    window.location.hash = hash ?? ''
+  }, foods)
   await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
   await expect.poll(scrollY).toBe(0)
 })

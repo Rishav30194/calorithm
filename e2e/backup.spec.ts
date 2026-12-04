@@ -20,10 +20,8 @@ const yourData = (page: Page) => page.getByRole('region', { name: 'Your data' })
 
 const openFoods = async (page: Page) => {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log' }).click()
-  await page
-    .getByRole('navigation', { name: 'Foods and recipes' })
-    .getByRole('link', { name: 'Foods' })
-    .click()
+  await page.getByRole('button', { name: 'Day options' }).click()
+  await page.getByRole('link', { name: 'Foods', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
 }
 

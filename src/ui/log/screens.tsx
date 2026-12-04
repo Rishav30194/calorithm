@@ -20,7 +20,6 @@ import { formatCount } from '@/domain/format'
 import { type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
-import { ButtonLink } from '../kit/Button'
 import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
@@ -303,14 +302,6 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           onClose={close}
         />
       )}
-      <nav aria-label={strings.logLinks.label} className="mt-6 flex gap-3">
-        <ButtonLink href={routeHref({ tab: 'log', screen: 'foods' })}>
-          {strings.logLinks.foods}
-        </ButtonLink>
-        <ButtonLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
-          {strings.logLinks.recipes}
-        </ButtonLink>
-      </nav>
     </div>
   )
 }

@@ -409,6 +409,7 @@ test('three selected entries move to the next day’s dinner', async ({ page }) 
   await quickAdd(page, 'Breakfast', b, '420')
   await quickAdd(page, 'Snacks', c, '90')
 
+  await page.getByRole('button', { name: 'Day options' }).click()
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   for (const name of [a, b, c]) {
     await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
@@ -453,6 +454,7 @@ test('two food entries become a recipe at their servings', async ({ page }) => {
   await entryDialog.getByRole('button', { name: 'Save' }).click()
   await expect(entryDialog).toHaveCount(0)
 
+  await page.getByRole('button', { name: 'Day options' }).click()
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   for (const name of [oats, milk]) {
     await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
@@ -470,6 +472,35 @@ test('two food entries become a recipe at their servings', async ({ page }) => {
   await expect(page.getByText('Whole recipe').locator('+ dd')).toContainText('365 kcal')
 })
 
+// Phase 25: a tap outside the open day menu closes it and does nothing else.
+test('a tap outside the day menu only closes it', async ({ page }, testInfo) => {
+  const day = randomDay()
+  await signIn(page)
+  await openDay(page, day)
+  const previous = page.getByRole('link', { name: 'Previous day' })
+  const box = await previous.boundingBox()
+  expect(box).not.toBeNull()
+  const menu = page.getByRole('button', { name: 'Day options' })
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  // Where Previous day sits, now under the menu's layer. A touch tap's click comes after its
+  // pointerdown, so the phone project taps; the desktop project clicks.
+  const [x, y] = [(box?.x ?? 0) + 22, (box?.y ?? 0) + 22]
+  if (testInfo.project.name === 'phone') await page.touchscreen.tap(x, y)
+  else await page.mouse.click(x, y)
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(page).toHaveURL(new RegExp(`#/log/day/${day}$`))
+
+  // Tapping the menu's own button closes it too, rather than opening it again.
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  if (testInfo.project.name === 'phone') {
+    const own = await menu.boundingBox()
+    await page.touchscreen.tap((own?.x ?? 0) + 22, (own?.y ?? 0) + 22)
+  } else await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+})
+
 // Phase 17 criterion: copying a day copies each meal into the same meal on the other day.
 test('a day is copied meal by meal into another day', async ({ page }) => {
   const day = randomDay()
@@ -480,6 +511,9 @@ test('a day is copied meal by meal into another day', async ({ page }) => {
   await quickAdd(page, 'Dinner', dal, '420')
 
   await openDay(page, nextDay(day))
+  await page.getByRole('button', { name: 'Day options' }).click()
+  // Phase 25: the day menu passes axe while open (decision 0048).
+  await expectNoAxeViolations(page)
   await page.getByRole('button', { name: 'Copy a day from…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Copy a day into this one' })
   await dialog.getByLabel('From date').fill(day)

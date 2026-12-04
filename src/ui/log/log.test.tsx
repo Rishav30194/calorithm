@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { WeekDay } from '@/data/checkins'
@@ -1283,6 +1284,109 @@ describe('LogDay', () => {
 
     expect(screen.getByLabelText(text.complete)).toBeChecked()
   })
+
+  // Phase 25: the completion box is a card at the end of the day, with its hint.
+  it('ends the day with the completion card, after the last meal', () => {
+    renderDay()
+    const box = screen.getByLabelText(text.complete)
+    const card = box.closest('div')
+    expect(card).toHaveClass('bg-surface')
+    expect(card).toHaveTextContent(text.completeHint)
+    const snacks = screen.getByRole('region', { name: text.meals.snacks })
+    expect(snacks.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('moves between days with chevron links named for the day they go to', () => {
+    renderDay()
+    expect(screen.getByRole('link', { name: text.previousDay })).toHaveAttribute(
+      'href',
+      '#/log/day/2026-11-20',
+    )
+    const next = screen.getByRole('link', { name: text.nextDay })
+    expect(next).toHaveAttribute('href', '#/log/day/2026-11-22')
+    expect(next).not.toHaveTextContent(text.nextDay)
+    expect(next.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
+
+// Phase 25: the day's less used actions sit in one menu (decision 0048).
+describe('LogDay day menu', () => {
+  const tea = entry({ id: 'e2', name: 'Tea', meal: 'snacks' })
+  const full: DayView = {
+    byMeal: { ...emptyMeals, snacks: [tea] },
+    mealTotals: { breakfast: zero, lunch: zero, dinner: zero, snacks: zero },
+    total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
+    complete: false,
+  }
+  const empty: DayView = { ...full, byMeal: emptyMeals, total: zero }
+  const selection = (ids: ReadonlySet<string> | null) => ({
+    ids,
+    onStart: vi.fn(),
+    onDone: vi.fn(),
+    onToggle: vi.fn(),
+    onCopy: vi.fn(),
+    onMove: vi.fn(),
+    onRemove: vi.fn(async () => true),
+    onMakeRecipe: vi.fn(),
+  })
+  const renderMenu = (day: DayView, ids: ReadonlySet<string> | null = null) => {
+    const state = selection(ids)
+    const onCopyDay = vi.fn()
+    render(
+      <LogDay
+        date="2026-11-21"
+        today="2026-11-21"
+        day={day}
+        locale="en-US"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onCopyDay={onCopyDay}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+        selection={state}
+      />,
+    )
+    return { state, onCopyDay }
+  }
+  const openMenu = () => userEvent.click(screen.getByRole('button', { name: text.dayMenu }))
+
+  it('holds Select, Copy a day from…, Foods, and Recipes, out of sight until opened', async () => {
+    const { state, onCopyDay } = renderMenu(full)
+    expect(screen.queryByRole('button', { name: text.select })).toBeNull()
+    expect(screen.queryByRole('button', { name: text.copyDay })).toBeNull()
+    expect(screen.queryByRole('link', { name: strings.logLinks.foods })).toBeNull()
+
+    await openMenu()
+    expect(screen.getByRole('link', { name: strings.logLinks.foods })).toHaveAttribute(
+      'href',
+      '#/log/foods',
+    )
+    expect(screen.getByRole('link', { name: strings.logLinks.recipes })).toHaveAttribute(
+      'href',
+      '#/log/recipes',
+    )
+    await userEvent.click(screen.getByRole('button', { name: text.select }))
+    expect(state.onStart).toHaveBeenCalled()
+
+    await openMenu()
+    await userEvent.click(screen.getByRole('button', { name: text.copyDay }))
+    expect(onCopyDay).toHaveBeenCalled()
+  })
+
+  it('offers Select only on a day with entries', async () => {
+    renderMenu(empty)
+    await openMenu()
+    expect(screen.queryByRole('button', { name: text.select })).toBeNull()
+    expect(screen.getByRole('button', { name: text.copyDay })).toBeInTheDocument()
+  })
+
+  it('keeps only Foods and Recipes while selecting', async () => {
+    renderMenu(full, new Set())
+    await openMenu()
+    expect(screen.queryByRole('button', { name: text.select })).toBeNull()
+    expect(screen.queryByRole('button', { name: text.copyDay })).toBeNull()
+    expect(screen.getByRole('link', { name: strings.logLinks.foods })).toBeInTheDocument()
+  })
 })
 
 describe('dayTitle', () => {
@@ -1418,6 +1522,24 @@ describe('useSwipe', () => {
     expect(right).toHaveBeenCalledTimes(1)
   })
 
+  // Phase 25: the day menu is portalled into the header, but its events still bubble through
+  // React to the day's swipe handlers.
+  it('ignores a swipe that starts outside its own element, as in a portal', () => {
+    const left = vi.fn()
+    const outside = document.createElement('div')
+    document.body.append(outside)
+    render(
+      <Swipeable enabled left={left} right={vi.fn()}>
+        {createPortal(<p>Menu</p>, outside)}
+      </Swipeable>,
+    )
+    const menu = screen.getByText('Menu')
+    fireEvent.pointerDown(menu, { pointerType: 'touch', clientX: 200, clientY: 200, pointerId: 1 })
+    fireEvent.pointerUp(menu, { pointerType: 'touch', clientX: 100, clientY: 200, pointerId: 1 })
+    expect(left).not.toHaveBeenCalled()
+    outside.remove()
+  })
+
   it('ignores a swipe from a form field or a screen edge', () => {
     const left = vi.fn()
     render(
@@ -1485,7 +1607,9 @@ describe('LogDay selection', () => {
   it('starts selecting from the Select action', async () => {
     const state = selection(null)
     renderSelecting(state)
-    await userEvent.setup().click(screen.getByRole('button', { name: text.select }))
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: text.dayMenu }))
+    await user.click(screen.getByRole('button', { name: text.select }))
     expect(state.onStart).toHaveBeenCalled()
   })
 
