@@ -60,6 +60,21 @@ export const ChevronLeftIcon = () => (
   </Icon>
 )
 
+export const ChevronRightIcon = () => (
+  <Icon>
+    <path d="m9 18 6-6-6-6" />
+  </Icon>
+)
+
+// Lucide's ellipsis: the button that opens a menu.
+export const EllipsisIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+    <circle cx="5" cy="12" r="1" />
+  </Icon>
+)
+
 // The tab bar's icons, one per tab.
 export const UtensilsIcon = () => (
   <Icon>

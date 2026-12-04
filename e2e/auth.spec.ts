@@ -85,10 +85,8 @@ test('each tab keeps its scroll position, and inner screens open at the top', as
   await expect(page.getByRole('heading', { name: 'Log' })).toBeVisible()
   await expect.poll(scrollY).toBe(300)
 
-  await page
-    .getByRole('navigation', { name: 'Foods and recipes' })
-    .getByRole('link', { name: 'Foods' })
-    .click()
+  await page.getByRole('button', { name: 'Day options' }).click()
+  await page.getByRole('link', { name: 'Foods', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
   await expect.poll(scrollY).toBe(0)
 })

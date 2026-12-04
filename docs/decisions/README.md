@@ -67,3 +67,4 @@ change a decision, write a new record that supersedes the old one.
 | [0045](0045-icons-copied-from-lucide.md) | Icons copied from Lucide into the repository | Accepted |
 | [0046](0046-screenshot-gallery-for-review.md) | A screenshot gallery for review, not screenshot tests | Accepted |
 | [0047](0047-toasts-confirm-errors-stay-inline.md) | Toasts confirm; errors stay inline; no undo | Accepted |
+| [0048](0048-day-menu-is-a-disclosure.md) | The day menu is a disclosure in the header | Accepted |

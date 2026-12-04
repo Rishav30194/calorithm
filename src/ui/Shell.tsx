@@ -12,7 +12,7 @@ import {
   UtensilsIcon,
   WeightIcon,
 } from './kit/icons'
-import { ScreenHeader } from './kit/ScreenHeader'
+import { HeaderSlotProvider, ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
 import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
 import { SignOutDialog } from './SignOutDialog'
@@ -178,6 +178,9 @@ export const Shell = (props: Props) => {
   const tab: Tab = route.tab
   const { title, back, action } = headerFor(route)
   useScrollMemory(route)
+  // The log's day menu depends on the day's state, so the log screen fills this slot itself.
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  const headerAction = route.screen === 'log' ? <div ref={setSlot} /> : action
   return (
     <div className="flex min-h-dvh flex-col">
       {/* The sync badge, when there's one, gets its own row, so it never squeezes the title. */}
@@ -186,13 +189,15 @@ export const Shell = (props: Props) => {
           <ScreenHeader
             title={title}
             {...(back && { back })}
-            {...(action !== undefined && { action })}
+            {...(headerAction !== undefined && { action: headerAction })}
           />
         </div>
         {props.badge}
       </header>
       <main className="flex-1 px-4 py-4 pb-24">
-        <ToastProvider>{screen(route, props)}</ToastProvider>
+        <HeaderSlotProvider slot={slot}>
+          <ToastProvider>{screen(route, props)}</ToastProvider>
+        </HeaderSlotProvider>
       </main>
       <nav
         aria-label={strings.navigation}

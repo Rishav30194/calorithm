@@ -44,6 +44,8 @@ export const strings = {
   log: {
     previousDay: 'Previous day',
     nextDay: 'Next day',
+    // Phase 25: the menu holding Select, Copy a day from…, Foods, and Recipes.
+    dayMenu: 'Day options',
     today: 'Today',
     yesterday: 'Yesterday',
     dayTotal: 'Day total',
@@ -287,7 +289,6 @@ export const strings = {
   },
 
   logLinks: {
-    label: 'Foods and recipes',
     foods: 'Foods',
     recipes: 'Recipes',
   },

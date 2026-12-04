@@ -9,10 +9,8 @@ const unique = (name: string) =>
 
 const openList = async (page: Page, list: 'Foods' | 'Recipes') => {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log' }).click()
-  await page
-    .getByRole('navigation', { name: 'Foods and recipes' })
-    .getByRole('link', { name: list })
-    .click()
+  await page.getByRole('button', { name: 'Day options' }).click()
+  await page.getByRole('link', { name: list, exact: true }).click()
   await expect(page.getByRole('heading', { name: list, level: 1 })).toBeVisible()
 }
 

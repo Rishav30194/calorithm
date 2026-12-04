@@ -4,11 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Button, ButtonLink } from './Button'
 import { Card } from './Card'
-import { IconButton } from './IconButton'
-import { PlusIcon } from './icons'
+import { IconButton, IconLink } from './IconButton'
+import { ChevronRightIcon, PlusIcon } from './icons'
 import { ListRow } from './ListRow'
+import { Menu, MenuButton, MenuLink } from './Menu'
 import { ProgressBar } from './ProgressBar'
-import { ScreenHeader } from './ScreenHeader'
+import { HeaderAction, HeaderSlotProvider, ScreenHeader } from './ScreenHeader'
 import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
 import { Stat } from './Stat'
@@ -103,6 +104,152 @@ describe('IconButton', () => {
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     await userEvent.click(button)
     expect(onClick).toHaveBeenCalledOnce()
+  })
+})
+
+describe('IconLink', () => {
+  it('is a link named by its label, not by its icon', () => {
+    render(
+      <IconLink label="Next day" href="#/log/day/2026-11-22">
+        <ChevronRightIcon />
+      </IconLink>,
+    )
+    const link = screen.getByRole('link', { name: 'Next day' })
+    expect(link).toHaveAttribute('href', '#/log/day/2026-11-22')
+    hasTarget(link)
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
+
+// Decision 0048: a disclosure, not an ARIA menu.
+describe('Menu', () => {
+  const setup = () => {
+    const onSelect = vi.fn()
+    render(
+      <>
+        <Menu label="Day options">
+          <MenuButton onClick={onSelect}>Select</MenuButton>
+          <MenuLink href="#/log/foods">Foods</MenuLink>
+        </Menu>
+        <p>Outside</p>
+      </>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Day options' })
+    return { onSelect, trigger }
+  }
+
+  it('is a named, 44-pixel button that shows its choices only when open', async () => {
+    const { trigger } = setup()
+    hasTarget(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    expect(panel).not.toBeNull()
+    expect(panel).toContainElement(screen.getByRole('button', { name: 'Select' }))
+    expect(screen.getByRole('link', { name: 'Foods' })).toHaveAttribute('href', '#/log/foods')
+    hasTarget(screen.getByRole('button', { name: 'Select' }))
+    hasTarget(screen.getByRole('link', { name: 'Foods' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('closes on a choice and puts focus back on its button', async () => {
+    const { onSelect, trigger } = setup()
+    await userEvent.click(trigger)
+    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    expect(onSelect).toHaveBeenCalledOnce()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes on Escape and puts focus back on its button', async () => {
+    const user = userEvent.setup()
+    const { trigger } = setup()
+    await user.click(trigger)
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Select' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes on a tap outside, leaving focus where the tap put it', async () => {
+    const { trigger } = setup()
+    await userEvent.click(trigger)
+    await userEvent.click(screen.getByText('Outside'))
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+  })
+
+  it('closes when focus leaves it', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <Menu label="Day options">
+          <MenuButton onClick={vi.fn()}>Select</MenuButton>
+        </Menu>
+        <button type="button">After</button>
+      </>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Day options' })
+    await user.click(trigger)
+    await user.tab()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('toggles closed from its own button', async () => {
+    const { trigger } = setup()
+    await userEvent.click(trigger)
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('HeaderAction', () => {
+  it('renders in place outside a provider, so a screen tested alone keeps its action', () => {
+    render(
+      <HeaderAction>
+        <button type="button">Day options</button>
+      </HeaderAction>,
+    )
+    expect(screen.getByRole('button', { name: 'Day options' })).toBeInTheDocument()
+  })
+
+  it('moves into the header slot the shell gives it', () => {
+    const slot = document.createElement('div')
+    document.body.append(slot)
+    render(
+      <HeaderSlotProvider slot={slot}>
+        <p>
+          Body
+          <HeaderAction>
+            <button type="button">Day options</button>
+          </HeaderAction>
+        </p>
+      </HeaderSlotProvider>,
+    )
+    expect(slot).toContainElement(screen.getByRole('button', { name: 'Day options' }))
+    expect(screen.getByText('Body')).not.toContainElement(
+      screen.getByRole('button', { name: 'Day options' }),
+    )
+    slot.remove()
+  })
+
+  it('waits for the slot rather than showing in the wrong place', () => {
+    render(
+      <HeaderSlotProvider slot={null}>
+        <HeaderAction>
+          <button type="button">Day options</button>
+        </HeaderAction>
+      </HeaderSlotProvider>,
+    )
+    expect(screen.queryByRole('button', { name: 'Day options' })).toBeNull()
   })
 })
 
