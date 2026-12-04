@@ -101,3 +101,39 @@ export const convertAmount = (amount: number, from: AmountUnit, to: AmountUnit):
   const base = AMOUNT_UNITS[from].unit
   return roundTo((amount * factorOf(from, base)) / factorOf(to, base), decimalsOf(to))
 }
+
+// How a logged entry's amount reads in the log (phase 25): a weighed serving by its amount in
+// the units chosen, as the entry dialog starts it; a piece by its count, since the unit is
+// free text and a guessed plural can be wrong; anything without a unit by its servings.
+export type EntryAmount =
+  | { kind: 'measured'; amount: number; unit: AmountUnit }
+  // `size` stays for a serving of more than one piece, such as 2 servings of "2 slice".
+  | { kind: 'count'; servings: number; size: number; unit: string }
+  | { kind: 'servings'; servings: number }
+
+// The serving copied onto an entry when it was logged; null for recipes, quick adds, and
+// entries logged before phase 14.
+export const entryAmount = (
+  servings: number,
+  serving: { size: number; unit: string } | null,
+  imperial: boolean,
+): EntryAmount => {
+  if (!serving) return { kind: 'servings', servings }
+  if (isMeasuredByWeight(serving.unit)) {
+    const portion = weightPerServing(serving.size, serving.unit)
+    if (portion) {
+      const unit = amountUnitsFor(portion.unit)[imperial ? 1 : 0]
+      return { kind: 'measured', amount: amountInUnit(servings, portion, unit), unit }
+    }
+  }
+  // The built-in foods put the weight in brackets ("medium (118 g)"); the count says enough.
+  const unit = serving.unit
+    .replace(/\([^()]*\)/g, ' ')
+    // A bracket left open, such as "cup (240 g", goes too.
+    .replace(/[()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return unit === ''
+    ? { kind: 'servings', servings }
+    : { kind: 'count', servings, size: serving.size, unit }
+}

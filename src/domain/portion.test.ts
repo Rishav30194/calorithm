@@ -7,6 +7,7 @@ import {
   amountInUnit,
   amountUnitsFor,
   convertAmount,
+  entryAmount,
   isMeasuredByWeight,
   portionInUnit,
   servingsForAmount,
@@ -201,6 +202,133 @@ describe('convertAmount', () => {
           const back = convertAmount(convertAmount(amount, metric, imperial), imperial, metric)
           // Half a hundredth of an ounce is under 0.15 g or ml, then a tenth rounds.
           expect(Math.abs(back - amount)).toBeLessThanOrEqual(0.15 + 0.05)
+        },
+      ),
+    )
+  })
+})
+
+describe('entryAmount', () => {
+  it('shows a weighed or measured serving as its amount, in the units chosen (decision 0043)', () => {
+    expect(entryAmount(0.8, { size: 100, unit: 'g' }, false)).toEqual({
+      kind: 'measured',
+      amount: 80,
+      unit: 'g',
+    })
+    expect(entryAmount(1, { size: 250, unit: 'ml' }, false)).toEqual({
+      kind: 'measured',
+      amount: 250,
+      unit: 'ml',
+    })
+    expect(entryAmount(0.25, { size: 1, unit: 'kg' }, false)).toEqual({
+      kind: 'measured',
+      amount: 250,
+      unit: 'g',
+    })
+    expect(entryAmount(0.8, { size: 100, unit: 'g' }, true)).toEqual({
+      kind: 'measured',
+      amount: 2.82,
+      unit: 'oz',
+    })
+    expect(entryAmount(1, { size: 250, unit: 'ml' }, true)).toEqual({
+      kind: 'measured',
+      amount: 8.45,
+      unit: 'fl oz',
+    })
+  })
+
+  it('counts pieces by their unit, without the weight in brackets', () => {
+    expect(entryAmount(3, { size: 1, unit: 'piece' }, false)).toEqual({
+      kind: 'count',
+      servings: 3,
+      size: 1,
+      unit: 'piece',
+    })
+    expect(entryAmount(2, { size: 1, unit: 'medium (118 g)' }, true)).toEqual({
+      kind: 'count',
+      servings: 2,
+      size: 1,
+      unit: 'medium',
+    })
+    expect(entryAmount(1.5, { size: 1, unit: 'tbsp, ground (7 g)' }, false)).toEqual({
+      kind: 'count',
+      servings: 1.5,
+      size: 1,
+      unit: 'tbsp, ground',
+    })
+    expect(entryAmount(1, { size: 1, unit: 'cup (240 g' }, false)).toEqual({
+      kind: 'count',
+      servings: 1,
+      size: 1,
+      unit: 'cup 240 g',
+    })
+  })
+
+  it('keeps the serving size when a serving is more than one piece', () => {
+    expect(entryAmount(2, { size: 2, unit: 'slice' }, false)).toEqual({
+      kind: 'count',
+      servings: 2,
+      size: 2,
+      unit: 'slice',
+    })
+  })
+
+  it('falls back to servings for recipes, quick adds, older entries, and a unit that is only a bracket', () => {
+    expect(entryAmount(1, null, false)).toEqual({ kind: 'servings', servings: 1 })
+    expect(entryAmount(1.5, null, true)).toEqual({ kind: 'servings', servings: 1.5 })
+    expect(entryAmount(2, { size: 1, unit: ' (30 g) ' }, false)).toEqual({
+      kind: 'servings',
+      servings: 2,
+    })
+    expect(entryAmount(2, { size: 1, unit: '  ' }, false)).toEqual({
+      kind: 'servings',
+      servings: 2,
+    })
+  })
+
+  const servingsArb = fc.integer({ min: 1, max: 100_000 }).map((hundredths) => hundredths / 100)
+  const measuredUnitArb = fc.constantFrom('g', 'ml', 'kg', 'l', 'oz', 'fl oz', 'Grams')
+
+  it('matches the amount the entry dialog starts with, for any measured serving', () => {
+    fc.assert(
+      fc.property(
+        servingsArb,
+        fc.integer({ min: 1, max: 100_000 }).map((tenths) => tenths / 10),
+        measuredUnitArb,
+        fc.boolean(),
+        (servings, size, unit, imperial) => {
+          const portion = weightPerServing(size, unit)
+          if (!portion) return false
+          const shown = amountUnitsFor(portion.unit)[imperial ? 1 : 0]
+          expect(entryAmount(servings, { size, unit }, imperial)).toEqual({
+            kind: 'measured',
+            amount: amountInUnit(servings, portion, shown),
+            unit: shown,
+          })
+          return true
+        },
+      ),
+    )
+  })
+
+  it('keeps the servings logged and never shows a bracket, for any other serving', () => {
+    fc.assert(
+      fc.property(
+        servingsArb,
+        fc.integer({ min: 1, max: 1000 }),
+        fc.string({ minLength: 0, maxLength: 20 }),
+        fc.boolean(),
+        (servings, size, unit, imperial) => {
+          fc.pre(!isMeasuredByWeight(unit))
+          const shown = entryAmount(servings, { size, unit }, imperial)
+          expect(shown.kind).not.toBe('measured')
+          if (shown.kind === 'measured') return
+          expect(shown.servings).toBe(servings)
+          if (shown.kind === 'count') {
+            expect(shown.unit).not.toMatch(/[()]/)
+            expect(shown.unit).toBe(shown.unit.trim())
+            expect(shown.unit).not.toBe('')
+          }
         },
       ),
     )

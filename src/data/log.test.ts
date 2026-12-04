@@ -160,9 +160,28 @@ describe('entriesOn', () => {
         carbsG: 20,
         fatG: 3,
         portion: { amount: 40, unit: 'g' },
+        serving: { size: 40, unit: 'g' },
         perServing: { kcal: 150, proteinG: 5, carbsG: 20, fatG: 3 },
       },
     ])
+  })
+
+  it('gives a recipe entry no serving, since a recipe serving has no unit', async () => {
+    const food = await addOats()
+    const recipe = await createRecipe(db, time.clock, userId, {
+      name: 'Porridge',
+      servings: 4,
+      items: [{ foodId: food.id, servings: 2 }],
+    })
+    await logRecipe(db, time.clock, userId, {
+      date: '2026-11-20',
+      meal: 'breakfast',
+      recipe,
+      servings: 1,
+    })
+
+    const [entry] = await entriesOn(db, '2026-11-20')
+    expect(entry).toMatchObject({ name: 'Porridge', portion: null, serving: null })
   })
 })
 

@@ -238,6 +238,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         targets={targets}
         week={week}
         locale={locale}
+        units={units}
         onAdd={(meal) => setDialog({ kind: 'add', meal })}
         onCopy={(meal) => setDialog({ kind: 'copy', meal })}
         onCopyDay={() => setDialog({ kind: 'copyDay' })}

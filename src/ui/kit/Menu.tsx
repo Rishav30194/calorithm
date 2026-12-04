@@ -95,7 +95,14 @@ export const Menu = ({ label, children }: Props) => {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={toggle}
-        className="relative z-20 flex size-11 shrink-0 items-center justify-center rounded-control text-accent"
+        // Above the layer only while open: closed, it would also sit above the bottom
+        // navigation as the page scrolls under it.
+        className={[
+          'flex size-11 shrink-0 items-center justify-center rounded-control text-accent',
+          open && 'relative z-20',
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <EllipsisIcon />
       </button>
@@ -120,11 +127,22 @@ export const Menu = ({ label, children }: Props) => {
 
 const itemClass = 'flex min-h-11 w-full items-center px-4 text-left hover:bg-surface'
 
-export const MenuButton = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => {
+export const MenuButton = ({
+  onClick,
+  children,
+  label,
+}: {
+  onClick: () => void
+  children: ReactNode
+  // A fuller name where the text alone is ambiguous, such as "Copy from… into Breakfast"; it
+  // starts with the visible text, so speech control users can say what they see.
+  label?: string
+}) => {
   const choose = useContext(CloseContext)
   return (
     <button
       type="button"
+      aria-label={label}
       onClick={() => {
         choose()
         onClick()

@@ -59,15 +59,21 @@ export const strings = {
       carbsAndFat,
     },
     meals: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' },
-    add: 'Add',
     addTo: (meal: string) => `Add to ${meal}`,
+    // The menu beside a meal's + button, holding Copy from….
+    mealMenu: (meal: string) => `${meal} options`,
     copyFrom: 'Copy from…',
     // Starts with the visible text, so speech control users can say what they see.
     copyFromLabel: (meal: string) => `Copy from… into ${meal}`,
     copyInto: (meal: string) => `Copy into ${meal}`,
     emptyMeal: 'Nothing logged yet.',
     servings: (amount: string, one: boolean) => (one ? `${amount} serving` : `${amount} servings`),
-    entryDetail: (servings: string, nutrients: string) => `${servings} · ${nutrients}`,
+    // A count of pieces, as "3 × piece", or "2 × 2 slice" when a serving is more than one; the
+    // unit is free text, so no plural is guessed.
+    count: (servings: string, size: string | null, unit: string) =>
+      size === null ? `${servings} × ${unit}` : `${servings} × ${size} ${unit}`,
+    kcalAndProtein: (kcal: string, protein: string) => `${kcal} · ${protein} protein`,
+    proteinOnly: (protein: string) => `${protein} protein`,
     missingCarbsOrFat: 'Some foods here have no carbs or fat set, so those totals are partial.',
     complete: 'I logged everything I ate this day',
     completeHint: 'Only complete days count toward your weekly estimate.',

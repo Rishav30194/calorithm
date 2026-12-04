@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { removeBuiltInCopies } from './database'
+import { clearDaysOf, removeBuiltInCopies } from './database'
 import { expectNoAxeViolations, seedUser, signIn } from './helpers'
 
 // The local database keeps rows between runs, and the phone and desktop projects share the
@@ -65,9 +65,42 @@ test('a saved food is logged in two taps from the log screen (phase 3 criterion)
   const picker = page.getByRole('dialog', { name: 'Add to Breakfast' })
   await picker.getByRole('button', { name: new RegExp(`^${oats}`) }).click() // Tap 2.
 
+  // The food's serving is 40 of "bowl (40 g)", so a count of servings shows (phase 25).
   await expect(
     meal(page, 'Breakfast').getByRole('button', { name: new RegExp(`^${oats}`) }),
-  ).toContainText('1 serving · 150 kcal · 5 g protein')
+  ).toContainText('1 × 40 bowl, 150 kcal, 5 g protein')
+})
+
+// Phase 25 criterion. "Today" is a fixed past day, so no other test's entries land on it, and
+// a past moment keeps the sign-in session from looking expired.
+test('today’s summary and a breakfast of three fit a 360 by 780 screen (phase 25 criterion)', async ({
+  page,
+}) => {
+  const today = new Date(Date.UTC(2012, 0, 1) + Math.floor(Math.random() * 3_000) * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+  clearDaysOf(seedUser.id, today, today)
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`))
+  await page.setViewportSize({ width: 360, height: 780 })
+  await signIn(page)
+  // Names of a usual length: a longer one wraps its amount onto a line of its own.
+  const short = (name: string) => `${name} ${Math.random().toString(36).slice(2, 6)}`
+  const foods = [short('Oats'), short('Milk'), short('Banana')]
+  for (const food of foods) await addFood(page, food, '150')
+  await openDay(page, null)
+  await expect(page.getByRole('heading', { name: 'Today', level: 2 })).toBeVisible()
+  for (const food of foods) await logFromSearch(page, 'Breakfast', food)
+  await expect(meal(page, 'Breakfast').getByRole('listitem')).toHaveCount(3)
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const nav = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
+  const summary = await page.getByRole('region', { name: 'Day total' }).boundingBox()
+  const breakfast = await meal(page, 'Breakfast').boundingBox()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect(nav && summary && breakfast).toBeTruthy()
+  if (!nav || !summary || !breakfast) return
+  expect(summary.y).toBeGreaterThanOrEqual(0)
+  expect(breakfast.y + breakfast.height).toBeLessThanOrEqual(nav.y)
 })
 
 // Phase 14: 70 g of a 100 g food is 0.7 servings, set when picked and again when edited.
@@ -95,7 +128,7 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
   await expect(picker.getByRole('status')).toContainText('116 kcal · 21.7 g protein')
   await picker.getByRole('button', { name: 'Log' }).click()
   await expect(picker).toHaveCount(0)
-  await expect(meal(page, 'Lunch')).toContainText('0.7 servings · 116 kcal')
+  await expect(meal(page, 'Lunch')).toContainText('70 g, 116 kcal')
 
   await meal(page, 'Lunch')
     .getByRole('button', { name: new RegExp(`^${chicken}`) })
@@ -104,7 +137,7 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
   await expect(entry.getByLabel('Amount (g)')).toHaveValue('70')
   await entry.getByLabel('Amount (g)').fill('150')
   await entry.getByRole('button', { name: 'Save' }).click()
-  await expect(meal(page, 'Lunch')).toContainText('1.5 servings · 248 kcal')
+  await expect(meal(page, 'Lunch')).toContainText('150 g, 248 kcal')
 })
 
 test('yesterday’s food is re-logged in one tap, and editing the food leaves the past alone (phase 3 criterion)', async ({
@@ -139,7 +172,7 @@ test('yesterday’s food is re-logged in one tap, and editing the food leaves th
 
   await openDay(page, day)
   await expectDayKcal(page, '300 kcal')
-  await expect(meal(page, 'Lunch')).toContainText('2 servings · 300 kcal')
+  await expect(meal(page, 'Lunch')).toContainText('2 × 40 bowl, 300 kcal')
 })
 
 test('the picker offers recent foods with the servings last logged', async ({ page }) => {
@@ -167,7 +200,7 @@ test('the picker offers recent foods with the servings last logged', async ({ pa
 
   await expect(
     meal(page, 'Dinner').getByRole('button', { name: new RegExp(`^${rice}`) }),
-  ).toContainText('1.5 servings')
+  ).toContainText('1.5 × 40 bowl')
 })
 
 test('a meal is copied from an earlier day', async ({ page }) => {
@@ -182,6 +215,7 @@ test('a meal is copied from an earlier day', async ({ page }) => {
   await logFromSearch(page, 'Breakfast', egg)
 
   await openDay(page, nextDay(day))
+  await page.getByRole('button', { name: 'Breakfast options' }).click()
   await page.getByRole('button', { name: 'Copy from… into Breakfast' }).click()
   const dialog = page.getByRole('dialog', { name: 'Copy into Breakfast' })
   await dialog.getByLabel('From date').fill(day)
@@ -322,6 +356,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectNoAxeViolations(page)
       await page.getByRole('button', { name: 'Cancel' }).click()
 
+      await page.getByRole('button', { name: 'Snacks options' }).click()
       await page.getByRole('button', { name: 'Copy from… into Snacks' }).click()
       await expect(page.getByRole('dialog', { name: 'Copy into Snacks' })).toBeVisible()
       await expectNoAxeViolations(page)

@@ -166,6 +166,20 @@ describe('Menu', () => {
     expect(trigger).toHaveFocus()
   })
 
+  it('names a choice more fully where its text alone is ambiguous', async () => {
+    render(
+      <Menu label="Breakfast options">
+        <MenuButton label="Copy from… into Breakfast" onClick={vi.fn()}>
+          Copy from…
+        </MenuButton>
+      </Menu>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Breakfast options' }))
+    expect(screen.getByRole('button', { name: 'Copy from… into Breakfast' })).toHaveTextContent(
+      'Copy from…',
+    )
+  })
+
   it('closes on Escape and puts focus back on its button', async () => {
     const user = userEvent.setup()
     const { trigger } = setup()
