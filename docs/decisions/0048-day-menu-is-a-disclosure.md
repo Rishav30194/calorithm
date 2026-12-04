@@ -20,7 +20,9 @@ own button, or a choice closes it; Escape and a choice put focus back on the
 button. While it's open, a clear layer covers the page, so a tap outside only closes the menu
 instead of also acting on what's under it; the layer closes it on the tap's click, which comes
 after its pointerdown on a touchscreen. The panel is fixed to the viewport under the button,
-like the layer, and moves with the button on a scroll. On the log screen it
+like the layer, and moves with the button on a scroll; where it would run off the bottom of
+the screen and fits above, it opens above the button instead (added in phase 25, PR 3, for
+the meals' menus). On the log screen it
 sits in the header's action slot (an ellipsis, named **Day options**), which the shell
 leaves empty for the log screen to fill through a portal, since the menu depends on the day.
 

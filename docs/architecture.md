@@ -364,10 +364,10 @@ Phases 15 and 16, decision 0034.
   1 on every surface, and fails on palette colors, bracketed colors or sizes, Tailwind's
   sizes, and hand-written buttons, segmented choices, or cards outside the kit.
 - **Kit:** `src/ui/kit/` holds the shared components: `Button` and `ButtonLink`,
-  `IconButton` and `IconLink`, `Card`, `SectionHeader`, `ListRow`, `SegmentedControl`,
-  `ProgressBar`, `Stat`, `ScreenHeader` (with `HeaderAction`), `Menu` (a disclosure,
-  decision 0048), `Toast`, and `icons.tsx` (copied from Lucide with its licences, decision
-  0045). Components are added when a screen first needs one.
+  `IconButton` and `IconLink`, `Card` (with `CardHeader`), `SectionHeader`, `ListRow`,
+  `SegmentedControl`, `ProgressBar`, `Stat`, `ScreenHeader` (with `HeaderAction`), `Menu` (a
+  disclosure, decision 0048), `Toast`, and `icons.tsx` (copied from Lucide with its
+  licences, decision 0045). Components are added when a screen first needs one.
 - **Shell:** `src/ui/Shell.tsx` gives every route a header (title, back on inner screens, one
   action; the log route gets an empty slot that the log screen fills with its **Day
   options** menu through `HeaderAction`), the tab bar with icons, the toast region inside `<main>` (decision 0047), and
