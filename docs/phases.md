@@ -1782,8 +1782,8 @@ iPhone check passed
 
 ## Phase 25 — The log screen
 
-**Status:** In progress (2026-12-04): PR 1 deployed in 0.41.0 (#98), PR 2 in 0.42.0 (#99);
-PR 3 in 0.43.0 (#100); the user's iPhone check is next
+**Status:** Done (2026-12-04): deployed in 0.41.0 to 0.43.0 (#98 to #100), and the user's
+iPhone check passed
 
 **Goal:** see the day at a glance and add to any meal with one tap.
 
@@ -1805,13 +1805,13 @@ PR 3 in 0.43.0 (#100); the user's iPhone check is next
   the day with its hint.
 
 **Acceptance criteria:**
-- [ ] At 360 by 780 pixels, today's summary and the first meal with three entries fit
+- [x] At 360 by 780 pixels, today's summary and the first meal with three entries fit
   without scrolling.
-- [ ] Every action reachable today is still reachable, by a named control, and works
+- [x] Every action reachable today is still reachable, by a named control, and works
   without swiping.
-- [ ] The amount in a row matches the entry dialog's amount for every unit kind (count,
+- [x] The amount in a row matches the entry dialog's amount for every unit kind (count,
   weight, volume, and quick add), checked by unit tests.
-- [ ] The existing log, selection, copy, and plate browser tests pass with updated names.
+- [x] The existing log, selection, copy, and plate browser tests pass with updated names.
 
 **Plan** (approved 2026-12-04): three PRs, one after the other.
 1. **Day header, day menu, and completion card** (0.41.0): the date between **Previous

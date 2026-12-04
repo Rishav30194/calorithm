@@ -9,20 +9,17 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-12-04): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.43.0** (tag `v0.43.0`, #100). Phases 1 to
 11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 23 and 24 (the first UI and UX phases) are done, and phase 25 is in progress. The hosted project has migrations
+MacroFactor subscription; phases 23 to 25 (the first UI and UX phases) are done. The hosted project has migrations
 through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.43.0 (2026-12-04). Update them when a phase changes what users get. Foods
 from a barcode scan or a nutrition label log one serving without the amount step (decision
 0031); the user is fine with that.
 
-0. **Phase 25 (the log screen) is in progress** (approved 2026-12-04). PR 1 (day menu,
-   chevrons, completion card, 0.41.0, decision 0048) is merged and deployed (#98,
-   2026-12-04). PR 2 (the summary card, 0.42.0) is merged and deployed (#99,
-   2026-12-04). PR 3 (meal cards and entry rows, 0.43.0) is merged and deployed (#100,
-   2026-12-04); the notes under phase 25 in `docs/phases.md` hold the details. Next: the
-   user's iPhone check of the whole phase (the date chevrons, the **Day options** menu,
-   the summary card, the meal cards and their menus, the amounts in rows, and the completion
-   card), then tick its criteria and mark it done. `npm run db:reset` adds the new seeded
+0. **Phase 25 (the log screen) is done** (2026-12-04, 0.41.0 to 0.43.0, #98 to #100,
+   decision 0048), with the user's iPhone check passed. Next: phase 26 (adding food), which
+   needs a plan (files, approach, tests, PR split) and the user's approval before code; its
+   scope and criteria are in `docs/phases.md`. Left from phase 25: the kit's `SectionHeader`
+   is unused, and deleting it needs the user's approval. `npm run db:reset` adds the new seeded
    `layout.user` (the fit test's user) to a local database made before this branch. The day's **Select**, **Copy a day from…**, **Foods**, and
    **Recipes** now sit in the header's **Day options** menu, and each meal's **Copy
    from…** in its own menu (**Breakfast options**); browser tests open the menu first.
