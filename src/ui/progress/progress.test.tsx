@@ -180,6 +180,57 @@ describe('IntakeView', () => {
     )
     expect(within(table).getAllByRole('row')).toHaveLength(31)
   })
+
+  it('reads the latest logged day first, and another day by key', async () => {
+    const lines = { targetKcal: 2000, maintenanceKcal: 2500 }
+    render(
+      <IntakeView
+        days={month({
+          '2026-11-20': { logged: true, kcal: 1800, ...lines },
+          '2026-11-23': lines,
+          '2026-11-24': { logged: true, kcal: 2300, ...lines },
+        })}
+        today={today}
+        locale="en-GB"
+        checkedIn
+      />,
+    )
+    const slider = screen.getByRole('slider', { name: text.chartDay })
+    // The month runs from Mon 26 Oct to Tue 24 Nov, today being Wed 25 Nov.
+    expect(slider).toHaveAttribute('aria-valuenow', '30')
+    expect(slider).toHaveAttribute(
+      'aria-valuetext',
+      text.readout('Tue 24 Nov', '2,300 kcal', '2,000 kcal', '2,500 kcal'),
+    )
+
+    slider.focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(slider).toHaveAttribute(
+      'aria-valuetext',
+      text.readout('Mon 23 Nov', null, '2,000 kcal', '2,500 kcal'),
+    )
+    await userEvent.keyboard('{Home}')
+    expect(slider).toHaveAttribute('aria-valuenow', '1')
+    expect(slider).toHaveAttribute('aria-valuetext', text.readout('Mon 26 Oct', null, null, null))
+    // The same line shows over the chart for sighted users.
+    expect(screen.getByText(text.readout('Mon 26 Oct', null, null, null))).toBeInTheDocument()
+  })
+
+  it('labels round gridlines up to the scale top', () => {
+    // The highest value, 2,300, gives a scale top of 2,500: lines at 0, 1,000, and 2,000.
+    const { container } = render(
+      <IntakeView
+        days={month({ '2026-11-20': { logged: true, kcal: 2300 } })}
+        today={today}
+        locale="en-GB"
+        checkedIn={false}
+      />,
+    )
+    expect(container.querySelectorAll('svg line.stroke-border')).toHaveLength(3)
+    for (const label of ['0', '1,000', '2,000']) {
+      expect(screen.getByText(label, { selector: 'span.absolute' })).toBeInTheDocument()
+    }
+  })
 })
 
 const habitMonth = (marks: Record<string, { complete?: boolean; weighedIn?: boolean }> = {}) =>

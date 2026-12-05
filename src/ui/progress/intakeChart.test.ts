@@ -67,7 +67,24 @@ describe('intakeGeometry', () => {
     expect(path.match(/M/g)).toHaveLength(2)
   })
 
+  it('places each gridline at its value and the centre of each day across the plot', () => {
+    const days = [day('2026-11-01'), day('2026-11-02')]
+    const { grid, centers } = intakeGeometry(days, 2000, [0, 1000, 2000])
+    expect(grid).toEqual([
+      { value: 0, y: top + plotHeight },
+      { value: 1000, y: top + plotHeight / 2 },
+      { value: 2000, y: top },
+    ])
+    expect(centers).toEqual([left + plotWidth / 4, left + (plotWidth * 3) / 4])
+  })
+
   it('draws nothing for no days', () => {
-    expect(intakeGeometry([], 500)).toEqual({ bars: [], targetPath: '', maintenancePath: '' })
+    expect(intakeGeometry([], 500)).toEqual({
+      bars: [],
+      targetPath: '',
+      maintenancePath: '',
+      grid: [],
+      centers: [],
+    })
   })
 })
