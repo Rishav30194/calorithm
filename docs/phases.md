@@ -1914,7 +1914,7 @@ iPhone check passed
 
 ## Phase 26 — Adding food
 
-**Status:** In progress (2026-12-04): PR 1 merged (#102, 0.44.0), PR 2 built
+**Status:** In progress (2026-12-04): PRs 1 and 2 merged (#102 and #103, 0.44.0 and 0.45.0)
 
 **Goal:** find, size, and log a food in as few taps as today or fewer, with less on screen.
 
