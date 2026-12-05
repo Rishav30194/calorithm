@@ -27,11 +27,12 @@ const signOut = {
   deleteAccount: vi.fn(async () => ({ ok: true as const })),
 }
 
-// A form that holds changes once its field isn't empty, and leaves for the foods list when
-// saved, as the food editor does.
+// A form that holds changes once its field isn't empty. Its save waits for the test to
+// finish it, then leaves for the foods list when it succeeds, as the food editor does.
+let finishSave: (saved: boolean) => void = () => {}
 const Form = () => {
   const [name, setName] = useState('')
-  const { allowLeave } = useLeaveGuard(name !== '')
+  const { guardSave } = useLeaveGuard(name !== '')
   return (
     <>
       <label>
@@ -40,10 +41,17 @@ const Form = () => {
       </label>
       <button
         type="button"
-        onClick={() => {
-          window.location.hash = '#/log/foods'
-          allowLeave()
-        }}
+        onClick={() =>
+          void guardSave(
+            () =>
+              new Promise<boolean>((resolve) => {
+                finishSave = (saved) => {
+                  if (saved) window.location.hash = '#/log/foods'
+                  resolve(saved)
+                }
+              }),
+          )
+        }
       >
         Save
       </button>
@@ -124,9 +132,42 @@ describe('leaving a form', () => {
     await userEvent.type(screen.getByLabelText('Name'), 'Oats')
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    act(() => finishSave(true))
 
     expect(await screen.findByText('Foods list')).toBeInTheDocument()
     expect(dialog()).toBeNull()
+  })
+
+  it('doesn’t ask while a save runs, and asks again after one fails', async () => {
+    renderShell()
+    await userEvent.type(screen.getByLabelText('Name'), 'Oats')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await act(async () => finishSave(false))
+    await userEvent.click(weightTab())
+    expect(dialog()).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: strings.leave.stay }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(weightTab())
+    expect(await screen.findByText('Weight screen')).toBeInTheDocument()
+    expect(dialog()).toBeNull()
+  })
+
+  it('leaves by going back after browser back, adding no history entry', async () => {
+    window.location.hash = '#/log/foods'
+    window.location.hash = '#/log/foods/new'
+    renderShell()
+    await userEvent.type(screen.getByLabelText('Name'), 'Oats')
+    const entries = window.history.length
+
+    act(() => window.history.back())
+    await waitFor(() => expect(dialog()).toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: strings.leave.leave }))
+
+    expect(await screen.findByText('Foods list')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/log/foods')
+    expect(window.history.length).toBe(entries)
   })
 
   it('asks the browser before a reload only while the form holds changes', async () => {

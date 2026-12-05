@@ -21,12 +21,15 @@ type Registry = { register: (check: Check) => () => void }
 
 const RegistryContext = createContext<Registry | null>(null)
 
+// Where the user asked to go while a form held changes: by a link, or by browser back or
+// forward, which useRoute has already undone with a new history entry.
+type Pending = { href: string; via: 'link' | 'history' }
+
 export type LeaveGuards = {
   registry: Registry
   // For useRoute: true keeps the screen, since a form asks first (decision 0051).
   shouldStay: (hash: string) => boolean
-  // Where the user asked to go while a form held changes.
-  pending: string | null
+  pending: Pending | null
   leave: () => void
   stay: () => void
 }
@@ -39,9 +42,9 @@ const isPlainClick = (event: MouseEvent): boolean =>
 // closing the tab gets the browser's own question.
 export const useLeaveGuards = (): LeaveGuards => {
   const checks = useRef(new Set<Check>())
-  // The address the user chose to leave for, which passes without asking.
-  const leaving = useRef<string | null>(null)
-  const [pending, setPending] = useState<string | null>(null)
+  // Set by Leave: the next change of address passes without asking.
+  const leaving = useRef(false)
+  const [pending, setPending] = useState<Pending | null>(null)
 
   const blocks = useCallback(() => [...checks.current].some((check) => check()), [])
 
@@ -59,12 +62,12 @@ export const useLeaveGuards = (): LeaveGuards => {
 
   const shouldStay = useCallback(
     (hash: string) => {
-      if (leaving.current !== null && leaving.current === hash) {
-        leaving.current = null
+      if (leaving.current) {
+        leaving.current = false
         return false
       }
       if (!blocks()) return false
-      setPending(hash)
+      setPending({ href: hash, via: 'history' })
       return true
     },
     [blocks],
@@ -77,10 +80,13 @@ export const useLeaveGuards = (): LeaveGuards => {
       const href = link?.getAttribute('href')
       if (!href || href === window.location.hash || !blocks()) return
       event.preventDefault()
-      setPending(href)
+      setPending({ href, via: 'link' })
     }
     const onUnload = (event: BeforeUnloadEvent) => {
-      if (blocks()) event.preventDefault()
+      if (!blocks()) return
+      event.preventDefault()
+      // The older way to ask, for browsers that ignore preventDefault here.
+      event.returnValue = true
     }
     // Capture, so the link is stopped before anything else acts on the tap.
     document.addEventListener('click', onClick, true)
@@ -93,9 +99,12 @@ export const useLeaveGuards = (): LeaveGuards => {
 
   const leave = useCallback(() => {
     if (pending === null) return
-    leaving.current = pending
+    leaving.current = true
     setPending(null)
-    window.location.hash = pending
+    // After back or forward, the form's address was pushed after the one asked for, so going
+    // back one lands there without adding another entry.
+    if (pending.via === 'history') window.history.back()
+    else window.location.hash = pending.href
   }, [pending])
 
   const stay = useCallback(() => setPending(null), [])
@@ -132,8 +141,8 @@ export const LeaveGuardProvider = ({
   </RegistryContext>
 )
 
-// A form calls this with whether it holds unsaved changes, and calls `allowLeave` once a save
-// has gone through and the screen moves on by itself. Outside a provider it does nothing.
+// A form calls this with whether it holds unsaved changes, and runs its save through
+// `guardSave`. Outside a provider it does nothing.
 export const useLeaveGuard = (changed: boolean) => {
   const registry = useContext(RegistryContext)
   const changedNow = useRef(changed)
@@ -145,11 +154,19 @@ export const useLeaveGuard = (changed: boolean) => {
 
   useEffect(() => registry?.register(() => changedNow.current && !allowed.current), [registry])
 
-  // The hash change from the save's own navigation arrives as a later task, so this, run
-  // when the save resolves, is in time for it.
-  const allowLeave = useCallback(() => {
+  // Leaving doesn't ask while the save runs, nor once it succeeds, since a successful save
+  // moves on by itself: the hash change from that arrives as a later task, after this.
+  const guardSave = useCallback(async (save: () => Promise<boolean>): Promise<boolean> => {
     allowed.current = true
+    try {
+      const saved = await save()
+      allowed.current = saved
+      return saved
+    } catch (error) {
+      allowed.current = false
+      throw error
+    }
   }, [])
 
-  return { allowLeave }
+  return { guardSave }
 }

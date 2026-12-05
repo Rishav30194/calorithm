@@ -2085,9 +2085,12 @@ iPhone check passed
   above the tab bar (off in sheets). `useLeaveGuards` in `src/ui/leaveGuard.tsx` lives in
   the shell: a capture-phase click listener stops in-app links, `useRoute(shouldStay)`
   catches back and forward and puts the form's address back with `history.pushState`, and
-  `beforeunload` covers a reload. A form calls `useLeaveGuard(changed)` and `allowLeave()`
-  after a save that moves on; the hash change from that save's own navigation is a later
-  task, so it passes. `foodFormChanged` and `recipeFormChanged` in `src/ui/food/forms.ts`
+  `beforeunload` covers a reload; **Leave** after back or forward goes back one entry, so
+  history gains nothing, and `useScrollMemory` sets `history.scrollRestoration` to
+  `manual`. A form calls `useLeaveGuard(changed)` and runs its save through `guardSave`,
+  which lets leaving pass while the save runs and after it succeeds; the editors' screens
+  navigate after a save only while still shown. `FieldRow` with `TextField inRow` lays
+  fields side by side on a shared CSS subgrid, so inputs line up when one label wraps. `foodFormChanged` and `recipeFormChanged` in `src/ui/food/forms.ts`
   say whether an editor holds changes (ingredients by food, in any order). The food form's
   four nutrients are a 2 by 2 grid. `Modal` now reopens after Chrome's second Escape, as
   `Sheet` does, since the leave dialog is one.

@@ -97,9 +97,12 @@ test('leaving a changed food asks first; leaving an unchanged one doesn’t', as
   await expect(leaveDialog).toBeHidden()
   await expect(page.getByRole('heading', { name: 'New food', level: 1 })).toBeVisible()
 
-  // Browser back is asked about too, and the form keeps what was typed.
+  // Browser back is asked about too, and the form keeps what was typed and where it was.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  const scrolled = await page.evaluate(() => window.scrollY)
   await page.goBack()
   await expect(leaveDialog).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
   await page.getByRole('button', { name: 'Keep editing' }).click()
   await expect(page.getByLabel('Name')).toHaveValue(/^Unsaved/)
 

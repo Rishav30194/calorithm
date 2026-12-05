@@ -69,7 +69,7 @@ export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, bui
   const [archiveFailed, setArchiveFailed] = useState(false)
   // What the form opened with; leaving asks first once the values differ from it.
   const [opened] = useState(() => ({ name, servings, items }))
-  const { allowLeave } = useLeaveGuard(recipeFormChanged({ name, servings, items }, opened))
+  const { guardSave } = useLeaveGuard(recipeFormChanged({ name, servings, items }, opened))
   const form = useRef<HTMLFormElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
 
@@ -157,10 +157,9 @@ export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, bui
     setErrors({})
     setItemErrors({})
     setSaving(true)
-    const saved = await onSave(parsed.input).catch(() => false)
+    const saved = await guardSave(() => onSave(parsed.input)).catch(() => false)
     setSaving(false)
-    if (saved) allowLeave()
-    else setFailed(true)
+    if (!saved) setFailed(true)
   }
 
   return (

@@ -65,7 +65,7 @@ export const TextField = ({
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={error || invalid ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className="rounded-control border border-control bg-bg px-3 py-2 text-body disabled:opacity-60 aria-[invalid=true]:border-danger"
+          className="row-start-3 rounded-control border border-control bg-bg px-3 py-2 text-body disabled:opacity-60 aria-[invalid=true]:border-danger"
         />
       ) : (
         <input

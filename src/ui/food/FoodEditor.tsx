@@ -23,7 +23,7 @@ export const FoodEditor = ({ food, locale, onSave, onSetArchived }: Props) => {
   // What the form opened with; leaving asks first once the values differ from it.
   const [initial] = useState(() => (food ? foodValues(food, locale) : emptyFoodValues))
   const [values, setValues] = useState(initial)
-  const { allowLeave } = useLeaveGuard(foodFormChanged(values, initial))
+  const { guardSave } = useLeaveGuard(foodFormChanged(values, initial))
 
   const toggleArchived = async (archived: boolean) => {
     setArchiving(true)
@@ -55,11 +55,7 @@ export const FoodEditor = ({ food, locale, onSave, onSetArchived }: Props) => {
           )
         }
         onValuesChange={setValues}
-        onSave={async (input) => {
-          const saved = await onSave(input)
-          if (saved) allowLeave()
-          return saved
-        }}
+        onSave={(input) => guardSave(() => onSave(input))}
         stickyActions
       />
       {food && (

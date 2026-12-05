@@ -21,12 +21,16 @@ changes with `useLeaveGuard(changed)`. Each way out is caught where it can be:
   address changes, and the dialog asks. **Leave** then sets the address; **Keep editing**
   leaves everything as it was, with no history entry added.
 - **Back and forward:** `useRoute` asks the guards on each `hashchange`. If a form holds
-  changes, the screen stays, the form's own address goes back as a new history entry
-  (`history.pushState`, which fires no `hashchange`), and the dialog asks.
+  changes, the screen stays, the form's own address is pushed after the one asked for
+  (`history.pushState`, which fires no `hashchange`), and the dialog asks. **Leave** then
+  goes back one entry, to the address asked for, so it adds no entry of its own. The app
+  sets `history.scrollRestoration` to `manual`, since it places each screen itself, so the
+  browser doesn't scroll the form to the other entry's position.
 - **Reload and closing:** `beforeunload` asks with the browser's own question.
 
-A save that moves on by itself calls `allowLeave()` once it succeeds, so its own navigation
-passes. The confirm is a small dialog: **Keep editing**, and **Leave** in the danger style,
+A form runs its save through `guardSave`: leaving doesn't ask while the save runs, nor
+after it succeeds, since a successful save moves on by itself; a failed save asks again.
+A save that finishes after the user has left doesn't navigate. The confirm is a small dialog: **Keep editing**, and **Leave** in the danger style,
 since what was typed is lost. It applies to the food and recipe editors and the settings
 sections; the weigh-in row and the sheets don't ask, since closing a sheet is already a
 choice.
@@ -42,7 +46,8 @@ choice.
 ## Consequences
 
 - One hook per form; the shell does the rest, and screens without forms are untouched.
-- After a declined back, the entry you came from is replaced by the form's, so the forward
-  history is gone. Pressing back again asks again.
+- After a declined back the history still reads `[list, form]`, but any entries after the
+  form are gone; pressing back again asks again. A declined forward leaves
+  `[form, next, form]`.
 - iOS Safari mostly ignores `beforeunload`, so a reload or closing the app there doesn't
   ask (unverified on the device). Revisit if the app moves to History API routes.

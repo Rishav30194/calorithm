@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 
 type Props = {
   children: ReactNode
-  // On a screen with the tab bar: the actions stay in view above it while a long form
-  // scrolls. Off in a sheet, which has no tab bar.
+  // On a screen with the tab bar: the actions stay in view above it (its 56-pixel row and
+  // 1-pixel border) while a long form scrolls. Off in a sheet, which has no tab bar.
   sticky?: boolean
 }
 
@@ -12,7 +12,7 @@ export const FormActions = ({ children, sticky = false }: Props) => (
   <div
     className={
       sticky
-        ? 'sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 flex flex-col gap-2 border-t border-divider bg-bg px-4 py-3'
+        ? 'sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] -mx-4 flex flex-col gap-2 border-t border-divider bg-bg px-4 py-3'
         : 'flex flex-col gap-2'
     }
   >
