@@ -6,31 +6,38 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-04, late): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.46.0** (tag `v0.46.0`, #104). Phases 1 to
+Where things stand (2026-12-04, end of session): the app is live at
+`https://rishav30194.github.io/calorithm/` as **0.47.0** (tag `v0.47.0`, #106). Phases 1 to
 11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.46.0
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.47.0
 (2026-12-04); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 1 of 4 built, not pushed.** The plan
-   was approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1
-   (0.47.0, decision 0051) is on `feature/phase-27-forms`, two commits: kit `TextField`
-   (moved), `SelectField`, `ChoiceGroup`, `FieldRow`, and `FormActions`; asking before
-   leaving a changed food or recipe (`src/ui/leaveGuard.tsx`); the food form's nutrients
-   as a 2 by 2 grid. `/code-review` ran and its 8 findings are fixed (the PR description
-   must list them); `check:full` passed after `npm run db:reset` (198 browser tests, all
-   passed; first load 195.9 kB, up 1.6 kB). Next: the user asks for push, PR, and merge;
-   then PR 2 (settings as sections) on a branch from the merged main. The PR 2 profile
+0. **Now: phase 27 (forms, foods, and settings), PR 1 of 4 merged.** The plan was
+   approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0,
+   #106, decision 0051) is live (tag `v0.47.0`): kit `TextField` (moved), `SelectField`,
+   `ChoiceGroup`, `FieldRow`, and `FormActions`; asking before leaving a changed food or
+   recipe (`src/ui/leaveGuard.tsx`); the food form's nutrients as a 2 by 2 grid.
+   **Next: PR 2 (0.48.0, settings as sections)**, to start in a new session on a new
+   branch `feature/phase-27-settings` from `main`. Before coding PR 2, read phase 27's plan item 2 and the
+   settings code: `src/ui/Shell.tsx` (`Settings`, `headerFor`), `src/ui/SignedIn.tsx`
+   (`SyncSettings`), `src/ui/routes.ts`, `src/ui/profile/` (`ProfileForm.tsx`,
+   `parse.ts`), `UnitsSetting.tsx`, `SyncPanel.tsx`, and `src/ui/backup/`, and the
+   browser tests `profile`, `account`, `backup`, `session`, and `checkin` that open
+   settings. The plan is approved, so no new approval is needed for PR 2's scope; run
+   `npm run screenshots` from the branch before the first code change. The PR 2 profile
    split uses `ChoiceGroup`, `SelectField`, `FieldRow` (feet and inches), and
    `useLeaveGuard` with `guardSave`; each section's save must leave other sections' fields
-   out of the changes (unit tests). Rules for every UI and UX phase: no schema change, no
+   out of the changes (unit tests). The checks that span sections (a new calorie floor
+   against the saved higher-day extra, and the goal weight against today's trend) keep
+   reading the other section's saved value, as `ProfileForm` does now. The browser tests
+   need `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves
+   the last build. Rules for every UI and UX phase: no schema change, no
    new stored data, and no change to a calculation; a phase that finds it needs one stops
    and asks. Keep the CoFID attribution statement wherever its values show. Run
-   `npm run screenshots` before and after each UI PR (the PR 1 baseline is in the session
-   scratchpad, gone after a reboot; take a new one from `main` if needed). The
+   `npm run screenshots` before and after each UI PR. The
    session-start hook names phase 12 as current, since it picks the first phase not done;
    phase 12 stays on hold, so read this item instead.
 1. **How the UI work goes** (phases 23 to 26 done; 27 to 29 left, all planned in
@@ -51,7 +58,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 194.3 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 195.9 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -62,7 +69,8 @@ with that.
    Changes to `.github/workflows/` need the user's approval. Other open items, for the user
    to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
    when the subscription arrives.
-3. Phases done in recent sessions, for reference: 26 (adding food, 0.44.0 to 0.46.0, #102
+3. Phases done in recent sessions, for reference: 27 is in progress (PR 1, 0.47.0, #106,
+   decision 0051: kit form pieces and asking before leaving a changed form), 26 (adding food, 0.44.0 to 0.46.0, #102
    to #104, decisions 0049 and 0050; the plate bar hides while a source panel is open, a
    change from the scope that the user's iPhone check accepted), 25 (the log screen, 0.41.0 to 0.43.0,
    #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,
@@ -192,7 +200,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 194.3 kB of the 250 kB budget (0.46.0, 2026-12-04, decision 0044); the log,
+- First-load JavaScript is 195.9 kB of the 250 kB budget (0.47.0, 2026-12-04, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
