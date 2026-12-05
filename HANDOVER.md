@@ -15,7 +15,7 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), PR 2 of 4 deployed.** The plan
+0. **Now: phase 28 (check-in and progress visuals), PR 3 of 4 built.** The plan
    (approved 2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and
    habits, 0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart.
    PR 1 (the check-in, decision 0055) shipped as **0.51.0** (#117, tag `v0.51.0`,
@@ -23,9 +23,15 @@ with that.
    line's start, the trend at the earliest check-in in the latest run heading for the current
    goal weight. PR 2 (this week and habits, decision 0056) is live as **0.52.0** (#119, tag
    `v0.52.0`, 2026-12-05); `/code-review` found five, four fixed, and the habit card titles
-   sharing the **Habits** heading's size kept, since the cards group them. **Next:** the
-   user's iPhone check of 0.52.0 (the week card, dimmed days ahead with empty bars,
-   today's band, habit cards, today's ring), then PR 3 (the intake chart) on a new branch.
+   sharing the **Habits** heading's size kept, since the cards group them; it passed the
+   user's iPhone check. PR 3 (the intake chart, 0.53.0, decision 0057) is built on
+   `feature/phase-28-intake-chart` (`/code-review` found six: five fixed, the VoiceOver
+   claim marked unverified; say so in the PR). **Next:** push and the PR when the user asks, then the
+   user's iPhone check of 0.53.0 (tap and drag along the chart, a vertical scroll starting on
+   the chart leaving the day alone, the readout line, gridline labels, the picked day's
+   outline, and VoiceOver's swipe up and down on the chart, which is unverified: it relies on
+   Safari sending arrow keys to a web slider), then PR 4 (the
+   weight chart) on a new branch, reusing `src/ui/chart/`.
    At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
    they did before PR 2; letting the table size itself and the squares shrink made it worse
    (decision 0056), so phase 29's text-size work owns a stacked layout for them. The screenshot

@@ -101,7 +101,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       const intake = page.getByRole('region', { name: 'Last 30 days' })
       await expect(intake.getByText('Average 420 kcal over 1 logged day.')).toBeVisible()
-      await expect(intake.locator('svg rect')).toHaveCount(1)
+      await expect(intake.locator('svg rect.fill-kcal')).toHaveCount(1)
+
+      // The chart's slider starts on the latest logged day, yesterday.
+      const slider = intake.getByRole('slider', { name: 'Day in the chart' })
+      await expect(slider).toHaveAttribute('aria-valuenow', '30')
+      await expect(slider).toHaveAttribute('aria-valuetext', /: 420 kcal eaten$/)
+      await slider.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(slider).toHaveAttribute('aria-valuetext', /: not logged$/)
+      // A tap near the left edge picks the first day.
+      await slider.click({ position: { x: 3, y: 20 } })
+      await expect(slider).toHaveAttribute('aria-valuenow', '1')
+
       await intake.getByText('Show each day', { exact: true }).click()
       await expect(intake.getByRole('row')).toHaveCount(31)
       await expect(intake.getByRole('row').nth(1)).toContainText('420')

@@ -832,6 +832,19 @@ export const strings = {
       `Bar chart of kcal eaten each day from ${from} to ${to}${
         withLines ? ', with the target and maintenance as lines' : ''
       }. The table under “Show each day” lists the same values.`,
+    // The slider that picks one day of a chart to read (decision 0057).
+    chartDay: 'Day in the chart',
+    // One day's values, read aloud as the slider's value and shown over the chart. Each
+    // amount is a formatted kcal; eaten is null for a day not logged, a line null without one.
+    readout: (
+      day: string,
+      eaten: string | null,
+      target: string | null,
+      maintenance: string | null,
+    ) =>
+      `${day}: ${eaten === null ? 'not logged' : `${eaten} eaten`}${
+        target === null ? '' : `, target ${target}`
+      }${maintenance === null ? '' : `, maintenance ${maintenance}`}`,
     legendEaten: 'Eaten',
     legendTarget: 'Target',
     legendMaintenance: 'Maintenance',

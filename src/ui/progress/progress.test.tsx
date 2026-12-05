@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { addDays } from '@/domain/dates'
 import type { DayProgress } from '@/domain/progress'
@@ -179,6 +179,136 @@ describe('IntakeView', () => {
       `Sat 21 Nov${text.notLogged}2,0002,500`,
     )
     expect(within(table).getAllByRole('row')).toHaveLength(31)
+  })
+
+  it('reads the latest logged day first, and another day by key', async () => {
+    const lines = { targetKcal: 2000, maintenanceKcal: 2500 }
+    render(
+      <IntakeView
+        days={month({
+          '2026-11-20': { logged: true, kcal: 1800, ...lines },
+          '2026-11-23': lines,
+          '2026-11-24': { logged: true, kcal: 2300, ...lines },
+        })}
+        today={today}
+        locale="en-GB"
+        checkedIn
+      />,
+    )
+    const slider = screen.getByRole('slider', { name: text.chartDay })
+    // The month runs from Mon 26 Oct to Tue 24 Nov, today being Wed 25 Nov.
+    expect(slider).toHaveAttribute('aria-valuenow', '30')
+    expect(slider).toHaveAttribute(
+      'aria-valuetext',
+      text.readout('Tue 24 Nov', '2,300 kcal', '2,000 kcal', '2,500 kcal'),
+    )
+
+    slider.focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(slider).toHaveAttribute(
+      'aria-valuetext',
+      text.readout('Mon 23 Nov', null, '2,000 kcal', '2,500 kcal'),
+    )
+    await userEvent.keyboard('{Home}')
+    expect(slider).toHaveAttribute('aria-valuenow', '1')
+    expect(slider).toHaveAttribute('aria-valuetext', text.readout('Mon 26 Oct', null, null, null))
+    // The same line shows over the chart for sighted users.
+    expect(screen.getByText(text.readout('Mon 26 Oct', null, null, null))).toBeInTheDocument()
+  })
+
+  describe('picking a day by pointer', () => {
+    const days = month({ '2026-11-24': { logged: true, kcal: 2300 } })
+    // A chart 300 pixels wide: x 0 is the first day's slot, Mon 26 Oct.
+    const slider = () => {
+      const element = screen.getByRole('slider', { name: text.chartDay })
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 200))
+      return element
+    }
+    const show = () =>
+      render(<IntakeView days={days} today={today} locale="en-GB" checkedIn={false} />)
+
+    it('picks at once with the mouse, but not with another button', () => {
+      show()
+      const chart = slider()
+      fireEvent.pointerDown(chart, { pointerType: 'mouse', isPrimary: true, button: 2, clientX: 0 })
+      expect(chart).toHaveAttribute('aria-valuenow', '30')
+      fireEvent.pointerDown(chart, { pointerType: 'mouse', isPrimary: true, button: 0, clientX: 0 })
+      expect(chart).toHaveAttribute('aria-valuenow', '1')
+    })
+
+    it('picks with a tap or a sideways drag, but not when the page scrolls', () => {
+      show()
+      const chart = slider()
+      const finger = { pointerType: 'touch', isPrimary: true, button: 0, pointerId: 7 }
+      // The browser takes a vertical swipe for the page's scroll.
+      fireEvent.pointerDown(chart, { ...finger, clientX: 0, clientY: 50 })
+      fireEvent.pointerCancel(chart, finger)
+      expect(chart).toHaveAttribute('aria-valuenow', '30')
+      // A tap.
+      fireEvent.pointerDown(chart, { ...finger, clientX: 0, clientY: 50 })
+      fireEvent.pointerUp(chart, { ...finger, clientX: 0, clientY: 50 })
+      expect(chart).toHaveAttribute('aria-valuenow', '1')
+      // A drag from the middle to the right end.
+      fireEvent.pointerDown(chart, { ...finger, clientX: 150, clientY: 50 })
+      fireEvent.pointerMove(chart, { ...finger, clientX: 299, clientY: 52 })
+      expect(chart).toHaveAttribute('aria-valuenow', '30')
+    })
+
+    it('keeps the picked day when the range moves on', () => {
+      const { rerender } = show()
+      const chart = slider()
+      // x 15 is the second slot of 30 across 300 pixels: Tue 27 Oct.
+      fireEvent.pointerDown(chart, {
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        clientX: 15,
+      })
+      const picked = text.readout('Tue 27 Oct', null, null, null)
+      expect(chart).toHaveAttribute('aria-valuetext', picked)
+      // Past midnight the range starts a day later, so Tue 27 Oct is now first.
+      const later = (from: readonly DayProgress[]) =>
+        from.map((day) => ({ ...day, date: addDays(day.date, 1) }))
+      rerender(
+        <IntakeView
+          days={later(days)}
+          today={addDays(today, 1)}
+          locale="en-GB"
+          checkedIn={false}
+        />,
+      )
+      expect(chart).toHaveAttribute('aria-valuetext', picked)
+      expect(chart).toHaveAttribute('aria-valuenow', '1')
+      // Once it leaves the range, the readout goes back to the latest logged day.
+      rerender(
+        <IntakeView
+          days={later(later(days))}
+          today={addDays(today, 2)}
+          locale="en-GB"
+          checkedIn={false}
+        />,
+      )
+      expect(chart).toHaveAttribute(
+        'aria-valuetext',
+        text.readout('Thu 26 Nov', '2,300 kcal', null, null),
+      )
+    })
+  })
+
+  it('labels round gridlines up to the scale top', () => {
+    // The highest value, 2,300, gives a scale top of 2,500: lines at 0, 1,000, and 2,000.
+    const { container } = render(
+      <IntakeView
+        days={month({ '2026-11-20': { logged: true, kcal: 2300 } })}
+        today={today}
+        locale="en-GB"
+        checkedIn={false}
+      />,
+    )
+    expect(container.querySelectorAll('svg line.stroke-border')).toHaveLength(3)
+    for (const label of ['0', '1,000', '2,000']) {
+      expect(screen.getByText(label, { selector: 'span.absolute' })).toBeInTheDocument()
+    }
   })
 })
 

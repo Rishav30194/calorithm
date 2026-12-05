@@ -76,3 +76,4 @@ change a decision, write a new record that supersedes the old one.
 | [0054](0054-weight-screen-layout.md) | Weight screen: a trend card, a one-row weigh-in, and weigh-ins by month | Accepted |
 | [0055](0055-checkin-layout-and-goal-start.md) | Check-in: the targets as the main card, and a goal line from where the goal began | Accepted |
 | [0056](0056-week-rows-and-habit-today.md) | This week stays a table, days ahead are dimmed with the muted color, and today's habit square is ringed | Accepted |
+| [0057](0057-chart-readout-as-a-slider.md) | A chart's value readout is a slider, and its lines keep the text and muted colors | Accepted |

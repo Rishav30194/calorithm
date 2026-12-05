@@ -2144,8 +2144,8 @@ the user's iPhone check of each PR passed
 ## Phase 28 — Check-in and progress visuals
 
 **Status:** In progress: PR 1 (the check-in) deployed in 0.51.0 (#117) and checked on the
-user's iPhone (2026-12-05); PR 2 (this week and habits) deployed in 0.52.0 (#119), waiting
-for the user's iPhone check
+user's iPhone (2026-12-05); PR 2 (this week and habits) deployed in 0.52.0 (#119) and
+checked on the user's iPhone (2026-12-05); PR 3 (the intake chart, 0.53.0) built
 
 **Goal:** the numbers that drive the targets read at a glance.
 
@@ -2200,6 +2200,17 @@ for the user's iPhone check
   carries `data-today` and a ring (`outline-2 outline-offset-2 outline-text`). The kit's
   `ProgressBar` lost its `thin` option, which had no other use. At 200% text both views
   still overflow a 360-pixel screen, as before; phase 29 owns that layout.
+- PR 3 (0.53.0), decision 0057: `src/ui/chart/` holds `ticks` (round gridline values),
+  `indexForKey` and `slotAt` (how the readout moves), and `useChartReadout` (the picked day
+  and the slider's handlers). The intake chart moved into `IntakeBars.tsx` (a separate name,
+  since `intakeChart.ts` differs only in case): a `role="slider"` element named **Day in the
+  chart** with the day's line as `aria-valuetext`, the same line shown above it, the picked
+  slot outlined in the text color, gridlines in the border color with text labels in a
+  column beside it, a 14 rem height with `preserveAspectRatio="none"` and
+  `non-scaling-stroke`, bars in the kcal color, and the lines over halos in the card's
+  color. **Show each day** is the kit's `Disclosure`. `intakeGeometry` also returns each
+  gridline's height and each day's centre. The screenshot history has no check-in, so the
+  gallery shows no target or maintenance line; the unit tests cover them.
 
 ## Phase 29 — Polish and quality pass
 

@@ -1,6 +1,6 @@
 import type { DayProgress } from '@/domain/progress'
 
-export const INTAKE_CHART = { width: 320, height: 160, left: 4, right: 4, top: 8, bottom: 4 }
+export const INTAKE_CHART = { width: 320, height: 220, left: 4, right: 4, top: 8, bottom: 4 }
 
 export type Bar = { date: string; x: number; y: number; width: number; height: number }
 
@@ -10,12 +10,20 @@ export type IntakeGeometry = {
   // SVG paths of the target and maintenance as steps, one per day; empty without any.
   targetPath: string
   maintenancePath: string
+  // Each gridline's kcal and height, and each day's centre across the plot, for the readout.
+  grid: { value: number; y: number }[]
+  centers: number[]
 }
 
 const round = (value: number) => Math.round(value * 10) / 10
 
 // Places each day in an equal slot across the chart, and kcal from 0 at the bottom to `top`.
-export const intakeGeometry = (days: readonly DayProgress[], topKcal: number): IntakeGeometry => {
+// gridValues are the kcal of the gridlines, from `ticks`.
+export const intakeGeometry = (
+  days: readonly DayProgress[],
+  topKcal: number,
+  gridValues: readonly number[] = [],
+): IntakeGeometry => {
   const { width, height, left, right, top, bottom } = INTAKE_CHART
   const slot = (width - left - right) / Math.max(1, days.length)
   const plotHeight = height - top - bottom
@@ -57,5 +65,7 @@ export const intakeGeometry = (days: readonly DayProgress[], topKcal: number): I
     }),
     targetPath: steps((day) => day.targetKcal),
     maintenancePath: steps((day) => day.maintenanceKcal),
+    grid: gridValues.map((value) => ({ value, y: y(value) })),
+    centers: days.map((_, i) => left + (i + 0.5) * slot),
   }
 }

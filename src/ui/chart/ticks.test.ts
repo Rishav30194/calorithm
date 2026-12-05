@@ -1,0 +1,58 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+
+import { ticks } from './ticks'
+
+describe('ticks', () => {
+  it.each([
+    // The intake chart's scale tops, from 0, with up to 5 lines.
+    [0, 500, 5, [0, 200, 400]],
+    [0, 1500, 5, [0, 500, 1000, 1500]],
+    [0, 2000, 5, [0, 500, 1000, 1500, 2000]],
+    [0, 2500, 5, [0, 1000, 2000]],
+    [0, 3000, 5, [0, 1000, 2000, 3000]],
+    [0, 4500, 5, [0, 1000, 2000, 3000, 4000]],
+    // Ranges that don't start at a round value, as weights do.
+    [79.3, 80.6, 4, [79.5, 80, 80.5]],
+    [71.2, 84.9, 5, [72.5, 75, 77.5, 80, 82.5]],
+  ])('from %d to %d with up to %d lines is %j', (low, high, maxCount, expected) => {
+    expect(ticks(low, high, maxCount)).toEqual(expected)
+  })
+
+  it('is empty for an empty or unknown range', () => {
+    expect(ticks(5, 5, 5)).toEqual([])
+    expect(ticks(6, 5, 5)).toEqual([])
+    expect(ticks(0, Number.NaN, 5)).toEqual([])
+    expect(ticks(0, Number.POSITIVE_INFINITY, 5)).toEqual([])
+  })
+
+  const range = fc
+    .tuple(
+      fc.double({ min: -10_000, max: 10_000, noNaN: true }),
+      fc.double({ min: 0.01, max: 10_000, noNaN: true }),
+    )
+    .map(([low, span]) => [low, low + span] as const)
+
+  it('gives 2 to maxCount round values inside the range, evenly spaced', () => {
+    fc.assert(
+      fc.property(range, fc.integer({ min: 2, max: 8 }), ([low, high], maxCount) => {
+        const values = ticks(low, high, maxCount)
+        expect(values.length).toBeGreaterThanOrEqual(2)
+        expect(values.length).toBeLessThanOrEqual(maxCount)
+        const [first = 0, second = 0] = values
+        const step = second - first
+        // A bound within a billionth of a step of a round value counts as that value.
+        for (const value of values) {
+          expect(value).toBeGreaterThanOrEqual(low - step * 1e-9)
+          expect(value).toBeLessThanOrEqual(high + step * 1e-9)
+        }
+        // A step of 1, 2, 2.5, or 5 times a power of 10.
+        const mantissa = step / 10 ** Math.floor(Math.log10(step) + 1e-9)
+        expect([1, 2, 2.5, 5].some((nice) => Math.abs(mantissa - nice) < 1e-6)).toBe(true)
+        values.forEach((value, i) => {
+          expect(value).toBeCloseTo(first + i * step, 6)
+        })
+      }),
+    )
+  })
+})
