@@ -10,12 +10,12 @@ Where things stand (2026-12-05, end of session): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.53.0** (tag `v0.53.0`, #121). Phases 1 to
 11 and 13 to 27 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.50.0
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.53.0
 (2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), PR 3 of 4 deployed.** The plan
+0. **Now: phase 28 (check-in and progress visuals), PR 3 of 4 done; PR 4 next.** The plan
    (approved 2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and
    habits, 0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart.
    PR 1 (the check-in, decision 0055) shipped as **0.51.0** (#117, tag `v0.51.0`,
@@ -26,11 +26,21 @@ with that.
    sharing the **Habits** heading's size kept, since the cards group them; it passed the
    user's iPhone check. PR 3 (the intake chart, decision 0057) is live as **0.53.0** (#121,
    tag `v0.53.0`, 2026-12-05; `/code-review` found six: five fixed, the VoiceOver claim
-   marked unverified). **Next:** the user's iPhone check of 0.53.0 (tap and drag along the chart, a vertical scroll starting on
-   the chart leaving the day alone, the readout line, gridline labels, the picked day's
-   outline, and VoiceOver's swipe up and down on the chart, which is unverified: it relies on
-   Safari sending arrow keys to a web slider), then PR 4 (the
-   weight chart) on a new branch, reusing `src/ui/chart/`.
+   marked unverified until the device check) and passed the user's iPhone check
+   (2026-12-05: tap, sideways drag, scrolling over the chart, labels, the picked day's
+   outline, and VoiceOver's swipe). **Next session: PR 4 (0.54.0), the weight chart**, on a
+   new branch from `main`, plan first (the memory note says every PR's plan waits for a
+   yes). Scope from the approved plan: the weight chart (`src/ui/weight/WeightChart.tsx`,
+   geometry in `chart.ts`) with the same gridlines and readout as the intake chart. Reuse
+   `ticks` (a weight range isn't from 0; check the label count at 4, since 0.25 kg steps
+   read badly), `useChartReadout` (it keeps the picked day by date), and the pattern in
+   `src/ui/progress/IntakeBars.tsx`: a `role="slider"` with `aria-valuetext`, the line shown
+   above, a 14 rem height with `preserveAspectRatio="none"` and `non-scaling-stroke`, text
+   labels in a column beside it, gridlines in the border color, and the picked day outlined
+   in the text color. The weight chart's x axis is by date over a range (`chartGeometry`),
+   not equal slots, so it needs its own `indexAt` (the nearest day) in place of `slotAt`.
+   Its readout line needs new strings (weigh-in or none, and the trend). Then a docs PR
+   marks phase 28 done after the user's iPhone check.
    At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
    they did before PR 2; letting the table size itself and the squares shrink made it worse
    (decision 0056), so phase 29's text-size work owns a stacked layout for them. The screenshot
@@ -212,7 +222,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 197.0 kB of the 250 kB budget (0.51.0, 2026-12-05, decision 0044); the log,
+- First-load JavaScript is 197.0 kB of the 250 kB budget (0.53.0, 2026-12-05, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;

@@ -22,9 +22,8 @@ the same as the kcal color in both themes.
   pointer at once; a touch picks it on a tap, or once it moves sideways more than 8 pixels,
   so a vertical swipe that starts on the chart still scrolls the page without changing the
   day. Arrow keys move a day, Page Up and Page Down a week, and Home and End go to either
-  end. VoiceOver should move it with a swipe up or down, as with any adjustable control;
-  that rests on Safari sending arrow keys for a web slider and is unverified until the
-  user's iPhone check. The same line shows above the chart, hidden from screen readers since
+  end. VoiceOver moves it with a swipe up or down, as with any adjustable control, since
+  Safari sends arrow keys for a web slider; the user's iPhone check passed on 2026-12-05. The same line shows above the chart, hidden from screen readers since
   the slider says it, and holds the height of the longest day's line so the chart doesn't
   move during a drag. The picked day is kept by date, so it stays put when the range moves
   on at midnight; it starts at the latest logged day, and its slot is outlined in the text
@@ -54,9 +53,7 @@ the same as the kcal color in both themes.
 
 ## Consequences
 
-- Screen readers get the chart a day at a time as well as its summary and table. If
-  VoiceOver's swipe doesn't move the slider on the iPhone, they still have the summary and
-  the table, and this decision gets revisited.
+- Screen readers get the chart a day at a time as well as its summary and table.
 - The readout starts on a logged day, so it never opens on "not logged" while one exists.
 - At 200% text the chart is taller and its label column wider, so the bars are narrower
   but every label and the readout stay readable.

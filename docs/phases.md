@@ -2145,8 +2145,8 @@ the user's iPhone check of each PR passed
 
 **Status:** In progress: PR 1 (the check-in) deployed in 0.51.0 (#117) and checked on the
 user's iPhone (2026-12-05); PR 2 (this week and habits) deployed in 0.52.0 (#119) and
-checked on the user's iPhone (2026-12-05); PR 3 (the intake chart) deployed in 0.53.0 (#121), waiting
-for the user's iPhone check
+checked on the user's iPhone (2026-12-05); PR 3 (the intake chart) deployed in 0.53.0 (#121) and checked
+on the user's iPhone (2026-12-05); PR 4 (the weight chart, 0.54.0) next
 
 **Goal:** the numbers that drive the targets read at a glance.
 

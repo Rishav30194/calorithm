@@ -39,8 +39,9 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 - **Higher-calorie days:** pick weekdays that get more kcal; the other days get less, so the
   week's total stays the same.
 - **Progress:** a Progress tab shows this week's kcal and protein against each day's
-  targets, with the week's average, the last 30 days of kcal against the target and the
-  maintenance estimate, and calendars of the days you weighed in and marked complete.
+  targets, with the week's average; the last 30 days of kcal against the target and the
+  maintenance estimate, as a chart you can tap, drag along, or step through a day at a
+  time; and calendars of the days you weighed in and marked complete.
 - **Clear to use:** every screen names itself and has a way back, the tabs keep their
   place, saves and copies confirm with a short message, and both themes meet WCAG contrast
   for text and controls.
