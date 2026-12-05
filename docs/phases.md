@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** In progress: PR 1 deployed in 0.55.0 (#127); the user's iPhone check is next
+**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 (0.56.0) built
 
 **Goal:** the whole app feels finished on the iPhone.
 
@@ -2284,5 +2284,17 @@ and the user's iPhone check of each PR passed
   ingredients, and the intake chart use it. `src/ui/theme.node.test.ts` fails on the loading
   text, or "Loading…" written out, anywhere outside a `Skeleton`, and on a new loading string.
   The bars use the divider color, faint on the surface in the light theme; they're
-  decorative, and the iPhone check judges whether they show enough. The loaded screens' screenshots didn't change; the skeletons were checked by
-  holding back each screen's module in a development build, in both themes at 360 pixels.
+  decorative, and the iPhone check judges whether they show enough. The loaded screens'
+  screenshots didn't change; the skeletons were checked by holding back each screen's module
+  in a development build, in both themes at 360 pixels. The user's iPhone check of 0.55.0
+  passed (2026-12-05).
+- PR 2 (0.56.0), decision 0060: entrances only, as keyframes in `src/index.css`'s `@theme`
+  (`animate-sheet-in`, `-dialog-in`, `-menu-in`, `-toast-in`, and `-fade-in` for backdrops),
+  each class behind `motion-safe:`; leaving stays instant, since WebKit can't animate a
+  dialog out of the top layer. The toast keys each message so a repeated one plays again, and
+  the picker's sources chevron turns only behind `motion-safe:`. `src/ui/theme.node.test.ts`
+  fails on an animation or transition class without `motion-safe:`; `e2e/motion.spec.ts`
+  records `animationstart` events while opening the day menu, the copy-a-day dialog, and a
+  picker, with reduced motion off (each entrance plays) and on (none starts). The screenshot
+  script waits for the picker's entrance before clicking in it, since a click mid-rise
+  scrolled the list. Frames paused part-way were checked in both themes.

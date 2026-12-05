@@ -141,7 +141,7 @@ const PickList = ({
 const SourcesNote = () => (
   <details className="group text-small text-muted">
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-accent [&::-webkit-details-marker]:hidden">
-      <span className="transition-transform group-open:rotate-90">
+      <span className="group-open:rotate-90 motion-safe:transition-transform">
         <ChevronRightIcon />
       </span>
       {strings.log.picker.sources}

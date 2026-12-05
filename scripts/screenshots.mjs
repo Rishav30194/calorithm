@@ -116,6 +116,10 @@ const run = async (browser, scheme) => {
     await open('#/log')
     await page.getByRole('button', { name: `Add to ${meal}` }).click()
     await page.getByRole('dialog').waitFor()
+    // A click during the sheet's entrance finds rows still shifted down and scrolls to them.
+    await page
+      .getByRole('dialog')
+      .evaluate((dialog) => Promise.all(dialog.getAnimations().map((a) => a.finished)))
   }
 
   await page.goto(base)

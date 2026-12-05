@@ -366,6 +366,10 @@ Phases 15 and 16, decision 0034.
   `src/ui/theme.node.test.ts` checks text at 4.5 to 1 and control edges and graphics at 3 to
   1 on every surface, and fails on palette colors, bracketed colors or sizes, Tailwind's
   sizes, and hand-written buttons, segmented choices, or cards outside the kit.
+- **Motion:** entrances only (decision 0060): sheets, dialogs, menus, toasts, and backdrops
+  play a keyframe from `src/index.css` when they appear, and leave at once. Every animation
+  and transition class sits behind `motion-safe:`, so reduced motion turns them all off;
+  `src/ui/theme.node.test.ts` and `e2e/motion.spec.ts` check it.
 - **Kit:** `src/ui/kit/` holds the shared components: `Button`, `ButtonLink`, and
   `TileButton`, `IconButton` and `IconLink`, `Card` (with `CardHeader`), `SectionHeader`,
   `ListRow`, `SegmentedControl`, `ProgressBar`, `Stat`, `ScreenHeader` (with

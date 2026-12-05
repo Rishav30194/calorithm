@@ -85,7 +85,7 @@ export const Sheet = ({ title, closeLabel, onClose, children, footer, opener, vi
         if (mounted.current && dialog && !dialog.open) dialog.showModal()
       }}
       // open:flex, not flex, so a closed dialog stays hidden as the browser's own style hides it.
-      className="m-0 h-dvh max-h-none w-full max-w-none flex-col bg-raised open:flex p-0 text-text backdrop:bg-bg/80 sm:m-auto sm:h-[85dvh] sm:max-w-sm sm:rounded-card sm:border sm:border-border"
+      className="m-0 h-dvh max-h-none w-full max-w-none flex-col bg-raised open:flex p-0 text-text backdrop:bg-bg/80 sm:m-auto sm:h-[85dvh] sm:max-w-sm sm:rounded-card sm:border sm:border-border motion-safe:animate-sheet-in motion-safe:backdrop:animate-fade-in"
     >
       <div className="flex min-h-11 shrink-0 items-center gap-1 border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2">
         <div ref={setBackSlot} className="-ml-3 flex empty:hidden" />

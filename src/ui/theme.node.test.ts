@@ -184,3 +184,22 @@ describe('loading text in src/ui', () => {
     expect(lines).toEqual(["loading: 'Loading…',", "builtInLoading: 'Loading built-in foods…',"])
   })
 })
+
+// Phase 29 (decision 0060): motion only behind motion-safe:, so reduced motion turns it off.
+describe('motion in src/ui', () => {
+  const motionClass = /(^|:)(animate-[\w-]+|transition(-[\w-]+)?)$/
+  const tokens = sources.flatMap(([path, text]) =>
+    text
+      .split(/[\s'"`{}]+/)
+      .filter((token) => motionClass.test(token))
+      .map((token) => [path, token] as const),
+  )
+
+  it('finds the motion classes', () => {
+    expect(tokens.map(([, token]) => token)).toContain('motion-safe:animate-sheet-in')
+  })
+
+  it('is always behind motion-safe:', () => {
+    expect(tokens.filter(([, token]) => !token.startsWith('motion-safe:'))).toEqual([])
+  })
+})
