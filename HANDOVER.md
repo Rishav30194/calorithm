@@ -7,27 +7,24 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-04, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.47.0** (tag `v0.47.0`, #106). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.48.0** (tag `v0.48.0`, #108). Phases 1 to
 11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.47.0
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.48.0
 (2026-12-04); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 2 of 4 merged at the user's request.** The plan
+0. **Now: phase 27 (forms, foods, and settings), PR 2 of 4 merged and deployed.** The plan
    was approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0,
-   #106, decision 0051) is live (tag `v0.47.0`). PR 2 (0.48.0, decision 0052, settings as
-   sections) is on `feature/phase-27-settings`, committed, with `/code-review` findings fixed
-   (one nit left as is: an unknown `#/settings/<slug>` shows the list without rewriting the
-   address, as unknown log addresses do). `check:full` passed (198 browser tests, all 16
-   files). Still to do: confirm the deploy run for the merge and tag `v0.48.0`, record
-   the deploy in `docs/phases.md`, and the user's iPhone check of the settings list, each
-   section's save, the leave question on a changed section, and Account's **Delete
-   account** placement.
-   `/security-review` wasn't run: sign-out and account deletion only moved screens, with no
-   change to auth, sync, or import code. **Next after that: PR 3 (0.49.0, foods and recipes
-   lists)**, on a new branch from `main`: search first, **Active** or **Archived** as a
+   #106, decision 0051) and PR 2 (0.48.0, #108, decision 0052, settings as sections) are
+   live (tag `v0.48.0`; the deploy run passed and the live bundle serves the new screens).
+   One `/code-review` nit was left as is: an unknown `#/settings/<slug>` shows the list
+   without rewriting the address, as unknown log addresses do. Waiting on the user's iPhone
+   check of the settings list, a save in each profile section, the leave question on a
+   changed section, and where **Delete account** sits. `/security-review` wasn't run for
+   PR 2: sign-out and account deletion only moved screens, with no change to auth, sync, or
+   import code. **Next: PR 3 (0.49.0, foods and recipes lists)**, on a new branch from `main`: search first, **Active** or **Archived** as a
    segmented choice, rows of name, then serving, kcal, and protein. Read phase 27's plan item
    3 and `src/ui/food/` (the foods and recipes lists) first, and run `npm run screenshots`
    from the branch before the first code change. A form that stays shown after its save runs
@@ -57,7 +54,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 195.9 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 196.6 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -200,7 +197,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 195.9 kB of the 250 kB budget (0.47.0, 2026-12-04, decision 0044); the log,
+- First-load JavaScript is 196.6 kB of the 250 kB budget (0.48.0, 2026-12-04, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
