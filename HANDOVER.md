@@ -8,37 +8,34 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-12-04): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.46.0** (tag `v0.46.0`, #104). Phases 1 to
-11 and 13 to 25 are done, each with the user's iPhone check; phase 12 waits for the user's
+11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.43.0
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.46.0
 (2026-12-04); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 26 (adding food), all three PRs merged and live** (2026-12-04, #102 to
-   #104, 0.44.0 to 0.46.0). PR 1: the kit `Sheet` (decision 0049) with the picker in
-   it, search first, the four sources as one row of `TileButton`s, **Back to search** in
-   the sheet's header, and the attribution behind **Sources** (0.44.0). The plan (approved
-   2026-12-04, three PRs to 0.46.0, the single amount field chosen by the user) and PR 1's
-   notes, including the `/code-review` fixes, are in `docs/phases.md`. PR 2: rows with
-   amount, kcal, and protein, and the plate as a bar that opens its own view; one change
-   from the scope: the bar hides while a source panel is open, so **Log all** is one tap
-   after **Back to search** there. PR 3: one amount field with a unit choice and a preview
-   with what's left today (decision 0050). Next, on `chore/phase-26-done`: the user's
-   iPhone check of the whole phase (focus back on the **+** with VoiceOver, the sheet inside the safe areas,
-   **Sources**, the plate bar, the unit choice beside the amount, and "After this" on
-   today), then the acceptance criteria ticked and phase 26 marked done. For the
-   phase's iPhone check: focus back on the **+** after closing the picker with VoiceOver
-   (the sheet is given the **+**, since Safari doesn't focus a tapped button; the Chromium
-   browser tests can't show this), the sheet filling the screen inside the safe areas, and
-   **Sources** opening. Rules for every UI and UX phase: no schema change, no new stored
-   data, and no change to a calculation; a phase that finds it needs one stops and asks.
-   Keep the CoFID attribution statement wherever its values show (licence; the OGL allows
-   "including or linking to" it). Run `npm run screenshots` before and after each UI PR.
-   The session-start hook names phase 12 as current, since it picks the first phase not
-   done; phase 12 stays on hold, so read this item instead.
-1. **How the UI work goes** (phases 23 to 25 done; 26 to 29 left, all planned in
-   `docs/phases.md`). Use the kit (`src/ui/kit/`) for every button, card, row, choice, menu,
+0. **Next: phase 27 (forms, foods, and settings).** Its scope and acceptance criteria are
+   in `docs/phases.md` (settings as a list of sections, each its own screen and save; one
+   form pattern; foods and recipes lists with search and an archived filter; the weight
+   screen's trend card, compact weigh-in row, and weigh-ins grouped by month). Nothing is
+   built and no plan is approved: start by reading phase 27, the rules at the top of "UI
+   and UX phases", and the settings, food, recipe, and weight screens, then propose the plan
+   (files, approach, tests, PR split, versions from 0.47.0, and any decision record) and
+   wait for approval. Its "asks before you leave a changed form" criterion is new behaviour
+   for hash routes; look at how the shell navigates before choosing how. Rules for every UI
+   and UX phase: no schema change, no new stored data, and no change to a calculation; a
+   phase that finds it needs one stops and asks. Keep the CoFID attribution statement
+   wherever its values show (licence; the OGL allows "including or linking to" it). Run
+   `npm run screenshots` before and after each UI PR. The session-start hook names phase 12
+   as current, since it picks the first phase not done; phase 12 stays on hold, so read
+   this item instead.
+1. **How the UI work goes** (phases 23 to 26 done; 27 to 29 left, all planned in
+   `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
+   returns focus to an `opener` passed in, since Safari doesn't focus a tapped button, and
+   takes a `view` so focus moves to its title when a view change removes the focused
+   control); the other dialogs still use `src/ui/Modal.tsx`, which has Chrome's
+   second-Escape gap until they move. Use the kit (`src/ui/kit/`) for every button, card, row, choice, menu,
    and header, `variant="danger"` only for confirming what can't be undone, and the tokens'
    class names only; `src/ui/theme.node.test.ts` fails otherwise. Icons: copy from Lucide
    into `src/ui/kit/icons.tsx` when first needed (decision 0045). Confirm a success with
@@ -51,7 +48,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 193.9 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 194.3 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -62,7 +59,9 @@ with that.
    Changes to `.github/workflows/` need the user's approval. Other open items, for the user
    to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
    when the subscription arrives.
-3. Phases done in recent sessions, for reference: 25 (the log screen, 0.41.0 to 0.43.0,
+3. Phases done in recent sessions, for reference: 26 (adding food, 0.44.0 to 0.46.0, #102
+   to #104, decisions 0049 and 0050; the plate bar hides while a source panel is open, a
+   change from the scope that the user's iPhone check accepted), 25 (the log screen, 0.41.0 to 0.43.0,
    #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,
    decisions 0044 to 0046), 24 (app shell and navigation, 0.38.0 to 0.40.0, #94 to #96,
    decision 0047), 21 and 22 (drinks in ml, amounts in oz or fl oz, 0.32.0 to 0.34.0, #84 to
@@ -190,7 +189,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 193.9 kB of the 250 kB budget (0.43.0, 2026-12-04, decision 0044); the log,
+- First-load JavaScript is 194.3 kB of the 250 kB budget (0.46.0, 2026-12-04, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;

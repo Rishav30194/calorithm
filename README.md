@@ -5,14 +5,15 @@ works offline. Every week it estimates your maintenance calories from what you a
 your weight trended, then sets your kcal and protein targets for the next week.
 
 **Status:** live at [rishav30194.github.io/calorithm](https://rishav30194.github.io/calorithm/)
-for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 20 are done, and phase 12 (a
+for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 26 are done, and phase 12 (a
 review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 
 ## Features
 
 - **Food log:** log foods and recipes with kcal, protein, carbs, and fat, by serving or by
-  weight in g or oz (ml or fl oz for drinks). Re-log recent and frequent foods with one tap,
-  and copy meals from earlier days.
+  weight in g or oz (ml or fl oz for drinks), with a preview of what each amount comes to
+  and what's left of today's targets after it. Re-log recent and frequent foods with one
+  tap, and copy meals from earlier days.
 - **Meals at once:** put several foods on a plate, adjust each amount, and log them together;
   the picker offers what you usually eat for that meal.
 - **Quick add:** log a one-off meal by its kcal and protein without saving a food, or swap a
