@@ -40,9 +40,15 @@ describe('ticks', () => {
     )
     .map(([low, span]) => [low, low + span] as const)
 
+  it('can give 1 value when only 2 are allowed', () => {
+    // Steps of 1 give 1, 2, and 3, one too many; steps of 2 give only 2.
+    expect(ticks(1, 3, 2)).toEqual([2])
+  })
+
+  // From 3 lines up: with 2, the step after one that gives 3 can leave 1 (the case above).
   it('gives 2 to maxCount round values inside the range, evenly spaced', () => {
     fc.assert(
-      fc.property(range, fc.integer({ min: 2, max: 8 }), ([low, high], maxCount) => {
+      fc.property(range, fc.integer({ min: 3, max: 8 }), ([low, high], maxCount) => {
         const values = ticks(low, high, maxCount)
         expect(values.length).toBeGreaterThanOrEqual(2)
         expect(values.length).toBeLessThanOrEqual(maxCount)

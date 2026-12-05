@@ -24,12 +24,8 @@ with that.
    for the iPhone check). Next: the user checks 0.55.0 on the iPhone (a slow first
    visit to a tab shows the skeleton; judge the faint light-theme bars); then PR 2
    (motion), plan first. Each PR's plan still waits for the user's yes.
-   **Found while building PR 1:** `src/ui/chart/ticks.test.ts` "gives 2 to maxCount round
-   values" fails now and then: `ticks(1, 3, 2)` returns `[2]`, so the comment's "at least 2
-   values" is false for `maxCount` 2. The app asks for 4 and 5 lines, which reasoning says
-   always give 2 or more, so no screen shows it; but `check:fast` can fail at random on it.
-   Fixing it (the code or the claim and its test) is a small separate PR for the user to
-   approve; never weaken the test to pass. Phase 28 (check-in
+   The random `ticks` failure found in PR 1 is fixed (the claim of at least 2 gridlines
+   holds from 3 lines up; the charts ask for 4 and 5). Phase 28 (check-in
    and progress visuals) is done (2026-12-05): 0.51.0 to 0.54.0 (#117, #119, #121, and
    #124, decisions 0055 to 0058), each PR checked on the user's iPhone; the weight chart's
    check (tap, drag, scrolling, VoiceOver, and the round dots in Safari) passed on
