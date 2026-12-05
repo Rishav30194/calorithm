@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.54.0** (tag `v0.54.0`, #124); 0.55.0 is built, not deployed. Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.55.0** (tag `v0.55.0`, #127). Phases 1 to
 11 and 13 to 28 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.54.0
@@ -15,15 +15,15 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 29 (polish and quality pass), PR 1 built on `feature/phase-29-states`,
-   not pushed.** The plan (five PRs, recorded in `docs/phases.md`) was approved on
+0. **Now: phase 29 (polish and quality pass), PR 1 deployed as 0.55.0 (#127,
+   2026-12-05).** The plan (five PRs, recorded in `docs/phases.md`) was approved on
    2026-12-05, with the user's choice that the installed app follows the iPhone's text size
    (Dynamic Type) in PR 3. PR 1 (0.55.0, decision 0059): the kit's `Skeleton` and
    `EmptyState` replace every **Loading…** and empty line; `check:full` passed and
    `/code-review` ran (4 of 5 findings fixed; the faint light-theme skeleton bars are left
-   for the iPhone check). Next: the user asks to push, open the PR, and merge, then checks
-   0.55.0 on the iPhone (a slow first visit to a tab shows the skeleton); then PR 2
-   (motion). Each PR's plan still waits for the user's yes.
+   for the iPhone check). Next: the user checks 0.55.0 on the iPhone (a slow first
+   visit to a tab shows the skeleton; judge the faint light-theme bars); then PR 2
+   (motion), plan first. Each PR's plan still waits for the user's yes.
    **Found while building PR 1:** `src/ui/chart/ticks.test.ts` "gives 2 to maxCount round
    values" fails now and then: `ticks(1, 3, 2)` returns `[2]`, so the comment's "at least 2
    values" is false for `maxCount` 2. The app asks for 4 and 5 lines, which reasoning says
