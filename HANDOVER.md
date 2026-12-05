@@ -7,16 +7,17 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.49.0** (tag `v0.49.0`, #111). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.50.0** (tag `v0.50.0`, #114). Phases 1 to
 11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.49.0
-(2026-12-04); update them when a phase changes what users get. Foods from a barcode scan or
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.50.0
+(2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 4 of 4 built on
-   `feature/phase-27-weight-screen` (0.50.0, decision 0054), not pushed.** PRs 1 to 3 are
+0. **Now: phase 27 (forms, foods, and settings), PR 4 of 4 deployed in 0.50.0** (#114,
+   decision 0054; the deploy run passed, tag `v0.50.0`, and the live bundle serves the new
+   weight screen). PRs 1 to 3 are
    live (0.47.0 to 0.49.0, #106, #108, #111) and passed the user's iPhone checks. PR 4 makes
    the weight screen a trend card (trend, 7-day change, range choice, average, and chart),
    then the weigh-in as one row (weight, a **Today** day button that opens the date field,
@@ -31,8 +32,7 @@ with that.
    `/security-review` isn't needed: no auth, sync, or import code changed. Before and after
    screenshots: the screen at 360 pixels went from 2,774 to about 1,360 pixels tall; the new
    `weight-day` shot shows the open day field.
-   **Next:** the user asks to push, open the PR, and merge; then record the deploy, run the
-   user's iPhone check (the day button and date wheel, months opening, asking before leaving
+   **Next:** the user's iPhone check (the day button and date wheel, months opening, asking before leaving
    with a typed weight), and then a docs PR marks phase 27 done (its last two acceptance
    criteria: the renamed browser tests and asking before leaving, both passing in
    `check:full`). Browser tests open the day field through the button named `Day: …` before
