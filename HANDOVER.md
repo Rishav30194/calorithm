@@ -20,9 +20,8 @@ with that.
    #106, decision 0051) is live (tag `v0.47.0`): kit `TextField` (moved), `SelectField`,
    `ChoiceGroup`, `FieldRow`, and `FormActions`; asking before leaving a changed food or
    recipe (`src/ui/leaveGuard.tsx`); the food form's nutrients as a 2 by 2 grid.
-   **Next: PR 2 (0.48.0, settings as sections)**, to start in a new session on the
-   local branch `feature/phase-27-settings` (one docs commit on top of `main`, not pushed;
-   it holds this handover). Before coding PR 2, read phase 27's plan item 2 and the
+   **Next: PR 2 (0.48.0, settings as sections)**, to start in a new session on a new
+   branch `feature/phase-27-settings` from `main`. Before coding PR 2, read phase 27's plan item 2 and the
    settings code: `src/ui/Shell.tsx` (`Settings`, `headerFor`), `src/ui/SignedIn.tsx`
    (`SyncSettings`), `src/ui/routes.ts`, `src/ui/profile/` (`ProfileForm.tsx`,
    `parse.ts`), `UnitsSetting.tsx`, `SyncPanel.tsx`, and `src/ui/backup/`, and the
