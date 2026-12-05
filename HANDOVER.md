@@ -28,10 +28,11 @@ with that.
    copy's failure alert hides under **Archived** (it belongs to the built-in rows, which show
    under **Active** only), the search stays when switching filters (decision 0053), and recipe
    rows no longer show how many servings a recipe makes (decision 0053). `npm run check:full`
-   passed on 2026-12-04 after `npm run db:reset`. **Next:** the user's iPhone check of both
-   lists (the filter, a long name, an archived food found from **Active**). Then PR 4 (0.50.0, the weight screen), on a new
-   branch from `main`: read phase 27's plan item 4 and `src/ui/weight/` first, and run `npm
-   run screenshots` before the first code change. `/security-review` isn't needed for PR 3:
+   passed on 2026-12-04 after `npm run db:reset`. The user's iPhone check of both lists passed
+   (2026-12-04): the filter, a long name, and an archived food found from **Active**.
+   **Next: PR 4 (0.50.0, the weight screen)**, in a new session, on a new branch from
+   `main`: read phase 27's plan item 4 and `src/ui/weight/` first, and run `npm run
+   screenshots` before the first code change. `/security-review` isn't needed for PR 3:
    no auth, sync, or import code changed. A form that stays shown after its save runs it
    through `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
    `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves the last
