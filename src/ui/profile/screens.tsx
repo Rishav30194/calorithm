@@ -2,6 +2,7 @@ import { useGoalBasis, useWeekPlan } from '@/data/checkinHooks'
 import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
+import { Skeleton } from '../kit/Skeleton'
 import { useToday } from '../useToday'
 import { GoalForm } from './GoalForm'
 import { HigherDaysForm } from './HigherDaysForm'
@@ -21,7 +22,7 @@ export const ProfileSettingsScreen = ({
   const save = useSaveProfile()
   const plan = useWeekPlan()
   const basis = useGoalBasis(today)
-  const loading = <p className="text-muted">{strings.loading}</p>
+  const loading = <Skeleton layout="form" label={strings.loading} />
   switch (state.kind) {
     case 'loading':
       return loading

@@ -78,3 +78,4 @@ change a decision, write a new record that supersedes the old one.
 | [0056](0056-week-rows-and-habit-today.md) | This week stays a table, days ahead are dimmed with the muted color, and today's habit square is ringed | Accepted |
 | [0057](0057-chart-readout-as-a-slider.md) | A chart's value readout is a slider, and its lines keep the text and muted colors | Accepted |
 | [0058](0058-weight-chart-readout-and-gridlines.md) | The weight chart reads the nearest day, with gridlines no closer than half a unit | Accepted |
+| [0059](0059-skeletons-and-empty-states.md) | Skeletons after a short delay, and empty states without their own button | Accepted |

@@ -3,6 +3,7 @@ import { addDays } from '@/domain/dates'
 import { weekDays } from '@/domain/week'
 import { strings } from '@/strings'
 
+import { Skeleton } from '../kit/Skeleton'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
 import { HabitsView } from './HabitsView'
@@ -34,7 +35,7 @@ const Progress = ({ locale }: { locale: string }) => {
     intake[0]?.date !== first ||
     habits[0]?.date !== habitsFirst
   ) {
-    return <p className="text-muted">{strings.loading}</p>
+    return <Skeleton layout="screen" label={strings.loading} />
   }
   return (
     <div className="flex flex-col gap-8">

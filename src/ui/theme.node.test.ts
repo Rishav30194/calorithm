@@ -158,3 +158,19 @@ describe('controls outside src/ui/kit', () => {
     expect(hits).toEqual([])
   })
 })
+
+// Phase 29: a load shows the kit's Skeleton, which keeps the loading text for screen readers
+// only, so no screen shows a bare "Loading…".
+describe('loading text in src/ui', () => {
+  it('appears only as a Skeleton label', () => {
+    const hits = sources.flatMap(([path, text]) =>
+      text
+        .split('\n')
+        .map((line, i) => [`${path}:${i + 1}`, line] as const)
+        .filter(([, line]) => /\b(strings\.loading|builtInLoading)\b/.test(line))
+        .filter(([, line]) => !/<Skeleton\b.*\blabel=\{/.test(line))
+        .map(([where]) => where),
+    )
+    expect(hits).toEqual([])
+  })
+})

@@ -23,6 +23,7 @@ import { strings } from '@/strings'
 
 import { Button, TileButton } from '../kit/Button'
 import { Card } from '../kit/Card'
+import { EmptyState } from '../kit/EmptyState'
 import { IconButton } from '../kit/IconButton'
 import {
   ChevronRightIcon,
@@ -34,6 +35,7 @@ import {
 } from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
 import { Sheet, SheetBack } from '../kit/Sheet'
+import { Skeleton } from '../kit/Skeleton'
 import { TextField } from '../kit/TextField'
 import { AmountFields, type Budget } from './AmountFields'
 import { amountText } from './amount'
@@ -728,10 +730,10 @@ export const LogPicker = ({
           </div>
           {problemAlert}
           {loading ? (
-            <p className="text-muted">{strings.loading}</p>
+            <Skeleton layout="list" label={strings.loading} />
           ) : (
             <>
-              {nothingSaved && <p className="text-muted">{text.empty}</p>}
+              {nothingSaved && <EmptyState message={text.empty} />}
               {needle === '' && (
                 <>
                   <PickList
@@ -778,7 +780,7 @@ export const LogPicker = ({
               )}
               {needle !== '' && (
                 <section aria-label={text.builtIn} className="flex flex-col gap-1">
-                  {builtIn === 'loading' && <p className="text-muted">{text.builtInLoading}</p>}
+                  {builtIn === 'loading' && <Skeleton layout="list" label={text.builtInLoading} />}
                   {builtIn === 'failed' && (
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-muted">{text.builtInFailed}</p>

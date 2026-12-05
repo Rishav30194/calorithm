@@ -6,6 +6,7 @@ import { strings } from '@/strings'
 
 import { Card } from '../kit/Card'
 import { Disclosure } from '../kit/Disclosure'
+import { EmptyState } from '../kit/EmptyState'
 import { formatDay } from '../weight/days'
 import { IntakeBars } from './IntakeBars'
 
@@ -53,7 +54,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
         <h2 id={titleId} className="text-heading font-semibold">
           {text.intake}
         </h2>
-        <p className="text-muted">{text.intakeNone}</p>
+        <EmptyState message={text.intakeNone} />
       </section>
     )
   }

@@ -4,6 +4,7 @@ import { isMeal, type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
+import { Skeleton } from '../kit/Skeleton'
 import { Modal } from '../Modal'
 
 type Props = {
@@ -94,11 +95,13 @@ export const CopyDialog = ({
         </div>
         <p aria-live="polite" className="text-muted">
           {problem ??
-            (count === undefined
-              ? strings.loading
-              : count === 0
-                ? text.none
-                : text.count(new Intl.NumberFormat(locale).format(count), count === 1))}
+            (count === undefined ? (
+              <Skeleton layout="line" label={strings.loading} />
+            ) : count === 0 ? (
+              text.none
+            ) : (
+              text.count(new Intl.NumberFormat(locale).format(count), count === 1)
+            ))}
         </p>
         {(failed || emptied) && (
           <p role="alert" className="text-danger">

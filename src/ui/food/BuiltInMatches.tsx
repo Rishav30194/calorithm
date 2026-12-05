@@ -3,6 +3,7 @@ import type { CatalogState } from '@/data/logHooks'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { ListRow } from '../kit/ListRow'
+import { Skeleton } from '../kit/Skeleton'
 import { foodRowDetail } from './rows'
 
 type Props = {
@@ -41,7 +42,7 @@ export const BuiltInMatches = ({
   }
   return (
     <section aria-label={text.builtIn} className="flex flex-col gap-1">
-      {state === 'loading' && <p className="text-muted">{text.builtInLoading}</p>}
+      {state === 'loading' && <Skeleton layout="list" label={text.builtInLoading} />}
       {state === 'failed' && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-muted">{text.builtInFailed}</p>
