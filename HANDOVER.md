@@ -22,8 +22,11 @@ with that.
    2026-12-04, three PRs to 0.46.0, the single amount field chosen by the user) and PR 1's
    notes, including the `/code-review` fixes, are in `docs/phases.md`. PR 2 (rows with
    amount, kcal, and protein; the plate bar and plate view; 0.45.0) is built on
-   `feature/phase-26-rows`, not pushed; its notes are in `docs/phases.md`. Next: the user
-   asks for push, PR, and merge; then PR 3 (one amount field, decision 0050, 0.46.0). For the
+   `feature/phase-26-rows`, not pushed; its notes, with the `/code-review` fixes, are in
+   `docs/phases.md`, and `check:full` passed on the branch. One change from the scope: the
+   plate bar hides while a source panel is open, so **Log all** is one tap after **Back to
+   search** there. Next: the user asks for push, PR, and merge; then PR 3 (one amount
+   field, decision 0050, 0.46.0). For the
    phase's iPhone check: focus back on the **+** after closing the picker with VoiceOver
    (the sheet is given the **+**, since Safari doesn't focus a tapped button; the Chromium
    browser tests can't show this), the sheet filling the screen inside the safe areas, and
