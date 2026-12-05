@@ -181,6 +181,9 @@ export const strings = {
       protein: (amount: string) => `${amount} protein`,
       total: (nutrients: string) => `Total: ${nutrients}`,
       logAll: 'Log all',
+      // The bar at the bottom of the picker (phase 26).
+      bar: (count: string, one: boolean) => `Plate, ${count} ${one ? 'item' : 'items'}`,
+      back: 'Back to the plate',
       tooLarge: (name: string) =>
         `${name} is more than one entry can hold. Change its amount, or remove it.`,
       missing: (name: string) =>
@@ -205,6 +208,9 @@ export const strings = {
       all: 'All foods and recipes',
       recipe: 'Recipe',
       recipeDetail: (nutrients: string) => `Recipe · ${nutrients}`,
+      // A row's amount and what it comes to (phase 26).
+      rowDetail: (amount: string, kcalAndProtein: string | null) =>
+        kcalAndProtein === null ? amount : `${amount} · ${kcalAndProtein}`,
       empty:
         'No foods or recipes yet. Search the built-in foods, or add your own from Foods and Recipes on the log screen.',
       builtIn: 'Built-in foods',

@@ -6,7 +6,7 @@ import type { CatalogCopy, FoodInput, FoodView, RecipeView } from '@/data/foods'
 import type { PlateItem, QuickAdd, QuickPicks } from '@/data/log'
 import type { CatalogState, PlateOutcome } from '@/data/logHooks'
 import type { Units } from '@/data/profile'
-import { formatAmount, formatKcal, formatProtein } from '@/domain/format'
+import { formatCount, formatKcal, formatProtein } from '@/domain/format'
 import { entryFits } from '@/domain/limits'
 import {
   ingredientServings,
@@ -34,9 +34,9 @@ import {
 } from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
 import { Sheet, SheetBack } from '../kit/Sheet'
-import { macroText } from '../macros'
 import { TextField } from '../TextField'
 import { AmountFields } from './AmountFields'
+import { amountText } from './amount'
 import { BarcodePanel } from './BarcodePanel'
 import { LabelPanel } from './LabelPanel'
 import { QuickAddPanel } from './QuickAddPanel'
@@ -72,6 +72,9 @@ type Row = {
   pick: { source: Source; servings: number } | { builtIn: CatalogFood }
   name: string
   detail: string
+  // One serving's size and unit, to word an amount as the log does; null for a recipe.
+  serving: { size: number; unit: string } | null
+  recipe: boolean
   // A food measured by weight opens the amount step instead of logging at once (phase 14).
   weighed: Weighed | null
   // One serving's weight, when it has one (a "bowl (40 g)" too), so the plate can change the
@@ -181,6 +184,8 @@ export const LogPicker = ({
   const [plate, setPlate] = useState<PlateEntry[]>([])
   const [editing, setEditing] = useState<PlateEntry | null>(null)
   const [confirmClose, setConfirmClose] = useState(false)
+  // The plate's own view, opened from its bar (phase 26).
+  const [showPlate, setShowPlate] = useState(false)
   const nextPlateId = useRef(0)
 
   const foodById = new Map((foods ?? []).map((food) => [food.id, food]))
@@ -197,29 +202,56 @@ export const LogPicker = ({
     (source.kind === 'food' ? foodById.get(source.id) : recipeById.get(source.id)?.perServing) ??
     null
 
-  const servingsText = (servings: number) =>
-    strings.log.servings(formatAmount(servings, locale), servings === 1)
+  const servingOf = (source: Source) => {
+    const food = source.kind === 'food' ? foodById.get(source.id) : undefined
+    return food ? { size: food.servingSize, unit: food.servingUnit } : null
+  }
+
+  // The amount as the log words it, then its kcal and protein (phase 26).
+  const detailOf = (
+    servings: number,
+    serving: Row['serving'],
+    perServing: Nutrients | null,
+    recipe: boolean,
+  ) => {
+    const scaled = perServing && scaleNutrients(perServing, servings)
+    const detail = text.rowDetail(
+      amountText(servings, serving, units, locale),
+      scaled &&
+        strings.log.kcalAndProtein(
+          formatKcal(scaled.kcal, locale),
+          formatProtein(scaled.proteinG, locale),
+        ),
+    )
+    return recipe ? text.recipeDetail(detail) : detail
+  }
 
   const quick = (prefix: string, list: QuickPick[] | undefined): Row[] =>
-    (list ?? []).map((pick) => ({
-      key: `${prefix}:${pick.source.kind}:${pick.source.id}`,
-      pick: { source: pick.source, servings: pick.servings },
-      name: pick.name,
-      detail: servingsText(pick.servings),
-      weighed: weighedFood(pick.source),
-      portion: portionOf(pick.source),
-      perServing: perServingOf(pick.source),
-    }))
+    (list ?? []).map((pick) => {
+      const serving = servingOf(pick.source)
+      const perServing = perServingOf(pick.source)
+      const recipe = pick.source.kind === 'recipe'
+      return {
+        key: `${prefix}:${pick.source.kind}:${pick.source.id}`,
+        pick: { source: pick.source, servings: pick.servings },
+        name: pick.name,
+        detail: detailOf(pick.servings, serving, perServing, recipe),
+        serving,
+        recipe,
+        weighed: weighedFood(pick.source),
+        portion: portionOf(pick.source),
+        perServing,
+      }
+    })
 
   const foodRow = (food: FoodView, prefix: string): Row & { source: Source } => ({
     key: `${prefix}:food:${food.id}`,
     source: { kind: 'food' as const, id: food.id },
     pick: { source: { kind: 'food' as const, id: food.id }, servings: 1 },
     name: food.name,
-    detail: strings.foods.detail(
-      strings.foods.serving(formatAmount(food.servingSize, locale), food.servingUnit),
-      macroText(food, locale),
-    ),
+    detail: detailOf(1, { size: food.servingSize, unit: food.servingUnit }, food, false),
+    serving: { size: food.servingSize, unit: food.servingUnit },
+    recipe: false,
     weighed: weighedOf(food.servingSize, food.servingUnit, food),
     portion: weightPerServing(food.servingSize, food.servingUnit),
     perServing: food,
@@ -236,7 +268,9 @@ export const LogPicker = ({
         source: { kind: 'recipe' as const, id: recipe.id },
         pick: { source: { kind: 'recipe' as const, id: recipe.id }, servings: 1 },
         name: recipe.name,
-        detail: text.recipeDetail(macroText(recipe.perServing, locale)),
+        detail: detailOf(1, null, recipe.perServing, true),
+        serving: null,
+        recipe: true,
         weighed: null,
         portion: null,
         perServing: recipe.perServing,
@@ -259,10 +293,9 @@ export const LogPicker = ({
         key: `builtin:${item.id}`,
         pick: { builtIn: item },
         name: item.name,
-        detail: strings.foods.detail(
-          strings.foods.serving(formatAmount(item.servingSize, locale), item.servingUnit),
-          macroText(item, locale),
-        ),
+        detail: detailOf(1, { size: item.servingSize, unit: item.servingUnit }, item, false),
+        serving: { size: item.servingSize, unit: item.servingUnit },
+        recipe: false,
         weighed: weighedOf(item.servingSize, item.servingUnit, item),
         portion: weightPerServing(item.servingSize, item.servingUnit),
         perServing: item,
@@ -303,8 +336,14 @@ export const LogPicker = ({
 
   const removeFromPlate = (id: number) => {
     if (busy) return
-    setPlate((current) => current.filter((entry) => entry.id !== id))
+    const rest = plate.filter((entry) => entry.id !== id)
+    setPlate(rest)
     setProblem(null)
+    // An empty plate has no view of its own and nothing to throw away.
+    if (rest.length === 0) {
+      setShowPlate(false)
+      setConfirmClose(false)
+    }
   }
 
   const editAmount = (entry: PlateEntry) => {
@@ -408,16 +447,13 @@ export const LogPicker = ({
     }
   }
 
-  // Closing would drop the plate, so it asks first.
+  // Closing would drop the plate, so it asks first. The question shows in the sheet's footer,
+  // so it's in view from wherever the user is.
   const close = () => {
     if (plate.length === 0) {
       onClose()
       return
     }
-    // From any view: the question shows on the list, beside the plate.
-    setEditing(null)
-    setAmountFor(null)
-    setPanel(null)
     setConfirmClose(true)
   }
 
@@ -457,17 +493,6 @@ export const LogPicker = ({
     void log(amountFor, servings)
   }
 
-  const amountText = ({ row, servings: amount }: PlateEntry): string => {
-    // Grams for a food measured by weight; servings, and their weight when a serving has one,
-    // for a food counted in pieces, matching the fields Change shows.
-    const { portion } = row
-    if (!portion) return servingsText(amount)
-    const weight = strings.log.amount.weight(
-      formatAmount(amount * portion.amount, locale),
-      portion.unit,
-    )
-    return row.weighed ? weight : `${servingsText(amount)} · ${weight}`
-  }
   const plateNutrients = sumNutrients(
     plate.flatMap(({ row, servings: amount }) =>
       row.perServing ? [scaleNutrients(row.perServing, amount)] : [],
@@ -476,6 +501,48 @@ export const LogPicker = ({
   const plateTotal = `${formatKcal(plateNutrients.kcal, locale)} · ${strings.log.plate.protein(
     formatProtein(plateNutrients.proteinG, locale),
   )}`
+
+  const plateCount = strings.log.plate.bar(formatCount(plate.length, locale), plate.length === 1)
+  const plateBar = (
+    <div className="flex items-center gap-2">
+      {/* Named by its two lines, so the name holds what it shows. */}
+      <button
+        type="button"
+        onClick={() => setShowPlate(true)}
+        className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-control text-left"
+      >
+        <span className="font-semibold">{plateCount}</span>{' '}
+        <span className="text-caption text-muted">{plateTotal}</span>
+      </button>
+      <Button disabled={busy} onClick={() => void logPlate()} variant="primary">
+        {strings.log.plate.logAll}
+      </Button>
+    </div>
+  )
+  // The question before dropping the plate, else the plate's bar. Neither while an amount on
+  // the plate is being changed or a source panel is open: the bar's buttons would leave the
+  // view and drop what's being typed there, and Log all would skip it.
+  const footer = confirmClose ? (
+    <div className="flex flex-col gap-2">
+      <p role="alert">{strings.log.plate.discardPrompt}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setConfirmClose(false)} variant="primary">
+          {strings.log.plate.keep}
+        </Button>
+        <Button onClick={onClose} tone="danger">
+          {strings.log.plate.discard}
+        </Button>
+      </div>
+    </div>
+  ) : plate.length > 0 && !editing && panel === null ? (
+    plateBar
+  ) : undefined
+
+  const problemAlert = problem && (
+    <p role="alert" className="text-danger">
+      {problem}
+    </p>
+  )
 
   const loading = foods === undefined || recipes === undefined
   const nothingSaved = !loading && saved.length === 0 && needle === ''
@@ -486,21 +553,13 @@ export const LogPicker = ({
       closeLabel={text.close}
       onClose={close}
       opener={opener}
-      // In the footer, so the question shows wherever the list was scrolled to.
-      footer={
-        confirmClose && (
-          <div className="flex flex-col gap-2">
-            <p role="alert">{strings.log.plate.discardPrompt}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setConfirmClose(false)} variant="primary">
-                {strings.log.plate.keep}
-              </Button>
-              <Button onClick={onClose} tone="danger">
-                {strings.log.plate.discard}
-              </Button>
-            </div>
-          </div>
-        )
+      footer={footer}
+      view={
+        amountFor
+          ? 'amount'
+          : editing
+            ? 'edit'
+            : (panel ?? (showPlate && plate.length > 0 ? 'plate' : 'list'))
       }
     >
       {amountFor ? (
@@ -522,11 +581,7 @@ export const LogPicker = ({
           />
           <h3 className="font-semibold">{amountFor.name}</h3>
           {'builtIn' in amountFor.pick && <SourcesNote />}
-          {problem && (
-            <p role="alert" className="text-danger">
-              {problem}
-            </p>
-          )}
+          {problemAlert}
           <AmountFields
             portion={amountFor.weighed.portion}
             perServing={amountFor.weighed.perServing}
@@ -552,7 +607,7 @@ export const LogPicker = ({
           }}
           className="flex flex-col gap-3"
         >
-          <SheetBack label={strings.log.label.back} onBack={() => setEditing(null)} />
+          <SheetBack label={strings.log.plate.back} onBack={() => setEditing(null)} />
           <h3 className="font-semibold">{editing.row.name}</h3>
           <AmountFields
             portion={editing.row.portion}
@@ -593,6 +648,49 @@ export const LogPicker = ({
           onBack={() => setPanel(null)}
           onDone={done}
         />
+      ) : showPlate && plate.length > 0 ? (
+        <>
+          <SheetBack label={strings.log.label.back} onBack={() => setShowPlate(false)} />
+          {problemAlert}
+          <Card as="section" label={strings.log.plate.title} className="flex flex-col gap-2">
+            <h3 className="font-semibold">{strings.log.plate.title}</h3>
+            <ul className="flex flex-col divide-y divide-divider">
+              {plate.map((entry) => (
+                <li key={entry.id} className="flex items-center gap-2 py-1">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-medium">{entry.row.name}</span>
+                    <span className="text-caption text-muted">
+                      {detailOf(
+                        entry.servings,
+                        entry.row.serving,
+                        entry.row.perServing,
+                        entry.row.recipe,
+                      )}
+                    </span>
+                  </span>
+                  <Button
+                    aria-label={strings.log.plate.edit(entry.row.name)}
+                    onClick={() => editAmount(entry)}
+                    variant="quiet"
+                    tone="accent"
+                  >
+                    {strings.log.plate.editShort}
+                  </Button>
+                  <Button
+                    aria-label={strings.log.plate.remove(entry.row.name)}
+                    onClick={() => removeFromPlate(entry.id)}
+                    variant="quiet"
+                    tone="danger"
+                  >
+                    {strings.log.plate.removeShort}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-caption">{strings.log.plate.total(plateTotal)}</p>
+            {plate.some((entry) => 'builtIn' in entry.row.pick) && <SourcesNote />}
+          </Card>
+        </>
       ) : (
         <>
           <TextField label={text.search} value={query} onChange={search} type="search" />
@@ -622,46 +720,7 @@ export const LogPicker = ({
               onClick={() => setPanel('quick')}
             />
           </div>
-          {problem && (
-            <p role="alert" className="text-danger">
-              {problem}
-            </p>
-          )}
-          {plate.length > 0 && (
-            <Card as="section" label={strings.log.plate.title} className="flex flex-col gap-2">
-              <h3 className="font-semibold">{strings.log.plate.title}</h3>
-              <ul className="flex flex-col divide-y divide-divider">
-                {plate.map((entry) => (
-                  <li key={entry.id} className="flex items-center gap-2 py-1">
-                    <span className="flex flex-1 flex-col">
-                      <span className="font-medium">{entry.row.name}</span>
-                      <span className="text-caption text-muted">{amountText(entry)}</span>
-                    </span>
-                    <Button
-                      aria-label={strings.log.plate.edit(entry.row.name)}
-                      onClick={() => editAmount(entry)}
-                      variant="quiet"
-                      tone="accent"
-                    >
-                      {strings.log.plate.editShort}
-                    </Button>
-                    <Button
-                      aria-label={strings.log.plate.remove(entry.row.name)}
-                      onClick={() => removeFromPlate(entry.id)}
-                      variant="quiet"
-                      tone="danger"
-                    >
-                      {strings.log.plate.removeShort}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-caption">{strings.log.plate.total(plateTotal)}</p>
-              <Button disabled={busy} onClick={() => void logPlate()} variant="primary">
-                {strings.log.plate.logAll}
-              </Button>
-            </Card>
-          )}
+          {problemAlert}
           {loading ? (
             <p className="text-muted">{strings.loading}</p>
           ) : (

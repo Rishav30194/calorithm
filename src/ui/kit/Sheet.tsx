@@ -25,6 +25,9 @@ type Props = {
   // The control that opened the sheet, which gets focus back. Without it, whatever had focus
   // when the sheet opened does; Safari doesn't focus a button on a tap, so pass it.
   opener?: HTMLElement | null | undefined
+  // Names the view the sheet shows, such as the picker's list or its plate. When it changes
+  // and the focused control went with the old view, focus moves to the title, not the page.
+  view?: string | undefined
 }
 
 // Undefined outside a sheet; null until the header's back slot is on the page.
@@ -32,13 +35,15 @@ const BackSlot = createContext<HTMLElement | null | undefined>(undefined)
 
 // A modal <dialog> (decision 0049): full height on phones, a centred panel on wider screens.
 // Focus stays inside it, Escape closes it, and focus goes back to what opened it.
-export const Sheet = ({ title, closeLabel, onClose, children, footer, opener }: Props) => {
+export const Sheet = ({ title, closeLabel, onClose, children, footer, opener, view }: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [backSlot, setBackSlot] = useState<HTMLElement | null>(null)
   // Read once, when the sheet opens.
   const openedBy = useRef(opener)
   const mounted = useRef(false)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const shownView = useRef(view)
 
   useEffect(() => {
     const dialog = ref.current
@@ -54,6 +59,15 @@ export const Sheet = ({ title, closeLabel, onClose, children, footer, opener }: 
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
   }, [])
+
+  // Only on a change of view: a tap in Safari leaves focus on the page, and moving it on every
+  // render would pull a screen reader to the title after each tap.
+  useEffect(() => {
+    if (shownView.current === view) return
+    shownView.current = view
+    const dialog = ref.current
+    if (dialog?.open && !dialog.contains(document.activeElement)) titleRef.current?.focus()
+  }, [view])
 
   return (
     <dialog
@@ -75,7 +89,12 @@ export const Sheet = ({ title, closeLabel, onClose, children, footer, opener }: 
     >
       <div className="flex min-h-11 shrink-0 items-center gap-1 border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2">
         <div ref={setBackSlot} className="-ml-3 flex empty:hidden" />
-        <h2 id={titleId} className="min-w-0 flex-1 truncate text-heading font-semibold">
+        <h2
+          ref={titleRef}
+          id={titleId}
+          tabIndex={-1}
+          className="min-w-0 flex-1 truncate text-heading font-semibold"
+        >
           {title}
         </h2>
         <Button onClick={onClose} variant="quiet" className="-mr-2">

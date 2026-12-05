@@ -223,6 +223,10 @@ test('the picker offers recent foods with the servings last logged', async ({ pa
   const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
   const recent = picker.locator('section', { has: page.getByRole('heading', { name: 'Recent' }) })
   await expect(recent.getByRole('button').first()).toContainText(rice)
+  // The amount as the log words it, and what it comes to (phase 26): 1.5 × 270 kcal and 5 g.
+  await expect(recent.getByRole('button', { name: new RegExp(`^${rice}`) })).toContainText(
+    '1.5 × 40 bowl · 405 kcal · 7.5 g protein',
+  )
   await recent.getByRole('button', { name: new RegExp(`^${rice}`) }).click()
 
   await expect(
@@ -283,6 +287,11 @@ test('a plate of three foods logs as three entries, one changed to grams', async
     await picker.getByLabel('Search foods and recipes').fill(name)
     await picker.getByRole('button', { name: `Add ${name} to the plate` }).click()
   }
+  // The bar at the bottom of the sheet opens the plate (phase 26).
+  await expect(picker.getByRole('button', { name: /^Plate, / })).toHaveAccessibleName(
+    'Plate, 3 items 300 kcal · 15 g protein',
+  )
+  await picker.getByRole('button', { name: /^Plate, / }).click()
   const plate = picker.getByRole('region', { name: 'Plate' })
   await plate.getByRole('button', { name: `Change the amount of ${second}` }).click()
   await expectNoAxeViolations(page)
@@ -290,7 +299,7 @@ test('a plate of three foods logs as three entries, one changed to grams', async
   await picker.getByLabel('Amount (g)').fill('2400')
   await picker.getByRole('button', { name: 'Update plate' }).click()
   await expect(plate).toContainText('Total: 350 kcal')
-  await plate.getByRole('button', { name: 'Log all' }).click()
+  await picker.getByRole('button', { name: 'Log all' }).click()
   await expect(picker).toHaveCount(0)
 
   const lunch = meal(page, 'Lunch')
@@ -374,8 +383,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // The plate, and the question before closing with it (phase 15).
       await dinner.getByLabel('Search foods and recipes').fill(food)
       await dinner.getByRole('button', { name: `Add ${food} to the plate` }).click()
+      await expect(dinner.getByRole('button', { name: /^Plate, 1 item/ })).toBeVisible()
+      await expectNoAxeViolations(page)
+      await dinner.getByRole('button', { name: /^Plate, / }).click()
       await expect(dinner.getByRole('region', { name: 'Plate' })).toBeVisible()
       await expectNoAxeViolations(page)
+      await dinner.getByRole('button', { name: 'Back to search' }).click()
       // The question shows wherever the list was scrolled to (phase 26).
       await dinner.getByLabel('Search foods and recipes').fill('')
       await dinner.getByRole('heading', { name: 'All foods and recipes' }).scrollIntoViewIfNeeded()

@@ -51,6 +51,10 @@ gap until it moves to the sheet.
 ## Consequences
 
 - Focus moves into the sheet on open and back to its opener on close; Tab stays inside.
+  When the owner's `view` changes and the focused control went with the old view, focus
+  moves to the sheet's title (added in phase 26, PR 2). Only on a change of view: Safari
+  leaves focus on the page after a tap, and moving it on every render would pull a screen
+  reader to the title after each tap.
 - The picker's panels no longer draw their own **Back to search** button; the name stays the
   same, so tests find it as before.
 - The sheet's title stays the same across its views ("Add to Dinner"), so browser tests can
