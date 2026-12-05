@@ -22,7 +22,7 @@ chosen range, so a weigh-in saved for a day before the range moved the range to 
 - **Weigh-in row:** the weight field, a day button, and **Save** on one row. The button
   reads **Today** or the day picked (for example "Wed 2 Dec"), and its name says what it
   sets ("Day: Today"). Tapping it opens the date field under the row and scrolls the field
-  above the tab bar. The day field stays open while it shows an error. The "replaces" hint
+  above the tab bar. A day error opens the day field. The "replaces" hint
   and the weight error show under the row, at full width. A typed weight that isn't saved
   asks before leaving, as the other phase 27 forms do (decision 0051).
 - **Weigh-ins by month:** the list covers the whole history, newest month first. Each month

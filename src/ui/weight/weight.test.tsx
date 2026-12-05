@@ -311,6 +311,26 @@ describe('WeightView', () => {
 
     expect(onSave).not.toHaveBeenCalled()
     expect(screen.getByLabelText(text.day)).toHaveAccessibleDescription(text.errors.day)
+
+    // A valid day clears the error, and the button closes the field again.
+    await userEvent.type(screen.getByLabelText(text.day), '2026-11-19')
+    expect(screen.queryByText(text.errors.day)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton('Thu 19 Nov') }))
+    expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
+  })
+
+  it('closes the day field from the button even while it shows an error', async () => {
+    renderView([])
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.clear(screen.getByLabelText(text.day))
+    await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
+    await userEvent.click(screen.getByRole('button', { name: text.save }))
+    const dayButton = screen.getByRole('button', { name: text.dayButton(text.day) })
+    expect(dayButton).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(dayButton)
+    expect(dayButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
   })
 
   it('shows no range picker before the first weigh-in', () => {

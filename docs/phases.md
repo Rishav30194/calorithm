@@ -2129,8 +2129,8 @@ iPhone check passed
   the weigh-in row, and **Weigh-ins** by month. `WeighInForm` puts the weight field, a day
   button, and **Save** on one row (the field `inRow` in a 3-column grid, the buttons on its
   input row); the button reads **Today** or the picked day, is named `Day: …`, and opens the
-  date field under the row, which scrolls above the tab bar (`scroll-mb-24`) and stays open
-  while it shows an error. The "replaces" hint and the weight error sit under the row. A
+  date field under the row, which scrolls above the tab bar (`scroll-mb-24`) and opens on a
+  day error. The "replaces" hint and the weight error sit under the row. A
   typed weight asks before leaving (`useLeaveGuard`, `guardSave` with `staysShown`).
   `src/ui/weight/months.ts` groups the trend points with a weigh-in by month, newest first
   (`groupByMonth`, with a fast-check property), and names each month (`formatMonth`). Each

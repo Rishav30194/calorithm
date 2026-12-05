@@ -50,11 +50,11 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
   const { guardSave } = useLeaveGuard(weight.trim() !== '')
   // Right after a save the day is in savedDays, but the hint is about the next save.
   const replaces = savedDays.has(day) && status !== 'saved'
-  // A day error shows in the day field, so the field stays open while there is one.
-  const showDay = dayOpen || errors.day === true
   let dayLabel: string = text.day
   if (day === today) dayLabel = text.today
   else if (DAY.test(day)) dayLabel = formatDay(day, locale)
+
+  const clearDayError = () => setErrors(({ day: _, ...rest }) => rest)
 
   // Text typed in one unit means something else in another, so a unit change clears it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the unit changes
@@ -74,6 +74,8 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
     const parsed = parseWeighInForm({ day, weight }, unit, today)
     if (!parsed.ok) {
       setErrors(parsed.errors)
+      // A day error shows in the day field, so it opens.
+      if (parsed.errors.day) setDayOpen(true)
       setStatus('idle')
       return
     }
@@ -105,7 +107,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
       <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-2">
         {/* The weight field's label, hint, input, and error rows, with the buttons beside its
             input. Its error shows under the whole row instead, where it has room. */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1">
           <TextField
             inRow
             label={text.weight(unit)}
@@ -121,9 +123,13 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
           <Button
             compact
             aria-label={text.dayButton(dayLabel)}
-            aria-expanded={showDay}
-            aria-controls={showDay ? dayPanelId : undefined}
-            onClick={() => setDayOpen(!dayOpen)}
+            aria-expanded={dayOpen}
+            aria-controls={dayOpen ? dayPanelId : undefined}
+            onClick={() => {
+              // A closed field hides its error, which would otherwise come back on reopening.
+              if (dayOpen) clearDayError()
+              setDayOpen(!dayOpen)
+            }}
             className="col-start-2 row-start-3"
           >
             {dayLabel}
@@ -138,7 +144,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
             {text.save}
           </Button>
         </div>
-        {showDay && (
+        {dayOpen && (
           <div id={dayPanelId} ref={dayPanel} className="scroll-mb-24">
             <TextField
               label={text.day}
@@ -148,6 +154,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
               value={day}
               onChange={(value) => {
                 setPicked(value)
+                clearDayError()
                 setStatus('idle')
               }}
               error={errors.day ? text.errors.day : undefined}
