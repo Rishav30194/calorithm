@@ -2040,7 +2040,7 @@ iPhone check passed
 
 ## Phase 27 — Forms, foods, and settings
 
-**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 built)
+**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106)
 
 **Goal:** short screens where each form does one job.
 
