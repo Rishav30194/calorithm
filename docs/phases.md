@@ -2220,8 +2220,10 @@ user's iPhone check
   nearest day, since the weight chart's days run from edge to edge. The readout starts on the
   latest weigh-in; the picked day is a rule in the text color with a marker on the trend.
   Weigh-ins are round-capped zero-length segments, so they stay round when the drawing
-  stretches; unverified in Safari until the iPhone check. The chart lost its panel in the
-  page's color and its top and bottom labels with units.
+  stretches; they draw round in Playwright's WebKit, and the iPhone check confirms Safari.
+  The drawing and every day's line are memoized per range (`dayFormatter` in `days.ts` reuses
+  one Intl formatter), so a drag over years of days stays smooth. The chart lost its panel in
+  the page's color and its top and bottom labels with units.
 
 ## Phase 29 — Polish and quality pass
 

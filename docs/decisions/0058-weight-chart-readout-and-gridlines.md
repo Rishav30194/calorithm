@@ -46,7 +46,11 @@ ovals.
 ## Consequences
 
 - Both charts read the same way by touch, mouse, keyboard, and screen reader.
-- The round-capped dots are unverified in Safari, since the browser tests run Chromium only;
-  the user's iPhone check covers them.
+- The round-capped dots draw round in Playwright's WebKit as well as Chromium (checked by
+  hand on 2026-12-05, since the browser tests run Chromium only); the user's iPhone check
+  confirms them in Safari.
+- Every day's readout line is worked out once per range, not on each move of a drag, since
+  the all-time range can hold years of days. The longest line with a weigh-in and the
+  longest without both hold the readout's height, since either may wrap more.
 - A range of exactly 1 kg gets 2 or 3 gridlines, which is enough to read a weight to the
   half kilogram.

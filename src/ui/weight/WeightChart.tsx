@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 
 import { formatWeight } from '@/domain/format'
 import type { TrendPoint } from '@/domain/trend'
@@ -8,7 +8,7 @@ import { strings } from '@/strings'
 import { nearestAt } from '../chart/readout'
 import { useChartReadout } from '../chart/useChartReadout'
 import { CHART, chartGeometry } from './chart'
-import { formatDay } from './days'
+import { dayFormatter, formatDay } from './days'
 
 type Props = {
   points: readonly TrendPoint[]
@@ -38,7 +38,27 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
   const { width, height, top, bottom, left, right } = CHART
   // The axis starts at the first point, so a short history fills the chart.
   const first = points[0]?.date ?? from
-  const geometry = chartGeometry(points, first, to, unit)
+  // A drag re-renders on every move, and the longest range holds years of days, so the
+  // drawing and every day's line are worked out once per range.
+  const geometry = useMemo(() => chartGeometry(points, first, to, unit), [points, first, to, unit])
+  const { lines, holders } = useMemo(() => {
+    const day = dayFormatter(locale)
+    const weight = (kg: number) => formatWeight(kg, unit, locale)
+    const all = points.map((point) =>
+      text.readout(
+        day(point.date),
+        point.weighInKg === null ? null : weight(point.weighInKg),
+        weight(point.trendKg),
+      ),
+    )
+    // The longest line with a weigh-in and the longest without hold the readout's height, so
+    // the chart stays put during a drag; the two read differently, so either may wrap more.
+    const longest = (weighed: boolean) =>
+      all
+        .filter((_, i) => (points[i]?.weighInKg !== null) === weighed)
+        .reduce((a, b) => (b.length > a.length ? b : a), '')
+    return { lines: all, holders: [...new Set([longest(true), longest(false)])].filter(Boolean) }
+  }, [points, unit, locale])
   const { index, handlers } = useChartReadout({
     dates: points.map((point) => point.date),
     initial: latestWeighIn(points),
@@ -55,16 +75,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
   const start = formatDay(first, locale)
   const end = formatDay(to, locale)
 
-  const readoutOf = (point: TrendPoint) =>
-    text.readout(
-      formatDay(point.date, locale),
-      point.weighInKg === null ? null : formatWeight(point.weighInKg, unit, locale),
-      formatWeight(point.trendKg, unit, locale),
-    )
-  const point = points[index]
-  const readout = point === undefined ? '' : readoutOf(point)
-  // The longest line holds the readout's height, so the chart stays put during a drag.
-  const longest = points.map(readoutOf).reduce((a, b) => (b.length > a.length ? b : a), '')
+  const readout = lines[index] ?? ''
   const picked = geometry.days[index]
   // Gridline values are round, so one decimal shows each exactly.
   const label = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format
@@ -80,7 +91,11 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
       <p className="sr-only">{text.chartSummary(start, end, lowest, highest)}</p>
       {/* Shown for sighted users; screen readers hear it as the slider's value. */}
       <div aria-hidden="true" className="grid font-medium">
-        <p className="invisible [grid-area:1/1]">{longest}</p>
+        {holders.map((line) => (
+          <p key={line} className="invisible [grid-area:1/1]">
+            {line}
+          </p>
+        ))}
         <p className="[grid-area:1/1]">{readout}</p>
       </div>
       <div className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-caption text-muted">
