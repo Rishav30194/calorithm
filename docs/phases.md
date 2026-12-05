@@ -2144,7 +2144,8 @@ the user's iPhone check of each PR passed
 ## Phase 28 — Check-in and progress visuals
 
 **Status:** In progress: PR 1 (the check-in) deployed in 0.51.0 (#117) and checked on the
-user's iPhone (2026-12-05); PR 2 (this week and habits, 0.52.0) built
+user's iPhone (2026-12-05); PR 2 (this week and habits) deployed in 0.52.0 (#119), waiting
+for the user's iPhone check
 
 **Goal:** the numbers that drive the targets read at a glance.
 

@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.51.0** (tag `v0.51.0`, #117). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.52.0** (tag `v0.52.0`, #119). Phases 1 to
 11 and 13 to 27 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.50.0
@@ -15,17 +15,16 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), PR 2 of 4 built.** The plan
+0. **Now: phase 28 (check-in and progress visuals), PR 2 of 4 deployed.** The plan
    (approved 2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and
    habits, 0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart.
-   PR 1 (the check-in, decision 0055) is live as **0.51.0** (#117, tag `v0.51.0`,
+   PR 1 (the check-in, decision 0055) shipped as **0.51.0** (#117, tag `v0.51.0`,
    2026-12-05) and passed the user's iPhone check; the user chose option A for the goal
    line's start, the trend at the earliest check-in in the latest run heading for the current
-   goal weight. PR 2 (this week and habits, 0.52.0, decision 0056) is built on
-   `feature/phase-28-this-week-and-habits` (two commits; `/code-review` found five, four
-   fixed, and the habit card titles sharing the **Habits** heading's size kept, since the
-   cards group them; say so in the PR). **Next:** push and the PR when the user asks, then
-   the user's iPhone check of 0.52.0 (the week card, dimmed days ahead with empty bars,
+   goal weight. PR 2 (this week and habits, decision 0056) is live as **0.52.0** (#119, tag
+   `v0.52.0`, 2026-12-05); `/code-review` found five, four fixed, and the habit card titles
+   sharing the **Habits** heading's size kept, since the cards group them. **Next:** the
+   user's iPhone check of 0.52.0 (the week card, dimmed days ahead with empty bars,
    today's band, habit cards, today's ring), then PR 3 (the intake chart) on a new branch.
    At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
    they did before PR 2; letting the table size itself and the squares shrink made it worse
