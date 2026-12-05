@@ -70,7 +70,7 @@ const Account = ({ email, signOut }: Props) => {
     <div className="flex flex-col gap-4">
       <p>
         <span className="text-muted">{strings.settings.signedInAs} </span>
-        <span className="font-medium">{email}</span>
+        <span className="font-medium wrap-anywhere">{email}</span>
       </p>
       {state.step === 'failed' && (
         <p role="alert" className="text-danger">
@@ -246,7 +246,7 @@ export const Shell = (props: Props) => {
       </main>
       <nav
         aria-label={strings.navigation}
-        className="fixed inset-x-0 bottom-0 border-t border-divider bg-bg pb-[env(safe-area-inset-bottom)]"
+        className="@container fixed inset-x-0 bottom-0 border-t border-divider bg-bg pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((name) => {
@@ -254,7 +254,9 @@ export const Shell = (props: Props) => {
             return (
               <li key={name}>
                 {/* The icon is hidden from screen readers, so the label alone names the tab. The
-                    current tab's icon sits in a pill, so it's marked by more than color. */}
+                    current tab's icon sits in a pill, so it's marked by more than color. At
+                    large text the labels don't fit, so they're kept for screen readers only
+                    (decision 0061). */}
                 <a
                   href={hrefFor(name)}
                   aria-current={name === tab ? 'page' : undefined}
@@ -263,7 +265,7 @@ export const Shell = (props: Props) => {
                   <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current=page]:bg-surface">
                     <TabIcon />
                   </span>
-                  {strings.tabs[name]}
+                  <span className="@max-[17.5rem]:sr-only">{strings.tabs[name]}</span>
                 </a>
               </li>
             )

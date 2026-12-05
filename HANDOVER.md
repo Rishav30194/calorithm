@@ -15,8 +15,16 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 29 (polish and quality pass), PR 2 (0.56.0, motion, decision 0060)
-   deployed (#130, 2026-12-05).** PR 1 (0.55.0, #127) is deployed and passed
+0. **Now: phase 29 (polish and quality pass), PR 3 (0.57.0, text size, decision 0061)
+   built on `feature/phase-29-text-size`, not pushed.** The plan grew to six PRs
+   (2026-12-05, the user's approval): PR 3 follows the iPhone's text size (Dynamic Type)
+   and holds the shared layouts at large text, with icons-only tabs when labels don't fit
+   (the user's choice); PR 4 does progress and weight. Unverified until the user's iPhone
+   check of 0.57.0: the size each text setting gives (likely 17 pixels at the default), the
+   Accessibility sizes, and whether a home-screen app follows the setting at all; if the
+   Accessibility sizes go far past 32 pixels, the thresholds may need lowering or the root a
+   cap. PR 2 (0.56.0, motion, decision 0060) is deployed (#130) and passed the user's iPhone
+   check (2026-12-05). PR 1 (0.55.0, #127) is deployed and passed
    the user's iPhone check (2026-12-05). The plan (five PRs, recorded in `docs/phases.md`) was approved on
    2026-12-05, with the user's choice that the installed app follows the iPhone's text size
    (Dynamic Type) in PR 3. PR 1 (0.55.0, decision 0059): the kit's `Skeleton` and
@@ -27,8 +35,10 @@ with that.
    passed and `/code-review` ran (5 of 6 findings fixed; a dialog reopened after Chrome's
    second Escape replays its entrance, accepted in decision 0060). Browser tests that measure
    a size or run axe inside a dialog must wait for `entrancesDone` (`e2e/helpers.ts`) first;
-   `expectNoAxeViolations` does it itself. Next: the user's iPhone check of 0.56.0 (a sheet, a menu, a dialog, and a toast, with
-   Reduce Motion off and on), then PR 3 (text size, Dynamic Type). Each PR's plan still
+   `expectNoAxeViolations` does it itself. Next: push, open the PR, and merge PR 3 when
+   asked, the user's iPhone check of 0.57.0 at several text sizes (Settings, Display &
+   Brightness, Text Size, and Accessibility, Larger Text), then PR 4 (progress and weight at
+   large text). Each PR's plan still
    waits for the user's yes. The random `ticks` failure found in PR 1 is fixed (#129: the
    claim of at least 2 gridlines holds from 3 lines up; the charts ask for 4 and 5).
    Phase 28 (check-in

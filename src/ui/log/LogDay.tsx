@@ -180,7 +180,9 @@ export const LogDay = ({
       </HeaderAction>
 
       <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
+        {/* At very large text the day's name drops to body size between the chevrons
+            (decision 0061). */}
+        <div className="@container flex items-center justify-between gap-2">
           {date > EARLIEST_DAY ? (
             <IconLink href={dayHref(addDays(date, -1), today)} label={text.previousDay}>
               <ChevronLeftIcon />
@@ -189,12 +191,12 @@ export const LogDay = ({
             // Keeps the title centred where there's no earlier day to go to.
             <span aria-hidden="true" className="size-11 shrink-0" />
           )}
-          <h2 className="text-center text-heading font-semibold">
+          <h2 className="min-w-0 text-center text-heading font-semibold @max-[12rem]:text-body">
             <button
               type="button"
               aria-expanded={picking}
               onClick={() => setPicking(!picking)}
-              className="min-h-11 rounded-control px-2 underline decoration-dotted underline-offset-4"
+              className="min-h-11 rounded-control px-2 underline decoration-dotted underline-offset-4 @max-[12rem]:px-0"
             >
               {dayTitle(date, today, locale)}
               <span className="sr-only">{text.pickDayName}</span>
@@ -339,7 +341,7 @@ export const LogDay = ({
             checked={complete}
             disabled={saving}
             onChange={(event) => void setComplete(event.target.checked)}
-            className="size-5 accent-accent"
+            className="size-5 shrink-0 accent-accent"
           />
           {text.complete}
         </label>

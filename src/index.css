@@ -139,6 +139,28 @@ body {
   color: var(--text);
 }
 
+/* The iPhone's text size (Dynamic Type, phase 29, decision 0061): Safari sizes the root from
+   the user's setting only through this keyword, so every rem follows it. Touch devices only:
+   macOS Safari has no Dynamic Type and would make the root smaller. The keyword also sets
+   the font family and line height, which body and the line-height rule put back. */
+@supports (font: -apple-system-body) {
+  @media (hover: none) {
+    html {
+      /* biome-ignore lint/a11y/useGenericFontNames: a system font keyword that sets the size, not a family; body sets the family with its fallbacks */
+      font: -apple-system-body;
+      line-height: 1.5;
+    }
+  }
+}
+
+/* iPhone zooms into a field whose text is under 16 pixels, as a smaller Dynamic Type setting
+   would make 1rem. Unlayered, so it wins over the text-body utility. */
+input,
+select,
+textarea {
+  font-size: max(1rem, 16px);
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

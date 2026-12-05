@@ -12,19 +12,23 @@ type Props = {
   action?: ReactNode
 }
 
-// The row at the top of every screen: back, title, and the screen's action.
+// The row at the top of every screen: back, title, and the screen's action. Back and title
+// stay together; at large text the action wraps under them rather than squeeze the title
+// (decision 0061).
 export const ScreenHeader = ({ title, back, action }: Props) => (
-  <div className="flex min-h-11 items-center gap-1">
-    {back && (
-      <a
-        href={back.href}
-        aria-label={back.label}
-        className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-control text-accent"
-      >
-        <ChevronLeftIcon />
-      </a>
-    )}
-    <h1 className="min-w-0 flex-1 truncate text-title font-semibold">{title}</h1>
+  <div className="flex min-h-11 flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-1 basis-24 items-center gap-1">
+      {back && (
+        <a
+          href={back.href}
+          aria-label={back.label}
+          className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-control text-accent"
+        >
+          <ChevronLeftIcon />
+        </a>
+      )}
+      <h1 className="min-w-0 flex-1 truncate text-title font-semibold">{title}</h1>
+    </div>
     {action}
   </div>
 )

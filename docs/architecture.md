@@ -366,6 +366,11 @@ Phases 15 and 16, decision 0034.
   `src/ui/theme.node.test.ts` checks text at 4.5 to 1 and control edges and graphics at 3 to
   1 on every surface, and fails on palette colors, bracketed colors or sizes, Tailwind's
   sizes, and hand-written buttons, segmented choices, or cards outside the kit.
+- **Text size:** the installed app follows the iPhone's text size through
+  `font: -apple-system-body` on `html`, for touch devices only; fields stay at 16 pixels or
+  more. Components switch layout by their width in rem through container queries, or wrap,
+  so large text never overflows (decision 0061); `e2e/text-size.spec.ts` checks the screens
+  at 16 to 32-pixel text.
 - **Motion:** entrances only (decision 0060): sheets, dialogs, menus, toasts, and backdrops
   play a keyframe from `src/index.css` when they appear, and leave at once. Every animation
   and transition class sits behind `motion-safe:`, so reduced motion turns them all off;

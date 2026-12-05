@@ -29,12 +29,13 @@ type HeaderProps = {
   actions?: ReactNode
 }
 
-// A card's heading, with its detail under it and its actions at the end of the row.
+// A card's heading, with its detail under it and its actions at the end of the row. At large
+// text the actions wrap under the heading rather than squeeze it (decision 0061).
 export const CardHeader = ({ title, level, detail, actions }: HeaderProps) => {
   const Heading = level === 2 ? 'h2' : 'h3'
   return (
-    <div className="flex items-center gap-1">
-      <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      <div className="flex min-w-0 flex-1 basis-40 flex-col">
         <Heading className="text-heading font-semibold">{title}</Heading>
         {detail !== undefined && <p className="text-caption text-muted">{detail}</p>}
       </div>

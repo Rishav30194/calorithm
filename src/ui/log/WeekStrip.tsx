@@ -22,7 +22,8 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 const Ring = ({ day }: { day: WeekDay }) => {
   const ring = day.targetKcal === null ? null : ringShare(day.kcal, day.targetKcal)
   return (
-    <svg aria-hidden="true" viewBox="0 0 36 36" className="size-9">
+    // Shrinks with its cell at large text, so seven rings always fit (decision 0061).
+    <svg aria-hidden="true" viewBox="0 0 36 36" className="aspect-square w-full max-w-9">
       <circle cx="18" cy="18" r={RADIUS} fill="none" strokeWidth="4" className="stroke-border" />
       {ring !== null && ring.share > 0 && (
         <circle
@@ -46,9 +47,11 @@ const Ring = ({ day }: { day: WeekDay }) => {
 export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
   const text = strings.log
   const names = weekdayNames(locale, 'short')
+  // One letter when a short name doesn't fit, at large text.
+  const letters = weekdayNames(locale, 'narrow')
   const dayNumber = new Intl.NumberFormat(locale)
   return (
-    <nav aria-label={text.week}>
+    <nav aria-label={text.week} className="@container">
       <ol className="grid grid-cols-7 gap-1">
         {days.map((day, weekday) => {
           const eaten = formatKcal(day.kcal, locale)
@@ -60,7 +63,15 @@ export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
           const content = (
             <>
               <span className={day.date === today ? 'font-semibold text-accent' : 'text-muted'}>
-                {names[weekday]}
+                {/* The short name, or one letter at large text; screen readers always get the
+                    short name. */}
+                <span aria-hidden="true" className="@max-[16rem]:hidden">
+                  {names[weekday]}
+                </span>
+                <span aria-hidden="true" className="hidden @max-[16rem]:inline">
+                  {letters[weekday]}
+                </span>
+                <span className="sr-only">{names[weekday]}</span>
               </span>{' '}
               <Ring day={day} />
               <span>{dayNumber.format(Number(day.date.slice(8)))}</span>
@@ -71,7 +82,7 @@ export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
             </>
           )
           const cell =
-            'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-control text-small'
+            'flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-control text-small'
           // The log keeps no day before EARLIEST_DAY, so the strip can't open one.
           if (day.date < EARLIEST_DAY) {
             return (
