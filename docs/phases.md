@@ -2040,7 +2040,8 @@ iPhone check passed
 
 ## Phase 27 — Forms, foods, and settings
 
-**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106; PR 2 deployed in 0.48.0, #108, iPhone check passed; PR 3 deployed in 0.49.0, #111, iPhone check passed; PR 4 deployed in 0.50.0, #114)
+**Status:** Done (2026-12-05): deployed in 0.47.0 to 0.50.0 (#106, #108, #111, and #114), and
+the user's iPhone check of each PR passed
 
 **Goal:** short screens where each form does one job.
 
@@ -2062,9 +2063,10 @@ iPhone check passed
 - [x] No settings section is taller than two screens at 360 by 780 pixels.
 - [x] Saving one section never changes another section's values (unit tests on the form
   state).
-- [ ] The profile, goal, units, export and import, sign-out, and account deletion browser
-  tests pass with updated names.
-- [ ] Leaving a changed form asks first; leaving an unchanged one doesn't.
+- [x] The profile, goal, units, export and import, sign-out, and account deletion browser
+  tests pass with updated names (`npm run check:full`, 2026-12-05).
+- [x] Leaving a changed form asks first; leaving an unchanged one doesn't (browser tests in
+  `e2e/foods.spec.ts`, `e2e/profile.spec.ts`, and `e2e/weight.spec.ts`).
 
 **Plan (approved 2026-12-04):** four PRs, then a docs PR to mark the phase done.
 1. 0.47.0: the form pattern and asking before leaving (decision 0051), on the food and
