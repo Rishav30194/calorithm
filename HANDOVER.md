@@ -7,16 +7,16 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.53.0** (tag `v0.53.0`, #121). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.54.0** (tag `v0.54.0`, #124). Phases 1 to
 11 and 13 to 27 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.53.0
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.54.0
 (2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), PR 4 of 4 built on
-   `feature/phase-28-weight-chart`, not yet pushed.** The plan
+0. **Now: phase 28 (check-in and progress visuals), PR 4 of 4 deployed; the user's iPhone
+   check of it is next.** The plan
    (approved 2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and
    habits, 0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart.
    PR 1 (the check-in, decision 0055) shipped as **0.51.0** (#117, tag `v0.51.0`,
@@ -30,16 +30,15 @@ with that.
    marked unverified until the device check) and passed the user's iPhone check
    (2026-12-05: tap, sideways drag, scrolling over the chart, labels, the picked day's
    outline, and VoiceOver's swipe). PR 4 (0.54.0, the weight chart, decision 0058; plan
-   approved 2026-12-05) is committed on `feature/phase-28-weight-chart`: the intake chart's
+   approved 2026-12-05) is live as **0.54.0** (#124, tag `v0.54.0`, 2026-12-05): the intake chart's
    slider, readout, gridlines (up to 4, in the shown unit, `ticks` with a minimum step of
    0.5), and 14 rem height; `nearestAt` picks the nearest day; the readout starts on the
    latest weigh-in. `check:full` passed and `/code-review` found five: four fixed (lines
    memoized per range with `dayFormatter`, the readout's height held by the longest line of
    each kind, a comment's decision number, and this file), and the Safari dots question
-   checked in Playwright's WebKit, where they draw round. **Next:** the user asks for push,
-   PR, and merge; after the deploy, the user's iPhone check (tap, drag, scroll over the
-   chart, VoiceOver's swipe, the dots and the picked marker in Safari, lb if wanted). Then a
-   docs PR marks phase 28 done.
+   checked in Playwright's WebKit, where they draw round. **Next:** the user's iPhone check
+   (tap, drag, scroll over the chart, VoiceOver's swipe, the dots and the picked marker in
+   Safari, lb if wanted). Then a docs PR marks phase 28 done and syncs the README.
    At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
    they did before PR 2; letting the table size itself and the squares shrink made it worse
    (decision 0056), so phase 29's text-size work owns a stacked layout for them. The screenshot
@@ -77,7 +76,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 197.0 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 197.1 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -221,7 +220,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 197.0 kB of the 250 kB budget (0.53.0, 2026-12-05, decision 0044); the log,
+- First-load JavaScript is 197.1 kB of the 250 kB budget (0.54.0, 2026-12-05, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
