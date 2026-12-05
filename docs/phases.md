@@ -1914,7 +1914,8 @@ iPhone check passed
 
 ## Phase 26 — Adding food
 
-**Status:** In progress (2026-12-04): PRs 1 and 2 merged (#102 and #103, 0.44.0 and 0.45.0), PR 3 built
+**Status:** Done (2026-12-04): deployed in 0.44.0 to 0.46.0 (#102 to #104), and the user's
+iPhone check passed
 
 **Goal:** find, size, and log a food in as few taps as today or fewer, with less on screen.
 
@@ -1935,11 +1936,13 @@ iPhone check passed
 - Barcode, label, and quick add panels use the same sheet layout and kit fields.
 
 **Acceptance criteria:**
-- [ ] Logging a recent food still takes two taps from the log screen (open, then the food).
-- [ ] The CoFID attribution statement still appears wherever its values show (licence).
-- [ ] Search, the plate, the amount step, and the three sources pass their existing browser
+- [x] Logging a recent food still takes two taps from the log screen (open, then the food).
+- [x] The CoFID attribution statement still appears wherever its values show (licence).
+- [x] Search, the plate, the amount step, and the three sources pass their existing browser
   tests with updated names, and axe in both themes.
-- [ ] Focus moves into the sheet when it opens and returns to the **+** that opened it.
+- [x] Focus moves into the sheet when it opens and returns to the **+** that opened it.
+- Scope change, kept after the user's iPhone check: the plate bar, and with it **Log all**,
+  hides while a source panel is open, since its buttons would drop what's typed there.
 
 **Plan** (approved 2026-12-04): three PRs, one after the other.
 1. **Kit `Sheet` and the picker in it** (0.44.0): a native `<dialog>` opened with
