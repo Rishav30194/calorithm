@@ -15,16 +15,16 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 2 of 4 merged and deployed.** The plan
+0. **Now: phase 27 (forms, foods, and settings), PR 2 of 4 deployed and checked.** The plan
    was approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0,
    #106, decision 0051) and PR 2 (0.48.0, #108, decision 0052, settings as sections) are
    live (tag `v0.48.0`; the deploy run passed and the live bundle serves the new screens).
    One `/code-review` nit was left as is: an unknown `#/settings/<slug>` shows the list
-   without rewriting the address, as unknown log addresses do. Waiting on the user's iPhone
-   check of the settings list, a save in each profile section, the leave question on a
-   changed section, and where **Delete account** sits. `/security-review` wasn't run for
+   without rewriting the address, as unknown log addresses do. The user's iPhone check of
+   PR 2 passed (2026-12-04): the settings list, a save in each profile section, the leave
+   question on a changed section, and where **Delete account** sits. `/security-review` wasn't run for
    PR 2: sign-out and account deletion only moved screens, with no change to auth, sync, or
-   import code. **Next: PR 3 (0.49.0, foods and recipes lists)**, on a new branch from `main`: search first, **Active** or **Archived** as a
+   import code. **Next: PR 3 (0.49.0, foods and recipes lists)**, in a new session, on a new branch from `main`: search first, **Active** or **Archived** as a
    segmented choice, rows of name, then serving, kcal, and protein. Read phase 27's plan item
    3 and `src/ui/food/` (the foods and recipes lists) first, and run `npm run screenshots`
    from the branch before the first code change. A form that stays shown after its save runs
