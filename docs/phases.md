@@ -2003,6 +2003,15 @@ iPhone check passed
   read "Oats , 80 g ,"; unchanged here. Browser tests open the plate from the bar before
   using **Change** (2) and press **Log all** in the sheet; the recent-foods test checks a
   row's wording. The gallery adds `log-picker-plate-open`. First-load JavaScript 194.3 kB.
+  From `/code-review`: removing the last item closes the plate view and drops the question
+  about the plate, so the next **+** stays on the list; the bar hides while a source panel
+  is open too, since its buttons would drop what's typed there (**Log all** is then one tap
+  after **Back to search**, a change from the scope's "one tap from any point"); `Sheet`
+  takes a `view` and moves focus to its title when the view changes and the focused control
+  went with it (only on a change, so a Safari tap, which leaves focus on the page, doesn't
+  pull a screen reader to the title); the edit form's back is always **Back to the plate**.
+  Kept: the bar is a hand-written button, like the log's entry rows, since no kit component
+  has two lines in one button; `theme.node.test.ts` passes.
 
 ## Phase 27 — Forms, foods, and settings
 

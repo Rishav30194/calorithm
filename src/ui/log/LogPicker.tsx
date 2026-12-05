@@ -336,8 +336,14 @@ export const LogPicker = ({
 
   const removeFromPlate = (id: number) => {
     if (busy) return
-    setPlate((current) => current.filter((entry) => entry.id !== id))
+    const rest = plate.filter((entry) => entry.id !== id)
+    setPlate(rest)
     setProblem(null)
+    // An empty plate has no view of its own and nothing to throw away.
+    if (rest.length === 0) {
+      setShowPlate(false)
+      setConfirmClose(false)
+    }
   }
 
   const editAmount = (entry: PlateEntry) => {
@@ -502,10 +508,7 @@ export const LogPicker = ({
       {/* Named by its two lines, so the name holds what it shows. */}
       <button
         type="button"
-        onClick={() => {
-          setShowPlate(true)
-          setPanel(null)
-        }}
+        onClick={() => setShowPlate(true)}
         className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-control text-left"
       >
         <span className="font-semibold">{plateCount}</span>{' '}
@@ -516,8 +519,9 @@ export const LogPicker = ({
       </Button>
     </div>
   )
-  // The question before dropping the plate, else the plate's bar; while an amount on the
-  // plate is being changed, neither, so Log all can't skip the change being typed.
+  // The question before dropping the plate, else the plate's bar. Neither while an amount on
+  // the plate is being changed or a source panel is open: the bar's buttons would leave the
+  // view and drop what's being typed there, and Log all would skip it.
   const footer = confirmClose ? (
     <div className="flex flex-col gap-2">
       <p role="alert">{strings.log.plate.discardPrompt}</p>
@@ -530,7 +534,7 @@ export const LogPicker = ({
         </Button>
       </div>
     </div>
-  ) : plate.length > 0 && !editing ? (
+  ) : plate.length > 0 && !editing && panel === null ? (
     plateBar
   ) : undefined
 
@@ -550,6 +554,13 @@ export const LogPicker = ({
       onClose={close}
       opener={opener}
       footer={footer}
+      view={
+        amountFor
+          ? 'amount'
+          : editing
+            ? 'edit'
+            : (panel ?? (showPlate && plate.length > 0 ? 'plate' : 'list'))
+      }
     >
       {amountFor ? (
         <form
@@ -596,10 +607,7 @@ export const LogPicker = ({
           }}
           className="flex flex-col gap-3"
         >
-          <SheetBack
-            label={showPlate ? strings.log.plate.back : strings.log.label.back}
-            onBack={() => setEditing(null)}
-          />
+          <SheetBack label={strings.log.plate.back} onBack={() => setEditing(null)} />
           <h3 className="font-semibold">{editing.row.name}</h3>
           <AmountFields
             portion={editing.row.portion}

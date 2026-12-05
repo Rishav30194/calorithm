@@ -747,6 +747,25 @@ describe('Sheet', () => {
     expect(sheet).toHaveAttribute('open')
   })
 
+  it('moves focus to its title on a view change only when focus left the sheet', () => {
+    const sheet = (view: string, body: ReactNode) => (
+      <Sheet title="Add to Lunch" closeLabel="Close" onClose={() => {}} view={view}>
+        {body}
+      </Sheet>
+    )
+    const { rerender } = render(sheet('list', <button type="button">Stays</button>))
+    const stays = screen.getByRole('button', { name: 'Stays' })
+    stays.focus()
+    rerender(sheet('plate', <button type="button">Stays</button>))
+    expect(stays).toHaveFocus()
+
+    rerender(sheet('plate', <p>No button</p>))
+    // The same view: nothing moves, though focus is gone.
+    expect(screen.getByRole('heading', { name: 'Add to Lunch' })).not.toHaveFocus()
+    rerender(sheet('list', <p>No button</p>))
+    expect(screen.getByRole('heading', { name: 'Add to Lunch' })).toHaveFocus()
+  })
+
   it('is hidden while closed, as a dialog is', () => {
     const { sheet } = open()
     expect(sheet.className).not.toMatch(/(^|\s)flex(\s|$)/)

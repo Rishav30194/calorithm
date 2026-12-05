@@ -721,6 +721,48 @@ describe('LogPicker plate', () => {
     expect(screen.getByRole('region', { name: text.plate.title })).toBeInTheDocument()
   })
 
+  it('stays on the list when an emptied plate gets a new item', async () => {
+    const { add } = renderPlate()
+    await add('Oats')
+    const plate = await openPlate()
+    await userEvent.click(within(plate).getByRole('button', { name: text.plate.remove('Oats') }))
+    await add('Roti')
+    expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: text.plate.title })).toBeNull()
+  })
+
+  // A panel holds what's being typed, which the bar's buttons would drop.
+  it('hides the bar while a source panel is open', async () => {
+    const { add } = renderPlate()
+    await add('Oats')
+    await userEvent.click(screen.getByRole('button', { name: text.quickAdd.open }))
+    expect(screen.queryByRole('button', { name: text.plate.logAll })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Plate, / })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: text.label.back }))
+    expect(screen.getByRole('button', { name: text.plate.logAll })).toBeInTheDocument()
+  })
+
+  it('drops the question about the plate once the plate is empty', async () => {
+    const { onClose, add } = renderPlate()
+    await add('Oats')
+    const plate = await openPlate()
+    await userEvent.click(screen.getByRole('button', { name: text.picker.close }))
+    expect(screen.getByText(text.plate.discardPrompt)).toBeInTheDocument()
+    await userEvent.click(within(plate).getByRole('button', { name: text.plate.remove('Oats') }))
+    expect(screen.queryByText(text.plate.discardPrompt)).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('moves focus to the sheet’s title when a view change takes the focused control away', async () => {
+    const { add } = renderPlate()
+    await add('Oats')
+    await openPlate()
+    await userEvent.click(screen.getByRole('button', { name: text.label.back }))
+    expect(
+      screen.getByRole('heading', { level: 2, name: strings.log.addTo('Lunch') }),
+    ).toHaveFocus()
+  })
+
   it('goes back to the list once the last item is removed', async () => {
     const { add } = renderPlate()
     await add('Oats')
