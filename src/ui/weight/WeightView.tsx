@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
 import type { SetWeighInResult } from '@/data/weights'
 import { addDays } from '@/domain/dates'
@@ -8,15 +8,18 @@ import { fromKg, type WeightUnit } from '@/domain/weight'
 import { rangeStart, rangeStats, type WeightRange, weightRanges } from '@/domain/weightRange'
 import { strings } from '@/strings'
 import { Card } from '../kit/Card'
+import { ChevronRightIcon } from '../kit/icons'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { Stat } from '../kit/Stat'
 import { formatDay } from './days'
 import { EditWeighIn } from './EditWeighIn'
+import { formatMonth, groupByMonth, type MonthGroup, monthOf } from './months'
 import { WeighInForm } from './WeighInForm'
 import { WeightChart } from './WeightChart'
 
 // The trend at the top needs a weigh-in in the 90 days ending today; one carried from months
-// ago isn't current. The chart and table follow the chosen range.
+// ago isn't current. The average and chart follow the chosen range; the weigh-ins list covers
+// the whole history, by month.
 export const RECENT_DAYS = 90
 // The range shown first, the length of the earlier fixed window.
 const DEFAULT_RANGE: WeightRange = '3m'
@@ -70,10 +73,99 @@ const RangePicker = ({
   />
 )
 
+// One month's weigh-ins: its heading opens or closes it, and a closed month draws no rows.
+const Month = ({
+  group,
+  open,
+  onToggle,
+  unit,
+  locale,
+  onEdit,
+}: {
+  group: MonthGroup
+  open: boolean
+  onToggle: () => void
+  unit: WeightUnit
+  locale: string
+  onEdit: (weighIn: WeighIn) => void
+}) => {
+  const text = strings.weight
+  const id = useId()
+  const name = formatMonth(group.month, locale)
+  const count = group.points.length
+  return (
+    <li className="border-t border-divider">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={onToggle}
+          className="flex min-h-14 w-full items-center gap-2 text-left"
+        >
+          <span className={open ? 'rotate-90 text-muted' : 'text-muted'}>
+            <ChevronRightIcon />
+          </span>
+          <span className="flex flex-1 flex-col">
+            <span className="font-medium">{name}</span>
+            <span className="text-caption text-muted">
+              {text.monthCount(new Intl.NumberFormat(locale).format(count), count === 1)}
+            </span>
+          </span>
+        </button>
+      </h3>
+      {open && (
+        <table id={id} aria-label={name} className="mb-2 w-full text-left">
+          <thead className="text-caption text-muted">
+            <tr>
+              <th scope="col" className="py-1 font-medium">
+                {text.date}
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                {text.weight(unit)}
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                {text.trendColumn}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {group.points.map((point) => {
+              const day = formatDay(point.date, locale)
+              const kg = point.weighInKg ?? 0
+              return (
+                <tr key={point.date} className="border-t border-divider">
+                  <th scope="row" className="font-normal">
+                    <button
+                      type="button"
+                      aria-label={text.edit(day)}
+                      onClick={() => onEdit({ date: point.date, kg })}
+                      className="min-h-11 w-full text-left underline underline-offset-4"
+                    >
+                      {day}
+                    </button>
+                  </th>
+                  <td className="text-right tabular-nums">{formatWeight(kg, unit, locale)}</td>
+                  <td className="text-right tabular-nums text-muted">
+                    {formatWeight(point.trendKg, unit, locale)}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+    </li>
+  )
+}
+
 export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: Props) => {
   const text = strings.weight
+  const historyId = useId()
   const [editing, setEditing] = useState<WeighIn | null>(null)
   const [range, setRange] = useState<WeightRange>(DEFAULT_RANGE)
+  // Months opened or closed by hand; any other month is open only if it's the latest.
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map())
   const recentFrom = addDays(today, -(RECENT_DAYS - 1))
   // The whole history, so a range's first days carry the trend from earlier weigh-ins.
   const all = useMemo(() => trend(weighIns, weighIns[0]?.date ?? today, today), [weighIns, today])
@@ -81,108 +173,81 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
   const from = rangeStart(range, today, weighIns[0]?.date ?? null)
   const points = useMemo(() => all.filter((point) => point.date >= from), [all, from])
   const stats = rangeStats(all, from, today)
-  // A weigh-in saved for a day before the range would vanish from the table, so the range
-  // widens to the shortest that shows it.
+  const months = useMemo(() => groupByMonth(all), [all])
+  const latestMonth = months[0]?.month
+  const isOpen = (month: string): boolean => toggled.get(month) ?? month === latestMonth
+  const setOpen = (month: string, open: boolean) =>
+    setToggled((current) => new Map(current).set(month, open))
+  // The range no longer moves to show a weigh-in saved before it (decision 0054); the list
+  // covers the whole history, so the saved day's month opens instead.
   const save = async (weighIn: WeighIn): Promise<SetWeighInResult> => {
     const result = await onSave(weighIn)
-    if (result.ok && weighIn.date < from) {
-      const first = weighIns[0]?.date ?? weighIn.date
-      const earliest = weighIn.date < first ? weighIn.date : first
-      setRange(
-        weightRanges.find((option) => rangeStart(option, today, earliest) <= weighIn.date) ?? 'all',
-      )
-    }
+    if (result.ok) setOpen(monthOf(weighIn.date), true)
     return result
   }
   const savedDays = useMemo(() => new Set(weighIns.map((weighIn) => weighIn.date)), [weighIns])
-  const listed = points.filter((point) => point.weighInKg !== null).reverse()
   const latest = recent.some((point) => point.weighInKg !== null) ? recent.at(-1) : undefined
   const change = latest ? trendChange(recent, today, 7) : null
 
   return (
     <div className="flex flex-col gap-6">
-      {latest ? (
-        <Card>
+      <Card className="flex flex-col gap-4">
+        {latest ? (
           <Stat
             value={text.trend(formatWeight(latest.trendKg, unit, locale))}
             {...(change !== null && { detail: changeText(change, unit, locale, text) })}
           />
-        </Card>
-      ) : (
-        <p className="text-muted">{weighIns.length === 0 ? text.empty : text.noneRecent}</p>
-      )}
+        ) : (
+          <p className="text-muted">{weighIns.length === 0 ? text.empty : text.noneRecent}</p>
+        )}
+        {weighIns.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <RangePicker range={range} onChange={setRange} />
+            {stats.averageKg === null ? (
+              <p className="text-muted">{text.noneInRange}</p>
+            ) : (
+              <p>
+                <span className="font-semibold">
+                  {text.rangeAverage(formatWeight(stats.averageKg, unit, locale))}
+                </span>
+                {stats.changeKg !== null && (
+                  <span className="block text-muted">
+                    {changeText(stats.changeKg, unit, locale, {
+                      steady: text.rangeSteady,
+                      down: text.rangeDown,
+                      up: text.rangeUp,
+                    })}
+                  </span>
+                )}
+              </p>
+            )}
+            {stats.weighIns > 0 && (
+              <WeightChart points={points} from={from} to={today} unit={unit} locale={locale} />
+            )}
+          </div>
+        )}
+      </Card>
 
       <WeighInForm today={today} unit={unit} locale={locale} savedDays={savedDays} onSave={save} />
 
-      {weighIns.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <RangePicker range={range} onChange={setRange} />
-          {stats.averageKg === null ? (
-            <p className="text-muted">{text.noneInRange}</p>
-          ) : (
-            <p>
-              <span className="font-semibold">
-                {text.rangeAverage(formatWeight(stats.averageKg, unit, locale))}
-              </span>
-              {stats.changeKg !== null && (
-                <span className="block text-muted">
-                  {changeText(stats.changeKg, unit, locale, {
-                    steady: text.rangeSteady,
-                    down: text.rangeDown,
-                    up: text.rangeUp,
-                  })}
-                </span>
-              )}
-            </p>
-          )}
-          {stats.weighIns > 0 && (
-            <WeightChart points={points} from={from} to={today} unit={unit} locale={locale} />
-          )}
-        </div>
-      )}
-
-      {listed.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <table className="w-full text-left">
-            <caption className="mb-2 text-left text-heading font-semibold">{text.history}</caption>
-            <thead className="text-caption text-muted">
-              <tr>
-                <th scope="col" className="py-1 font-medium">
-                  {text.date}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {text.weight(unit)}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {text.trendColumn}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {listed.map((point) => {
-                const day = formatDay(point.date, locale)
-                const kg = point.weighInKg ?? 0
-                return (
-                  <tr key={point.date} className="border-t border-divider">
-                    <th scope="row" className="font-normal">
-                      <button
-                        type="button"
-                        aria-label={text.edit(day)}
-                        onClick={() => setEditing({ date: point.date, kg })}
-                        className="min-h-11 w-full text-left underline underline-offset-4"
-                      >
-                        {day}
-                      </button>
-                    </th>
-                    <td className="text-right tabular-nums">{formatWeight(kg, unit, locale)}</td>
-                    <td className="text-right tabular-nums text-muted">
-                      {formatWeight(point.trendKg, unit, locale)}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+      {months.length > 0 && (
+        <section aria-labelledby={historyId} className="flex flex-col gap-2">
+          <h2 id={historyId} className="text-heading font-semibold">
+            {text.history}
+          </h2>
+          <ul className="border-b border-divider">
+            {months.map((group) => (
+              <Month
+                key={group.month}
+                group={group}
+                open={isOpen(group.month)}
+                onToggle={() => setOpen(group.month, !isOpen(group.month))}
+                unit={unit}
+                locale={locale}
+                onEdit={setEditing}
+              />
+            ))}
+          </ul>
         </section>
       )}
 

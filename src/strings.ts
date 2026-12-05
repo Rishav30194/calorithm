@@ -461,6 +461,9 @@ export const strings = {
   weight: {
     add: 'Weigh in',
     day: 'Day',
+    today: 'Today',
+    // The day button shows only the day; its name says what it sets.
+    dayButton: (day: string) => `Day: ${day}`,
     weight: (unit: string) => `Weight (${unit})`,
     save: 'Save',
     saved: 'Saved.',
@@ -481,6 +484,7 @@ export const strings = {
     legendWeighIns: 'Weigh-ins',
     legendTrend: 'Trend',
     history: 'Weigh-ins',
+    monthCount: (count: string, one: boolean) => (one ? `${count} weigh-in` : `${count} weigh-ins`),
     date: 'Date',
     trendColumn: 'Trend',
     empty: 'No weigh-ins yet. Weigh in to start your trend.',

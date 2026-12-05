@@ -45,7 +45,8 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
         <span>{high}</span>
         <svg
           viewBox={`0 0 ${CHART.width} ${CHART.height}`}
-          className="h-auto w-full rounded-card bg-surface"
+          // The chart sits in the trend card, on the surface color.
+          className="h-auto w-full rounded-card bg-bg"
           role="presentation"
         >
           <path

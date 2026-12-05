@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 import type { SetWeighInResult } from '@/data/weights'
 import { EARLIEST_DAY } from '@/domain/dates'
@@ -9,6 +9,8 @@ import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { TextField } from '../kit/TextField'
 import { useToast } from '../kit/Toast'
+import { useLeaveGuard } from '../leaveGuard'
+import { formatDay } from './days'
 import { parseWeighInForm, type WeighInErrors } from './parse'
 
 type Props = {
@@ -26,20 +28,33 @@ export const weightRangeError = (unit: WeightUnit, locale: string): string =>
     formatWeight(WEIGHT_KG_MAX, unit, locale),
   )
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+// One row: the weight, the day (today unless changed, its field one tap away), and Save
+// (phase 27, decision 0054).
 export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) => {
   const text = strings.weight
-  const dayId = useId()
-  const dayHintId = `${dayId}-hint`
-  const dayErrorId = `${dayId}-error`
+  const id = useId()
+  const dayPanelId = `${id}-day`
+  const replacesId = `${id}-replaces`
+  const weightErrorId = `${id}-weight-error`
   // Null until a day is picked, so the field follows today across midnight.
   const [picked, setPicked] = useState<string | null>(null)
   const day = picked ?? today
+  const [dayOpen, setDayOpen] = useState(false)
+  const dayPanel = useRef<HTMLDivElement>(null)
   const [weight, setWeight] = useState('')
   const [errors, setErrors] = useState<WeighInErrors>({})
   const [status, setStatus] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
   const toast = useToast()
+  const { guardSave } = useLeaveGuard(weight.trim() !== '')
   // Right after a save the day is in savedDays, but the hint is about the next save.
   const replaces = savedDays.has(day) && status !== 'saved'
+  // A day error shows in the day field, so the field stays open while there is one.
+  const showDay = dayOpen || errors.day === true
+  let dayLabel: string = text.day
+  if (day === today) dayLabel = text.today
+  else if (DAY.test(day)) dayLabel = formatDay(day, locale)
 
   // Text typed in one unit means something else in another, so a unit change clears it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the unit changes
@@ -47,6 +62,12 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
     setWeight('')
     setErrors({})
   }, [unit])
+
+  // The field opens below the row, where the tab bar can cover it, so it scrolls into view
+  // above the bar (its scroll margin). jsdom has no scrollIntoView.
+  useEffect(() => {
+    if (dayOpen) dayPanel.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [dayOpen])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -59,67 +80,91 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
     setErrors({})
     setStatus('busy')
     try {
-      const result = await onSave(parsed.weighIn)
-      setStatus(result.ok ? 'saved' : 'failed')
-      if (result.ok) toast.show(text.saved)
-      if (result.ok) setWeight('')
+      const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok, {
+        staysShown: true,
+      })
+      setStatus(ok ? 'saved' : 'failed')
+      if (ok) {
+        toast.show(text.saved)
+        setWeight('')
+      }
     } catch {
       setStatus('failed')
     }
   }
 
-  const describedBy = [replaces ? dayHintId : null, errors.day ? dayErrorId : null]
+  const weightDescribedBy = [replaces ? replacesId : null, errors.weight ? weightErrorId : null]
     .filter(Boolean)
     .join(' ')
 
   return (
-    <section aria-labelledby={`${dayId}-title`} className="flex flex-col gap-3">
-      <h2 id={`${dayId}-title`} className="text-heading font-semibold">
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-2">
+      <h2 id={`${id}-title`} className="text-heading font-semibold">
         {text.add}
       </h2>
-      <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={dayId} className="font-medium">
-            {text.day}
-          </label>
-          {replaces && (
-            <p id={dayHintId} className="text-caption text-muted">
-              {text.replaces}
-            </p>
-          )}
-          <input
-            id={dayId}
-            type="date"
-            min={EARLIEST_DAY}
-            max={today}
-            value={day}
-            onChange={(event) => {
-              setPicked(event.target.value)
+      <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-2">
+        {/* The weight field's label, hint, input, and error rows, with the buttons beside its
+            input. Its error shows under the whole row instead, where it has room. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2">
+          <TextField
+            inRow
+            label={text.weight(unit)}
+            value={weight}
+            onChange={(value) => {
+              setWeight(value)
               setStatus('idle')
             }}
-            aria-invalid={errors.day ? true : undefined}
-            aria-describedby={describedBy || undefined}
-            className="min-h-11 rounded-control border border-control bg-bg px-3 text-body aria-[invalid=true]:border-danger"
+            inputMode="decimal"
+            invalid={errors.weight === true}
+            describedBy={weightDescribedBy || undefined}
           />
-          {errors.day && (
-            <p id={dayErrorId} className="text-caption text-danger">
-              {text.errors.day}
-            </p>
-          )}
+          <Button
+            compact
+            aria-label={text.dayButton(dayLabel)}
+            aria-expanded={showDay}
+            aria-controls={showDay ? dayPanelId : undefined}
+            onClick={() => setDayOpen(!dayOpen)}
+            className="col-start-2 row-start-3"
+          >
+            {dayLabel}
+          </Button>
+          <Button
+            type="submit"
+            compact
+            disabled={status === 'busy'}
+            variant="primary"
+            className="col-start-3 row-start-3"
+          >
+            {text.save}
+          </Button>
         </div>
-        <TextField
-          label={text.weight(unit)}
-          value={weight}
-          onChange={(value) => {
-            setWeight(value)
-            setStatus('idle')
-          }}
-          inputMode="decimal"
-          error={errors.weight ? weightRangeError(unit, locale) : undefined}
-        />
-        <Button type="submit" disabled={status === 'busy'} variant="primary">
-          {text.save}
-        </Button>
+        {showDay && (
+          <div id={dayPanelId} ref={dayPanel} className="scroll-mb-24">
+            <TextField
+              label={text.day}
+              type="date"
+              min={EARLIEST_DAY}
+              max={today}
+              value={day}
+              onChange={(value) => {
+                setPicked(value)
+                setStatus('idle')
+              }}
+              error={errors.day ? text.errors.day : undefined}
+              describedBy={replaces ? replacesId : undefined}
+            />
+          </div>
+        )}
+        {replaces && (
+          <p id={replacesId} className="text-caption text-muted">
+            {text.replaces}
+          </p>
+        )}
+        {errors.weight && (
+          <p id={weightErrorId} className="text-caption text-danger">
+            {weightRangeError(unit, locale)}
+          </p>
+        )}
         {status === 'failed' && (
           <p role="alert" className="text-danger">
             {text.failed}

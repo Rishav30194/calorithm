@@ -125,6 +125,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(weighIns.getByRole('cell')).toHaveCount(35)
 
       await page.goto('./#/weight')
+      // The day field opens from the day button beside Save.
+      await page.getByRole('button', { name: /^Day: / }).click()
       await page.getByLabel('Day', { exact: true }).fill(today)
       await page.getByLabel(/^Weight \((kg|lb)\)$/).fill('80')
       await page.getByRole('button', { name: 'Save' }).click()
