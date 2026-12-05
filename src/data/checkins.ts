@@ -7,7 +7,7 @@ import {
   toPrevious,
 } from '@/domain/checkin'
 import { addDays, daysBetween } from '@/domain/dates'
-import { goalModes } from '@/domain/goal'
+import { type GoalStart, goalModes, goalStart } from '@/domain/goal'
 import type { DayIntake } from '@/domain/maintenance'
 import { roundTo, sumNutrients } from '@/domain/nutrition'
 import type { DayProgress } from '@/domain/progress'
@@ -116,8 +116,11 @@ const readableCheckins = async (db: LocalDb): Promise<CheckinFields[]> =>
     return fields ? [fields] : []
   })
 
+const newest = (checkins: CheckinFields[]): CheckinFields | null =>
+  checkins.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
+
 export const latestCheckin = async (db: LocalDb): Promise<CheckinFields | null> =>
-  (await readableCheckins(db)).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
+  newest(await readableCheckins(db))
 
 const checkinOn = async (db: LocalDb, day: string): Promise<CheckinFields | null> =>
   checkinInEffect(await readableCheckins(db), day)
@@ -256,6 +259,8 @@ export type CheckinState = {
   unit: WeightUnit
   // The check-in to save, or why it can't run; null when none is due.
   outcome: CheckinOutcome | null
+  // Where the shown check-in's goal weight began: the ready one's, or else the latest's.
+  goalStart: GoalStart | null
 }
 
 export const checkinState = async (
@@ -263,10 +268,12 @@ export const checkinState = async (
   userId: string,
   today: string,
 ): Promise<CheckinState> => {
-  const [latest, profile] = await Promise.all([latestCheckin(db), readProfile(db, userId)])
+  const [checkins, profile] = await Promise.all([readableCheckins(db), readProfile(db, userId)])
+  const latest = newest(checkins)
   const unit = profile?.units === 'imperial' ? 'lb' : 'kg'
   const due = isCheckinDue(latest?.date ?? null, today)
-  if (!due) return { latest, due, unit, outcome: null }
+  const startOf = (shown: CheckinFields | null) => (shown ? goalStart(shown, checkins) : null)
+  if (!due) return { latest, due, unit, outcome: null, goalStart: startOf(latest) }
 
   const settings = profileSettings(profile)
   const outcome = runCheckin({
@@ -287,7 +294,13 @@ export const checkinState = async (
       calorieFloorKcal: settings.calorieFloorKcal,
     },
   })
-  return { latest, due, unit, outcome }
+  return {
+    latest,
+    due,
+    unit,
+    outcome,
+    goalStart: startOf(outcome.kind === 'ready' ? outcome.checkin : latest),
+  }
 }
 
 // Every day from first to last: what was logged, and its targets and maintenance estimate from

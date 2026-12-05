@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
 import { Choice, ChoiceGroup } from './ChoiceGroup'
+import { Disclosure } from './Disclosure'
 import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
 import { ChevronRightIcon, PlusIcon, ZapIcon } from './icons'
@@ -331,6 +332,29 @@ describe('Card', () => {
   it('is a plain block otherwise', () => {
     render(<Card>Body</Card>)
     expect(screen.getByText('Body').tagName).toBe('DIV')
+  })
+
+  it('is a named note beside the content as an aside', () => {
+    render(
+      <Card as="aside" label="Your data">
+        Body
+      </Card>,
+    )
+    expect(screen.getByRole('complementary', { name: 'Your data' })).toHaveClass('bg-surface')
+  })
+})
+
+describe('Disclosure', () => {
+  it('starts closed and opens from its summary', async () => {
+    render(
+      <Disclosure summary="How this was worked out">
+        <p>Detail</p>
+      </Disclosure>,
+    )
+    const details = screen.getByText('Detail').closest('details')
+    expect(details?.open).toBe(false)
+    await userEvent.setup().click(screen.getByText('How this was worked out'))
+    expect(details?.open).toBe(true)
   })
 })
 

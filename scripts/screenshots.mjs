@@ -257,6 +257,21 @@ const run = async (browser, scheme) => {
     false,
   )
 
+  // Phase 28: the check-in, progress, and weight screens at 200% text, as the phone's larger
+  // text settings and browser zoom give.
+  for (const [name, hash] of [
+    ['checkin', '#/checkin'],
+    ['progress', '#/progress'],
+    ['weight', '#/weight'],
+  ]) {
+    await shot(`${name}-text-200`, async () => {
+      await open(hash)
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%'
+      })
+    })
+  }
+
   await context.close()
 }
 

@@ -33,8 +33,8 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
   weigh-in listed by month.
 - **Adaptive targets:** a weekly check-in estimates maintenance from your own data and adjusts
   calorie and protein targets, within safety limits.
-- **Goal weight:** losing or gaining heads for a goal weight, with the daily kcal and a
-  projected date; keeping a weight holds the trend within 1.5% of it and steers back slowly
+- **Goal weight:** losing or gaining heads for a goal weight, with the daily kcal, a
+  projected date, and a line from where the goal began with today's trend on it; keeping a weight holds the trend within 1.5% of it and steers back slowly
   when it drifts out.
 - **Higher-calorie days:** pick weekdays that get more kcal; the other days get less, so the
   week's total stays the same.

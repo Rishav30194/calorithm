@@ -521,10 +521,12 @@ export const strings = {
     next: (date: string) => `Next check-in: ${date}`,
     estimate: 'Maintenance estimate',
     perDay: (amount: string) => `${amount} a day`,
-    first: 'Your first estimate.',
-    up: (amount: string, from: string) => `Up ${amount} from ${from}.`,
-    down: (amount: string, from: string) => `Down ${amount} from ${from}.`,
-    unchanged: (from: string) => `Unchanged from ${from}.`,
+    // Phase 28: a short label beside the estimate.
+    first: 'First estimate',
+    up: (amount: string, from: string) => `Up ${amount} from ${from}`,
+    down: (amount: string, from: string) => `Down ${amount} from ${from}`,
+    unchanged: (from: string) => `Unchanged from ${from}`,
+    howWorkedOut: 'How this was worked out',
     formula:
       'From the starting formula, using your profile and trend weight. Your own intake takes over once there are 2 weeks of weigh-ins and at least 4 complete days in the last week.',
     adaptive: (days: string, window: string, change: string) =>
@@ -548,6 +550,11 @@ export const strings = {
     goal: 'Goal',
     towardGoal: (target: string, rate: string) => `Heading for ${target} at ${rate} a week.`,
     projected: (date: string) => `Projected to reach it around ${date}.`,
+    started: (weight: string, date: string) =>
+      `Started from a trend weight of ${weight} at the ${date} check-in.`,
+    lineStart: (weight: string) => `Start ${weight}`,
+    lineGoal: (weight: string) => `Goal ${weight}`,
+    lineTrend: (weight: string) => `Trend ${weight}`,
     goalReached: (target: string, low: string, high: string) =>
       `You’ve reached your goal of ${target}. From now on the check-in keeps your trend weight between ${low} and ${high}. You can change this in Settings.`,
     maintaining: (trend: string, low: string, high: string) =>

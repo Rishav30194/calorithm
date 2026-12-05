@@ -1,14 +1,17 @@
 import { type CalorieDays, weekTargets } from '@/domain/calorieDays'
 import type { CheckinFields } from '@/domain/checkin'
 import { formatKcal, formatProtein, formatWeight } from '@/domain/format'
-import { effectiveRate, maintenanceBand, projectedGoalDate } from '@/domain/goal'
+import { effectiveRate, type GoalStart, maintenanceBand, projectedGoalDate } from '@/domain/goal'
 import { fromKg, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 
 import { longDate } from '../dates'
 import { Card } from '../kit/Card'
+import { Disclosure } from '../kit/Disclosure'
+import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from '../kit/icons'
 import { Stat } from '../kit/Stat'
 import { WeekTargets } from '../WeekTargets'
+import { GoalLine } from './GoalLine'
 
 type Props = {
   checkin: CheckinFields
@@ -16,18 +19,40 @@ type Props = {
   locale: string
   // The profile's higher-calorie days (decision 0033); none when left out.
   calorieDays?: CalorieDays
+  // Where this check-in's goal weight began (decision 0055); none without a goal weight.
+  goalStart?: GoalStart | null
 }
 
-const estimateChange = (checkin: CheckinFields, locale: string): string => {
+type Change = { direction: 'up' | 'down' | 'same' | 'first'; label: string }
+
+const estimateChange = (checkin: CheckinFields, locale: string): Change => {
   const text = strings.checkin
   const previous = checkin.previousMaintenanceKcal
-  if (previous === null) return text.first
+  if (previous === null) return { direction: 'first', label: text.first }
   const from = formatKcal(previous, locale)
   const change = checkin.maintenanceKcal - previous
-  if (change === 0) return text.unchanged(from)
+  if (change === 0) return { direction: 'same', label: text.unchanged(from) }
   const amount = formatKcal(Math.abs(change), locale)
-  return change > 0 ? text.up(amount, from) : text.down(amount, from)
+  return change > 0
+    ? { direction: 'up', label: text.up(amount, from) }
+    : { direction: 'down', label: text.down(amount, from) }
 }
+
+const changeIcon = {
+  up: <ArrowUpIcon />,
+  down: <ArrowDownIcon />,
+  same: <MinusIcon />,
+  first: null,
+} as const
+
+// The change since the last check-in as a small label. Up or down isn't good or bad here, so
+// it keeps the text color.
+const ChangeLabel = ({ change }: { change: Change }) => (
+  <p className="inline-flex items-center gap-1 self-start rounded-full border border-divider px-2 py-0.5 text-caption [&_svg]:size-4">
+    {changeIcon[change.direction]}
+    {change.label}
+  </p>
+)
 
 const trendChange = (kg: number, unit: WeightUnit, locale: string): string => {
   const text = strings.checkin
@@ -59,7 +84,12 @@ const howEstimated = (checkin: CheckinFields, unit: WeightUnit, locale: string):
 
 // What the goal mode did this week (decision 0035); none without a target weight, or for a
 // skipped week, which carries last week's mode and trend unchanged.
-const goalLines = (checkin: CheckinFields, unit: WeightUnit, locale: string): string[] => {
+const goalLines = (
+  checkin: CheckinFields,
+  start: GoalStart | null,
+  unit: WeightUnit,
+  locale: string,
+): string[] => {
   const text = strings.checkin
   const target = checkin.targetWeightKg
   if (checkin.status === 'skipped' || checkin.goalMode === null || target === null) return []
@@ -75,7 +105,11 @@ const goalLines = (checkin: CheckinFields, unit: WeightUnit, locale: string): st
     case 'toward_goal': {
       const date = projectedGoalDate(checkin.date, checkin.trendWeightKg, target, rateKg)
       const lines = [text.towardGoal(weight(target), rate)]
-      return date === null ? lines : [...lines, text.projected(longDate(date, locale))]
+      if (date !== null) lines.push(text.projected(longDate(date, locale)))
+      if (start !== null) {
+        lines.push(text.started(weight(start.trendWeightKg), longDate(start.date, locale)))
+      }
+      return lines
     }
     case 'goal_reached':
       return [text.goalReached(weight(target), weight(lowKg), weight(highKg))]
@@ -88,50 +122,74 @@ const goalLines = (checkin: CheckinFields, unit: WeightUnit, locale: string): st
   }
 }
 
-// A check-in's estimate, how it changed and was made, its targets, and any limit applied; or,
-// for a skipped week, why the targets stayed the same.
-export const CheckinSummary = ({ checkin, unit, locale, calorieDays }: Props) => {
+// A check-in's targets as the main card, then its estimate and how it changed, the goal, and
+// the targets by day; or, for a skipped week, why the targets stayed the same (decision 0055).
+export const CheckinSummary = ({ checkin, unit, locale, calorieDays, goalStart = null }: Props) => {
   const text = strings.checkin
   const week = calorieDays
     ? weekTargets(checkin.kcalTarget, checkin.calorieFloorKcal, calorieDays)
     : null
   const varies = week !== null && (week.extraKcal > 0 || week.trimmed)
-  const goal = goalLines(checkin, unit, locale)
+  const goal = goalLines(checkin, goalStart, unit, locale)
   return (
-    <div className="flex flex-col gap-4">
-      {checkin.status === 'skipped' ? (
+    <div className="flex flex-col gap-6">
+      {checkin.status === 'skipped' && (
         <Card as="p">{text.skipped(count(checkin.completeDaysInWeek, locale))}</Card>
-      ) : (
+      )}
+      <Card as="section" label={text.targets} className="flex flex-col gap-2">
+        <h3 className="font-semibold">{text.targets}</h3>
+        {/* Two columns while both fit; one under the other at large text sizes. */}
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
+          <div>
+            <dt className="text-caption text-muted">{text.kcalTarget}</dt>
+            <dd className="text-title font-semibold tabular-nums">
+              {formatKcal(checkin.kcalTarget, locale)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-caption text-muted">{text.proteinTarget}</dt>
+            <dd className="text-title font-semibold tabular-nums">
+              {formatProtein(checkin.proteinTargetG, locale)}
+            </dd>
+          </div>
+        </dl>
+        {checkin.floorApplied && (
+          <p className="text-caption">
+            {text.floorApplied(formatKcal(checkin.calorieFloorKcal, locale))}
+          </p>
+        )}
+        {checkin.rateCapped && (
+          <p className="text-caption">
+            {text.rateCapped(cappedRate(checkin.goalRateAppliedKgPerWeek, unit, locale))}
+          </p>
+        )}
+      </Card>
+      {checkin.status !== 'skipped' && (
         <section aria-label={text.estimate} className="flex flex-col gap-1">
           <h3 className="font-semibold">{text.estimate}</h3>
           <Stat value={text.perDay(formatKcal(checkin.maintenanceKcal, locale))} />
-          <p>{estimateChange(checkin, locale)}</p>
-          <p className="text-caption text-muted">{howEstimated(checkin, unit, locale)}</p>
+          <ChangeLabel change={estimateChange(checkin, locale)} />
+          <Disclosure summary={text.howWorkedOut}>
+            <p className="text-caption">{howEstimated(checkin, unit, locale)}</p>
+          </Disclosure>
         </section>
       )}
-      {goal.length > 0 && (
-        <section aria-label={text.goal} className="flex flex-col gap-1">
+      {goal.length > 0 && checkin.goalMode !== null && checkin.targetWeightKg !== null && (
+        <section aria-label={text.goal} className="flex flex-col gap-2">
           <h3 className="font-semibold">{text.goal}</h3>
+          <GoalLine
+            mode={checkin.goalMode}
+            startKg={goalStart?.trendWeightKg ?? null}
+            targetKg={checkin.targetWeightKg}
+            trendKg={checkin.trendWeightKg}
+            unit={unit}
+            locale={locale}
+          />
           {goal.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </section>
       )}
-      <section aria-label={text.targets} className="flex flex-col gap-2">
-        <h3 className="font-semibold">{text.targets}</h3>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt className="text-muted">{text.kcalTarget}</dt>
-          <dd className="font-semibold">{formatKcal(checkin.kcalTarget, locale)}</dd>
-          <dt className="text-muted">{text.proteinTarget}</dt>
-          <dd className="font-semibold">{formatProtein(checkin.proteinTargetG, locale)}</dd>
-        </dl>
-        {checkin.floorApplied && (
-          <p>{text.floorApplied(formatKcal(checkin.calorieFloorKcal, locale))}</p>
-        )}
-        {checkin.rateCapped && (
-          <p>{text.rateCapped(cappedRate(checkin.goalRateAppliedKgPerWeek, unit, locale))}</p>
-        )}
-      </section>
       {varies && (
         <section aria-label={text.week} className="flex flex-col gap-2">
           <h3 className="font-semibold">{text.week}</h3>

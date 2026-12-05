@@ -60,6 +60,30 @@ export const planGoal = ({
   return { mode: 'maintaining', rateKgPerWeek: 0 }
 }
 
+export type GoalCheckin = { date: string; targetWeightKg: number | null; trendWeightKg: number }
+
+export type GoalStart = { date: string; trendWeightKg: number }
+
+// Where the shown check-in's goal weight began (decision 0055): the trend at the earliest
+// check-in in the latest unbroken run with that goal weight, counting back from the shown one.
+// Null without a goal weight. Changing the goal weight starts a new run.
+export const goalStart = (
+  shown: GoalCheckin,
+  earlier: readonly GoalCheckin[],
+): GoalStart | null => {
+  if (shown.targetWeightKg === null) return null
+  const target = hundredths(shown.targetWeightKg)
+  const before = earlier
+    .filter((checkin) => checkin.date < shown.date)
+    .sort((a, b) => b.date.localeCompare(a.date))
+  let start: GoalCheckin = shown
+  for (const checkin of before) {
+    if (checkin.targetWeightKg === null || hundredths(checkin.targetWeightKg) !== target) break
+    start = checkin
+  }
+  return { date: start.date, trendWeightKg: start.trendWeightKg }
+}
+
 // The first day the trend, moving at the applied rate, reaches the goal weight; null when it
 // never would.
 export const projectedGoalDate = (

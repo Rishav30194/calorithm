@@ -23,7 +23,7 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
   const text = strings.checkin
   const [status, setStatus] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
   const toast = useToast()
-  const { latest, outcome, unit } = state
+  const { latest, outcome, unit, goalStart } = state
   // A new check-in becoming due, such as on the next day, clears the last save's message.
   const dueDate = outcome?.kind === 'ready' ? outcome.checkin.date : null
   useEffect(() => {
@@ -68,6 +68,7 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
             checkin={outcome.checkin}
             unit={unit}
             locale={locale}
+            goalStart={goalStart}
             {...(calorieDays && { calorieDays })}
           />
           <Button
@@ -92,6 +93,7 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
           checkin={latest}
           unit={unit}
           locale={locale}
+          goalStart={goalStart}
           {...(calorieDays && { calorieDays })}
         />
       </>

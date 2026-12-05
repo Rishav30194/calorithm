@@ -6,6 +6,7 @@ import {
   effectiveRate,
   goalAhead,
   goalPreview,
+  goalStart,
   maintenanceBand,
   planGoal,
   projectedGoalDate,
@@ -315,6 +316,81 @@ describe('effectiveRate', () => {
         const kcal = Math.round(maintenance + (rate * 7700) / 7)
         expect(Math.abs(effectiveRate(kcal, maintenance) - rate)).toBeLessThanOrEqual(0.01)
       }),
+    )
+  })
+})
+
+describe('goalStart', () => {
+  const point = (date: string, targetWeightKg: number | null, trendWeightKg: number) => ({
+    date,
+    targetWeightKg,
+    trendWeightKg,
+  })
+
+  it('is the shown check-in itself when it starts the goal', () => {
+    expect(goalStart(point('2026-11-21', 75, 82), [])).toEqual({
+      date: '2026-11-21',
+      trendWeightKg: 82,
+    })
+  })
+
+  it('is the earliest check-in in the latest run with the same goal weight', () => {
+    const earlier = [
+      point('2026-10-24', 75, 84.5),
+      point('2026-11-14', 75, 82.6),
+      point('2026-10-31', 72, 84),
+      point('2026-11-07', 75, 83.2),
+    ]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)).toEqual({
+      date: '2026-11-07',
+      trendWeightKg: 83.2,
+    })
+  })
+
+  it('ends a run at a check-in with no goal weight', () => {
+    const earlier = [point('2026-11-07', 75, 83.2), point('2026-11-14', null, 82.6)]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)).toEqual({
+      date: '2026-11-21',
+      trendWeightKg: 82,
+    })
+  })
+
+  it('compares goal weights in whole hundredths, as stored', () => {
+    const earlier = [point('2026-11-14', 75.000_000_1, 82.6)]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)?.date).toBe('2026-11-14')
+  })
+
+  it('ignores check-ins dated on or after the shown one', () => {
+    const earlier = [point('2026-11-21', 75, 90), point('2026-11-28', 75, 81)]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)?.trendWeightKg).toBe(82)
+  })
+
+  it('is null without a goal weight', () => {
+    expect(goalStart(point('2026-11-21', null, 82), [point('2026-11-14', null, 83)])).toBeNull()
+  })
+
+  it('is always a check-in with the shown goal weight, with none after it of another', () => {
+    const day = fc.integer({ min: 0, max: 200 }).map((n) => addDays('2026-01-01', n))
+    const target = fc.constantFrom(null, 72, 75)
+    fc.assert(
+      fc.property(
+        // One check-in a day, as stored.
+        fc.uniqueArray(fc.record({ date: day, targetWeightKg: target, trendWeightKg: weightKg }), {
+          selector: (c) => c.date,
+        }),
+        fc.record({ date: day, targetWeightKg: target, trendWeightKg: weightKg }),
+        (earlier, shown) => {
+          const start = goalStart(shown, earlier)
+          if (shown.targetWeightKg === null) {
+            expect(start).toBeNull()
+            return
+          }
+          if (start === null) throw new Error('expected a start')
+          const between = earlier.filter((c) => c.date >= start.date && c.date < shown.date)
+          expect(between.every((c) => c.targetWeightKg === shown.targetWeightKg)).toBe(true)
+          expect(start.date <= shown.date).toBe(true)
+        },
+      ),
     )
   })
 })
