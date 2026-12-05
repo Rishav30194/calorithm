@@ -35,7 +35,7 @@ import {
 import { ListRow } from '../kit/ListRow'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { TextField } from '../TextField'
-import { AmountFields } from './AmountFields'
+import { AmountFields, type Budget } from './AmountFields'
 import { amountText } from './amount'
 import { BarcodePanel } from './BarcodePanel'
 import { LabelPanel } from './LabelPanel'
@@ -45,6 +45,8 @@ type Props = {
   meal: Meal
   // The meal's + that opened the picker, which gets focus back when it closes.
   opener?: HTMLElement | undefined
+  // Today's targets and what's eaten, for the amount step's preview; null on other days.
+  budget?: Budget | null | undefined
   picks: QuickPicks | undefined
   foods: FoodView[] | undefined
   recipes: RecipeView[] | undefined
@@ -152,6 +154,7 @@ const SourcesNote = () => (
 export const LogPicker = ({
   meal,
   opener,
+  budget,
   picks,
   foods,
   recipes,
@@ -584,6 +587,8 @@ export const LogPicker = ({
           {problemAlert}
           <AmountFields
             portion={amountFor.weighed.portion}
+            measured
+            budget={budget}
             perServing={amountFor.weighed.perServing}
             initialServings={servingsOf(amountFor)}
             locale={locale}
@@ -611,6 +616,7 @@ export const LogPicker = ({
           <h3 className="font-semibold">{editing.row.name}</h3>
           <AmountFields
             portion={editing.row.portion}
+            measured={editing.row.weighed !== null}
             perServing={editing.row.perServing ?? editing.row.weighed?.perServing ?? noNutrients}
             initialServings={editing.servings}
             locale={locale}

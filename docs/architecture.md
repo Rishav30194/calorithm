@@ -305,9 +305,10 @@ the result in `checkins` when you save it. Decision 0021 holds the rules.
 Phase 14, decision 0031. `src/domain/portion.ts` works out a serving's weight from its unit
 and converts between an amount and servings. Each log entry copies the food's serving when
 logged (`serving_size`, `serving_unit`), so its grams stay right after the food changes.
-`src/ui/log/AmountFields.tsx` keeps grams and servings in step with a live preview; the
-picker opens it for foods measured by weight, and the entry dialog for any entry with a
-weight.
+`src/ui/log/AmountFields.tsx` is one amount field with a unit choice beside it (servings,
+g, or oz; servings, ml, or fl oz) and a live preview that, on today, says what's left of
+the targets after it (decision 0050); the picker opens it for foods measured by weight, and
+the entry dialog for every entry.
 
 ## Barcode scanning
 

@@ -69,3 +69,4 @@ change a decision, write a new record that supersedes the old one.
 | [0047](0047-toasts-confirm-errors-stay-inline.md) | Toasts confirm; errors stay inline; no undo | Accepted |
 | [0048](0048-day-menu-is-a-disclosure.md) | The day menu is a disclosure in the header | Accepted |
 | [0049](0049-sheet-is-a-modal-dialog.md) | The sheet is a modal dialog | Accepted |
+| [0050](0050-one-amount-field-with-a-unit-choice.md) | One amount field with a unit choice | Accepted |

@@ -304,19 +304,51 @@ describe('LogPicker', () => {
     // 2 servings of 40 g are 80 g, 2.82 oz.
     const ounces = screen.getByLabelText(text.amount.amount(text.amount.units.oz))
     expect(ounces).toHaveValue('2.82')
-    expect(screen.getByLabelText(text.amount.servings)).toHaveAccessibleDescription(
-      text.amount.perServing('1.41 oz'),
-    )
+    expect(ounces).toHaveAccessibleDescription(text.amount.perServing('1.41 oz'))
 
     await userEvent.clear(ounces)
     await userEvent.type(ounces, '5')
-    expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3.54')
     await userEvent.click(within(unit).getByRole('radio', { name: text.amount.units.g }))
     // The amount typed converts itself, not the rounded servings: 5 oz is 141.7 g.
     expect(screen.getByLabelText(text.amount.amount(text.amount.units.g))).toHaveValue('141.7')
-    expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3.54')
     await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
     expect(onPick).toHaveBeenCalledWith({ kind: 'food', id: 'f1' }, 3.54)
+  })
+
+  // Phase 26: on today, the amount step says what's left after the amount.
+  it('previews what’s left today in the amount step', async () => {
+    render(
+      <LogPicker
+        meal="breakfast"
+        picks={picks}
+        foods={[oats]}
+        recipes={[]}
+        budget={{ eaten: { kcal: 1000, proteinG: 60 }, targets: { kcal: 2000, proteinG: 140 } }}
+        builtIn={undefined}
+        locale="en-US"
+        units="metric"
+        onPickBuiltIn={vi.fn()}
+        onSearch={vi.fn()}
+        onRetryBuiltIn={vi.fn()}
+        onLookup={vi.fn()}
+        onLogScanned={vi.fn()}
+        onLogNew={vi.fn()}
+        onLogPlate={vi.fn()}
+        onQuickAdd={vi.fn()}
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
+    if (!recent) throw new Error('no recent section')
+    await userEvent.click(within(recent).getByRole('button', { name: /^Oats/ }))
+    // 80 g is 300 kcal and 10 g protein.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      text.amount.leftAfter(
+        strings.log.summary.kcalLeft('700 kcal'),
+        text.amount.proteinLeft('70 g'),
+      ),
+    )
   })
 
   it('logs from the amount step with Enter, and clears its error on Back', async () => {
@@ -333,7 +365,7 @@ describe('LogPicker', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('moves an amount’s error to the servings when the unit changes and the amount is gone', async () => {
+  it('keeps an amount’s error on the field when the unit changes', async () => {
     const { onPick } = renderPicker()
     await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
     await userEvent.click(screen.getByRole('button', { name: /^Oats/ }))
@@ -341,16 +373,12 @@ describe('LogPicker', () => {
     await userEvent.clear(grams)
     await userEvent.type(grams, '0')
     await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
-    expect(grams).toHaveAccessibleDescription(text.amount.error)
+    expect(grams).toHaveAccessibleDescription(expect.stringContaining(text.amount.error))
 
     await userEvent.click(screen.getByRole('radio', { name: text.amount.units.oz }))
     const ounces = screen.getByLabelText(text.amount.amount(text.amount.units.oz))
-    expect(ounces).toHaveValue('')
-    expect(ounces).not.toHaveAccessibleDescription(text.amount.error)
-    // After the hint under the servings.
-    expect(screen.getByLabelText(text.amount.servings)).toHaveAccessibleDescription(
-      expect.stringContaining(text.amount.error),
-    )
+    expect(ounces).toHaveValue('0')
+    expect(ounces).toHaveAccessibleDescription(expect.stringContaining(text.amount.error))
     expect(onPick).not.toHaveBeenCalled()
   })
 
@@ -366,7 +394,7 @@ describe('LogPicker', () => {
     await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
 
     expect(onPick).not.toHaveBeenCalled()
-    expect(grams).toHaveAccessibleDescription(text.amount.tooLarge)
+    expect(grams).toHaveAccessibleDescription(expect.stringContaining(text.amount.tooLarge))
   })
 
   it('goes back from the amount step to the list without logging', async () => {
@@ -1051,11 +1079,12 @@ describe('EntryDialog', () => {
   })
 
   // Phase 14: 70 g of a 100 g serving is 0.7 servings.
-  it('edits a weighed entry in grams, kept in step with servings, with a preview', async () => {
+  it('edits a weighed entry in grams or servings, with a preview', async () => {
     const onSave = vi.fn(async () => true)
     const chicken = entry({
       name: 'Chicken breast',
       servings: 1,
+      serving: { size: 100, unit: 'g' },
       portion: { amount: 100, unit: 'g' },
       perServing: { kcal: 165, proteinG: 31, carbsG: 0, fatG: 3.6 },
     })
@@ -1070,30 +1099,70 @@ describe('EntryDialog', () => {
       />,
     )
     const grams = screen.getByLabelText(text.amount.amount('g'))
-    const servings = screen.getByLabelText(text.amount.servings)
     expect(grams).toHaveValue('100')
-    expect(servings).toHaveAccessibleDescription(text.amount.perServing('100 g'))
+    expect(grams).toHaveAccessibleDescription(text.amount.perServing('100 g'))
 
     await userEvent.clear(grams)
     await userEvent.type(grams, '70')
-    expect(servings).toHaveValue('0.7')
-    expect(screen.getByRole('status')).toHaveTextContent(
-      text.amount.preview('116 kcal · 21.7 g protein · 0 g carbs · 2.5 g fat'),
-    )
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('116 kcal · 21.7 g protein')
+    expect(status).toHaveTextContent('0 g carbs · 2.5 g fat')
 
+    const unit = screen.getByRole('group', { name: text.amount.unit })
+    await userEvent.click(within(unit).getByRole('radio', { name: text.amount.servingsUnit }))
+    const servings = screen.getByLabelText(text.amount.servings)
+    expect(servings).toHaveValue('0.7')
     await userEvent.clear(servings)
     await userEvent.type(servings, '1.5')
-    expect(grams).toHaveValue('150')
+    await userEvent.click(within(unit).getByRole('radio', { name: text.amount.units.g }))
+    expect(screen.getByLabelText(text.amount.amount('g'))).toHaveValue('150')
 
-    // An amount that comes to under 0.01 servings clears Servings rather than leave 1.5.
-    await userEvent.clear(grams)
-    await userEvent.type(grams, '0.3')
-    expect(servings).toHaveValue('')
-
-    await userEvent.clear(grams)
-    await userEvent.type(grams, '70')
+    await userEvent.clear(screen.getByLabelText(text.amount.amount('g')))
+    await userEvent.type(screen.getByLabelText(text.amount.amount('g')), '70')
     await userEvent.click(screen.getByRole('button', { name: text.entry.save }))
     expect(onSave).toHaveBeenCalledWith(0.7)
+  })
+
+  // Phase 26: what's left today after the amount; the budget comes without the entry's own.
+  it('previews what’s left today after the amount typed', () => {
+    // 2 servings: 300 kcal and 10 g protein, on a day with 1,200 kcal and 80 g without it.
+    render(
+      <EntryDialog
+        entry={entry()}
+        locale="en-US"
+        units="metric"
+        budget={{ eaten: { kcal: 1200, proteinG: 80 }, targets: { kcal: 2000, proteinG: 140 } }}
+        onSave={vi.fn()}
+        onRemove={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    // Unchanged, it leaves what's left now: 500 kcal and 50 g.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      text.amount.leftAfter(
+        strings.log.summary.kcalLeft('500 kcal'),
+        text.amount.proteinLeft('50 g'),
+      ),
+    )
+  })
+
+  it('starts a counted entry in servings, as its row shows it', () => {
+    render(
+      <EntryDialog
+        entry={entry({
+          servings: 3,
+          serving: { size: 1, unit: 'medium (118 g)' },
+          portion: { amount: 118, unit: 'g' },
+        })}
+        locale="en-US"
+        units="metric"
+        onSave={vi.fn()}
+        onRemove={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3')
+    expect(screen.getByRole('radio', { name: text.amount.units.g })).not.toBeChecked()
   })
 
   it('offers ml or fl oz for an entry measured by volume, never g or oz', async () => {
@@ -1101,6 +1170,7 @@ describe('EntryDialog', () => {
     const milk = entry({
       name: 'Milk',
       servings: 1,
+      serving: { size: 100, unit: 'ml' },
       portion: { amount: 100, unit: 'ml' },
       perServing: { kcal: 64, proteinG: 3.3, carbsG: 4.8, fatG: 3.6 },
     })
@@ -1223,9 +1293,8 @@ describe('EntryDialog', () => {
       />,
     )
     expect(screen.queryByLabelText(/^Amount/)).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent(
-      text.amount.preview('300 kcal · 10 g protein · 54 g carbs · 5 g fat'),
-    )
+    expect(screen.queryByRole('group', { name: text.amount.unit })).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('300 kcal · 10 g protein')
   })
 })
 

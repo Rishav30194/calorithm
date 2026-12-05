@@ -2,23 +2,26 @@ import { type FormEvent, useState } from 'react'
 import type { LoggedEntry } from '@/data/log'
 import type { Units } from '@/data/profile'
 import { entryFits, servingFits } from '@/domain/limits'
+import { isMeasuredByWeight } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
-import { AmountFields } from './AmountFields'
+import { AmountFields, type Budget } from './AmountFields'
 
 type Props = {
   entry: LoggedEntry
   locale: string
   units: Units
+  // Today's targets and what's eaten without this entry (`budgetWithout`); null on other days.
+  budget?: Budget | null | undefined
   // False when the entry is no longer stored, for example removed on another device.
   onSave: (servings: number) => Promise<boolean>
   onRemove: () => Promise<void>
   onClose: () => void
 }
 
-export const EntryDialog = ({ entry, locale, units, onSave, onRemove, onClose }: Props) => {
+export const EntryDialog = ({ entry, locale, units, budget, onSave, onRemove, onClose }: Props) => {
   const text = strings.log.entry
   const [servings, setServings] = useState<number | null>(entry.servings)
   const [error, setError] = useState<string | undefined>()
@@ -60,6 +63,9 @@ export const EntryDialog = ({ entry, locale, units, onSave, onRemove, onClose }:
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
         <AmountFields
           portion={entry.portion}
+          // As the entry's row shows it (phase 25): by weight or volume, else by count.
+          measured={entry.serving !== null && isMeasuredByWeight(entry.serving.unit)}
+          budget={budget}
           perServing={entry.perServing}
           initialServings={entry.servings}
           locale={locale}

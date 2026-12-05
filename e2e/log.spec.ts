@@ -151,8 +151,14 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
   await picker.getByLabel('Search foods and recipes').fill(chicken)
   await picker.getByRole('button', { name: new RegExp(`^${chicken}`) }).click()
   await picker.getByLabel('Amount (g)').fill('70')
-  await expect(picker.getByLabel('Servings')).toHaveValue('0.7')
   await expect(picker.getByRole('status')).toContainText('116 kcal · 21.7 g protein')
+  // One field, its unit chosen beside it (phase 26): the same amount in servings. The label
+  // is tapped, as a person does; the radio under it is visually hidden.
+  await picker
+    .getByRole('group', { name: 'Unit' })
+    .locator('label', { hasText: /^servings$/ })
+    .click()
+  await expect(picker.getByLabel('Servings', { exact: true })).toHaveValue('0.7')
   await picker.getByRole('button', { name: 'Log' }).click()
   await expect(picker).toHaveCount(0)
   await expect(meal(page, 'Lunch')).toContainText('70 g, 116 kcal')
@@ -180,7 +186,7 @@ test('yesterday’s food is re-logged in one tap, and editing the food leaves th
   await meal(page, 'Lunch')
     .getByRole('button', { name: new RegExp(`^${oats}`) })
     .click()
-  await page.getByLabel('Servings').fill('2')
+  await page.getByLabel('Servings', { exact: true }).fill('2')
   await page.getByRole('button', { name: 'Save' }).click()
   await expectDayKcal(page, '300 kcal')
 
@@ -212,7 +218,7 @@ test('the picker offers recent foods with the servings last logged', async ({ pa
   await meal(page, 'Dinner')
     .getByRole('button', { name: new RegExp(`^${rice}`) })
     .click()
-  await page.getByLabel('Servings').fill('1.5')
+  await page.getByLabel('Servings', { exact: true }).fill('1.5')
   await page.getByRole('button', { name: 'Save' }).click()
 
   // Recent is relative to the day being logged; the day after a random far-future day has
@@ -295,6 +301,8 @@ test('a plate of three foods logs as three entries, one changed to grams', async
   const plate = picker.getByRole('region', { name: 'Plate' })
   await plate.getByRole('button', { name: `Change the amount of ${second}` }).click()
   await expectNoAxeViolations(page)
+  // A counted food starts in servings, as its row shows it (phase 26).
+  await picker.getByRole('group', { name: 'Unit' }).locator('label', { hasText: /^g$/ }).click()
   // addFood's serving is 40 bowls of 40 g, 1600 g, so 2400 g is 1.5 servings.
   await picker.getByLabel('Amount (g)').fill('2400')
   await picker.getByRole('button', { name: 'Update plate' }).click()
@@ -547,7 +555,7 @@ test('two food entries become a recipe at their servings', async ({ page }) => {
   const oatsEntry = meal(page, 'Breakfast').getByRole('button', { name: new RegExp(`^${oats}`) })
   await oatsEntry.click()
   const entryDialog = page.getByRole('dialog', { name: oats })
-  await entryDialog.getByLabel('Servings').fill('2')
+  await entryDialog.getByLabel('Servings', { exact: true }).fill('2')
   await entryDialog.getByRole('button', { name: 'Save' }).click()
   await expect(entryDialog).toHaveCount(0)
 

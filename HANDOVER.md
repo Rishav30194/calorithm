@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-04): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.44.0** (tag `v0.44.0`, #102). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.45.0** (tag `v0.45.0`, #103). Phases 1 to
 11 and 13 to 25 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.43.0
@@ -15,18 +15,21 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 26 (adding food), PR 1 of 3 merged and live** (2026-12-04, #102, 0.44.0,
-   tag `v0.44.0`): the kit `Sheet` (decision 0049) with the picker in
+0. **Now: phase 26 (adding food), PRs 1 and 2 of 3 merged and live** (2026-12-04, #102 and
+   #103, 0.44.0 and 0.45.0). PR 1: the kit `Sheet` (decision 0049) with the picker in
    it, search first, the four sources as one row of `TileButton`s, **Back to search** in
    the sheet's header, and the attribution behind **Sources** (0.44.0). The plan (approved
    2026-12-04, three PRs to 0.46.0, the single amount field chosen by the user) and PR 1's
-   notes, including the `/code-review` fixes, are in `docs/phases.md`. PR 2 (rows with
-   amount, kcal, and protein; the plate bar and plate view; 0.45.0) is built on
-   `feature/phase-26-rows`, not pushed; its notes, with the `/code-review` fixes, are in
-   `docs/phases.md`, and `check:full` passed on the branch. One change from the scope: the
-   plate bar hides while a source panel is open, so **Log all** is one tap after **Back to
-   search** there. Next: the user asks for push, PR, and merge; then PR 3 (one amount
-   field, decision 0050, 0.46.0). For the
+   notes, including the `/code-review` fixes, are in `docs/phases.md`. PR 2: rows with
+   amount, kcal, and protein, and the plate as a bar that opens its own view; one change
+   from the scope: the bar hides while a source panel is open, so **Log all** is one tap
+   after **Back to search** there. PR 3 (one amount field with a unit choice, a preview
+   with what's left today, decision 0050, 0.46.0) is built on `feature/phase-26-amount`,
+   not pushed; `/code-review` findings are fixed and `check:full` passed on the branch.
+   Next: the user asks for push, PR, and merge; then the user's iPhone check of the whole
+   phase (focus back on the **+** with VoiceOver, the sheet inside the safe areas,
+   **Sources**, the plate bar, the unit choice beside the amount, and "After this" on
+   today), then the acceptance criteria ticked and phase 26 marked done. For the
    phase's iPhone check: focus back on the **+** after closing the picker with VoiceOver
    (the sheet is given the **+**, since Safari doesn't focus a tapped button; the Chromium
    browser tests can't show this), the sheet filling the screen inside the safe areas, and
