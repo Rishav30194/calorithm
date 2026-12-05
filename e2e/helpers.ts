@@ -77,7 +77,21 @@ export const signInAs = async (page: Page, user: SeedUser) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
+// Waits for menus, dialogs, and sheets to finish their entrance (decision 0060): mid-way, a
+// dialog is scaled down and a panel part transparent, which a size or contrast check would
+// read. A skeleton's pulse never ends, so only finite animations are awaited.
+export const entrancesDone = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  )
+
 export const expectNoAxeViolations = async (page: Page) => {
+  await entrancesDone(page)
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()

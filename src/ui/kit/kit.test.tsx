@@ -667,6 +667,16 @@ describe('Toast', () => {
     expect(region).toBeEmptyDOMElement()
   })
 
+  it('shows the same message again as a new one, so its entrance plays again', () => {
+    const { region, show } = setup()
+    show('Saved.')
+    const first = region.firstElementChild
+    show('Saved.')
+    expect(region).toHaveTextContent('Saved.')
+    expect(region.firstElementChild).not.toBe(first)
+    expect(region.firstElementChild?.className).toMatch(/(^| )motion-safe:animate-toast-in( |$)/)
+  })
+
   it('holds no button, so it never carries the only way to undo or retry', () => {
     const { region, show } = setup()
     show('Saved.')

@@ -369,7 +369,10 @@ Phases 15 and 16, decision 0034.
 - **Motion:** entrances only (decision 0060): sheets, dialogs, menus, toasts, and backdrops
   play a keyframe from `src/index.css` when they appear, and leave at once. Every animation
   and transition class sits behind `motion-safe:`, so reduced motion turns them all off;
-  `src/ui/theme.node.test.ts` and `e2e/motion.spec.ts` check it.
+  `src/ui/theme.node.test.ts` checks every class, and `e2e/motion.spec.ts` checks that the
+  entrances play, and that nothing starts with reduced motion on. Browser tests that measure
+  a size or run axe wait for `entrancesDone` first, since a dialog mid-entrance is scaled
+  down and a panel part transparent.
 - **Kit:** `src/ui/kit/` holds the shared components: `Button`, `ButtonLink`, and
   `TileButton`, `IconButton` and `IconLink`, `Card` (with `CardHeader`), `SectionHeader`,
   `ListRow`, `SegmentedControl`, `ProgressBar`, `Stat`, `ScreenHeader` (with

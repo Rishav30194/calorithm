@@ -2297,4 +2297,6 @@ and the user's iPhone check of each PR passed
   records `animationstart` events while opening the day menu, the copy-a-day dialog, and a
   picker, with reduced motion off (each entrance plays) and on (none starts). The screenshot
   script waits for the picker's entrance before clicking in it, since a click mid-rise
-  scrolled the list. Frames paused part-way were checked in both themes.
+  scrolled the list, and browser tests that measure a target or run axe wait for
+  `entrancesDone` (`e2e/helpers.ts`), since the first full run measured a 44-pixel choice at
+  42.7 pixels mid-scale. Frames paused part-way were checked in both themes.

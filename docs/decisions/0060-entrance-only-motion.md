@@ -41,4 +41,11 @@ dependency for motion needs the user's approval and first-load room.
 - A new animated element needs a `motion-safe:` class, or the class-name test fails.
 - A test that clicks inside a sheet right after it opens can hit rows mid-rise; the
   screenshot script waits for the sheet's animations to finish first.
+- After Chrome's second Escape (or Android back), `Sheet` and `Modal` reopen a dialog the
+  owner kept open, which plays its entrance again; accepted, since it's rare and Android
+  only, and the iPhone never does it.
+- Mid-entrance, a dialog is scaled to 97% and a panel is part transparent, so a browser
+  test that measures a target's size or runs axe waits for `entrancesDone` (in
+  `e2e/helpers.ts`) first; `expectNoAxeViolations` calls it itself. The first full run
+  measured a 44-pixel choice in the entry dialog at 42.7 pixels before this.
 - Revisit exits once WebKit ships `overlay`.

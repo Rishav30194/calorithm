@@ -2,9 +2,10 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { signIn } from './helpers'
 
-// Phase 29 (decision 0060): menus, dialogs, and sheets play a short entrance, and none plays
-// with reduced motion on. The page records each animation as it starts, since a 120 ms one
-// can finish before a check reads document.getAnimations().
+// Phase 29 (decision 0060): menus, dialogs, and sheets play a short entrance, and nothing
+// animates or transitions with reduced motion on. The page records each animation and
+// transition as it starts, since a 120 ms one can finish before a check reads
+// document.getAnimations().
 const recordAnimations = (page: Page) =>
   page.addInitScript(() => {
     const started: string[] = []
@@ -12,6 +13,11 @@ const recordAnimations = (page: Page) =>
     document.addEventListener(
       'animationstart',
       (event) => started.push(event.animationName + event.pseudoElement),
+      true,
+    )
+    document.addEventListener(
+      'transitionstart',
+      (event) => started.push(`transition ${event.propertyName}`),
       true,
     )
   })
