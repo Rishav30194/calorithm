@@ -25,8 +25,11 @@ with that.
    from the scope: the bar hides while a source panel is open, so **Log all** is one tap
    after **Back to search** there. PR 3 (one amount field with a unit choice, a preview
    with what's left today, decision 0050, 0.46.0) is built on `feature/phase-26-amount`,
-   not pushed. Next: the user asks for push, PR, and merge; then the phase's acceptance
-   check and the user's iPhone check, and phase 26 marked done. For the
+   not pushed; `/code-review` findings are fixed and `check:full` passed on the branch.
+   Next: the user asks for push, PR, and merge; then the user's iPhone check of the whole
+   phase (focus back on the **+** with VoiceOver, the sheet inside the safe areas,
+   **Sources**, the plate bar, the unit choice beside the amount, and "After this" on
+   today), then the acceptance criteria ticked and phase 26 marked done. For the
    phase's iPhone check: focus back on the **+** after closing the picker with VoiceOver
    (the sheet is given the **+**, since Safari doesn't focus a tapped button; the Chromium
    browser tests can't show this), the sheet filling the screen inside the safe areas, and
