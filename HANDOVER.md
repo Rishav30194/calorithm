@@ -8,37 +8,23 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-12-05, end of session): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.54.0** (tag `v0.54.0`, #124). Phases 1 to
-11 and 13 to 27 are done, each with the user's iPhone check; phase 12 waits for the user's
+11 and 13 to 28 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.54.0
 (2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), PR 4 of 4 deployed; the user's iPhone
-   check of it is next.** The plan
-   (approved 2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and
-   habits, 0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart.
-   PR 1 (the check-in, decision 0055) shipped as **0.51.0** (#117, tag `v0.51.0`,
-   2026-12-05) and passed the user's iPhone check; the user chose option A for the goal
-   line's start, the trend at the earliest check-in in the latest run heading for the current
-   goal weight. PR 2 (this week and habits, decision 0056) shipped as **0.52.0** (#119, tag
-   `v0.52.0`, 2026-12-05); `/code-review` found five, four fixed, and the habit card titles
-   sharing the **Habits** heading's size kept, since the cards group them; it passed the
-   user's iPhone check. PR 3 (the intake chart, decision 0057) is live as **0.53.0** (#121,
-   tag `v0.53.0`, 2026-12-05; `/code-review` found six: five fixed, the VoiceOver claim
-   marked unverified until the device check) and passed the user's iPhone check
-   (2026-12-05: tap, sideways drag, scrolling over the chart, labels, the picked day's
-   outline, and VoiceOver's swipe). PR 4 (0.54.0, the weight chart, decision 0058; plan
-   approved 2026-12-05) is live as **0.54.0** (#124, tag `v0.54.0`, 2026-12-05): the intake chart's
-   slider, readout, gridlines (up to 4, in the shown unit, `ticks` with a minimum step of
-   0.5), and 14 rem height; `nearestAt` picks the nearest day; the readout starts on the
-   latest weigh-in. `check:full` passed and `/code-review` found five: four fixed (lines
-   memoized per range with `dayFormatter`, the readout's height held by the longest line of
-   each kind, a comment's decision number, and this file), and the Safari dots question
-   checked in Playwright's WebKit, where they draw round. **Next:** the user's iPhone check
-   (tap, drag, scroll over the chart, VoiceOver's swipe, the dots and the picked marker in
-   Safari, lb if wanted). Then a docs PR marks phase 28 done and syncs the README.
+0. **Now: phase 29 (polish and quality pass), not started; plan first.** Phase 28 (check-in
+   and progress visuals) is done (2026-12-05): 0.51.0 to 0.54.0 (#117, #119, #121, and
+   #124, decisions 0055 to 0058), each PR checked on the user's iPhone; the weight chart's
+   check (tap, drag, scrolling, VoiceOver, and the round dots in Safari) passed on
+   2026-12-05. Both charts share `src/ui/chart/`: `ticks` (with a minimum step), the
+   slider's `indexForKey`, `slotAt` for bars and `nearestAt` for a line, and
+   `useChartReadout`. Phase 29's scope is in `docs/phases.md`: skeletons and empty states
+   through the kit, motion with reduced motion respected, text size, the installed app's
+   look, a strings pass, and a screen-by-screen review. Its plan waits for the user's yes
+   (the memory note says every PR's plan does).
    At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
    they did before PR 2; letting the table size itself and the squares shrink made it worse
    (decision 0056), so phase 29's text-size work owns a stacked layout for them. The screenshot
@@ -58,8 +44,7 @@ with that.
    statement wherever its values show. Run `npm run screenshots` before and after each UI PR.
    The session-start hook names phase 12 as current, since it picks the first phase not
    done; phase 12 stays on hold, so read this item instead.
-1. **How the UI work goes** (phases 23 to 27 done; 28 and 29 left, all planned in
-   `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
+1. **How the UI work goes** (phases 23 to 28 done; 29 left, planned in `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
    returns focus to an `opener` passed in, since Safari doesn't focus a tapped button, and
    takes a `view` so focus moves to its title when a view change removes the focused
    control); the other dialogs still use `src/ui/Modal.tsx`, which has Chrome's
@@ -87,7 +72,8 @@ with that.
    Changes to `.github/workflows/` need the user's approval. Other open items, for the user
    to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
    when the subscription arrives.
-3. Phases done in recent sessions, for reference: 27 (forms, foods, and settings, done 2026-12-05: PR 1, 0.47.0, #106,
+3. Phases done in recent sessions, for reference: 28 (check-in and progress visuals, done
+   2026-12-05, 0.51.0 to 0.54.0, #117 to #124, decisions 0055 to 0058), 27 (forms, foods, and settings, done 2026-12-05: PR 1, 0.47.0, #106,
    decision 0051: kit form pieces and asking before leaving a changed form; PR 2, 0.48.0,
    decision 0052: settings as sections; PR 3, 0.49.0, #111, decision 0053: active or
    archived lists; PR 4, 0.50.0, #114, decision 0054: the weight screen), 26 (adding food, 0.44.0 to 0.46.0, #102
