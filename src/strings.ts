@@ -219,6 +219,9 @@ export const strings = {
       scan: 'Scan barcode',
       enter: 'Enter barcode',
       label: 'Read nutrition label',
+      // Under each source's icon; each full name above contains its caption (WCAG 2.5.3).
+      captions: { scan: 'Scan', enter: 'Enter', label: 'Label' },
+      sources: 'Sources',
     },
     barcode: {
       back: 'Back to search',

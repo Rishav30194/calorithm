@@ -71,6 +71,28 @@ test('a saved food is logged in two taps from the log screen (phase 3 criterion)
   ).toContainText('1 × 40 bowl, 150 kcal, 5 g protein')
 })
 
+test('focus moves into the picker and back to the + that opened it (phase 26 criterion)', async ({
+  page,
+}) => {
+  await signIn(page)
+  await openDay(page, randomDay())
+  const add = page.getByRole('button', { name: 'Add to Dinner' })
+  const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
+  const focusInside = () => picker.evaluate((sheet) => sheet.contains(document.activeElement))
+
+  await add.click()
+  await expect.poll(focusInside).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
+  await expect(add).toBeFocused()
+
+  await add.click()
+  await expect.poll(focusInside).toBe(true)
+  await picker.getByRole('button', { name: 'Close' }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(add).toBeFocused()
+})
+
 // Phase 25 criterion, with the target bars showing. "Today" is a fixed past day, since a later
 // moment would make the sign-in session look expired; each project takes its own range of
 // days, so the two never clear each other's.
@@ -342,6 +364,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Add to Dinner' }).click()
       const dinner = page.getByRole('dialog', { name: 'Add to Dinner' })
       await expect(dinner).toBeVisible()
+      await expectNoAxeViolations(page)
+      // Built-in results with their sources shown (phase 26).
+      await dinner.getByLabel('Search foods and recipes').fill('roti')
+      const builtIn = dinner.getByRole('region', { name: 'Built-in foods' })
+      await builtIn.getByText('Sources').click()
+      await expect(builtIn.getByText(/Open Government Licence v3\.0/)).toBeVisible()
       await expectNoAxeViolations(page)
       // The plate, and the question before closing with it (phase 15).
       await dinner.getByLabel('Search foods and recipes').fill(food)

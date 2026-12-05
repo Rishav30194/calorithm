@@ -1,17 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { type ReactNode, useState } from 'react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { Button, ButtonLink } from './Button'
+import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
 import { IconButton, IconLink } from './IconButton'
-import { ChevronRightIcon, PlusIcon } from './icons'
+import { ChevronRightIcon, PlusIcon, ZapIcon } from './icons'
 import { ListRow } from './ListRow'
 import { Menu, MenuButton, MenuLink } from './Menu'
 import { ProgressBar } from './ProgressBar'
 import { HeaderAction, HeaderSlotProvider, ScreenHeader } from './ScreenHeader'
 import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
+import { Sheet, SheetBack } from './Sheet'
 import { Stat } from './Stat'
 import { TOAST_MS, ToastProvider, useToast } from './Toast'
 
@@ -622,5 +624,129 @@ describe('Toast', () => {
     render(<Trigger message="Saved." />)
     act(() => screen.getByRole('button', { name: 'Show Saved.' }).click())
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+// Opens a sheet from a button, as a meal's + opens the picker.
+const Opener = () => {
+  const [shown, setShown] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setShown(true)}>
+        Add to Lunch
+      </button>
+      {shown && (
+        <Sheet title="Add to Lunch" closeLabel="Close" onClose={() => setShown(false)}>
+          <p>Body</p>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+describe('Sheet', () => {
+  // jsdom has no modal dialogs; the browser tests cover the real focus trap.
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true
+    }
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false
+    }
+  })
+
+  const open = ({
+    onClose = vi.fn(),
+    footer,
+    back,
+  }: {
+    onClose?: () => void
+    footer?: ReactNode
+    back?: ReactNode
+  } = {}) => {
+    render(
+      <Sheet title="Add to Lunch" closeLabel="Close" onClose={onClose} footer={footer}>
+        {back}
+        <p>Body</p>
+      </Sheet>,
+    )
+    return { onClose, sheet: screen.getByRole('dialog', { name: 'Add to Lunch' }) }
+  }
+
+  it('opens as a modal dialog named by its title', () => {
+    const { sheet } = open()
+    expect(sheet).toHaveAttribute('open')
+    expect(screen.getByRole('heading', { level: 2, name: 'Add to Lunch' })).toBeInTheDocument()
+  })
+
+  it('closes from its Close button and from Escape', async () => {
+    const { onClose, sheet } = open()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledOnce()
+    fireEvent(sheet, new Event('cancel', { cancelable: true }))
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps its footer outside the part that scrolls', () => {
+    const { sheet } = open({ footer: <button type="button">Log all</button> })
+    const footer = screen.getByRole('button', { name: 'Log all' })
+    const body = screen.getByText('Body').parentElement
+    expect(body).toHaveClass('overflow-y-auto')
+    expect(body?.contains(footer)).toBe(false)
+    expect(sheet.contains(footer)).toBe(true)
+  })
+
+  it('puts a back chevron from its content into the header, before the title', async () => {
+    const onBack = vi.fn()
+    open({ back: <SheetBack label="Back to search" onBack={onBack} /> })
+    const back = screen.getByRole('button', { name: 'Back to search' })
+    const title = screen.getByRole('heading', { name: 'Add to Lunch' })
+    expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Body').parentElement?.contains(back)).toBe(false)
+    hasTarget(back)
+    await userEvent.click(back)
+    expect(onBack).toHaveBeenCalledOnce()
+  })
+
+  it('shows a back chevron in place outside a sheet, so a panel tested alone still has it', () => {
+    render(<SheetBack label="Back to search" onBack={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Back to search' })).toBeInTheDocument()
+  })
+
+  it('gives focus back to what opened it when it closes', async () => {
+    render(<Opener />)
+    const opener = screen.getByRole('button', { name: 'Add to Lunch' })
+    await userEvent.click(opener)
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(opener).toHaveFocus()
+  })
+})
+
+describe('TileButton', () => {
+  it('shows a short caption under its icon, and is named in full', async () => {
+    const onClick = vi.fn()
+    render(
+      <TileButton label="Quick add" caption="Quick add" icon={<ZapIcon />} onClick={onClick} />,
+    )
+    const button = screen.getByRole('button', { name: 'Quick add' })
+    hasTarget(button)
+    expect(button).toHaveAttribute('type', 'button')
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    await userEvent.click(button)
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the visible caption inside the spoken name', () => {
+    render(
+      <TileButton
+        label="Read nutrition label"
+        caption="Label"
+        icon={<ZapIcon />}
+        onClick={() => {}}
+      />,
+    )
+    const button = screen.getByRole('button', { name: 'Read nutrition label' })
+    expect(button).toHaveTextContent('Label')
   })
 })

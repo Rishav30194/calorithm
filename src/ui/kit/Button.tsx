@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 // primary: the one main action in a place. secondary: other actions, outlined. quiet: text
 // only, for actions beside content, such as Close or Change. danger: the confirming step of
@@ -87,4 +87,26 @@ export const ButtonLink = ({ variant, tone, compact, className, ...props }: Butt
       className,
     )}
   />
+)
+
+type TileProps = {
+  // The full name; it must contain the caption, so speech control finds it by what it shows
+  // (WCAG 2.5.3).
+  label: string
+  caption: string
+  icon: ReactNode
+  onClick: () => void
+}
+
+// An icon over a short caption, for a row of equal choices such as the picker's sources.
+export const TileButton = ({ label, caption, icon, onClick }: TileProps) => (
+  <button
+    type="button"
+    aria-label={label}
+    onClick={onClick}
+    className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-control border border-control px-1 py-2 text-small font-medium"
+  >
+    {icon}
+    <span>{caption}</span>
+  </button>
 )

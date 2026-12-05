@@ -10,6 +10,7 @@ import { emptyFoodValues, FoodForm } from '../food/FoodForm'
 import { editableNumber, type FoodFormValues } from '../food/forms'
 import { Button } from '../kit/Button'
 import { ListRow } from '../kit/ListRow'
+import { SheetBack } from '../kit/Sheet'
 import { macroText } from '../macros'
 import { OpenFoodFactsCredit } from '../OpenFoodFactsCredit'
 import { TextField } from '../TextField'
@@ -169,11 +170,7 @@ export const BarcodePanel = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {step.kind !== 'label' && (
-        <Button onClick={back} variant="quiet" tone="accent" className="-mx-2 self-start">
-          {text.back}
-        </Button>
-      )}
+      {step.kind !== 'label' && <SheetBack label={text.back} onBack={back} />}
       {failed && (
         <p role="alert" className="text-danger">
           {failed === 'lookup' ? text.lookupFailed : strings.log.picker.failed}

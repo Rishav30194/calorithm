@@ -8,6 +8,7 @@ import { emptyFoodValues, FoodForm } from '../food/FoodForm'
 import type { FoodFormValues } from '../food/forms'
 import { editableNumber } from '../food/forms'
 import { Button } from '../kit/Button'
+import { SheetBack } from '../kit/Sheet'
 import { TextField } from '../TextField'
 
 type Props = {
@@ -124,9 +125,7 @@ export const LabelPanel = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <Button onClick={onBack} variant="quiet" tone="accent" className="-mx-2 self-start">
-        {backLabel ?? text.back}
-      </Button>
+      <SheetBack label={backLabel ?? text.back} onBack={onBack} />
       {step.kind === 'paste' && (
         <form onSubmit={read} noValidate className="flex flex-col gap-3">
           <section aria-labelledby={stepsId} className="flex flex-col gap-2">
