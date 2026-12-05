@@ -2040,7 +2040,7 @@ iPhone check passed
 
 ## Phase 27 — Forms, foods, and settings
 
-**Status:** Not started
+**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 built)
 
 **Goal:** short screens where each form does one job.
 
@@ -2065,6 +2065,35 @@ iPhone check passed
 - [ ] The profile, goal, units, export and import, sign-out, and account deletion browser
   tests pass with updated names.
 - [ ] Leaving a changed form asks first; leaving an unchanged one doesn't.
+
+**Plan (approved 2026-12-04):** four PRs, then a docs PR to mark the phase done.
+1. 0.47.0: the form pattern and asking before leaving (decision 0051), on the food and
+   recipe editors.
+2. 0.48.0: settings as a list of sections (`#/settings/<section>`); the profile form split
+   into Profile, Goal and targets, and Higher-calorie days, each saving only its own fields;
+   **Delete account** last on the Account screen, set apart.
+3. 0.49.0: foods and recipes lists: search first, **Active** or **Archived** as a segmented
+   choice, rows of name, then serving, kcal, and protein.
+4. 0.50.0: the weight screen: a trend card, a one-row weigh-in with the day one tap away,
+   and the weigh-ins grouped by month over the whole history (the range drives only the
+   average and the chart, so the range no longer widens after an earlier weigh-in).
+
+**Implementation notes:**
+- PR 1 (0.47.0), decision 0051: `TextField` moved into `src/ui/kit/`, with `SelectField`
+  and `ChoiceGroup` and `Choice` beside it (label, hint above, control, error below, each
+  in the control's description) and `FormActions`, whose `sticky` keeps the save button
+  above the tab bar (off in sheets). `useLeaveGuards` in `src/ui/leaveGuard.tsx` lives in
+  the shell: a capture-phase click listener stops in-app links, `useRoute(shouldStay)`
+  catches back and forward and puts the form's address back with `history.pushState`, and
+  `beforeunload` covers a reload; **Leave** after back or forward goes back one entry, so
+  history gains nothing, and `useScrollMemory` sets `history.scrollRestoration` to
+  `manual`. A form calls `useLeaveGuard(changed)` and runs its save through `guardSave`,
+  which lets leaving pass while the save runs and after it succeeds; the editors' screens
+  navigate after a save only while still shown. `FieldRow` with `TextField inRow` lays
+  fields side by side on a shared CSS subgrid, so inputs line up when one label wraps. `foodFormChanged` and `recipeFormChanged` in `src/ui/food/forms.ts`
+  say whether an editor holds changes (ingredients by food, in any order). The food form's
+  four nutrients are a 2 by 2 grid. `Modal` now reopens after Chrome's second Escape, as
+  `Sheet` does, since the leave dialog is one.
 
 ## Phase 28 — Check-in and progress visuals
 

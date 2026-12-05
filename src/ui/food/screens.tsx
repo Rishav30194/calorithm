@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CatalogFood } from '@/data/catalog/search'
 import {
   useFood,
@@ -31,6 +31,21 @@ const NotFound = ({ text }: { text: string }) => <p>{text}</p>
 
 const go = (href: string) => {
   window.location.hash = href
+}
+
+// For an editor's save: one that finishes after the user has left the editor doesn't pull
+// them back to the list.
+const useGoWhileShown = () => {
+  const shown = useRef(true)
+  useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
+  return useCallback((href: string) => {
+    if (shown.current) go(href)
+  }, [])
 }
 
 const foodDetail = (food: FoodView, locale: string) =>
@@ -119,13 +134,14 @@ const Recipes = ({ locale }: { locale: string }) => {
 
 const NewFood = ({ locale }: { locale: string }) => {
   const actions = useFoodActions()
+  const leaveFor = useGoWhileShown()
   return (
     <FoodEditor
       food={null}
       locale={locale}
       onSave={async (input) => {
         await actions.create(input)
-        go(foodsHref)
+        leaveFor(foodsHref)
         return true
       }}
       onSetArchived={async () => {}}
@@ -136,6 +152,7 @@ const NewFood = ({ locale }: { locale: string }) => {
 const EditFood = ({ id, locale }: { id: string; locale: string }) => {
   const food = useFood(id)
   const actions = useFoodActions()
+  const leaveFor = useGoWhileShown()
   if (food === undefined) return <Loading />
   if (food === null) {
     return <NotFound text={strings.foods.editor.notFound} />
@@ -149,7 +166,7 @@ const EditFood = ({ id, locale }: { id: string; locale: string }) => {
       locale={locale}
       onSave={async (input) => {
         const result = await actions.update(id, input)
-        if (result.ok) go(foodsHref)
+        if (result.ok) leaveFor(foodsHref)
         return result.ok
       }}
       onSetArchived={(archived) => actions.setArchived(id, archived)}
@@ -162,6 +179,7 @@ const RecipeForm = ({ id, locale }: { id: string | null; locale: string }) => {
   const recipe = useRecipe(id ?? '')
   const actions = useRecipeActions()
   const foodActions = useFoodActions()
+  const leaveFor = useGoWhileShown()
   // The built-in list loads on the first ingredient search, not when the editor opens.
   const [searched, setSearched] = useState(false)
   const catalog = useCatalog(searched)
@@ -178,11 +196,11 @@ const RecipeForm = ({ id, locale }: { id: string | null; locale: string }) => {
       onSave={async (input) => {
         if (id === null) {
           await actions.create(input)
-          go(recipesHref)
+          leaveFor(recipesHref)
           return true
         }
         const result = await actions.update(id, input)
-        if (result.ok) go(recipesHref)
+        if (result.ok) leaveFor(recipesHref)
         return result.ok
       }}
       onSetArchived={async (archived) => {

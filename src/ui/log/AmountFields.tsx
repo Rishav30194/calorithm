@@ -17,8 +17,8 @@ import { strings } from '@/strings'
 
 import { editableNumber, toNumber } from '../food/forms'
 import { SegmentedControl } from '../kit/SegmentedControl'
+import { TextField } from '../kit/TextField'
 import { carbsAndFatText } from '../macros'
-import { TextField } from '../TextField'
 import { parseServings } from './parse'
 
 // Today's targets, and what's eaten without the entry being sized, for the preview of what's

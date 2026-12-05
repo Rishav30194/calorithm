@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod/mini'
 
 import { EARLIEST_DAY, isDay } from '@/domain/dates'
@@ -94,11 +94,30 @@ export const hrefFor = (tab: Tab): string => `#/${tab}`
 
 export const parseTab = (hash: string): Tab => parseRoute(hash).tab
 
-export const useRoute = (): Route => {
+// `shouldStay` is asked on each change of address; true keeps the screen shown, as when a form
+// with unsaved changes asks first (decision 0051).
+export const useRoute = (shouldStay?: (hash: string) => boolean): Route => {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
+  const stay = useRef(shouldStay)
+  const shown = useRef(window.location.hash)
 
   useEffect(() => {
-    const onChange = () => setRoute(parseRoute(window.location.hash))
+    stay.current = shouldStay
+  }, [shouldStay])
+
+  useEffect(() => {
+    const onChange = () => {
+      const hash = window.location.hash
+      if (stay.current?.(hash)) {
+        // Browser back or forward has already changed the address; the screen's own goes back
+        // as a new entry, which adds no hashchange.
+        const { pathname, search } = window.location
+        window.history.pushState(null, '', `${pathname}${search}${shown.current}`)
+        return
+      }
+      shown.current = hash
+      setRoute(parseRoute(hash))
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])

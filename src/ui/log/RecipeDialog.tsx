@@ -5,8 +5,8 @@ import { strings } from '@/strings'
 
 import { parseRecipeName } from '../food/forms'
 import { Button } from '../kit/Button'
+import { TextField } from '../kit/TextField'
 import { Modal } from '../Modal'
-import { TextField } from '../TextField'
 
 type Props = {
   onMake: (recipe: { name: string; servings: number }) => Promise<RecipeFromEntries>

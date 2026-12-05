@@ -34,7 +34,7 @@ import {
 } from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
 import { Sheet, SheetBack } from '../kit/Sheet'
-import { TextField } from '../TextField'
+import { TextField } from '../kit/TextField'
 import { AmountFields, type Budget } from './AmountFields'
 import { amountText } from './amount'
 import { BarcodePanel } from './BarcodePanel'

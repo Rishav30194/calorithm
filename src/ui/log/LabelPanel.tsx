@@ -9,7 +9,7 @@ import type { FoodFormValues } from '../food/forms'
 import { editableNumber } from '../food/forms'
 import { Button } from '../kit/Button'
 import { SheetBack } from '../kit/Sheet'
-import { TextField } from '../TextField'
+import { TextField } from '../kit/TextField'
 
 type Props = {
   // Kept on the saved food when the label is read after an unknown barcode.

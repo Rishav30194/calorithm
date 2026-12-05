@@ -5,6 +5,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
+import { Choice, ChoiceGroup } from './ChoiceGroup'
+import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
 import { ChevronRightIcon, PlusIcon, ZapIcon } from './icons'
 import { ListRow } from './ListRow'
@@ -13,8 +15,10 @@ import { ProgressBar } from './ProgressBar'
 import { HeaderAction, HeaderSlotProvider, ScreenHeader } from './ScreenHeader'
 import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
+import { SelectField } from './SelectField'
 import { Sheet, SheetBack } from './Sheet'
 import { Stat } from './Stat'
+import { TextField } from './TextField'
 import { TOAST_MS, ToastProvider, useToast } from './Toast'
 
 // jsdom lays nothing out, so a 44-pixel target is checked through the class that sets it.
@@ -798,5 +802,69 @@ describe('TileButton', () => {
     )
     const button = screen.getByRole('button', { name: 'Read nutrition label' })
     expect(button).toHaveTextContent('Label')
+  })
+})
+
+describe('form fields', () => {
+  it('give a text field its hint and error as its description', () => {
+    render(<TextField label="Weight" value="" onChange={() => {}} hint="In kg" error="Too low" />)
+    const field = screen.getByRole('textbox', { name: 'Weight' })
+    expect(field).toHaveAccessibleDescription('In kg Too low')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    hasTarget(field)
+  })
+
+  it('lay out a select the same way and report the choice', async () => {
+    const onChange = vi.fn()
+    render(
+      <SelectField
+        label="Protein"
+        value="1.6"
+        onChange={onChange}
+        options={[
+          { value: '1.6', label: '1.6' },
+          { value: '2.0', label: '2.0' },
+        ]}
+        hint="Grams per kg"
+        error="Pick one"
+      />,
+    )
+    const select = screen.getByRole('combobox', { name: 'Protein' })
+    expect(select).toHaveAccessibleDescription('Grams per kg Pick one')
+    expect(select).toHaveAttribute('aria-invalid', 'true')
+    hasTarget(select)
+    await userEvent.selectOptions(select, '2.0')
+    expect(onChange).toHaveBeenCalledWith('2.0')
+  })
+
+  it('name a group of choices by its legend, with its hint and error', async () => {
+    const onChange = vi.fn()
+    render(
+      <ChoiceGroup legend="Sex" hint="For the estimate" error="Choose one">
+        <Choice type="radio" name="sex" label="Female" checked={false} onChange={onChange} />
+        <Choice type="radio" name="sex" label="Male" checked onChange={() => {}} />
+      </ChoiceGroup>,
+    )
+    const group = screen.getByRole('group', { name: 'Sex' })
+    expect(group).toHaveAccessibleDescription('For the estimate Choose one')
+    expect(screen.getByRole('radio', { name: 'Male' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Female' }))
+    expect(onChange).toHaveBeenCalledOnce()
+  })
+
+  it('keep the save button in view only when asked', () => {
+    const { rerender } = render(
+      <FormActions sticky>
+        <Button type="submit">Save</Button>
+      </FormActions>,
+    )
+    const actions = () => screen.getByRole('button', { name: 'Save' }).parentElement
+    expect(actions()?.className).toMatch(/\bsticky\b/)
+    rerender(
+      <FormActions>
+        <Button type="submit">Save</Button>
+      </FormActions>,
+    )
+    expect(actions()?.className).not.toMatch(/\bsticky\b/)
   })
 })

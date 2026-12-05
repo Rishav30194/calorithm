@@ -61,6 +61,25 @@ export type FoodFormValues = {
 
 export type FoodField = keyof FoodFormValues
 
+const foodFields = [
+  'name',
+  'servingSize',
+  'servingUnit',
+  'kcal',
+  'proteinG',
+  'carbsG',
+  'fatG',
+  'barcode',
+] as const
+// Fails to compile when a field is added to the form but not to the list.
+const everyFieldListed: Exclude<FoodField, (typeof foodFields)[number]> extends never
+  ? true
+  : never = true
+
+// Whether the form holds anything other than what it opened with, so leaving asks first.
+export const foodFormChanged = (values: FoodFormValues, initial: FoodFormValues): boolean =>
+  everyFieldListed && foodFields.some((field) => values[field] !== initial[field])
+
 export type FoodFormResult =
   | { ok: true; input: FoodInput }
   | { ok: false; errors: Errors<FoodField> }
@@ -132,6 +151,15 @@ export type RecipeFormValues = {
 }
 
 export type RecipeField = 'name' | 'servings' | 'items'
+
+// Whether the form holds anything other than what it opened with, so leaving asks first.
+// Ingredients count by food, in any order.
+export const recipeFormChanged = (values: RecipeFormValues, initial: RecipeFormValues): boolean => {
+  if (values.name !== initial.name || values.servings !== initial.servings) return true
+  if (values.items.length !== initial.items.length) return true
+  const opened = new Map(initial.items.map((item) => [item.foodId, item.servings]))
+  return values.items.some((item) => opened.get(item.foodId) !== item.servings)
+}
 
 export type RecipeFormResult =
   | { ok: true; input: RecipeInput }

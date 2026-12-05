@@ -77,6 +77,40 @@ test('a food can be created, edited, archived, and restored', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Archive' })).toBeVisible()
 })
 
+test('leaving a changed food asks first; leaving an unchanged one doesn’t', async ({ page }) => {
+  await signIn(page)
+  await openList(page, 'Foods')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const leaveDialog = page.getByRole('dialog', { name: 'Leave without saving?' })
+
+  await page.getByRole('link', { name: 'Add food' }).click()
+  await page.getByRole('link', { name: 'Back to foods' }).click()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
+  await expect(leaveDialog).toBeHidden()
+
+  await page.getByRole('link', { name: 'Add food' }).click()
+  await page.getByLabel('Name').fill(unique('Unsaved'))
+  await nav.getByRole('link', { name: 'Weight' }).click()
+  await expect(leaveDialog).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(leaveDialog).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'New food', level: 1 })).toBeVisible()
+
+  // Browser back is asked about too, and the form keeps what was typed and where it was.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  const scrolled = await page.evaluate(() => window.scrollY)
+  await page.goBack()
+  await expect(leaveDialog).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByLabel('Name')).toHaveValue(/^Unsaved/)
+
+  await nav.getByRole('link', { name: 'Weight' }).click()
+  await page.getByRole('button', { name: 'Leave' }).click()
+  await expect(page.getByRole('heading', { name: 'Weight', level: 1 })).toBeVisible()
+})
+
 test('a food keeps a barcode in its stored form, and the server gets it', async ({ page }) => {
   const name = unique('Paneer')
   await signIn(page)

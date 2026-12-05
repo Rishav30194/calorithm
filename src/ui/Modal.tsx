@@ -12,12 +12,17 @@ type Props = {
 export const Modal = ({ title, onClose, children, action }: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const mounted = useRef(false)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
+    mounted.current = true
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      mounted.current = false
+      dialog.close()
+    }
   }, [])
 
   return (
@@ -27,6 +32,13 @@ export const Modal = ({ title, onClose, children, action }: Props) => {
       onCancel={(event) => {
         event.preventDefault()
         onClose()
+      }}
+      // Chrome lets a second Escape close the dialog without a cancel event, when nothing was
+      // tapped since the first; onCancel has already told the owner, so it opens again and
+      // stays modal until the owner removes it.
+      onClose={() => {
+        const dialog = ref.current
+        if (mounted.current && dialog && !dialog.open) dialog.showModal()
       }}
       className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-raised p-4 text-text backdrop:bg-bg/80"
     >

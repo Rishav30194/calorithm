@@ -4,8 +4,10 @@ import type { FoodInput, FoodView } from '@/data/foods'
 import { OPEN_FOOD_FACTS_SOURCE } from '@/data/openFoodFacts/lookup'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
+import { useLeaveGuard } from '../leaveGuard'
 import { OpenFoodFactsCredit } from '../OpenFoodFactsCredit'
 import { emptyFoodValues, FoodForm, foodValues } from './FoodForm'
+import { foodFormChanged } from './forms'
 
 type Props = {
   food: FoodView | null
@@ -18,6 +20,10 @@ export const FoodEditor = ({ food, locale, onSave, onSetArchived }: Props) => {
   const text = strings.foods.editor
   const [archiving, setArchiving] = useState(false)
   const [archiveFailed, setArchiveFailed] = useState(false)
+  // What the form opened with; leaving asks first once the values differ from it.
+  const [initial] = useState(() => (food ? foodValues(food, locale) : emptyFoodValues))
+  const [values, setValues] = useState(initial)
+  const { guardSave } = useLeaveGuard(foodFormChanged(values, initial))
 
   const toggleArchived = async (archived: boolean) => {
     setArchiving(true)
@@ -36,7 +42,7 @@ export const FoodEditor = ({ food, locale, onSave, onSetArchived }: Props) => {
       {food?.archived && <p className="text-muted">{text.archivedNote}</p>}
       <FoodForm
         locale={locale}
-        initial={food ? foodValues(food, locale) : emptyFoodValues}
+        initial={initial}
         savedBarcode={food?.barcode ?? null}
         note={
           food?.catalogId === OPEN_FOOD_FACTS_SOURCE ? (
@@ -48,7 +54,9 @@ export const FoodEditor = ({ food, locale, onSave, onSetArchived }: Props) => {
             food?.catalogId && <p className="text-caption text-muted">{text.fromBuiltIn}</p>
           )
         }
-        onSave={onSave}
+        onValuesChange={setValues}
+        onSave={(input) => guardSave(() => onSave(input))}
+        stickyActions
       />
       {food && (
         <>

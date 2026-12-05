@@ -6,7 +6,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-04): the app is live at
+Where things stand (2026-12-04, late): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.46.0** (tag `v0.46.0`, #104). Phases 1 to
 11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
@@ -15,21 +15,24 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Next: phase 27 (forms, foods, and settings).** Its scope and acceptance criteria are
-   in `docs/phases.md` (settings as a list of sections, each its own screen and save; one
-   form pattern; foods and recipes lists with search and an archived filter; the weight
-   screen's trend card, compact weigh-in row, and weigh-ins grouped by month). Nothing is
-   built and no plan is approved: start by reading phase 27, the rules at the top of "UI
-   and UX phases", and the settings, food, recipe, and weight screens, then propose the plan
-   (files, approach, tests, PR split, versions from 0.47.0, and any decision record) and
-   wait for approval. Its "asks before you leave a changed form" criterion is new behaviour
-   for hash routes; look at how the shell navigates before choosing how. Rules for every UI
-   and UX phase: no schema change, no new stored data, and no change to a calculation; a
-   phase that finds it needs one stops and asks. Keep the CoFID attribution statement
-   wherever its values show (licence; the OGL allows "including or linking to" it). Run
-   `npm run screenshots` before and after each UI PR. The session-start hook names phase 12
-   as current, since it picks the first phase not done; phase 12 stays on hold, so read
-   this item instead.
+0. **Now: phase 27 (forms, foods, and settings), PR 1 of 4 built, not pushed.** The plan
+   was approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1
+   (0.47.0, decision 0051) is on `feature/phase-27-forms`, two commits: kit `TextField`
+   (moved), `SelectField`, `ChoiceGroup`, `FieldRow`, and `FormActions`; asking before
+   leaving a changed food or recipe (`src/ui/leaveGuard.tsx`); the food form's nutrients
+   as a 2 by 2 grid. `/code-review` ran and its 8 findings are fixed (the PR description
+   must list them); `check:full` passed after `npm run db:reset` (198 browser tests, all
+   passed; first load 195.9 kB, up 1.6 kB). Next: the user asks for push, PR, and merge;
+   then PR 2 (settings as sections) on a branch from the merged main. The PR 2 profile
+   split uses `ChoiceGroup`, `SelectField`, `FieldRow` (feet and inches), and
+   `useLeaveGuard` with `guardSave`; each section's save must leave other sections' fields
+   out of the changes (unit tests). Rules for every UI and UX phase: no schema change, no
+   new stored data, and no change to a calculation; a phase that finds it needs one stops
+   and asks. Keep the CoFID attribution statement wherever its values show. Run
+   `npm run screenshots` before and after each UI PR (the PR 1 baseline is in the session
+   scratchpad, gone after a reboot; take a new one from `main` if needed). The
+   session-start hook names phase 12 as current, since it picks the first phase not done;
+   phase 12 stays on hold, so read this item instead.
 1. **How the UI work goes** (phases 23 to 26 done; 27 to 29 left, all planned in
    `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
    returns focus to an `opener` passed in, since Safari doesn't focus a tapped button, and

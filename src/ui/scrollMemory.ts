@@ -39,6 +39,9 @@ export const useScrollMemory = (route: Route) => {
   const restoring = useRef(false)
 
   useEffect(() => {
+    // This hook places every screen itself. The browser's own restore on back and forward
+    // would also move a form that stays shown while it asks before leaving (decision 0051).
+    window.history.scrollRestoration = 'manual'
     const save = () => {
       if (!restoring.current) positions.current.set(current.current, window.scrollY)
     }
