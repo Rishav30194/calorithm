@@ -23,12 +23,14 @@ type Props = {
     empty: string
     noneArchived: string
     allArchived: string
+    archivedMatch: string
     noMatch: string
   }
   items: CatalogItem[]
   // More matches for the search, below the list, such as the built-in foods. With them the
-  // search shows even when the list is empty. Shown under Active only.
-  extra?: (query: string, shown: number) => ReactNode
+  // search shows even when the list is empty. Shown under Active only; `own` counts your
+  // matching items, archived ones included, so it can tell when nothing matches at all.
+  extra?: (query: string, own: number) => ReactNode
   // Told of each search, so the extra matches can load on the first one.
   onSearch?: (query: string) => void
 }
@@ -44,12 +46,21 @@ export const CatalogList = ({ text, items, extra, onSearch }: Props) => {
   const inFilter = items.filter((item) => item.archived === (filter === 'archived'))
   const shown = inFilter.filter((item) => matches(item.name, query))
   const showExtra = extra !== undefined && filter === 'active'
+  const searching = query.trim() !== ''
+  // An archived item matching under Active, such as a built-in food copied and then archived,
+  // which the built-in matches no longer offer: say where it is.
+  const archivedMatches =
+    filter === 'active' && searching
+      ? items.filter((item) => item.archived && matches(item.name, query)).length
+      : 0
 
   const status = (() => {
     if (shown.length > 0) return null
     if (items.length === 0) return text.empty
+    if (archivedMatches > 0) return null
+    // Under Active, the extra matches say when a search matches nothing at all.
+    if (showExtra && searching) return null
     if (inFilter.length === 0) return filter === 'archived' ? text.noneArchived : text.allArchived
-    // Under Active, the extra matches say when nothing matches at all.
     if (showExtra) return null
     return text.noMatch
   })()
@@ -80,14 +91,21 @@ export const CatalogList = ({ text, items, extra, onSearch }: Props) => {
         />
       )}
       {status !== null && <p className="text-muted">{status}</p>}
+      {archivedMatches > 0 && <p className="text-muted">{text.archivedMatch}</p>}
       {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-divider border-y border-divider">
           {shown.map((item) => (
-            <LinkRow key={item.id} title={item.name} detail={item.detail} href={item.href} />
+            <LinkRow
+              key={item.id}
+              title={item.name}
+              detail={item.detail}
+              href={item.href}
+              oneLine
+            />
           ))}
         </ul>
       )}
-      {showExtra && extra(query, shown.length)}
+      {showExtra && extra(query, shown.length + archivedMatches)}
     </div>
   )
 }

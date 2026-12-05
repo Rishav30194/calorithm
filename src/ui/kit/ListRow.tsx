@@ -28,23 +28,32 @@ export const ListRow = ({ title, detail, onClick, trailing, disabled = false }: 
   </li>
 )
 
-// One row of a list that goes to another screen, with a chevron at its end: the title on one
-// line and the detail on the next, each cut short when too long, so a row is never taller than
-// two lines (phase 27). Render it inside a <ul>; it's the <li>.
+// One row of a list that goes to another screen, with a chevron at its end. Render it inside
+// a <ul>; it's the <li>. `oneLine` cuts the title and the detail short with an ellipsis, so the
+// row is never taller than two lines (phase 27); the link's name keeps the full text. Without
+// it they wrap, as the settings list's email must.
 export const LinkRow = ({
   title,
   detail,
   href,
+  oneLine = false,
 }: {
   title: string
   detail?: ReactNode
   href: string
+  oneLine?: boolean
 }) => (
   <li>
     <a href={href} className="flex min-h-14 items-center gap-2 py-2">
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{title}</span>
-        {detail !== undefined && <span className="truncate text-caption text-muted">{detail}</span>}
+        <span className={oneLine ? 'truncate font-medium' : 'font-medium'}>{title}</span>
+        {detail !== undefined && (
+          <span
+            className={oneLine ? 'truncate text-caption text-muted' : 'text-caption text-muted'}
+          >
+            {detail}
+          </span>
+        )}
       </span>
       <span className="text-muted">
         <ChevronRightIcon />

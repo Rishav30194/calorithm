@@ -349,6 +349,7 @@ export const strings = {
     empty: 'No foods of your own yet. Search the built-in foods, or add the foods you eat often.',
     noneArchived: 'No archived foods.',
     allArchived: 'All your foods are archived.',
+    archivedMatch: 'Archived foods match too. Choose Archived to see them.',
     noMatch: 'No foods match your search.',
     serving: (size: string, unit: string) => `${size} ${unit}`,
     detail: (serving: string, nutrients: string) => `${serving} · ${nutrients}`,
@@ -414,6 +415,7 @@ export const strings = {
     empty: 'No recipes yet. Build one from your foods to log it in one tap.',
     noneArchived: 'No archived recipes.',
     allArchived: 'All your recipes are archived.',
+    archivedMatch: 'Archived recipes match too. Choose Archived to see them.',
     noMatch: 'No recipes match your search.',
     missingCarbsOrFat:
       'Some ingredients have no carbs or fat set, so this recipe’s carbs and fat aren’t set either.',

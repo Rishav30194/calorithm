@@ -80,7 +80,7 @@ const Foods = ({ locale }: { locale: string }) => {
       onSearch={(query) => {
         if (query.trim() !== '') setSearched(true)
       }}
-      extra={(query, shown) => (
+      extra={(query, own) => (
         <>
           {failed && (
             <p role="alert" className="text-danger">
@@ -92,7 +92,7 @@ const Foods = ({ locale }: { locale: string }) => {
             query={query}
             copied={copied}
             locale={locale}
-            ownMatches={shown}
+            ownMatches={own}
             noMatch={strings.foods.noMatch}
             busy={busy}
             onRetry={catalog.retry}

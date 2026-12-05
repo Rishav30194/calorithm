@@ -426,6 +426,34 @@ describe('CatalogList', () => {
     expect(screen.queryByText(strings.foods.noMatch)).not.toBeInTheDocument()
   })
 
+  it('points to archived matches from Active, and the extra matches count them', async () => {
+    const extra = vi.fn((_query: string, own: number) => <p>{`own matches: ${own}`}</p>)
+    render(<CatalogList {...props} items={items} extra={extra} />)
+    await userEvent.type(screen.getByLabelText(strings.foods.search), 'butt')
+    expect(screen.getByText(strings.foods.archivedMatch)).toBeInTheDocument()
+    // So the built-in matches don't also say nothing matches.
+    expect(screen.getByText('own matches: 1')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: list.archived }))
+    expect(screen.queryByText(strings.foods.archivedMatch)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Butter/ })).toBeInTheDocument()
+  })
+
+  it('leaves a search with nothing active to the extra matches, so one message shows', async () => {
+    render(
+      <CatalogList
+        {...props}
+        items={items.filter((item) => item.archived)}
+        extra={() => <p>built-in matches</p>}
+      />,
+    )
+    expect(screen.getByText(strings.foods.allArchived)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(strings.foods.search), 'zz')
+    expect(screen.queryByText(strings.foods.allArchived)).not.toBeInTheDocument()
+    expect(screen.queryByText(strings.foods.noMatch)).not.toBeInTheDocument()
+    expect(screen.getByText('built-in matches')).toBeInTheDocument()
+  })
+
   it('shows the extra matches under Active only', async () => {
     render(<CatalogList {...props} items={items} extra={() => <p>built-in matches</p>} />)
     expect(screen.getByText('built-in matches')).toBeInTheDocument()
