@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-04, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.48.0** (tag `v0.48.0`, #108). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.49.0** (tag `v0.49.0`, #111). Phases 1 to
 11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.48.0
@@ -15,22 +15,21 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 3 of 4 built on
-   `feature/phase-27-lists`, not yet pushed.** The plan was approved 2026-12-04 and is in
-   `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0, #106, decision 0051) and PR 2
+0. **Now: phase 27 (forms, foods, and settings), PR 3 of 4 deployed in 0.49.0** (#111, tag
+   `v0.49.0`; the deploy run passed and the live bundle serves the new lists). The plan was
+   approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0, #106, decision 0051) and PR 2
    (0.48.0, #108, decision 0052, settings as sections) are live, and PR 2 passed the user's
    iPhone check. PR 3 (0.49.0, decision 0053) makes the foods and recipes lists search first,
    then **Active** or **Archived**, with rows of name, then serving, kcal, and protein (a
    recipe reads `1 serving · …`; the user chose per serving). `/code-review` (medium) found
-   three issues, all fixed in the branch's second commit: an archived match under **Active**
+   three issues, all fixed before the merge: an archived match under **Active**
    now says so, only one empty message shows, and `LinkRow` cuts lines short only with
    `oneLine`, so the settings email still wraps. Three nits are left as is: the built-in
    copy's failure alert hides under **Archived** (it belongs to the built-in rows, which show
    under **Active** only), the search stays when switching filters (decision 0053), and recipe
    rows no longer show how many servings a recipe makes (decision 0053). `npm run check:full`
-   passed on 2026-12-04 after `npm run db:reset`. **Next:** the user asks for push, PR, and
-   merge; after the deploy, the user's iPhone check of both lists (the filter, a long name,
-   an archived food found from **Active**). Then PR 4 (0.50.0, the weight screen), on a new
+   passed on 2026-12-04 after `npm run db:reset`. **Next:** the user's iPhone check of both
+   lists (the filter, a long name, an archived food found from **Active**). Then PR 4 (0.50.0, the weight screen), on a new
    branch from `main`: read phase 27's plan item 4 and `src/ui/weight/` first, and run `npm
    run screenshots` before the first code change. `/security-review` isn't needed for PR 3:
    no auth, sync, or import code changed. A form that stays shown after its save runs it
@@ -75,8 +74,8 @@ with that.
    when the subscription arrives.
 3. Phases done in recent sessions, for reference: 27 is in progress (PR 1, 0.47.0, #106,
    decision 0051: kit form pieces and asking before leaving a changed form; PR 2, 0.48.0,
-   decision 0052: settings as sections; PR 3, 0.49.0, decision 0053: active or archived
-   lists), 26 (adding food, 0.44.0 to 0.46.0, #102
+   decision 0052: settings as sections; PR 3, 0.49.0, #111, decision 0053: active or
+   archived lists), 26 (adding food, 0.44.0 to 0.46.0, #102
    to #104, decisions 0049 and 0050; the plate bar hides while a source panel is open, a
    change from the scope that the user's iPhone check accepted), 25 (the log screen, 0.41.0 to 0.43.0,
    #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,
