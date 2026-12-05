@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.50.0** (tag `v0.50.0`, #114). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.51.0** (tag `v0.51.0`, #117). Phases 1 to
 11 and 13 to 27 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.50.0
@@ -15,19 +15,18 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), PR 1 of 4 built.** The plan (approved
-   2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and habits,
-   0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart. PR 1 is on
-   `feature/phase-28-checkin` (decision 0055; the user chose option A for the goal line's
-   start, the trend at the earliest check-in in the latest run with the current goal
-   weight). `/code-review` ran (one bug fixed: heading for the same weight again after
-   reaching it kept the old start; the band now reaches 3 to 1) and `npm run check:full`
-   passed (first-load 197.0 kB, +0.3 kB). **Next:** the user asks for push, PR, and merge; then the user's iPhone check of
-   0.51.0, then PR 2 on a new branch from `main`. The screenshot history writes no check-ins
-   (the script saves one through the app), so the gallery's goal line always sits at its
-   start; the unit tests cover a line part-way along. `npm run screenshots` now shoots the
-   check-in, progress, and weight screens at 200% text (`*-text-200`); there the tab bar's
-   labels overlap, left for phase 29.
+0. **Now: phase 28 (check-in and progress visuals), PR 1 of 4 deployed.** The plan
+   (approved 2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and
+   habits, 0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart.
+   PR 1 (the check-in, decision 0055) is live as **0.51.0** (#117, tag `v0.51.0`,
+   2026-12-05); the user chose option A for the goal line's start, the trend at the earliest
+   check-in in the latest run heading for the current goal weight. **Next:** the user's iPhone
+   check of 0.51.0 (targets card, the estimate's label, **How this was worked out**, the goal
+   line, the quiet export reminder), then PR 2 on a new branch from `main`. The screenshot
+   history writes no check-ins (the script saves one through the app), so the gallery's goal
+   line always sits at its start; the unit tests cover a line part-way along.
+   `npm run screenshots` now shoots the check-in, progress, and weight screens at 200% text
+   (`*-text-200`); there the tab bar's labels overlap, left for phase 29.
    Browser tests open the day field through the button named `Day: …` before
    filling **Day**. A form that stays shown after its save runs it through
    `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
