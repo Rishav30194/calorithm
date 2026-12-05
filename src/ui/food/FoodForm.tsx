@@ -4,7 +4,9 @@ import type { FoodInput, FoodView } from '@/data/foods'
 import { isMeasuredByWeight, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
-import { TextField } from '../TextField'
+import { Choice, ChoiceGroup } from '../kit/ChoiceGroup'
+import { FormActions } from '../kit/FormActions'
+import { FieldRow, TextField } from '../kit/TextField'
 import {
   editableNumber,
   type FoodField,
@@ -58,6 +60,8 @@ type Props = {
   // Told of every edit, so a screen can keep what was typed when it swaps the form out.
   onValuesChange?: (values: FoodFormValues) => void
   onSave: (input: FoodInput) => Promise<boolean>
+  // Keeps the save button in view on a screen with the tab bar; off in a sheet.
+  stickyActions?: boolean
 }
 
 // The food fields, shared by the food editor and the picker's barcode flow.
@@ -70,6 +74,7 @@ export const FoodForm = ({
   unitChoice = false,
   onValuesChange,
   onSave,
+  stickyActions = false,
 }: Props) => {
   const text = strings.foods.editor
   const [values, setValues] = useState(initial)
@@ -78,7 +83,7 @@ export const FoodForm = ({
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const form = useRef<HTMLFormElement>(null)
-  const unitHintId = useId()
+  const unitGroup = useId()
   // Any spelling the amount step reads as a weight or volume, such as grams or litre.
   const chosenUnit = isMeasuredByWeight(values.servingUnit)
     ? weightPerServing(1, values.servingUnit)?.unit
@@ -131,8 +136,9 @@ export const FoodForm = ({
   return (
     <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <TextField label={text.name} value={values.name} onChange={set('name')} error={errors.name} />
-      <div className="grid grid-cols-2 gap-3">
+      <FieldRow>
         <TextField
+          inRow
           label={text.servingSize}
           value={values.servingSize}
           onChange={set('servingSize')}
@@ -140,65 +146,66 @@ export const FoodForm = ({
           error={errors.servingSize}
         />
         <TextField
+          inRow
           label={text.servingUnit}
           hint={text.servingUnitHint}
           value={values.servingUnit}
           onChange={set('servingUnit')}
           error={errors.servingUnit}
         />
-      </div>
+      </FieldRow>
       {unitChoice && (
-        <fieldset aria-describedby={unitHintId} className="flex flex-col gap-1">
-          <legend className="font-medium">{text.measuredBy}</legend>
-          <p id={unitHintId} className="text-caption text-muted">
-            {text.measuredByHint}
-          </p>
-          <div className="flex gap-6">
-            {measuredByOptions.map(({ unit, label }) => (
-              <label key={unit} className="flex min-h-11 items-center gap-3">
-                <input
-                  type="radio"
-                  name={unitHintId}
-                  value={unit}
-                  checked={chosenUnit === unit}
-                  onChange={() => chooseUnit(unit)}
-                  className="size-5 accent-accent"
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <ChoiceGroup legend={text.measuredBy} hint={text.measuredByHint} inline>
+          {measuredByOptions.map(({ unit, label }) => (
+            <Choice
+              key={unit}
+              type="radio"
+              name={unitGroup}
+              value={unit}
+              label={label}
+              checked={chosenUnit === unit}
+              onChange={() => chooseUnit(unit)}
+            />
+          ))}
+        </ChoiceGroup>
       )}
       {note}
-      <TextField
-        label={text.kcal}
-        value={values.kcal}
-        onChange={set('kcal')}
-        inputMode="numeric"
-        error={errors.kcal}
-      />
-      <TextField
-        label={text.proteinG}
-        value={values.proteinG}
-        onChange={set('proteinG')}
-        inputMode="decimal"
-        error={errors.proteinG}
-      />
-      <TextField
-        label={text.carbsG}
-        value={values.carbsG}
-        onChange={set('carbsG')}
-        inputMode="decimal"
-        error={errors.carbsG}
-      />
-      <TextField
-        label={text.fatG}
-        value={values.fatG}
-        onChange={set('fatG')}
-        inputMode="decimal"
-        error={errors.fatG}
-      />
+      <FieldRow>
+        <TextField
+          inRow
+          label={text.kcal}
+          value={values.kcal}
+          onChange={set('kcal')}
+          inputMode="numeric"
+          error={errors.kcal}
+        />
+        <TextField
+          inRow
+          label={text.proteinG}
+          value={values.proteinG}
+          onChange={set('proteinG')}
+          inputMode="decimal"
+          error={errors.proteinG}
+        />
+      </FieldRow>
+      <FieldRow>
+        <TextField
+          inRow
+          label={text.carbsG}
+          value={values.carbsG}
+          onChange={set('carbsG')}
+          inputMode="decimal"
+          error={errors.carbsG}
+        />
+        <TextField
+          inRow
+          label={text.fatG}
+          value={values.fatG}
+          onChange={set('fatG')}
+          inputMode="decimal"
+          error={errors.fatG}
+        />
+      </FieldRow>
       <TextField
         label={text.barcode}
         hint={text.barcodeHint}
@@ -207,14 +214,16 @@ export const FoodForm = ({
         inputMode="numeric"
         error={errors.barcode}
       />
-      {failed && (
-        <p role="alert" className="text-danger">
-          {text.saveFailed}
-        </p>
-      )}
-      <Button type="submit" disabled={saving} variant="primary">
-        {saving ? text.saving : (submitLabel ?? text.save)}
-      </Button>
+      <FormActions sticky={stickyActions}>
+        {failed && (
+          <p role="alert" className="text-danger">
+            {text.saveFailed}
+          </p>
+        )}
+        <Button type="submit" disabled={saving} variant="primary">
+          {saving ? text.saving : (submitLabel ?? text.save)}
+        </Button>
+      </FormActions>
     </form>
   )
 }

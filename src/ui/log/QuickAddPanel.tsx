@@ -5,7 +5,7 @@ import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
 import { SheetBack } from '../kit/Sheet'
-import { TextField } from '../TextField'
+import { TextField } from '../kit/TextField'
 import { parseQuickAdd, type QuickAddField, type QuickAddValues } from './parse'
 
 type Props = {

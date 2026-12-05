@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useState } from 'react'
-import { TextField } from '../TextField'
+import { TextField } from '../kit/TextField'
 
 export type CatalogItem = {
   id: string

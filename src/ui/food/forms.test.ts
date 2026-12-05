@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { strings } from '@/strings'
 
-import { editableNumber, parseFoodForm, parseRecipeForm, parseRecipeName, toNumber } from './forms'
+import {
+  editableNumber,
+  foodFormChanged,
+  parseFoodForm,
+  parseRecipeForm,
+  parseRecipeName,
+  recipeFormChanged,
+  toNumber,
+} from './forms'
 
 const food = {
   name: 'Oats',
@@ -192,5 +200,62 @@ describe('parseRecipeName', () => {
       ok: false,
       errors: { name: strings.recipes.errors.name, servings: strings.recipes.errors.servings },
     })
+  })
+})
+
+describe('foodFormChanged', () => {
+  it('is false for the values the form opened with', () => {
+    expect(foodFormChanged({ ...food }, food)).toBe(false)
+  })
+
+  it.each(Object.keys(food))('is true once %s differs', (field) => {
+    expect(foodFormChanged({ ...food, [field]: 'x' }, food)).toBe(true)
+  })
+})
+
+describe('recipeFormChanged', () => {
+  const recipe = {
+    name: 'Chili',
+    servings: '4',
+    items: [
+      { foodId: 'a', servings: '1' },
+      { foodId: 'b', servings: '2' },
+    ],
+  }
+
+  it('is false for the values the form opened with, in any order', () => {
+    expect(recipeFormChanged({ ...recipe, items: [...recipe.items].reverse() }, recipe)).toBe(false)
+  })
+
+  it.each([
+    ['the name', { ...recipe, name: 'Chilli' }],
+    ['the servings', { ...recipe, servings: '5' }],
+    [
+      'an ingredient amount',
+      {
+        ...recipe,
+        items: [
+          { foodId: 'a', servings: '1' },
+          { foodId: 'b', servings: '3' },
+        ],
+      },
+    ],
+    [
+      'an added ingredient',
+      { ...recipe, items: [...recipe.items, { foodId: 'c', servings: '1' }] },
+    ],
+    ['a removed ingredient', { ...recipe, items: recipe.items.slice(1) }],
+    [
+      'a swapped ingredient',
+      {
+        ...recipe,
+        items: [
+          { foodId: 'a', servings: '1' },
+          { foodId: 'c', servings: '2' },
+        ],
+      },
+    ],
+  ])('is true after a change to %s', (_, values) => {
+    expect(recipeFormChanged(values, recipe)).toBe(true)
   })
 })

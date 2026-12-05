@@ -7,8 +7,8 @@ import type { WeighIn } from '@/domain/trend'
 import { WEIGHT_KG_MAX, WEIGHT_KG_MIN, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
+import { TextField } from '../kit/TextField'
 import { useToast } from '../kit/Toast'
-import { TextField } from '../TextField'
 import { parseWeighInForm, type WeighInErrors } from './parse'
 
 type Props = {

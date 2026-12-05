@@ -26,8 +26,8 @@ import { strings } from '@/strings'
 
 import { longDate, weekdayNames } from '../dates'
 import { Button } from '../kit/Button'
+import { TextField } from '../kit/TextField'
 import { useToast } from '../kit/Toast'
-import { TextField } from '../TextField'
 import { WeekTargets } from '../WeekTargets'
 import {
   type ProfileFormErrors,

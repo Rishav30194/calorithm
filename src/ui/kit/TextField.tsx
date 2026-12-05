@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
 
 type Props = {
   label: string
@@ -17,6 +17,8 @@ type Props = {
   // A text area this many rows tall, for text such as a pasted nutrition label.
   rows?: number
   disabled?: boolean
+  // Set inside a FieldRow, whose fields share their rows so the inputs line up.
+  inRow?: boolean
 }
 
 // A labelled input whose hint and error are announced with it. Text is 16 pixels so iPhone
@@ -36,6 +38,7 @@ export const TextField = ({
   autoFocus = false,
   rows,
   disabled = false,
+  inRow = false,
 }: Props) => {
   const id = useId()
   const hintId = `${id}-hint`
@@ -44,12 +47,12 @@ export const TextField = ({
     .filter(Boolean)
     .join(' ')
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+    <div className={inRow ? 'row-span-4 grid min-w-0 grid-rows-subgrid' : 'flex flex-col gap-1'}>
+      <label htmlFor={id} className={inRow ? 'row-start-1 self-end font-medium' : 'font-medium'}>
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="text-caption text-muted">
+        <p id={hintId} className="row-start-2 text-caption text-muted">
           {hint}
         </p>
       )}
@@ -77,14 +80,21 @@ export const TextField = ({
           aria-describedby={describedBy || undefined}
           // biome-ignore lint/a11y/noAutofocus: only fields in a dialog the user just opened, such as the picker's search or an amount
           autoFocus={autoFocus}
-          className="min-h-11 rounded-control border border-control bg-bg px-3 text-body aria-[invalid=true]:border-danger"
+          className="row-start-3 min-h-11 min-w-0 rounded-control border border-control bg-bg px-3 text-body aria-[invalid=true]:border-danger"
         />
       )}
       {error && (
-        <p id={errorId} className="text-caption text-danger">
+        <p id={errorId} className="row-start-4 text-caption text-danger">
           {error}
         </p>
       )}
     </div>
   )
 }
+
+// Fields that belong together, side by side, such as a serving's size and unit. Pass each
+// TextField `inRow`: they share label, hint, input, and error rows, so the inputs line up when
+// one label or hint wraps and the other doesn't.
+export const FieldRow = ({ children }: { children: ReactNode }) => (
+  <div className="grid grid-cols-2 gap-x-3 gap-y-1">{children}</div>
+)

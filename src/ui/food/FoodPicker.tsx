@@ -7,7 +7,7 @@ import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
 import { ListRow } from '../kit/ListRow'
-import { TextField } from '../TextField'
+import { TextField } from '../kit/TextField'
 import { BuiltInMatches } from './BuiltInMatches'
 
 type Props = {

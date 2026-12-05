@@ -15,10 +15,18 @@ import {
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { Card } from '../kit/Card'
+import { FormActions } from '../kit/FormActions'
+import { TextField } from '../kit/TextField'
+import { useLeaveGuard } from '../leaveGuard'
 import { macroText } from '../macros'
-import { TextField } from '../TextField'
 import { FoodPicker } from './FoodPicker'
-import { editableNumber, parseRecipeForm, type RecipeField, toNumber } from './forms'
+import {
+  editableNumber,
+  parseRecipeForm,
+  type RecipeField,
+  recipeFormChanged,
+  toNumber,
+} from './forms'
 
 type Props = {
   recipe: RecipeDetail | null
@@ -59,6 +67,9 @@ export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, bui
   const [attempt, setAttempt] = useState(0)
   const [archiving, setArchiving] = useState(false)
   const [archiveFailed, setArchiveFailed] = useState(false)
+  // What the form opened with; leaving asks first once the values differ from it.
+  const [opened] = useState(() => ({ name, servings, items }))
+  const { allowLeave } = useLeaveGuard(recipeFormChanged({ name, servings, items }, opened))
   const form = useRef<HTMLFormElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
 
@@ -148,7 +159,8 @@ export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, bui
     setSaving(true)
     const saved = await onSave(parsed.input).catch(() => false)
     setSaving(false)
-    if (!saved) setFailed(true)
+    if (saved) allowLeave()
+    else setFailed(true)
   }
 
   return (
@@ -216,14 +228,16 @@ export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, bui
           <p className="text-caption text-muted">{strings.recipes.missingCarbsOrFat}</p>
         )}
 
-        {failed && (
-          <p role="alert" className="text-danger">
-            {text.saveFailed}
-          </p>
-        )}
-        <Button type="submit" disabled={saving} variant="primary">
-          {saving ? text.saving : text.save}
-        </Button>
+        <FormActions sticky>
+          {failed && (
+            <p role="alert" className="text-danger">
+              {text.saveFailed}
+            </p>
+          )}
+          <Button type="submit" disabled={saving} variant="primary">
+            {saving ? text.saving : text.save}
+          </Button>
+        </FormActions>
       </form>
       {recipe && (
         <>

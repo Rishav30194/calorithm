@@ -14,6 +14,7 @@ import {
 } from './kit/icons'
 import { HeaderSlotProvider, ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
+import { LeaveGuardProvider, useLeaveGuards } from './leaveGuard'
 import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
 import { SignOutDialog } from './SignOutDialog'
 import { useScrollMemory } from './scrollMemory'
@@ -174,7 +175,8 @@ const headerFor = (
 }
 
 export const Shell = (props: Props) => {
-  const route = useRoute()
+  const guards = useLeaveGuards()
+  const route = useRoute(guards.shouldStay)
   const tab: Tab = route.tab
   const { title, back, action } = headerFor(route)
   useScrollMemory(route)
@@ -196,7 +198,9 @@ export const Shell = (props: Props) => {
       </header>
       <main className="flex-1 px-4 py-4 pb-24">
         <HeaderSlotProvider slot={slot}>
-          <ToastProvider>{screen(route, props)}</ToastProvider>
+          <ToastProvider>
+            <LeaveGuardProvider guards={guards}>{screen(route, props)}</LeaveGuardProvider>
+          </ToastProvider>
         </HeaderSlotProvider>
       </main>
       <nav

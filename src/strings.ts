@@ -43,6 +43,14 @@ export const strings = {
   },
   navigation: 'Main',
 
+  // Asked before leaving a form with unsaved changes (decision 0051).
+  leave: {
+    title: 'Leave without saving?',
+    body: 'Your changes here aren’t saved yet.',
+    stay: 'Keep editing',
+    leave: 'Leave',
+  },
+
   log: {
     previousDay: 'Previous day',
     nextDay: 'Next day',
