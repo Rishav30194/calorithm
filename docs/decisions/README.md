@@ -80,3 +80,4 @@ change a decision, write a new record that supersedes the old one.
 | [0058](0058-weight-chart-readout-and-gridlines.md) | The weight chart reads the nearest day, with gridlines no closer than half a unit | Accepted |
 | [0059](0059-skeletons-and-empty-states.md) | Skeletons after a short delay, and empty states without their own button | Accepted |
 | [0060](0060-entrance-only-motion.md) | Entrances only, as CSS keyframes behind reduced motion | Accepted |
+| [0061](0061-dynamic-type-and-large-text-layouts.md) | Follow the iPhone's text size, and switch layouts by width in rem | Accepted |

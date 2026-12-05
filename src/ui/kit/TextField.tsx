@@ -94,7 +94,9 @@ export const TextField = ({
 
 // Fields that belong together, side by side, such as a serving's size and unit. Pass each
 // TextField `inRow`: they share label, hint, input, and error rows, so the inputs line up when
-// one label or hint wraps and the other doesn't.
+// one label or hint wraps and the other doesn't. At large text they stack (decision 0061).
 export const FieldRow = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-2 gap-x-3 gap-y-1">{children}</div>
+  <div className="@container">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-1 @max-[16rem]:grid-cols-1">{children}</div>
+  </div>
 )

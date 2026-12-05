@@ -55,7 +55,7 @@ export const Choice = ({ type, label, checked, onChange, name, value, disabled }
       checked={checked}
       disabled={disabled}
       onChange={onChange}
-      className="size-5 accent-accent"
+      className="size-5 shrink-0 accent-accent"
     />
     {label}
   </label>

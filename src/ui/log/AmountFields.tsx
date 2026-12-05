@@ -157,7 +157,7 @@ export const AmountFields = ({
             ]}
             value={unit}
             onChange={choose}
-            className="flex shrink-0 items-center gap-1"
+            className="flex shrink-0 flex-wrap items-center gap-1"
           />
         )}
       </div>

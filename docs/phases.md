@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130); the user's iPhone check is next
+**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 (0.57.0) built
 
 **Goal:** the whole app feels finished on the iPhone.
 
@@ -2256,20 +2256,25 @@ and the user's iPhone check of each PR passed
 - [ ] Every finding in the audit list is fixed or recorded with a reason.
 - [ ] `npm run check:full` passes and the user's iPhone check passes on every screen.
 
-**Plan (approved 2026-12-05):** five PRs, then a docs PR to mark the phase done.
+**Plan (approved 2026-12-05; PR 3 split in two on 2026-12-05):** six PRs, then a docs PR to
+mark the phase done.
 1. 0.55.0: states (decision 0059): the kit's `Skeleton` and `EmptyState` on every screen,
    and a test that keeps the loading text out of sight.
 2. 0.56.0: motion: CSS-only transitions for sheets, dialogs, menus, and toasts, all behind
    reduced motion, with a test that rejects motion not behind it and a browser test with
    reduced motion on.
-3. 0.57.0: text size: the installed app follows the iPhone's text size (Dynamic Type, the
-   user's choice), and **This week**, the habit grids, the weight ranges, and the tab bar
-   stack when their space in `rem` runs short; a browser test at 200% text checks each
-   screen has no sideways scroll.
-4. 0.58.0: installed app: `theme-color` per light and dark, matching the header, and a
+3. 0.57.0: text size, the shared pieces (decision 0061): the installed app follows the
+   iPhone's text size (Dynamic Type, the user's choice); the tab bar shows icons only when
+   its labels don't fit (the user's choice); segmented choices, screen and card headers,
+   the week strip, paired fields, radios, and the account's email hold at large text; a
+   browser test checks the screens at 17, 23, and 32-pixel text.
+4. 0.58.0: text size on progress and weight: **This week** as day blocks with table roles,
+   the habit grids in seven equal columns with their numbers hidden when they don't fit, the
+   weight ranges, and the day field; those screens join the browser test.
+5. 0.59.0: installed app: `theme-color` per light and dark, matching the header, and a
    launch look that matches the first screen (iOS launch images or colors only, after
    checking Apple's documentation).
-5. 0.59.0: strings (one verb per action) and fixes from the screen-by-screen review against
+6. 0.60.0: strings (one verb per action) and fixes from the screen-by-screen review against
    the audit list.
 
 **Implementation notes:**
@@ -2299,4 +2304,23 @@ and the user's iPhone check of each PR passed
   script waits for the picker's entrance before clicking in it, since a click mid-rise
   scrolled the list, and browser tests that measure a target or run axe wait for
   `entrancesDone` (`e2e/helpers.ts`), since the first full run measured a 44-pixel choice at
-  42.7 pixels mid-scale. Frames paused part-way were checked in both themes.
+  42.7 pixels mid-scale. Frames paused part-way were checked in both themes. The user's
+  iPhone check of 0.56.0 passed (2026-12-05).
+- PR 3 (0.57.0), decision 0061: `src/index.css` sets `font: -apple-system-body` on `html`
+  for touch devices whose Safari knows it (`@supports` and `@media (hover: none)`), with
+  line height 1.5 and a Biome suppression (it reads the keyword as a family), and keeps
+  fields at `max(1rem, 16px)`. Container queries: the tab bar's labels become screen reader
+  only below 19 rem; the week strip's rings take `w-full max-w-9` and the names one letter
+  below 20 rem (both visible forms hidden from screen readers, with the short name always
+  spoken); `FieldRow` stacks below 16 rem; the log's day title drops to body size, without
+  side padding, below 12 rem. `SegmentedControl` wraps by default (and the amount's unit
+  choice); `ScreenHeader` keeps back and title together (`basis-24`) and wraps the action;
+  `CardHeader` wraps its actions (`basis-40`); `Choice` and the log's complete checkbox
+  don't shrink; the account's email and a wrapping `LinkRow` detail use `wrap-anywhere`.
+  The only change at normal text: **Very active**'s radio had been shrinking on **Profile**
+  and no longer does. `e2e/text-size.spec.ts` checks seven screens at 17, 23, and 32-pixel
+  root text (content inside its padding, no overlapping controls, tab labels, or week
+  rings; sticky and fixed layers skipped), and, on the phone, icons-only tabs and one-letter
+  days that still say their names; `npm run screenshots` shoots every screen at 200% text.
+  Unverified until the iPhone check: the size each setting gives, the Accessibility sizes,
+  and whether a home-screen app follows the setting.

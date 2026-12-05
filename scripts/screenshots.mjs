@@ -261,20 +261,38 @@ const run = async (browser, scheme) => {
     false,
   )
 
-  // Phase 28: the check-in, progress, and weight screens at 200% text, as the phone's larger
-  // text settings and browser zoom give.
+  // Phases 28 and 29: every screen at 200% text, as the phone's larger text settings and
+  // browser zoom give.
+  const textAt200 = () =>
+    page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%'
+    })
   for (const [name, hash] of [
+    ['log', '#/log'],
     ['checkin', '#/checkin'],
     ['progress', '#/progress'],
     ['weight', '#/weight'],
+    ['foods', '#/log/foods'],
+    ['food-new', '#/log/foods/new'],
+    ['settings', '#/settings'],
+    ['settings-profile', '#/settings/profile'],
+    ['settings-data', '#/settings/data'],
   ]) {
     await shot(`${name}-text-200`, async () => {
       await open(hash)
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = '200%'
-      })
+      await textAt200()
     })
   }
+  await shot(
+    'log-picker-text-200',
+    async () => {
+      await open('#/log')
+      await textAt200()
+      await page.getByRole('button', { name: 'Add to Breakfast' }).click()
+      await page.getByRole('dialog').waitFor()
+    },
+    false,
+  )
 
   await context.close()
 }

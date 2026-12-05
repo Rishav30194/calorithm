@@ -49,7 +49,9 @@ export const LinkRow = ({
         <span className={oneLine ? 'truncate font-medium' : 'font-medium'}>{title}</span>
         {detail !== undefined && (
           <span
-            className={oneLine ? 'truncate text-caption text-muted' : 'text-caption text-muted'}
+            className={
+              oneLine ? 'truncate text-caption text-muted' : 'text-caption text-muted wrap-anywhere'
+            }
           >
             {detail}
           </span>

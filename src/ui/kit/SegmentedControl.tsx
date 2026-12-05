@@ -11,7 +11,8 @@ type Props<Value extends string> = {
   options: readonly Option<Value>[]
   value: Value
   onChange: (value: Value) => void
-  // Layout only, such as the grid of the weight ranges.
+  // Layout only, such as the grid of the weight ranges. Keep flex-wrap (or a grid that
+  // wraps) so the options move to another row at large text rather than overflow.
   className?: string
 }
 
@@ -23,7 +24,7 @@ export const SegmentedControl = <Value extends string>({
   options,
   value,
   onChange,
-  className = 'flex items-center gap-2',
+  className = 'flex flex-wrap items-center gap-2',
 }: Props<Value>) => (
   <fieldset className={className}>
     <legend className="sr-only">{legend}</legend>
