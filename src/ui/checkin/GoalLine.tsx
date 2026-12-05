@@ -36,7 +36,7 @@ const Above = ({ share, children }: { share: number; children: ReactNode }) => {
 
 const Marker = ({ share }: { share: number }) => (
   <div
-    className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg bg-accent"
+    className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg bg-text"
     style={{ left: percent(share) }}
   />
 )
@@ -55,7 +55,7 @@ export const GoalLine = ({ mode, startKg, targetKg, trendKg, unit, locale }: Pro
     return (
       <div aria-hidden="true" className="flex flex-col gap-1 text-caption">
         <Above share={share}>{trend}</Above>
-        <div className="relative h-2 rounded-full bg-border">
+        <div className="relative h-2 rounded-full bg-divider">
           <div
             className="absolute inset-y-0 left-0 rounded-full bg-accent"
             style={{ width: percent(share) }}
@@ -75,9 +75,9 @@ export const GoalLine = ({ mode, startKg, targetKg, trendKg, unit, locale }: Pro
   return (
     <div aria-hidden="true" className="flex flex-col gap-1 text-caption">
       <Above share={share}>{trend}</Above>
-      <div className="relative h-2 rounded-full bg-border">
+      <div className="relative h-2 rounded-full bg-divider">
         <div
-          className="absolute inset-y-0 rounded-full bg-accent/40"
+          className="absolute inset-y-0 rounded-full bg-accent"
           style={{ left: percent(BAND_FROM), right: percent(1 - BAND_TO) }}
         />
         <Marker share={share} />

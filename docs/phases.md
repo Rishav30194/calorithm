@@ -2180,8 +2180,9 @@ the user's iPhone check of each PR passed
 4. 0.54.0: the weight chart with the same gridlines and readout.
 
 **Implementation notes:**
-- PR 1 (0.51.0), decision 0055: `goalStart` in `src/domain/goal.ts`, and `CheckinState`
-  gains `goalStart` for the shown check-in (the ready one, else the latest). `GoalLine` in
+- PR 1 (0.51.0), decision 0055: `goalStart` in `src/domain/goal.ts` (a run ends at another
+  goal weight, none, or a check-in not heading for the goal), and `CheckinState` gains
+  `goalStart` for the shown check-in (the ready one, else the latest). `GoalLine` in
   `src/ui/checkin/` draws the line from `goalShare.ts` (`lineShare`, `bandShare`; the band
   takes the line's middle 60%), hidden from screen readers, with "Started from a trend
   weight of … at the … check-in." under it. The estimate's change is a label with an arrow

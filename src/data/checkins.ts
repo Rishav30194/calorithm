@@ -116,8 +116,8 @@ const readableCheckins = async (db: LocalDb): Promise<CheckinFields[]> =>
     return fields ? [fields] : []
   })
 
-const newest = (checkins: CheckinFields[]): CheckinFields | null =>
-  checkins.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
+const newest = (checkins: readonly CheckinFields[]): CheckinFields | null =>
+  [...checkins].sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
 
 export const latestCheckin = async (db: LocalDb): Promise<CheckinFields | null> =>
   newest(await readableCheckins(db))

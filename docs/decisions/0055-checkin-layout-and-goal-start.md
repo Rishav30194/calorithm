@@ -28,15 +28,19 @@ the user's call; on 2026-12-05 the user chose option A.
   a **How this was worked out** disclosure (the kit's new `Disclosure`), closed at first.
 - **Goal start (option A):** `goalStart` in `src/domain/goal.ts` takes the shown check-in and
   the saved ones, and returns the trend at the earliest check-in in the latest unbroken run
-  with the shown check-in's goal weight, compared in whole hundredths as stored. A check-in
-  with another goal weight, or none, ends the run, so changing the goal weight starts the line
-  again from that week. `checkinState` gives it for the shown check-in: a ready one, which
-  isn't saved yet, or else the latest.
-- **Goal line:** toward a goal, a line from the start to the goal, filled up to the trend,
-  with the trend marked and labelled above. Once the goal is reached, or while keeping or
-  returning to a weight, the line shows the band (its middle 60%) with the trend marked, and
-  no start. The line is hidden from screen readers; the text under it says the same, and
-  toward a goal adds "Started from a trend weight of … at the … check-in."
+  heading for the shown check-in's goal weight (mode `toward_goal`, weights compared in whole
+  hundredths as stored). A check-in with another goal weight, with none, or one that had
+  reached the goal or was keeping a weight ends the run, so changing the goal weight, or
+  heading for the same weight again after reaching it, starts the line again from that week.
+  `checkinState` gives it for the shown check-in: a ready one, which isn't saved yet, or else
+  the latest.
+- **Goal line:** toward a goal, a line from the start to the goal, filled in the accent color
+  up to the trend, with the trend marked (a text-colored dot ringed in the page color) and
+  labelled above. Once the goal is reached, or while keeping or returning to a weight, the
+  line shows the band (its middle 60%, solid accent on the divider track, so it reaches 3 to
+  1) with the trend marked, and no start. The line is hidden from screen readers; the text
+  under it says the same, and toward a goal adds "Started from a trend weight of … at the …
+  check-in."
 - **Export reminder:** a surface card with caption text and a quiet accent link, still a
   named `aside` (**Your data**).
 
@@ -56,4 +60,7 @@ the user's call; on 2026-12-05 the user chose option A.
 - With one check-in on the goal so far, the start is that check-in's trend, so the marker
   sits at the start until the next check-in.
 - A goal weight changed and then changed back starts a new run from the change back.
+- Only check-ins this version can read count. A newer version's check-in that this one
+  can't read doesn't end a run, so an older client could show a start from before a change
+  made there. Check-ins are read this way everywhere else too (`readableCheckins`).
 - The line's position is unit-free; its labels follow the chosen unit.

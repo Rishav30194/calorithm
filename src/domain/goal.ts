@@ -60,25 +60,35 @@ export const planGoal = ({
   return { mode: 'maintaining', rateKgPerWeek: 0 }
 }
 
-export type GoalCheckin = { date: string; targetWeightKg: number | null; trendWeightKg: number }
+export type GoalCheckin = {
+  date: string
+  goalMode: GoalMode | null
+  targetWeightKg: number | null
+  trendWeightKg: number
+}
 
 export type GoalStart = { date: string; trendWeightKg: number }
 
-// Where the shown check-in's goal weight began (decision 0055): the trend at the earliest
-// check-in in the latest unbroken run with that goal weight, counting back from the shown one.
-// Null without a goal weight. Changing the goal weight starts a new run.
+// Where the shown check-in's goal began (decision 0055): the trend at the earliest check-in in
+// the latest unbroken run heading for the same goal weight, counting back from the shown one.
+// A check-in with another goal weight, or one that had reached the goal or was keeping a
+// weight, ends the run. Null unless the shown check-in heads for a goal.
 export const goalStart = (
   shown: GoalCheckin,
   earlier: readonly GoalCheckin[],
 ): GoalStart | null => {
-  if (shown.targetWeightKg === null) return null
+  if (shown.targetWeightKg === null || shown.goalMode !== 'toward_goal') return null
   const target = hundredths(shown.targetWeightKg)
   const before = earlier
     .filter((checkin) => checkin.date < shown.date)
     .sort((a, b) => b.date.localeCompare(a.date))
   let start: GoalCheckin = shown
   for (const checkin of before) {
-    if (checkin.targetWeightKg === null || hundredths(checkin.targetWeightKg) !== target) break
+    const sameRun =
+      checkin.goalMode === 'toward_goal' &&
+      checkin.targetWeightKg !== null &&
+      hundredths(checkin.targetWeightKg) === target
+    if (!sameRun) break
     start = checkin
   }
   return { date: start.date, trendWeightKg: start.trendWeightKg }
