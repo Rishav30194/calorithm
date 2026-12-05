@@ -148,29 +148,33 @@ export const useLeaveGuard = (changed: boolean) => {
   const changedNow = useRef(changed)
   const allowed = useRef(false)
 
-  // After each render, since a form that stays shown after its save compares with what it
-  // saved: it holds no changes until the next edit, which must ask again, even when it held
-  // none before the save either, as when it saved a value it filled in by itself.
   useEffect(() => {
     changedNow.current = changed
-    if (!changed) allowed.current = false
-  })
+  }, [changed])
 
   useEffect(() => registry?.register(() => changedNow.current && !allowed.current), [registry])
 
   // Leaving doesn't ask while the save runs, nor once it succeeds, since a successful save
-  // moves on by itself: the hash change from that arrives as a later task, after this.
-  const guardSave = useCallback(async (save: () => Promise<boolean>): Promise<boolean> => {
-    allowed.current = true
-    try {
-      const saved = await save()
-      allowed.current = saved
-      return saved
-    } catch (error) {
-      allowed.current = false
-      throw error
-    }
-  }, [])
+  // moves on by itself: the hash change from that arrives as a later task, after this. A form
+  // that `staysShown`, such as a settings section, compares with what it saved instead, so
+  // asking resumes once the save succeeds; anything typed while it ran still asks.
+  const guardSave = useCallback(
+    async (
+      save: () => Promise<boolean>,
+      { staysShown = false }: { staysShown?: boolean } = {},
+    ): Promise<boolean> => {
+      allowed.current = true
+      try {
+        const saved = await save()
+        allowed.current = saved && !staysShown
+        return saved
+      } catch (error) {
+        allowed.current = false
+        throw error
+      }
+    },
+    [],
+  )
 
   return { guardSave }
 }

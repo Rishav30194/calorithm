@@ -2104,9 +2104,11 @@ iPhone check passed
   `sectionValues(values, shown, section)` so a save can change only that section's fields (a
   fast-check property in `parse.test.ts`). A new floor is checked against the saved extra
   and refused on the floor field (`calorieFloorDays`); the extra is checked against the saved
-  floor. Every section's button reads **Save** and stays in view (`FormActions sticky`).
-  `useLeaveGuard` now drops a save's permission after any render with no changes, so a
-  section that stays shown asks again after the next edit. Sync, Your data, and Units lost
+  floor; a floor no higher than the saved one is never refused. Every section's button reads
+  **Save**, stays in view (`FormActions sticky`), and stays off while a save runs.
+  `guardSave(save, { staysShown: true })` lets a section ask again once its save succeeds,
+  including about edits typed during the save. The Profile section doesn't wait for the
+  week plan and goal basis, which only the other two use. Sync, Your data, and Units lost
   their own headings to the header's title; the check-in's missing-profile link opens
   Profile (**Go to Profile**) and the export reminder opens Your data. Tallest section at
   360 by 780: Goal and targets, 990 pixels (`npm run screenshots`, which now shoots each

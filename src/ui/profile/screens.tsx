@@ -21,13 +21,10 @@ export const ProfileSettingsScreen = ({
   const save = useSaveProfile()
   const plan = useWeekPlan()
   const basis = useGoalBasis(today)
-  // The week plan sets the extra's and the floor's limits and the basis the goal preview, so
-  // the forms wait for both as for the profile.
-  if (plan === undefined || basis === undefined)
-    return <p className="text-muted">{strings.loading}</p>
+  const loading = <p className="text-muted">{strings.loading}</p>
   switch (state.kind) {
     case 'loading':
-      return <p className="text-muted">{strings.loading}</p>
+      return loading
     case 'unavailable':
       return (
         <div className="flex flex-col gap-2">
@@ -49,13 +46,19 @@ export const ProfileSettingsScreen = ({
         locale,
         onSave: save,
       }
+      // The week plan sets the extra's and the floor's limits and the basis the goal preview,
+      // so those two forms wait for both as for the profile.
       switch (section) {
         case 'profile':
           return <ProfileForm key={key} {...props} />
         case 'goal':
-          return <GoalForm key={key} {...props} plan={plan} basis={basis} />
+          return plan === undefined || basis === undefined ? (
+            loading
+          ) : (
+            <GoalForm key={key} {...props} plan={plan} basis={basis} />
+          )
         case 'higherDays':
-          return <HigherDaysForm key={key} {...props} plan={plan} />
+          return plan === undefined ? loading : <HigherDaysForm key={key} {...props} plan={plan} />
       }
     }
   }

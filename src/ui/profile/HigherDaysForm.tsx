@@ -44,10 +44,7 @@ export const HigherDaysForm = ({ plan, ...props }: Props) => {
 
   const checkExtra = ({ calorieDays }: Partial<ProfileSettings>) => {
     const allowed = allowedExtra()
-    if (!calorieDays || allowed === null || calorieDays.extraKcal <= allowed) {
-      setDaysLimit(null)
-      return null
-    }
+    if (!calorieDays || allowed === null || calorieDays.extraKcal <= allowed) return null
     setDaysLimit(allowed)
     return { calorieDays: true as const }
   }
@@ -73,7 +70,11 @@ export const HigherDaysForm = ({ plan, ...props }: Props) => {
 
   return (
     <form
-      onSubmit={(event) => void submit(event, { check: checkExtra })}
+      onSubmit={(event) => {
+        // Set again by the check, so a refusal for another reason doesn't name a stale limit.
+        setDaysLimit(null)
+        void submit(event, { check: checkExtra })
+      }}
       noValidate
       className="flex flex-col gap-4"
     >

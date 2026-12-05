@@ -34,7 +34,7 @@ export const GoalForm = ({ plan, basis, ...props }: Props) => {
   const { settings, unit, today, locale } = props
   // Keeping a weight with none saved (a profile from before phase 18) starts at today's trend
   // weight, which a save then stores.
-  const { values, setValues, setStatus, shown, errors, status, set, submit } = useSectionForm({
+  const { values, setValues, edited, shown, errors, status, set, submit } = useSectionForm({
     ...props,
     section: 'goal',
     trendWeightKg: basis.trendWeightKg,
@@ -66,7 +66,7 @@ export const GoalForm = ({ plan, basis, ...props }: Props) => {
               : current.targetWeight
       return { ...current, goalDirection: direction, targetWeight }
     })
-    setStatus('idle')
+    edited()
   }
 
   // A weight shown as saved or as the trend, untouched, keeps its exact value: pounds round to
@@ -85,14 +85,22 @@ export const GoalForm = ({ plan, basis, ...props }: Props) => {
   // check-in nothing.
   const checkFloor = ({ calorieFloorKcal }: Partial<ProfileSettings>) => {
     const days = settings.calorieDays
-    if (calorieFloorKcal === undefined || plan === null || !days || days.days === 0) {
-      setDaysLimit(null)
+    // A floor no higher than the saved one leaves at least as much room, so it's never
+    // refused, even when a check-in has already left the saved extra over its limit.
+    if (
+      calorieFloorKcal === undefined ||
+      calorieFloorKcal <= settings.calorieFloorKcal ||
+      plan === null ||
+      !days ||
+      days.days === 0
+    ) {
       return null
     }
     const floor = Math.max(plan.floorKcal, calorieFloorKcal)
     const allowed = maxExtraKcal(plan.kcalTarget, floor, higherDayCount(days.days))
-    setDaysLimit(days.extraKcal > allowed ? allowed : null)
-    return days.extraKcal > allowed ? { calorieFloorDays: true as const } : null
+    if (days.extraKcal <= allowed) return null
+    setDaysLimit(allowed)
+    return { calorieFloorDays: true as const }
   }
 
   const exact = (changes: Partial<ProfileSettings>): Partial<ProfileSettings> =>
@@ -144,7 +152,11 @@ export const GoalForm = ({ plan, basis, ...props }: Props) => {
 
   return (
     <form
-      onSubmit={(event) => void submit(event, { check: checkFloor, prepare: exact })}
+      onSubmit={(event) => {
+        // Set again by the check, so a refusal for another reason doesn't name a stale limit.
+        setDaysLimit(null)
+        void submit(event, { check: checkFloor, prepare: exact })
+      }}
       noValidate
       className="flex flex-col gap-4"
     >

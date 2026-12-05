@@ -68,13 +68,18 @@ export const useSectionForm = ({
   const toast = useToast()
   const { guardSave } = useLeaveGuard(sectionChanged(values, start, section))
 
+  // An edit clears the last save's outcome, but Save stays off while a save runs: the fields
+  // stay open, since the section stays shown.
+  const edited = () => setStatus((current) => (current === 'busy' ? current : 'idle'))
+
   const set = <K extends keyof ProfileFormValues>(field: K, value: ProfileFormValues[K]) => {
     setValues((current) => ({ ...current, [field]: value }))
-    setStatus('idle')
+    edited()
   }
 
   const submit = async (event: FormEvent, { check, prepare }: Submit = {}) => {
     event.preventDefault()
+    if (status === 'busy') return
     const parsed = parseProfileForm(
       sectionValues(values, shown, section),
       shown,
@@ -92,16 +97,20 @@ export const useSectionForm = ({
     setStatus('busy')
     const saved = values
     try {
-      const done = await guardSave(async () => {
-        const result = await onSave(prepare?.(parsed.changes) ?? parsed.changes, today)
-        if (!result.ok)
-          setStatus(
-            result.reason === 'offline' || result.reason === 'signed_out'
-              ? result.reason
-              : 'failed',
-          )
-        return result.ok
-      })
+      const done = await guardSave(
+        async () => {
+          const result = await onSave(prepare?.(parsed.changes) ?? parsed.changes, today)
+          if (!result.ok)
+            setStatus(
+              result.reason === 'offline' || result.reason === 'signed_out'
+                ? result.reason
+                : 'failed',
+            )
+          return result.ok
+        },
+        // Anything typed while the save ran differs from what it saved, so leaving asks.
+        { staysShown: true },
+      )
       if (!done) return
       setShown(saved)
       setStart(saved)
@@ -112,7 +121,7 @@ export const useSectionForm = ({
     }
   }
 
-  return { values, setValues, set, shown, errors, status, setStatus, submit }
+  return { values, setValues, set, edited, shown, errors, status, submit }
 }
 
 // The save button, kept in view above the tab bar, and why a save didn't happen.

@@ -175,6 +175,29 @@ describe('ProfileForm', () => {
     expect(screen.getAllByText(text.errors.heightImperial)).toHaveLength(1)
   })
 
+  it('keeps Save off while a save runs, even after another edit', async () => {
+    let finish: (result: SaveProfileResult) => void = () => {}
+    const onSave = vi.fn(
+      () =>
+        new Promise<SaveProfileResult>((resolve) => {
+          finish = resolve
+        }),
+    )
+    render(
+      <ProfileForm settings={defaults} unit="kg" today={today} locale="en-GB" onSave={onSave} />,
+    )
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText(text.heightCm), '180')
+    await user.click(save())
+    await user.click(screen.getByLabelText(text.female))
+    expect(save()).toBeDisabled()
+
+    finish({ ok: true })
+    await screen.findByText(text.saved)
+    expect(save()).toBeEnabled()
+    expect(onSave).toHaveBeenCalledOnce()
+  })
+
   it('says why a save was refused while offline', async () => {
     const { user } = setupProfile({ result: { ok: false, reason: 'offline' } })
     await user.type(screen.getByLabelText(text.heightCm), '180')
@@ -246,6 +269,22 @@ describe('GoalForm', () => {
     expect(onSave).toHaveBeenCalledWith({ calorieFloorKcal: 1300 }, today)
   })
 
+  // A check-in can lower the target under a saved extra; lowering the floor then only helps.
+  it('accepts a lower floor even while the saved extra is over its limit', async () => {
+    const saved = {
+      ...defaults,
+      calorieFloorKcal: 1500,
+      // At a 1,500 floor, five days with 500 above it allow 1,250 for each of two days.
+      calorieDays: { days: 96, extraKcal: 1300 },
+    }
+    const { onSave, user } = setupGoal({ settings: saved, plan: { ...plan, floorKcal: 1500 } })
+    const floor = screen.getByLabelText(text.calorieFloor)
+    await user.clear(floor)
+    await user.type(floor, '1400')
+    await user.click(save())
+    expect(onSave).toHaveBeenCalledWith({ calorieFloorKcal: 1400 }, today)
+  })
+
   it('says when a new floor leaves no room for any higher-calorie day', async () => {
     const saved = { ...defaults, calorieDays: { days: 96, extraKcal: 100 } }
     const { user } = setupGoal({ settings: saved, plan })
@@ -286,6 +325,21 @@ describe('HigherDaysForm', () => {
 
     expect(onSave).not.toHaveBeenCalled()
     expect(extra).toHaveAccessibleDescription(text.errors.calorieDaysMax('2,000 kcal'))
+  })
+
+  it('drops the limit from the message once the extra is refused for another reason', async () => {
+    const { user } = setupDays({ plan })
+    await user.click(screen.getByRole('checkbox', { name: 'Saturday' }))
+    const extra = screen.getByLabelText(text.higherExtra)
+    // Six days with 800 kcal above the floor give 4,800 to the one day.
+    await user.type(extra, '5000')
+    await user.click(save())
+    expect(extra).toHaveAccessibleDescription(text.errors.calorieDaysMax('4,800 kcal'))
+
+    await user.clear(extra)
+    await user.type(extra, '1.5')
+    await user.click(save())
+    expect(extra).toHaveAccessibleDescription(text.errors.calorieDays)
   })
 
   it('says how much the floor allows while the extra is typed', async () => {

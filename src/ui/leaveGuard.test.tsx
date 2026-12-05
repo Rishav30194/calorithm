@@ -66,7 +66,15 @@ const StayingForm = () => {
   const [saved, setSaved] = useState('')
   const { guardSave } = useLeaveGuard(name !== saved)
   const save = async () => {
-    if (await guardSave(async () => true)) setSaved(name)
+    const typed = name
+    const done = await guardSave(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finishSave = resolve
+        }),
+      { staysShown: true },
+    )
+    if (done) setSaved(typed)
   }
   return (
     <>
@@ -189,10 +197,35 @@ describe('leaving a form', () => {
     renderShell()
     await userEvent.type(screen.getByLabelText('Name'), 'Oats')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => finishSave(true))
     await userEvent.type(screen.getByLabelText('Name'), ' bran')
 
     await userEvent.click(weightTab())
     expect(dialog()).toBeInTheDocument()
+  })
+
+  it('asks about changes typed while a save ran, on a form that stays shown', async () => {
+    window.location.hash = '#/log/recipes/new'
+    renderShell()
+    await userEvent.type(screen.getByLabelText('Name'), 'Oats')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.type(screen.getByLabelText('Name'), ' bran')
+    await act(async () => finishSave(true))
+
+    await userEvent.click(weightTab())
+    expect(dialog()).toBeInTheDocument()
+  })
+
+  it('goes without asking once a form that stays shown has saved everything', async () => {
+    window.location.hash = '#/log/recipes/new'
+    renderShell()
+    await userEvent.type(screen.getByLabelText('Name'), 'Oats')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => finishSave(true))
+
+    await userEvent.click(weightTab())
+    expect(await screen.findByText('Weight screen')).toBeInTheDocument()
+    expect(dialog()).toBeNull()
   })
 
   it('leaves by going back after browser back, adding no history entry', async () => {

@@ -24,12 +24,15 @@ recipe editors move on, which decision 0051's `guardSave` didn't cover.
   change nothing outside its section; a property test checks this for any input.
 - **Checks across sections:** each section checks against the other's **saved** value. A new
   floor that leaves the saved extra too large is refused on the floor field, saying how much
-  extra the floor allows and pointing to Higher-calorie days; the extra is still checked
-  against the saved floor, as before.
-- **Leaving after a save:** a section compares with what it last saved. The permission a
-  save gives (decision 0051) ends after any render where the form holds no changes, so an
-  edit after a save asks again, even when the save stored a value the form filled in by
-  itself (the trend weight as the weight to keep).
+  extra the floor allows and pointing to Higher-calorie days; a floor no higher than the
+  saved one is never refused, since it never leaves less room (the single form refused
+  any floor change while a check-in had left the saved extra over its limit). The extra is
+  still checked against the saved floor, as before.
+- **Leaving after a save:** a section compares with what it last saved, and runs its save
+  through `guardSave(save, { staysShown: true })`: leaving doesn't ask while the save runs,
+  and asks again as soon as it succeeds, about anything typed meanwhile or after (decision
+  0051's editors move on after a save, so they keep the permission). Save stays off while a
+  save runs, even after another edit, so two saves never overlap.
 - **Account:** **Sign out**, then a divider, a line on what deleting does, and **Delete
   account** in the danger tone; the confirming step stays in its dialog.
 
