@@ -124,5 +124,7 @@ and service-role keys are never used by the app.
   `second.user@calorithm.test`, and the other synthetic users it lists, all with password
   `Local-Seed-Pass-2026`. They exist only in local databases. `screens.user` belongs to
   `npm run screenshots`, which replaces its history on each run; no test uses it.
+  `layout.user` has one seeded check-in (2000-01-01), so the log screen's fit test sees
+  target bars on any later day.
 - **Auth settings:** `supabase/config.toml` turns sign-ups off and requires passwords of at
   least 12 characters with upper case, lower case, and digits, matching the hosted project.

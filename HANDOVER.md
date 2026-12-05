@@ -8,54 +8,58 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-12-04): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.43.0** (tag `v0.43.0`, #100). Phases 1 to
-11 and 13 to 22 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 23 to 25 (the first UI and UX phases) are done. The hosted project has migrations
-through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.43.0 (2026-12-04). Update them when a phase changes what users get. Foods
-from a barcode scan or a nutrition label log one serving without the amount step (decision
-0031); the user is fine with that.
+11 and 13 to 25 are done, each with the user's iPhone check; phase 12 waits for the user's
+MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.43.0
+(2026-12-04); update them when a phase changes what users get. Foods from a barcode scan or
+a nutrition label log one serving without the amount step (decision 0031); the user is fine
+with that.
 
-0. **Phase 25 (the log screen) is done** (2026-12-04, 0.41.0 to 0.43.0, #98 to #100,
-   decision 0048), with the user's iPhone check passed. Next: phase 26 (adding food), which
-   needs a plan (files, approach, tests, PR split) and the user's approval before code; its
-   scope and criteria are in `docs/phases.md`. Left from phase 25: the kit's `SectionHeader`
-   is unused, and deleting it needs the user's approval. `npm run db:reset` adds the new seeded
-   `layout.user` (the fit test's user) to a local database made before this branch. The day's **Select**, **Copy a day from…**, **Foods**, and
-   **Recipes** now sit in the header's **Day options** menu, and each meal's **Copy
-   from…** in its own menu (**Breakfast options**); browser tests open the menu first.
-   A screen that needs its own header action uses `HeaderAction`, and the shell gives that
-   route a slot (only the log has one). Phase 24 (app shell and navigation) is done (2026-12-03, 0.38.0 to 0.40.0, #94
-   to #96), with the user's iPhone check passed, safe areas included. Confirm a success
-   with `useToast().show(...)`; errors stay inline (decision 0047). A command that edits
-   files and then commits runs nothing if the commit hook blocks it, since the hook checks
-   the whole command first; edit in one command, commit in the next. Use the kit for every button, card, row,
-   and choice (`variant="danger"` only for confirming what can't be undone) and the tokens'
+0. **Next: phase 26 (adding food)**, which the user plans to start next session. Its scope
+   and acceptance criteria are in `docs/phases.md` (a kit `Sheet` that later replaces
+   `Modal`, compact source buttons, kcal and protein on every picker row, a plate bar, the
+   amount step with a live preview, and a **Sources** link for the attribution). Nothing is
+   built yet and no plan is approved: start by reading phase 26, the rules at the top of "UI
+   and UX phases", and `src/ui/log/LogPicker.tsx` (721 lines) with its panels, then propose
+   the plan (files, approach, tests, PR split, versions from 0.44.0, and any decision
+   record) and wait for approval. Rules for every UI and UX phase: no schema change, no new
+   stored data, and no change to a calculation; a phase that finds it needs one stops and
+   asks. Keep the CoFID attribution statement wherever its values show (licence). Run `npm
+   run screenshots` before and after each UI PR. The session-start hook names phase 12 as
+   current, since it picks the first phase not done; phase 12 stays on hold, so read this
+   item instead.
+1. **How the UI work goes** (phases 23 to 25 done; 26 to 29 left, all planned in
+   `docs/phases.md`). Use the kit (`src/ui/kit/`) for every button, card, row, choice, menu,
+   and header, `variant="danger"` only for confirming what can't be undone, and the tokens'
    class names only; `src/ui/theme.node.test.ts` fails otherwise. Icons: copy from Lucide
-   into `src/ui/kit/icons.tsx` when first needed (decision 0045). Run `npm run screenshots`
-   before and after each UI PR. The UI and UX phases (23 to 29) aim at a production-quality
-   interface, not new features; the audit's findings sit at the top of "UI and UX phases".
-   The session-start hook names phase 12 as current, since it picks the first phase not
-   done; phase 12 stays on hold, so read this item instead. The first-load budget is 250 kB
-   (decision 0044), 193.6 kB used; about 26 kB of unused Supabase clients (realtime,
-   storage, functions) could still be dropped later.
-1. **Phases 21 and 22 are done** (2026-12-02), each with the user's iPhone check:
-   scanned drinks can be saved in ml (0.32.0, #84, decision 0042), and amounts can be typed
-   in oz or fl oz (0.33.0 and 0.34.0, #85 and #86, decision 0043). No phase is in progress.
-2. **Also proposed: turn CI back on** (not yet approved; the user plans to work next
-   session). The features are done, so the app is in maintenance, which is when "Watch out
-   for" says to restore the triggers in `ci.yml` and the `workflow_run` trigger in
-   `deploy.yml`. Until then every push to `main` deploys with no automatic check, and the
-   local `check:full` before each PR is the only gate. Changes to `.github/workflows/` need
-   the user's approval. Other open items, for the user to pick from: the optional iPhone
-   check (item 5), the open questions below, and phase 12 when the subscription arrives.
-   Phase 20 (progress views) is done (2026-11-29, 0.24.0 to 0.27.0, #74 to #77, decision
-   0037), with the user's iPhone check passed. Known limit: the chosen weight range isn't
-   remembered between visits. The progress browser tests use `wednesdayFor` slots 0 to 7
-   and clear each window first (`clearDaysOf`).
-3. Phases done in recent sessions, for reference: 23 (design foundation, 0.35.0 to
-   0.37.0, #90 to #93, decisions 0044 to 0046), 24 (app shell and navigation, 0.38.0 to
-   0.40.0, #94 to #96, decision 0047), 20 (progress views, 0.24.0 to 0.27.0,
-   decision 0037), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
+   into `src/ui/kit/icons.tsx` when first needed (decision 0045). Confirm a success with
+   `useToast().show(...)`; errors stay inline (decision 0047). A menu is the kit's `Menu`, a
+   disclosure (decision 0048); a screen that needs its own header action uses
+   `HeaderAction`, and the shell gives that route a slot (only the log has one). On the log
+   screen, **Select**, **Copy a day from…**, **Foods**, and **Recipes** sit in the header's
+   **Day options** menu, and each meal's **Copy from…** in its own menu (**Breakfast
+   options**); browser tests open the menu first. The log screen's fit test
+   (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
+   made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
+   unused since phase 25; deleting it needs the user's approval. The first-load budget is
+   250 kB (decision 0044), 193.9 kB used; about 26 kB of unused Supabase clients (realtime,
+   storage, functions) could still be dropped later. A command that edits files and then
+   commits runs nothing if the commit hook blocks it, since the hook checks the whole
+   command first; edit in one command, commit in the next.
+2. **Also proposed: turn CI back on** (not yet approved). "Watch out for" says to restore
+   the triggers in `ci.yml` and the `workflow_run` trigger in `deploy.yml` once the app is in
+   maintenance, which is after the UI and UX phases. Until then every push to `main` deploys
+   with no automatic check, and the local `check:full` before each PR is the only gate.
+   Changes to `.github/workflows/` need the user's approval. Other open items, for the user
+   to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
+   when the subscription arrives.
+3. Phases done in recent sessions, for reference: 25 (the log screen, 0.41.0 to 0.43.0,
+   #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,
+   decisions 0044 to 0046), 24 (app shell and navigation, 0.38.0 to 0.40.0, #94 to #96,
+   decision 0047), 21 and 22 (drinks in ml, amounts in oz or fl oz, 0.32.0 to 0.34.0, #84 to
+   #86, decisions 0042 and 0043), 20 (progress views, 0.24.0 to 0.27.0, decision 0037; the
+   chosen weight range isn't remembered between visits, and the progress browser tests use
+   `wednesdayFor` slots 0 to 7, clearing each window first), 17 (moving around and editing the log, 0.20.0 to 0.23.0, decision 0036),
    18 (goal weight and maintenance mode, 0.19.0, decision 0035; known limit: the switch at a
    reached goal writes the whole local profile row, as every profile save does), 19
    (higher-calorie days, 0.13.0, decision 0033), 15 (the plate and meal suggestions, 0.15.0),
@@ -177,7 +181,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 193.6 kB of the 250 kB budget (0.40.0, 2026-12-03, decision 0044); the log,
+- First-load JavaScript is 193.9 kB of the 250 kB budget (0.43.0, 2026-12-04, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
