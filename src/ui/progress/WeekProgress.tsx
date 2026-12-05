@@ -29,17 +29,23 @@ const Bar = ({ eaten, target, markOver }: { eaten: number; target: number; markO
 
 // A day still ahead: its target in muted text over an empty bar. Fading the row instead would
 // take its text under 4.5 to 1 contrast (decision 0056).
-const Ahead = ({ target, format }: { target: number | null; format: (value: number) => string }) =>
+const Ahead = ({
+  target,
+  format,
+  tone,
+}: {
+  target: number | null
+  format: (value: number) => string
+  tone: 'kcal' | 'protein'
+}) =>
   target === null ? null : (
     <>
       <span className="block text-caption text-muted">
         {strings.progress.target(format(target))}
       </span>
-      {target > 0 && (
-        <div className="mt-1">
-          <ProgressBar share={0} tone="kcal" />
-        </div>
-      )}
+      <div className="mt-1">
+        <ProgressBar share={0} tone={tone} />
+      </div>
     </>
   )
 
@@ -140,10 +146,10 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
                 ) : ahead ? (
                   <>
                     <td className="py-2 pr-3 tabular-nums">
-                      <Ahead target={day.targetKcal} format={kcal} />
+                      <Ahead target={day.targetKcal} format={kcal} tone="kcal" />
                     </td>
                     <td className="py-2 pr-1 tabular-nums">
-                      <Ahead target={day.targetProteinG} format={protein} />
+                      <Ahead target={day.targetProteinG} format={protein} tone="protein" />
                     </td>
                   </>
                 ) : (

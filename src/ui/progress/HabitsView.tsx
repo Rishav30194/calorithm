@@ -70,7 +70,7 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
                 const isDone = done(day)
                 const isToday = date === today
                 return (
-                  <td key={name} className="p-1">
+                  <td key={name} className="p-0.5">
                     <span
                       data-today={isToday ? '' : undefined}
                       className={`mx-auto flex size-9 items-center justify-center rounded-control border-2 tabular-nums ${
