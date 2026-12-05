@@ -2143,8 +2143,8 @@ the user's iPhone check of each PR passed
 
 ## Phase 28 — Check-in and progress visuals
 
-**Status:** In progress: PR 1 (the check-in) deployed in 0.51.0 (#117), waiting for the
-user's iPhone check
+**Status:** In progress: PR 1 (the check-in) deployed in 0.51.0 (#117) and checked on the
+user's iPhone (2026-12-05); PR 2 (this week and habits, 0.52.0) built
 
 **Goal:** the numbers that drive the targets read at a glance.
 
@@ -2192,6 +2192,12 @@ user's iPhone check
   export reminder, which keeps its name **Your data**. `npm run screenshots` adds
   `checkin-text-200`, `progress-text-200`, and `weight-text-200`, each screen at 200% text;
   at that size the tab bar's labels overlap, which phase 29's text-size work covers.
+- PR 2 (0.52.0), decision 0056: **This week** is a kit `Card` (`as="section"`) with
+  `CardHeader` holding the average line, and stays a table. Bars are the kit's full-height
+  `ProgressBar`; a day ahead takes the muted color with its targets over empty bars, and
+  today's cells sit on `bg-bg` as a band. Each habit grid is a kit card; today's square
+  carries `data-today` and a ring (`outline-2 outline-offset-2 outline-text`). At 200% text
+  both views still overflow a 360-pixel screen, as before; phase 29 owns that layout.
 
 ## Phase 29 — Polish and quality pass
 

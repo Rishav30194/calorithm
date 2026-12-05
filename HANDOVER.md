@@ -15,14 +15,19 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), PR 1 of 4 deployed.** The plan
+0. **Now: phase 28 (check-in and progress visuals), PR 2 of 4 built.** The plan
    (approved 2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and
    habits, 0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart.
    PR 1 (the check-in, decision 0055) is live as **0.51.0** (#117, tag `v0.51.0`,
-   2026-12-05); the user chose option A for the goal line's start, the trend at the earliest
-   check-in in the latest run heading for the current goal weight. **Next:** the user's iPhone
-   check of 0.51.0 (targets card, the estimate's label, **How this was worked out**, the goal
-   line, the quiet export reminder), then PR 2 on a new branch from `main`. The screenshot
+   2026-12-05) and passed the user's iPhone check; the user chose option A for the goal
+   line's start, the trend at the earliest check-in in the latest run heading for the current
+   goal weight. PR 2 (this week and habits, 0.52.0, decision 0056) is built on
+   `feature/phase-28-this-week-and-habits`. **Next:** push and the PR when the user asks, then
+   the user's iPhone check of 0.52.0 (the week card, dimmed days ahead with empty bars,
+   today's band, habit cards, today's ring), then PR 3 (the intake chart) on a new branch.
+   At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
+   they did before PR 2; letting the table size itself and the squares shrink made it worse
+   (decision 0056), so phase 29's text-size work owns a stacked layout for them. The screenshot
    history writes no check-ins (the script saves one through the app), so the gallery's goal
    line always sits at its start; the unit tests cover a line part-way along.
    `npm run screenshots` now shoots the check-in, progress, and weight screens at 200% text
