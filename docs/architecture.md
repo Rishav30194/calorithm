@@ -371,14 +371,18 @@ Phases 15 and 16, decision 0034.
   `ListRow`, `SegmentedControl`, `ProgressBar`, `Stat`, `ScreenHeader` (with
   `HeaderAction`), `Menu` (a disclosure, decision 0048), `Sheet` (with `SheetBack`; a modal
   `<dialog>`, full height on phones, that returns focus to its opener, decision 0049; the
-  food picker uses it, other dialogs still use `src/ui/Modal.tsx`), `Toast`, and `icons.tsx`
+  food picker uses it, other dialogs still use `src/ui/Modal.tsx`), `Toast`, the form
+  pieces (`TextField` with `FieldRow`, `SelectField`, `ChoiceGroup` with `Choice`, and
+  `FormActions`, one label, hint, and error pattern), and `icons.tsx`
   (copied from Lucide with its licences, decision 0045). Components are added when a screen
   first needs one.
 - **Shell:** `src/ui/Shell.tsx` gives every route a header (title, back on inner screens, one
   action; the log route gets an empty slot that the log screen fills with its **Day
   options** menu through `HeaderAction`), the tab bar with icons, the toast region inside `<main>` (decision 0047), and
   scroll memory (`src/ui/scrollMemory.ts`): the tabs' own screens keep their position for
-  the session, and inner screens open at the top.
+  the session, and inner screens open at the top. It also holds the leave guards
+  (`src/ui/leaveGuard.tsx`, decision 0051): a form with unsaved changes asks before a link,
+  browser back or forward, or a reload takes you away.
 
 ## Hosting and environments
 
