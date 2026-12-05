@@ -372,7 +372,8 @@ Phases 15 and 16, decision 0034.
   `HeaderAction`), `Menu` (a disclosure, decision 0048), `Sheet` (with `SheetBack`; a modal
   `<dialog>`, full height on phones, that returns focus to its opener, decision 0049; the
   food picker uses it, other dialogs still use `src/ui/Modal.tsx`), `Disclosure` (detail
-  behind a line that opens it), `Toast`, the form
+  behind a line that opens it), `Toast`, `Skeleton` (shapes in place of content still
+  loading, shown after 150 ms) and `EmptyState` (decision 0059), the form
   pieces (`TextField` with `FieldRow`, `SelectField`, `ChoiceGroup` with `Choice`, and
   `FormActions`, one label, hint, and error pattern), and `icons.tsx`
   (copied from Lucide with its licences, decision 0045). Components are added when a screen

@@ -15,6 +15,7 @@ import {
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { Card } from '../kit/Card'
+import { EmptyState } from '../kit/EmptyState'
 import { FormActions } from '../kit/FormActions'
 import { TextField } from '../kit/TextField'
 import { useLeaveGuard } from '../leaveGuard'
@@ -179,7 +180,7 @@ export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, bui
           <h3 id="ingredients-heading" className="text-heading font-semibold">
             {text.ingredients}
           </h3>
-          {sorted.length === 0 && <p className="text-muted">{text.noIngredients}</p>}
+          {sorted.length === 0 && <EmptyState message={text.noIngredients} />}
           <ul className="flex flex-col gap-3">
             {sorted.map((item) => {
               const itemName = nameOf(item.foodId)

@@ -20,6 +20,7 @@ import { formatCount } from '@/domain/format'
 import { type Meal, meals } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
+import { Skeleton } from '../kit/Skeleton'
 import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
@@ -206,7 +207,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
       if (date > EARLIEST_DAY) go(addDays(date, -1))
     },
   )
-  if (!day) return <p className="text-muted">{strings.loading}</p>
+  if (!day) return <Skeleton layout="screen" label={strings.loading} />
   // Today with targets: the amount previews what's left after it (phase 26).
   const budget = date === today && targets ? { eaten: day.total, targets } : null
 

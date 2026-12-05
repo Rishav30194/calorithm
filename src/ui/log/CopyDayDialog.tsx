@@ -4,6 +4,7 @@ import { EARLIEST_DAY } from '@/domain/dates'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
+import { Skeleton } from '../kit/Skeleton'
 import { Modal } from '../Modal'
 
 type Props = {
@@ -75,11 +76,13 @@ export const CopyDayDialog = ({
         </div>
         <p aria-live="polite" className="text-muted">
           {problem ??
-            (count === undefined
-              ? strings.loading
-              : count === 0
-                ? text.copyDayNone
-                : text.copyDayCount(new Intl.NumberFormat(locale).format(count), count === 1))}
+            (count === undefined ? (
+              <Skeleton layout="line" label={strings.loading} />
+            ) : count === 0 ? (
+              text.copyDayNone
+            ) : (
+              text.copyDayCount(new Intl.NumberFormat(locale).format(count), count === 1)
+            ))}
         </p>
         {(failed || emptied) && (
           <p role="alert" className="text-danger">

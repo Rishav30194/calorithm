@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from 'react'
+import { EmptyState } from '../kit/EmptyState'
 import { LinkRow } from '../kit/ListRow'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { TextField } from '../kit/TextField'
@@ -65,7 +66,7 @@ export const CatalogList = ({ text, items, extra, onSearch }: Props) => {
     return text.noMatch
   })()
 
-  if (items.length === 0 && !extra) return <p className="text-muted">{text.empty}</p>
+  if (items.length === 0 && !extra) return <EmptyState message={text.empty} />
 
   return (
     <div className="flex flex-col gap-4">
@@ -90,7 +91,7 @@ export const CatalogList = ({ text, items, extra, onSearch }: Props) => {
           onChange={setFilter}
         />
       )}
-      {status !== null && <p className="text-muted">{status}</p>}
+      {status !== null && <EmptyState message={status} />}
       {archivedMatches > 0 && <p className="text-muted">{text.archivedMatch}</p>}
       {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-divider border-y border-divider">

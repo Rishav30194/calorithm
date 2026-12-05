@@ -2,6 +2,7 @@ import { useCalorieDays, useCheckinState, useSaveCheckin } from '@/data/checkinH
 import { useExportReminder } from '@/data/exportReminderHooks'
 import { strings } from '@/strings'
 
+import { Skeleton } from '../kit/Skeleton'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
 import { CheckinView } from './CheckinView'
@@ -14,7 +15,8 @@ const Checkin = ({ locale }: { locale: string }) => {
   const reminder = useExportReminder(today)
   const calorieDays = useCalorieDays()
   // The week list needs the setting, so the summary waits for it rather than shift later.
-  if (!state || calorieDays === undefined) return <p className="text-muted">{strings.loading}</p>
+  if (!state || calorieDays === undefined)
+    return <Skeleton layout="screen" label={strings.loading} />
   return (
     <div className="flex flex-col gap-6">
       <CheckinView

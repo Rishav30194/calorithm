@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** Not started
+**Status:** In progress: PR 1 (0.55.0) built
 
 **Goal:** the whole app feels finished on the iPhone.
 
@@ -2255,3 +2255,34 @@ and the user's iPhone check of each PR passed
 - [ ] With reduced motion on, nothing animates.
 - [ ] Every finding in the audit list is fixed or recorded with a reason.
 - [ ] `npm run check:full` passes and the user's iPhone check passes on every screen.
+
+**Plan (approved 2026-12-05):** five PRs, then a docs PR to mark the phase done.
+1. 0.55.0: states (decision 0059): the kit's `Skeleton` and `EmptyState` on every screen,
+   and a test that keeps the loading text out of sight.
+2. 0.56.0: motion: CSS-only transitions for sheets, dialogs, menus, and toasts, all behind
+   reduced motion, with a test that rejects motion not behind it and a browser test with
+   reduced motion on.
+3. 0.57.0: text size: the installed app follows the iPhone's text size (Dynamic Type, the
+   user's choice), and **This week**, the habit grids, the weight ranges, and the tab bar
+   stack when their space in `rem` runs short; a browser test at 200% text checks each
+   screen has no sideways scroll.
+4. 0.58.0: installed app: `theme-color` per light and dark, matching the header, and a
+   launch look that matches the first screen (iOS launch images or colors only, after
+   checking Apple's documentation).
+5. 0.59.0: strings (one verb per action) and fixes from the screen-by-screen review against
+   the audit list.
+
+**Implementation notes:**
+- PR 1 (0.55.0), decision 0059: `Skeleton` (`screen`, `list`, `form`, and `line` layouts,
+  shown after `SKELETON_DELAY_MS`, 150 ms, with the loading text for screen readers only and
+  `motion-safe:animate-pulse`) replaces every **Loading…** and **Loading built-in foods…**:
+  the boot screen, each lazy screen's fallback (the food screens' picks `list` or `form` by
+  route), the log, weight, check-in, progress, profile, and food screens, the picker, the
+  built-in matches, and the copy dialogs' counts. `EmptyState` is the muted line, with no
+  button, since each empty state's action already sits beside it; the food and recipe lists,
+  the pickers and their no-match lines, weigh-ins and an empty range, the recipe's
+  ingredients, and the intake chart use it. `src/ui/theme.node.test.ts` fails on the loading
+  text, or "Loading…" written out, anywhere outside a `Skeleton`, and on a new loading string.
+  The bars use the divider color, faint on the surface in the light theme; they're
+  decorative, and the iPhone check judges whether they show enough. The loaded screens' screenshots didn't change; the skeletons were checked by
+  holding back each screen's module in a development build, in both themes at 360 pixels.

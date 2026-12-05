@@ -7,6 +7,7 @@ import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
 import { Choice, ChoiceGroup } from './ChoiceGroup'
 import { Disclosure } from './Disclosure'
+import { EmptyState } from './EmptyState'
 import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
 import { ChevronRightIcon, PlusIcon, ZapIcon } from './icons'
@@ -18,6 +19,7 @@ import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
 import { SelectField } from './SelectField'
 import { Sheet, SheetBack } from './Sheet'
+import { SKELETON_DELAY_MS, Skeleton, type SkeletonLayout } from './Skeleton'
 import { Stat } from './Stat'
 import { TextField } from './TextField'
 import { TOAST_MS, ToastProvider, useToast } from './Toast'
@@ -913,5 +915,46 @@ describe('form fields', () => {
       </FormActions>,
     )
     expect(actions()?.className).not.toMatch(/\bsticky\b/)
+  })
+})
+
+describe('Skeleton', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const blocks = (container: HTMLElement) => container.querySelector('[aria-hidden="true"]')
+
+  it.each<SkeletonLayout>(['screen', 'list', 'form', 'line'])(
+    'names the load for screen readers and shows the %s shapes only after a short delay',
+    (layout) => {
+      vi.useFakeTimers()
+      const { container } = render(<Skeleton layout={layout} label="Loading…" />)
+      expect(screen.getByText('Loading…')).toHaveClass('sr-only')
+      expect(blocks(container)).toBeNull()
+      act(() => vi.advanceTimersByTime(SKELETON_DELAY_MS - 1))
+      expect(blocks(container)).toBeNull()
+      act(() => vi.advanceTimersByTime(1))
+      expect(blocks(container)?.childElementCount).toBeGreaterThan(0)
+    },
+  )
+
+  it('pulses only when motion is allowed, and fits inside a paragraph', () => {
+    vi.useFakeTimers()
+    const { container } = render(
+      <p>
+        <Skeleton layout="line" label="Loading…" />
+      </p>,
+    )
+    act(() => vi.advanceTimersByTime(SKELETON_DELAY_MS))
+    expect(blocks(container)?.className).toMatch(/(^| )motion-safe:animate-pulse( |$)/)
+    expect(container.querySelectorAll('p div')).toHaveLength(0)
+  })
+})
+
+describe('EmptyState', () => {
+  it('shows its one line in the muted color', () => {
+    render(<EmptyState message="No weigh-ins yet." />)
+    expect(screen.getByText('No weigh-ins yet.')).toHaveClass('text-muted')
   })
 })

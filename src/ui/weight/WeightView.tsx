@@ -8,6 +8,7 @@ import { fromKg, type WeightUnit } from '@/domain/weight'
 import { rangeStart, rangeStats, type WeightRange, weightRanges } from '@/domain/weightRange'
 import { strings } from '@/strings'
 import { Card } from '../kit/Card'
+import { EmptyState } from '../kit/EmptyState'
 import { ChevronRightIcon } from '../kit/icons'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { Stat } from '../kit/Stat'
@@ -198,13 +199,13 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
             {...(change !== null && { detail: changeText(change, unit, locale, text) })}
           />
         ) : (
-          <p className="text-muted">{weighIns.length === 0 ? text.empty : text.noneRecent}</p>
+          <EmptyState message={weighIns.length === 0 ? text.empty : text.noneRecent} />
         )}
         {weighIns.length > 0 && (
           <div className="flex flex-col gap-3">
             <RangePicker range={range} onChange={setRange} />
             {stats.averageKg === null ? (
-              <p className="text-muted">{text.noneInRange}</p>
+              <EmptyState message={text.noneInRange} />
             ) : (
               <p>
                 <span className="font-semibold">

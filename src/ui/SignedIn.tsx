@@ -11,7 +11,8 @@ import {
 
 import { strings } from '@/strings'
 
-import type { SettingsSection } from './routes'
+import { Skeleton, type SkeletonLayout } from './kit/Skeleton'
+import type { FoodRoute, SettingsSection } from './routes'
 import { ScreenErrorBoundary } from './ScreenErrorBoundary'
 import { Shell } from './Shell'
 import { SyncBadge } from './SyncBadge'
@@ -54,6 +55,22 @@ const Badge = () => {
   return <SyncBadge status={status} outbox={outbox} locale={navigator.language} />
 }
 
+// The lists load as rows, the editors as fields.
+const foodScreenLayout = (screen: FoodRoute['screen']): SkeletonLayout => {
+  switch (screen) {
+    case 'foods':
+    case 'recipes':
+      return 'list'
+    case 'food':
+    case 'recipe':
+      return 'form'
+  }
+}
+
+const FoodScreensLoading = ({ route }: { route: FoodRoute }) => (
+  <Skeleton layout={foodScreenLayout(route.screen)} label={strings.loading} />
+)
+
 type DataSection = Exclude<SettingsSection, 'account'>
 
 // One settings section; the account's is the shell's own.
@@ -72,7 +89,7 @@ const SectionScreen = ({ section }: { section: DataSection }) => {
     case 'higherDays':
       return (
         <ScreenErrorBoundary onRetry={() => setProfileScreen(() => loadProfileScreen())}>
-          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+          <Suspense fallback={<Skeleton layout="form" label={strings.loading} />}>
             <ProfileScreen section={section} locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
@@ -92,7 +109,7 @@ const SectionScreen = ({ section }: { section: DataSection }) => {
     case 'data':
       return (
         <ScreenErrorBoundary onRetry={() => setBackupScreen(() => loadBackupScreen())}>
-          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+          <Suspense fallback={<Skeleton layout="form" label={strings.loading} />}>
             <BackupScreen locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
@@ -123,28 +140,28 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
       settings={(section) => <SectionScreen key={section} section={section} />}
       logScreen={(date) => (
         <ScreenErrorBoundary onRetry={() => setLogScreen(() => loadLogScreen())}>
-          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+          <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>
             <LogScreen date={date} locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
       )}
       weightScreen={
         <ScreenErrorBoundary onRetry={() => setWeightScreen(() => loadWeightScreen())}>
-          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+          <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>
             <WeightScreen locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
       }
       checkinScreen={
         <ScreenErrorBoundary onRetry={() => setCheckinScreen(() => loadCheckinScreen())}>
-          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+          <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>
             <CheckinScreen locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
       }
       progressScreen={
         <ScreenErrorBoundary onRetry={() => setProgressScreen(() => loadProgressScreen())}>
-          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+          <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>
             <ProgressScreen locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
@@ -152,7 +169,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
       foodScreens={(route) => (
         // Catches a chunk that fails to load, such as offline before it was cached.
         <ScreenErrorBoundary onRetry={() => setFoodScreens(() => loadFoodScreens())}>
-          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+          <Suspense fallback={<FoodScreensLoading route={route} />}>
             <FoodScreens route={route} locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>

@@ -11,6 +11,7 @@ import {
 import { useCatalog } from '@/data/logHooks'
 import { strings } from '@/strings'
 
+import { Skeleton, type SkeletonLayout } from '../kit/Skeleton'
 import { type FoodRoute, routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { BuiltInMatches } from './BuiltInMatches'
@@ -22,7 +23,9 @@ import { foodRowDetail, recipeRowDetail } from './rows'
 const foodsHref = routeHref({ tab: 'log', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'log', screen: 'recipes' })
 
-const Loading = () => <p className="text-muted">{strings.loading}</p>
+const Loading = ({ layout }: { layout: SkeletonLayout }) => (
+  <Skeleton layout={layout} label={strings.loading} />
+)
 
 // The header's back control leads out, so the message stands alone.
 const NotFound = ({ text }: { text: string }) => <p>{text}</p>
@@ -54,7 +57,7 @@ const Foods = ({ locale }: { locale: string }) => {
   const catalog = useCatalog(searched)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  if (!foods) return <Loading />
+  if (!foods) return <Loading layout="list" />
   // Archived copies count too: they're in your list under Archived, so the same item
   // isn't offered twice.
   const copied = new Set(foods.flatMap((food) => (food.catalogId ? [food.catalogId] : [])))
@@ -106,7 +109,7 @@ const Foods = ({ locale }: { locale: string }) => {
 
 const Recipes = ({ locale }: { locale: string }) => {
   const recipes = useRecipes()
-  if (!recipes) return <Loading />
+  if (!recipes) return <Loading layout="list" />
   return (
     <CatalogList
       text={strings.recipes}
@@ -142,7 +145,7 @@ const EditFood = ({ id, locale }: { id: string; locale: string }) => {
   const food = useFood(id)
   const actions = useFoodActions()
   const leaveFor = useGoWhileShown()
-  if (food === undefined) return <Loading />
+  if (food === undefined) return <Loading layout="form" />
   if (food === null) {
     return <NotFound text={strings.foods.editor.notFound} />
   }
@@ -172,7 +175,7 @@ const RecipeForm = ({ id, locale }: { id: string | null; locale: string }) => {
   // The built-in list loads on the first ingredient search, not when the editor opens.
   const [searched, setSearched] = useState(false)
   const catalog = useCatalog(searched)
-  if (!foods || (id !== null && recipe === undefined)) return <Loading />
+  if (!foods || (id !== null && recipe === undefined)) return <Loading layout="form" />
   if (id !== null && !recipe) {
     return <NotFound text={strings.recipes.editor.notFound} />
   }

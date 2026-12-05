@@ -2,7 +2,9 @@ import { type CatalogFood, searchCatalog } from '@/data/catalog/search'
 import type { CatalogState } from '@/data/logHooks'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
+import { EmptyState } from '../kit/EmptyState'
 import { ListRow } from '../kit/ListRow'
+import { Skeleton } from '../kit/Skeleton'
 import { foodRowDetail } from './rows'
 
 type Props = {
@@ -37,11 +39,11 @@ export const BuiltInMatches = ({
   const matches = Array.isArray(state) ? searchCatalog(state, query, copied) : []
   // Only once the list has loaded: not while loading, nor beside its error.
   if (Array.isArray(state) && matches.length === 0 && ownMatches === 0) {
-    return <p className="text-muted">{noMatch}</p>
+    return <EmptyState message={noMatch} />
   }
   return (
     <section aria-label={text.builtIn} className="flex flex-col gap-1">
-      {state === 'loading' && <p className="text-muted">{text.builtInLoading}</p>}
+      {state === 'loading' && <Skeleton layout="list" label={text.builtInLoading} />}
       {state === 'failed' && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-muted">{text.builtInFailed}</p>

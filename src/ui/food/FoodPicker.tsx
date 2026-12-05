@@ -6,6 +6,7 @@ import type { CatalogState } from '@/data/logHooks'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
+import { EmptyState } from '../kit/EmptyState'
 import { ListRow } from '../kit/ListRow'
 import { TextField } from '../kit/TextField'
 import { BuiltInMatches } from './BuiltInMatches'
@@ -83,7 +84,7 @@ export const FoodPicker = ({ foods, detailOf, onPick, builtIn, onClose }: Props)
         </p>
       )}
       <TextField label={text.search} value={query} onChange={search} type="search" autoFocus />
-      {foods.length === 0 && query.trim() === '' && <p className="text-muted">{text.empty}</p>}
+      {foods.length === 0 && query.trim() === '' && <EmptyState message={text.empty} />}
       {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-divider">
           {shown.map((food) => (

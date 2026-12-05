@@ -4,6 +4,7 @@ import { type Env, parseEnv } from '@/data/env'
 import { useLocalDataReady } from '@/data/startup'
 import { strings } from '@/strings'
 
+import { Skeleton } from './kit/Skeleton'
 import { usePwaUpdate } from './pwa'
 import { SignedIn } from './SignedIn'
 import { SignIn } from './SignIn'
@@ -26,7 +27,9 @@ const ConfigError = ({ invalid }: { invalid: string[] }) => (
 )
 
 const Loading = () => (
-  <main className="flex min-h-dvh items-center justify-center text-muted">{strings.loading}</main>
+  <main className="min-h-dvh px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+    <Skeleton layout="screen" label={strings.loading} />
+  </main>
 )
 
 const Configured = ({ env, onUpdate }: { env: Env; onUpdate: () => Promise<void> }) => {
