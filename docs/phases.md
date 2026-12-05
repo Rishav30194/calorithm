@@ -2040,7 +2040,7 @@ iPhone check passed
 
 ## Phase 27 — Forms, foods, and settings
 
-**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106; PR 2 deployed in 0.48.0, #108, iPhone check passed; PR 3 deployed in 0.49.0, #111, iPhone check passed)
+**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106; PR 2 deployed in 0.48.0, #108, iPhone check passed; PR 3 deployed in 0.49.0, #111, iPhone check passed; PR 4, 0.50.0, built 2026-12-05)
 
 **Goal:** short screens where each form does one job.
 
@@ -2124,6 +2124,20 @@ iPhone check passed
   its kcal and protein; a recipe as `1 serving · …`. Built-in matches (the foods list and the
   ingredient picker) use the food wording too. Carbs, fat, and a recipe's servings now show
   only in the editors; the foods and backup browser tests read carbs and fat from the editor.
+- PR 4 (0.50.0), decision 0054: the weight screen is the trend card (trend and 7-day change,
+  then the range choice, the range's average and change, and the chart on the page color),
+  the weigh-in row, and **Weigh-ins** by month. `WeighInForm` puts the weight field, a day
+  button, and **Save** on one row (the field `inRow` in a 3-column grid, the buttons on its
+  input row); the button reads **Today** or the picked day, is named `Day: …`, and opens the
+  date field under the row, which scrolls above the tab bar (`scroll-mb-24`) and opens on a
+  day error. The "replaces" hint and the weight error sit under the row. A
+  typed weight asks before leaving (`useLeaveGuard`, `guardSave` with `staysShown`).
+  `src/ui/weight/months.ts` groups the trend points with a weigh-in by month, newest first
+  (`groupByMonth`, with a fast-check property), and names each month (`formatMonth`). Each
+  month is an `h3` button with its count; the latest starts open, a closed month draws no
+  rows, and a save opens its month, which replaces the phase 20 range widening. The screen
+  at 360 pixels is about 1,360 pixels tall with the seeded history (was 2,774);
+  `npm run screenshots` adds `weight-day`, the open day field.
 
 ## Phase 28 — Check-in and progress visuals
 

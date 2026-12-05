@@ -6,7 +6,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-04, end of session): the app is live at
+Where things stand (2026-12-05, end of session): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.49.0** (tag `v0.49.0`, #111). Phases 1 to
 11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
@@ -15,26 +15,29 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 3 of 4 deployed in 0.49.0** (#111, tag
-   `v0.49.0`; the deploy run passed and the live bundle serves the new lists). The plan was
-   approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0, #106, decision 0051) and PR 2
-   (0.48.0, #108, decision 0052, settings as sections) are live, and PR 2 passed the user's
-   iPhone check. PR 3 (0.49.0, decision 0053) makes the foods and recipes lists search first,
-   then **Active** or **Archived**, with rows of name, then serving, kcal, and protein (a
-   recipe reads `1 serving · …`; the user chose per serving). `/code-review` (medium) found
-   three issues, all fixed before the merge: an archived match under **Active**
-   now says so, only one empty message shows, and `LinkRow` cuts lines short only with
-   `oneLine`, so the settings email still wraps. Three nits are left as is: the built-in
-   copy's failure alert hides under **Archived** (it belongs to the built-in rows, which show
-   under **Active** only), the search stays when switching filters (decision 0053), and recipe
-   rows no longer show how many servings a recipe makes (decision 0053). `npm run check:full`
-   passed on 2026-12-04 after `npm run db:reset`. The user's iPhone check of both lists passed
-   (2026-12-04): the filter, a long name, and an archived food found from **Active**.
-   **Next: PR 4 (0.50.0, the weight screen)**, in a new session, on a new branch from
-   `main`: read phase 27's plan item 4 and `src/ui/weight/` first, and run `npm run
-   screenshots` before the first code change. `/security-review` isn't needed for PR 3:
-   no auth, sync, or import code changed. A form that stays shown after its save runs it
-   through `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
+0. **Now: phase 27 (forms, foods, and settings), PR 4 of 4 built on
+   `feature/phase-27-weight-screen` (0.50.0, decision 0054), not pushed.** PRs 1 to 3 are
+   live (0.47.0 to 0.49.0, #106, #108, #111) and passed the user's iPhone checks. PR 4 makes
+   the weight screen a trend card (trend, 7-day change, range choice, average, and chart),
+   then the weigh-in as one row (weight, a **Today** day button that opens the date field,
+   **Save**), then **Weigh-ins** by month over the whole history (latest month open, closed
+   months draw no rows, a save opens its month; the range no longer widens). The user chose
+   the trend card first (2026-12-05). A typed weight asks before leaving; a picked day alone
+   doesn't (decision 0054). `/code-review` (medium) found four issues and a reminder about
+   this file: the day button couldn't close the field after a day error, a day error stayed
+   after a valid day, and the label touched the input (no `gap-y-1`), all fixed with tests; the
+   picked day not asking before leaving is intended. `npm run check:full` passed on
+   2026-12-05 after `npm run db:reset` (202 browser tests: 186 passed, 16 skipped).
+   `/security-review` isn't needed: no auth, sync, or import code changed. Before and after
+   screenshots: the screen at 360 pixels went from 2,774 to about 1,360 pixels tall; the new
+   `weight-day` shot shows the open day field.
+   **Next:** the user asks to push, open the PR, and merge; then record the deploy, run the
+   user's iPhone check (the day button and date wheel, months opening, asking before leaving
+   with a typed weight), and then a docs PR marks phase 27 done (its last two acceptance
+   criteria: the renamed browser tests and asking before leaving, both passing in
+   `check:full`). Browser tests open the day field through the button named `Day: …` before
+   filling **Day**. A form that stays shown after its save runs it through
+   `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
    `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves the last
    build, and settings sections open through `openSettingsSection` in `e2e/helpers.ts`. A
    segmented choice's option is selected in browser tests through its `label`, since the
@@ -76,7 +79,7 @@ with that.
 3. Phases done in recent sessions, for reference: 27 is in progress (PR 1, 0.47.0, #106,
    decision 0051: kit form pieces and asking before leaving a changed form; PR 2, 0.48.0,
    decision 0052: settings as sections; PR 3, 0.49.0, #111, decision 0053: active or
-   archived lists), 26 (adding food, 0.44.0 to 0.46.0, #102
+   archived lists; PR 4, 0.50.0, decision 0054: the weight screen), 26 (adding food, 0.44.0 to 0.46.0, #102
    to #104, decisions 0049 and 0050; the plate bar hides while a source panel is open, a
    change from the scope that the user's iPhone check accepted), 25 (the log screen, 0.41.0 to 0.43.0,
    #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,

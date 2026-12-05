@@ -73,3 +73,4 @@ change a decision, write a new record that supersedes the old one.
 | [0051](0051-asking-before-leaving-a-changed-form.md) | Asking before leaving a changed form | Accepted |
 | [0052](0052-settings-as-sections.md) | Settings as sections, each saving its own fields | Accepted |
 | [0053](0053-active-or-archived-and-shorter-list-rows.md) | Active or archived, and shorter list rows | Accepted |
+| [0054](0054-weight-screen-layout.md) | Weight screen: a trend card, a one-row weigh-in, and weigh-ins by month | Accepted |

@@ -81,6 +81,8 @@ const fillProfile = async (page: Page) => {
 
 const weighIn = async (page: Page, day: string) => {
   await page.goto('./#/weight')
+  // The day field opens from the day button beside Save.
+  await page.getByRole('button', { name: /^Day: / }).click()
   await page.getByLabel('Day', { exact: true }).fill(day)
   await page.getByLabel('Weight (kg)').fill('80')
   await page.getByRole('button', { name: 'Save' }).click()

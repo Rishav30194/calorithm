@@ -148,6 +148,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         .click()
       // The log screen's "I logged everything I ate this day" box also matches a loose "Day".
       await expect(page.getByRole('heading', { name: 'Weigh in', level: 2 })).toBeVisible()
+      // The day field opens from the day button beside Save.
+      await page.getByRole('button', { name: /^Day: / }).click()
       await page.getByLabel('Day', { exact: true }).fill(daysAgo(40))
       await page.getByLabel(/^Weight \(/).fill('82')
       await page.getByRole('button', { name: 'Save' }).click()

@@ -15,9 +15,6 @@ const randomPastDay = (): string => randomDayBetween(Date.UTC(2001, 0, 1), 8_800
 // is still one the database accepts.
 const randomDayIn2000 = (): string => randomDayBetween(Date.UTC(2000, 0, 2), 360)
 
-const dayBefore = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
-
 // Matches formatDay in src/ui/weight/days.ts.
 const shortDay = (page: Page, day: string): Promise<string> =>
   page.evaluate((date) => {
@@ -36,8 +33,14 @@ const openWeight = async (page: Page, today: string, user = weightUser) => {
   await expect(page.getByRole('heading', { name: 'Weigh in', level: 2 })).toBeVisible()
 }
 
+const daysBefore = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
+
+// Today is the default day; the day field opens from the button beside Save.
 const weighIn = async (page: Page, day: string, weight: string) => {
-  await page.getByLabel('Day', { exact: true }).fill(day)
+  const dayField = page.getByLabel('Day', { exact: true })
+  if (!(await dayField.isVisible())) await page.getByRole('button', { name: /^Day: / }).click()
+  await dayField.fill(day)
   await page.getByLabel(/^Weight \((kg|lb)\)$/).fill(weight)
   await page.getByRole('button', { name: 'Save' }).click()
   // The sync badge in the header is a status too.
@@ -111,7 +114,7 @@ test('a second weigh-in on the same day replaces the first (phase 4 criterion)',
 
 test('weigh-ins show the trend, the chart, and a summary', async ({ page }) => {
   const today = randomDayIn2000()
-  const yesterday = dayBefore(today)
+  const yesterday = daysBefore(today, 1)
   await openWeight(page, today)
 
   await weighIn(page, yesterday, '81')
@@ -142,6 +145,53 @@ test('weigh-ins show the trend, the chart, and a summary', async ({ page }) => {
   await remove(page, today)
   await remove(page, yesterday)
   await waitForSync(page, weightUser.id)
+})
+
+test('older months open on demand, and a saved day opens its month', async ({ page }) => {
+  const today = randomPastDay()
+  // 40 days back is always an earlier month.
+  const earlier = daysBefore(today, 40)
+  await openWeight(page, today)
+  await weighIn(page, today, '80')
+  await weighIn(page, earlier, '81')
+  await expect(await row(page, earlier)).toContainText('81 kg')
+
+  // After a reload only the latest month is open.
+  await page.reload()
+  await expect(await row(page, today)).toBeVisible()
+  await expect(await row(page, earlier)).toHaveCount(0)
+  const month = await page.evaluate(
+    (date) =>
+      new Intl.DateTimeFormat(navigator.language, { month: 'long', year: 'numeric' }).format(
+        new Date(`${date}T12:00:00`),
+      ),
+    earlier,
+  )
+  const heading = page.getByRole('button', { name: new RegExp(`^${month}`) })
+  await expect(heading).toHaveAttribute('aria-expanded', 'false')
+  await heading.click()
+  await expect(await row(page, earlier)).toContainText('81 kg')
+  await expectNoAxeViolations(page)
+
+  await remove(page, earlier)
+  await remove(page, today)
+  await waitForSync(page, weightUser.id)
+})
+
+test('a typed weight asks before leaving; an empty field does not', async ({ page }) => {
+  await openWeight(page, randomPastDay())
+  const leaveDialog = page.getByRole('dialog', { name: 'Leave without saving?' })
+
+  await page.getByLabel('Weight (kg)').fill('80')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log' }).click()
+  await expect(leaveDialog).toBeVisible()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByLabel('Weight (kg)')).toHaveValue('80')
+
+  await page.getByLabel('Weight (kg)').fill('')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log' }).click()
+  await expect(leaveDialog).toHaveCount(0)
+  await expect(page).toHaveURL(/#\/log$/)
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

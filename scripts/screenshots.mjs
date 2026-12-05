@@ -247,6 +247,15 @@ const run = async (browser, scheme) => {
     },
     false,
   )
+  // The weigh-in's day field, opened from the day button beside Save.
+  await shot(
+    'weight-day',
+    async () => {
+      await open('#/weight')
+      await page.getByRole('button', { name: /^Day: / }).click()
+    },
+    false,
+  )
 
   await context.close()
 }

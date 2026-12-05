@@ -131,7 +131,7 @@ describe('WeightView', () => {
 
   it('lists weigh-ins newest first with their trend', () => {
     renderView(week)
-    const rows = within(screen.getByRole('table', { name: text.history })).getAllByRole('row')
+    const rows = within(screen.getByRole('table', { name: 'November 2026' })).getAllByRole('row')
     expect(rows[1]).toHaveTextContent('Sat 21 Nov79 kg79.9 kg')
     expect(rows[2]).toHaveTextContent('Sat 14 Nov80 kg80 kg')
   })
@@ -196,30 +196,41 @@ describe('WeightView', () => {
     expect(onRemove).toHaveBeenCalledWith(today)
   })
 
-  it('shows no stale trend when the only weigh-ins are older than 90 days, but lists them in a longer range', async () => {
+  it('shows no stale trend when the only weigh-ins are older than 90 days, but lists them whatever the range', async () => {
     renderView([{ date: '2026-06-01', kg: 85 }])
     expect(screen.getByText(text.noneRecent)).toBeInTheDocument()
     expect(screen.queryByText(/^Trend /)).not.toBeInTheDocument()
     expect(screen.getByText(text.noneInRange)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: text.chartTitle })).not.toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.edit('Mon 1 Jun') })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: text.ranges.all.long }))
-    expect(screen.getByRole('button', { name: text.edit('Mon 1 Jun') })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: text.chartTitle })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: text.ranges['1m'].long }))
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.edit('Mon 1 Jun') })).toBeInTheDocument()
   })
 
-  it('lists older weigh-ins with the trend from the whole history', async () => {
+  it('opens the latest month and draws no rows for the others until opened', async () => {
     renderView([{ date: '2026-06-01', kg: 85 }, ...week])
-    expect(screen.getAllByRole('row')).toHaveLength(3)
-    await userEvent.click(screen.getByRole('radio', { name: text.ranges.all.long }))
-    const rows = screen.getAllByRole('row')
-    expect(rows).toHaveLength(4)
-    expect(rows[3]).toHaveTextContent('Mon 1 Jun85 kg85 kg')
-    // 85, then 85 + 0.1 × (80 − 85) = 84.5 on 11-14.
-    expect(rows[2]).toHaveTextContent('Sat 14 Nov80 kg84.5 kg')
+    const november = screen.getByRole('button', { name: /^November 2026/ })
+    const june = screen.getByRole('button', { name: /^June 2026/ })
+    expect(november).toHaveAttribute('aria-expanded', 'true')
+    expect(november).toHaveTextContent('2 weigh-ins')
+    expect(june).toHaveAttribute('aria-expanded', 'false')
+    expect(june).toHaveTextContent('1 weigh-in')
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: text.edit('Mon 1 Jun') })).not.toBeInTheDocument()
+
+    await userEvent.click(june)
+    expect(june).toHaveAttribute('aria-expanded', 'true')
+    const rows = within(screen.getByRole('table', { name: 'June 2026' })).getAllByRole('row')
+    expect(rows[1]).toHaveTextContent('Mon 1 Jun85 kg85 kg')
+    // The trend comes from the whole history: 85, then 85 + 0.1 × (80 − 85) = 84.5 on 11-14.
+    expect(
+      within(screen.getByRole('table', { name: 'November 2026' })).getAllByRole('row')[2],
+    ).toHaveTextContent('Sat 14 Nov80 kg84.5 kg')
+
+    await userEvent.click(november)
+    expect(screen.queryByRole('table', { name: 'November 2026' })).not.toBeInTheDocument()
   })
 
   it('starts at 3 months and shows the average and change over the chosen range', async () => {
@@ -249,14 +260,77 @@ describe('WeightView', () => {
     expect(screen.queryByText(/over this range$/)).not.toBeInTheDocument()
   })
 
-  it('widens the range to show a weigh-in saved before it', async () => {
-    renderView(week)
+  it('opens the month of a weigh-in saved before the range, and keeps the range', async () => {
+    const weighIns = [{ date: '2026-10-02', kg: 82 }, ...week]
+    const { rerender } = render(view(weighIns))
     await userEvent.click(screen.getByRole('radio', { name: text.ranges['1w'].long }))
+    expect(screen.getByRole('button', { name: /^October 2026/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.day), '2026-10-01')
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '81')
     await userEvent.click(screen.getByRole('button', { name: text.save }))
-    expect(await screen.findByRole('radio', { name: text.ranges['3m'].long })).toBeChecked()
+    rerender(view([{ date: '2026-10-01', kg: 81 }, ...weighIns]))
+
+    expect(await screen.findByRole('table', { name: 'October 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.edit('Thu 1 Oct') })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: text.ranges['1w'].long })).toBeChecked()
+  })
+
+  it('weighs in for today until the day button opens the day field', async () => {
+    const { onSave } = renderView([])
+    const dayButton = screen.getByRole('button', { name: text.dayButton(text.today) })
+    expect(dayButton).toHaveTextContent(text.today)
+    expect(dayButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
+
+    await userEvent.click(dayButton)
+    expect(dayButton).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.clear(screen.getByLabelText(text.day))
+    await userEvent.type(screen.getByLabelText(text.day), '2026-11-19')
+    expect(screen.getByRole('button', { name: text.dayButton('Thu 19 Nov') })).toBe(dayButton)
+
+    // Closed again, the button still shows the picked day, and the save uses it.
+    await userEvent.click(dayButton)
+    expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
+    await userEvent.click(screen.getByRole('button', { name: text.save }))
+    expect(onSave).toHaveBeenCalledWith({ date: '2026-11-19', kg: 80 })
+  })
+
+  it('keeps the day field open while it holds an error', async () => {
+    const { onSave } = renderView([])
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.clear(screen.getByLabelText(text.day))
+    await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.day) }))
+    await userEvent.click(screen.getByRole('button', { name: text.save }))
+
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(text.day)).toHaveAccessibleDescription(text.errors.day)
+
+    // A valid day clears the error, and the button closes the field again.
+    await userEvent.type(screen.getByLabelText(text.day), '2026-11-19')
+    expect(screen.queryByText(text.errors.day)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton('Thu 19 Nov') }))
+    expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
+  })
+
+  it('closes the day field from the button even while it shows an error', async () => {
+    renderView([])
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.clear(screen.getByLabelText(text.day))
+    await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
+    await userEvent.click(screen.getByRole('button', { name: text.save }))
+    const dayButton = screen.getByRole('button', { name: text.dayButton(text.day) })
+    expect(dayButton).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(dayButton)
+    expect(dayButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
   })
 
   it('shows no range picker before the first weigh-in', () => {
@@ -264,8 +338,9 @@ describe('WeightView', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
-  it('moves the day to the new today at midnight, unless a day was picked', () => {
+  it('moves the day to the new today at midnight, unless a day was picked', async () => {
     const { rerender } = render(view([]))
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     const field = screen.getByLabelText(text.day)
     expect(field).toHaveValue(today)
     rerender(view([], { today: '2026-11-22' }))
@@ -274,6 +349,7 @@ describe('WeightView', () => {
 
   it('keeps a picked day across midnight', async () => {
     const { rerender } = render(view([]))
+    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     const field = screen.getByLabelText(text.day)
     await userEvent.clear(field)
     await userEvent.type(field, '2026-11-19')
