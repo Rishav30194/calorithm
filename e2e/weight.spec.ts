@@ -174,7 +174,7 @@ test.describe('units', () => {
   test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
 
   const chooseUnits = async (page: Page, name: 'Metric (kg)' | 'Imperial (lb)') => {
-    await page.goto('./#/settings')
+    await page.goto('./#/settings/units')
     await page.getByRole('radio', { name }).check()
     await expect(page.getByRole('radio', { name })).toBeChecked()
     await page.goto('./#/weight')

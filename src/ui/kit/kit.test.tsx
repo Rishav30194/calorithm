@@ -9,7 +9,7 @@ import { Choice, ChoiceGroup } from './ChoiceGroup'
 import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
 import { ChevronRightIcon, PlusIcon, ZapIcon } from './icons'
-import { ListRow } from './ListRow'
+import { LinkRow, ListRow } from './ListRow'
 import { Menu, MenuButton, MenuLink } from './Menu'
 import { ProgressBar } from './ProgressBar'
 import { HeaderAction, HeaderSlotProvider, ScreenHeader } from './ScreenHeader'
@@ -409,6 +409,20 @@ describe('ListRow', () => {
     const row = screen.getByRole('button', { name: /^Oats/ })
     const add = screen.getByRole('button', { name: 'Add Oats to the plate' })
     expect(row.contains(add)).toBe(false)
+  })
+})
+
+describe('LinkRow', () => {
+  it('is a 56-pixel link named by its title, with its detail', () => {
+    render(
+      <ul>
+        <LinkRow title="Units" detail="Kilograms or pounds" href="#/settings/units" />
+      </ul>,
+    )
+    const row = screen.getByRole('link', { name: /^Units/ })
+    expect(row).toHaveAttribute('href', '#/settings/units')
+    expect(row).toHaveTextContent('Kilograms or pounds')
+    expect(row.className).toMatch(/\bmin-h-14\b/)
   })
 })
 

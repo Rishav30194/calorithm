@@ -12,10 +12,21 @@ import {
   UtensilsIcon,
   WeightIcon,
 } from './kit/icons'
+import { LinkRow } from './kit/ListRow'
 import { HeaderSlotProvider, ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
 import { LeaveGuardProvider, useLeaveGuards } from './leaveGuard'
-import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
+import {
+  type FoodRoute,
+  hrefFor,
+  type Route,
+  routeHref,
+  type SettingsSection,
+  settingsSections,
+  type Tab,
+  tabs,
+  useRoute,
+} from './routes'
 import { SignOutDialog } from './SignOutDialog'
 import { useScrollMemory } from './scrollMemory'
 
@@ -24,7 +35,8 @@ type Props = {
   signOut: SignOutControls
   // Filled by the signed-in app with live sync state; empty in tests of the shell alone.
   badge?: ReactNode
-  settings?: ReactNode
+  // Every settings section but the account's, which the shell draws itself.
+  settings?: (section: Exclude<SettingsSection, 'account'>) => ReactNode
   // The food and recipe screens, loaded on demand by the signed-in app.
   foodScreens?: (route: FoodRoute) => ReactNode
   // The day's log; a date of null is today.
@@ -34,13 +46,28 @@ type Props = {
   progressScreen?: ReactNode
 }
 
-const Settings = ({ email, signOut, settings }: Props) => {
+const settingsHref = routeHref({ tab: 'settings', screen: 'settings' })
+
+const SettingsList = ({ email }: { email: string }) => (
+  <ul className="flex flex-col divide-y divide-divider">
+    {settingsSections.map((section) => (
+      <LinkRow
+        key={section}
+        title={strings.settings.sections[section].title}
+        detail={section === 'account' ? email : strings.settings.sections[section].detail}
+        href={routeHref({ tab: 'settings', screen: 'setting', section })}
+      />
+    ))}
+  </ul>
+)
+
+// Signing out, and deleting the account last, set apart.
+const Account = ({ email, signOut }: Props) => {
   const { state } = signOut
   const busy = state.step === 'syncing' || state.step === 'deleting'
   const [deleting, setDeleting] = useState(false)
   return (
-    <div className="flex flex-col gap-6">
-      {settings}
+    <div className="flex flex-col gap-4">
       <p>
         <span className="text-muted">{strings.settings.signedInAs} </span>
         <span className="font-medium">{email}</span>
@@ -53,14 +80,17 @@ const Settings = ({ email, signOut, settings }: Props) => {
       <Button onClick={() => void signOut.start()} disabled={busy} className="self-start">
         {busy ? strings.settings.signingOut : strings.settings.signOut}
       </Button>
-      <Button
-        onClick={() => setDeleting(true)}
-        disabled={busy}
-        tone="danger"
-        className="self-start"
-      >
-        {strings.deleteAccount.open}
-      </Button>
+      <div className="mt-6 flex flex-col gap-2 border-t border-divider pt-6">
+        <p className="text-caption text-muted">{strings.settings.deleteHint}</p>
+        <Button
+          onClick={() => setDeleting(true)}
+          disabled={busy}
+          tone="danger"
+          className="self-start"
+        >
+          {strings.deleteAccount.open}
+        </Button>
+      </div>
       {deleting && (
         <DeleteAccountDialog
           email={email}
@@ -97,7 +127,13 @@ const screen = (route: Route, props: Props) => {
     case 'progress':
       return props.progressScreen ?? null
     case 'settings':
-      return <Settings {...props} />
+      return <SettingsList email={props.email} />
+    case 'setting':
+      return route.section === 'account' ? (
+        <Account {...props} />
+      ) : (
+        (props.settings?.(route.section) ?? null)
+      )
   }
 }
 
@@ -165,6 +201,11 @@ const headerFor = (
         back: { href: recipesHref, label: text.back },
       }
     }
+    case 'setting':
+      return {
+        title: strings.settings.sections[route.section].title,
+        back: { href: settingsHref, label: strings.settings.back },
+      }
     case 'log':
     case 'weight':
     case 'checkin':

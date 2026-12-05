@@ -2,15 +2,16 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, type Page, test } from '@playwright/test'
 
-import { expectNoAxeViolations, secondUser, seedUser, signInAs } from './helpers'
+import {
+  expectNoAxeViolations,
+  openSettingsSection,
+  secondUser,
+  seedUser,
+  signInAs,
+} from './helpers'
 
-const openSettings = async (page: Page) => {
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Settings' })
-    .click()
-  await expect(page.getByRole('heading', { name: 'Sync' })).toBeVisible()
-}
+const openSync = (page: Page) => openSettingsSection(page, 'Sync')
+const openAccount = (page: Page) => openSettingsSection(page, 'Account')
 
 const localDatabases = (page: Page): Promise<string[]> =>
   page.evaluate(async () => (await indexedDB.databases()).flatMap((db) => db.name ?? []))
@@ -23,10 +24,11 @@ const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in' 
 // Sync case 14.
 test('sign-out deletes the local database', async ({ page }) => {
   await signInAs(page, seedUser)
-  await openSettings(page)
+  await openSync(page)
   await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
   expect(await localDatabases(page)).toContain(dbName(seedUser))
 
+  await openAccount(page)
   await signOutButton(page).click()
 
   await expect(signInButton(page)).toBeVisible()
@@ -36,14 +38,15 @@ test('sign-out deletes the local database', async ({ page }) => {
 // Another tab holds the database open; the delete must still go through.
 test('sign-out deletes the database while another tab has it open', async ({ page }) => {
   await signInAs(page, seedUser)
-  await openSettings(page)
+  await openSync(page)
   await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
   const otherTab = await page.context().newPage()
   const errors: Error[] = []
   otherTab.on('pageerror', (error) => errors.push(error))
-  await otherTab.goto('./#/settings')
+  await otherTab.goto('./#/settings/sync')
   await expect(otherTab.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
 
+  await openAccount(page)
   await signOutButton(page).click()
 
   await expect(signInButton(page)).toBeVisible()
@@ -57,13 +60,14 @@ test('sign-out deletes the database while another tab has it open', async ({ pag
 // Sync case 17.
 test('a second user on the same device gets only their own database', async ({ page }) => {
   await signInAs(page, seedUser)
-  await openSettings(page)
+  await openSync(page)
   await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
+  await openAccount(page)
   await signOutButton(page).click()
   await expect(signInButton(page)).toBeVisible()
 
   await signInAs(page, secondUser)
-  await openSettings(page)
+  await openAccount(page)
   await expect(page.getByText('second.user@calorithm.test')).toBeVisible()
 
   const names = (await localDatabases(page)).filter((name) => name.startsWith('calorithm-'))
@@ -78,20 +82,26 @@ test.describe('unsent changes at sign-out', () => {
   // Signs in as the second user, goes offline, and changes units, leaving one unsent change.
   const leaveUnsentChange = async (page: Page) => {
     await signInAs(page, secondUser)
-    await openSettings(page)
+    await openSync(page)
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
+    await openSettingsSection(page, 'Units')
     const current = (await page.getByRole('radio', { name: 'Metric (kg)' }).isChecked())
       ? 'Metric (kg)'
       : 'Imperial (lb)'
     const other = current === 'Metric (kg)' ? 'Imperial (lb)' : 'Metric (kg)'
     // Units can't change offline until the profile exists on this device, so one change
-    // goes out online first.
+    // goes out online first. A write waits 3 seconds before it's sent, so the Sync screen
+    // still shows it waiting.
     await page.getByRole('radio', { name: other }).check()
+    await openSync(page)
     await expect(page.getByText('1 change waiting to sync')).toBeVisible()
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
     await page.context().setOffline(true)
+    await openSettingsSection(page, 'Units')
     await page.getByRole('radio', { name: current }).check()
+    await openSync(page)
     await expect(page.getByText('1 change waiting to sync')).toBeVisible()
+    await openAccount(page)
   }
 
   const warning = (page: Page) =>
@@ -125,6 +135,7 @@ test.describe('unsent changes at sign-out', () => {
     expect(await localDatabases(page)).toContain(dbName(secondUser))
 
     await page.context().setOffline(false)
+    await openSync(page)
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
   })
 
@@ -149,6 +160,7 @@ test.describe('unsent changes at sign-out', () => {
 
       await page.getByRole('button', { name: 'Cancel' }).click()
       await page.context().setOffline(false)
+      await openSync(page)
       await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
     })
   }

@@ -1,6 +1,15 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { type ProfileFormValues, parseProfileForm, profileFormValues, typedGoal } from './parse'
+import {
+  type ProfileFormValues,
+  type ProfileSection,
+  parseProfileForm,
+  profileFormValues,
+  profileSections,
+  sectionValues,
+  typedGoal,
+} from './parse'
 
 const today = '2026-11-21'
 
@@ -185,6 +194,76 @@ describe('parseProfileForm', () => {
       ok: false,
       errors: { [field]: true },
     })
+  })
+})
+
+// Phase 27: each settings section saves only its own fields.
+describe('sectionValues', () => {
+  const settingsOf: Record<ProfileSection, readonly string[]> = {
+    profile: ['heightCm', 'birthDate', 'sex', 'activityLevel'],
+    goal: ['goalRateKgPerWeek', 'targetWeightKg', 'proteinGPerKg', 'calorieFloorKcal'],
+    higherDays: ['calorieDays'],
+  }
+  const text = fc.oneof(fc.constant(''), fc.string({ maxLength: 6 }), fc.float().map(String))
+  const values: fc.Arbitrary<ProfileFormValues> = fc.record({
+    heightCm: text,
+    heightFeet: text,
+    heightInches: text,
+    birthDate: fc.oneof(fc.constant(''), fc.constant('1990-04-12'), text),
+    sex: fc.constantFrom('', 'female', 'male'),
+    activityLevel: fc.constantFrom('', 'sedentary', 'light', 'moderate', 'active', 'very_active'),
+    goalDirection: fc.constantFrom('lose', 'maintain', 'gain'),
+    goalAmount: text,
+    targetWeight: text,
+    proteinGPerKg: fc.constantFrom('', '1.6', '1.8', '2'),
+    calorieFloorKcal: text,
+    higherDays: fc.integer({ min: 0, max: 127 }),
+    higherExtra: text,
+  })
+
+  it('keeps another section’s fields as shown', () => {
+    const typed = { ...metric, higherDays: 96, higherExtra: '300' }
+    expect(sectionValues(typed, blank, 'higherDays')).toEqual({
+      ...blank,
+      higherDays: 96,
+      higherExtra: '300',
+    })
+    expect(sectionValues({ ...blank, sex: 'female', higherDays: 3 }, blank, 'profile')).toEqual({
+      ...blank,
+      sex: 'female',
+    })
+  })
+
+  it('never changes another section’s settings, whatever the form holds', () => {
+    fc.assert(
+      fc.property(
+        values,
+        values,
+        fc.constantFrom<ProfileSection>(...profileSections),
+        fc.constantFrom('kg' as const, 'lb' as const),
+        (typed, shown, section, unit) => {
+          const result = parseProfileForm(sectionValues(typed, shown, section), shown, unit, today)
+          const changed = result.ok ? Object.keys(result.changes) : []
+          for (const key of changed) expect(settingsOf[section]).toContain(key)
+        },
+      ),
+    )
+  })
+
+  it('saves one section’s change alone', () => {
+    const shown = { ...metric, higherDays: 96, higherExtra: '300' }
+    const typed = { ...shown, heightCm: '181', calorieFloorKcal: '1500', higherExtra: '400' }
+    expect(parseProfileForm(sectionValues(typed, shown, 'profile'), shown, 'kg', today)).toEqual({
+      ok: true,
+      changes: { heightCm: 181 },
+    })
+    expect(parseProfileForm(sectionValues(typed, shown, 'goal'), shown, 'kg', today)).toEqual({
+      ok: true,
+      changes: { calorieFloorKcal: 1500 },
+    })
+    expect(parseProfileForm(sectionValues(typed, shown, 'higherDays'), shown, 'kg', today)).toEqual(
+      { ok: true, changes: { calorieDays: { days: 96, extraKcal: 400 } } },
+    )
   })
 })
 

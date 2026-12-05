@@ -28,6 +28,7 @@ test('signing in shows the shell, tabs navigate, and sign-out returns to sign-in
 
   await nav.getByRole('link', { name: 'Settings' }).click()
   await expect(page.getByText('seed.user@calorithm.test')).toBeVisible()
+  await page.getByRole('link', { name: /^Account/ }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
 
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()

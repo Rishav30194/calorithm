@@ -51,6 +51,8 @@ describe('isTopScreen', () => {
     [foods, false],
     [pastDay, false],
     [{ tab: 'log', screen: 'food', id: null } satisfies Route, false],
+    [{ tab: 'settings', screen: 'settings' } satisfies Route, true],
+    [{ tab: 'settings', screen: 'setting', section: 'goal' } satisfies Route, false],
   ])('%o is a top screen: %s', (route, top) => {
     expect(isTopScreen(route)).toBe(top)
   })

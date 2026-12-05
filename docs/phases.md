@@ -2040,7 +2040,7 @@ iPhone check passed
 
 ## Phase 27 — Forms, foods, and settings
 
-**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106)
+**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106; PR 2 built for 0.48.0)
 
 **Goal:** short screens where each form does one job.
 
@@ -2059,8 +2059,8 @@ iPhone check passed
   month open and the rest loaded on demand.
 
 **Acceptance criteria:**
-- [ ] No settings section is taller than two screens at 360 by 780 pixels.
-- [ ] Saving one section never changes another section's values (unit tests on the form
+- [x] No settings section is taller than two screens at 360 by 780 pixels.
+- [x] Saving one section never changes another section's values (unit tests on the form
   state).
 - [ ] The profile, goal, units, export and import, sign-out, and account deletion browser
   tests pass with updated names.
@@ -2094,6 +2094,25 @@ iPhone check passed
   say whether an editor holds changes (ingredients by food, in any order). The food form's
   four nutrients are a 2 by 2 grid. `Modal` now reopens after Chrome's second Escape, as
   `Sheet` does, since the leave dialog is one.
+- PR 2 (0.48.0), decision 0052: `#/settings` is a list of `LinkRow`s (new in the kit, a
+  link row with a chevron) and each section opens at `#/settings/<section>` (`routes.ts`,
+  `settingsSections`; slugs `profile`, `goal`, `higher-days`, `units`, `sync`, `data`,
+  `account`), an inner screen with **Back to settings**. The shell draws the list and the
+  Account screen; `SignedIn` draws the rest, one at a time. The profile form is three:
+  `ProfileForm` (height, birth date, sex, activity), `GoalForm` (goal, goal weight, preview,
+  protein, floor), and `HigherDaysForm`, sharing `useSectionForm`, which parses
+  `sectionValues(values, shown, section)` so a save can change only that section's fields (a
+  fast-check property in `parse.test.ts`). A new floor is checked against the saved extra
+  and refused on the floor field (`calorieFloorDays`); the extra is checked against the saved
+  floor; a floor no higher than the saved one is never refused. Every section's button reads
+  **Save**, stays in view (`FormActions sticky`), and stays off while a save runs.
+  `guardSave(save, { staysShown: true })` lets a section ask again once its save succeeds,
+  including about edits typed during the save. The Profile section doesn't wait for the
+  week plan and goal basis, which only the other two use. Sync, Your data, and Units lost
+  their own headings to the header's title; the check-in's missing-profile link opens
+  Profile (**Go to Profile**) and the export reminder opens Your data. Tallest section at
+  360 by 780: Goal and targets, 990 pixels (`npm run screenshots`, which now shoots each
+  section).
 
 ## Phase 28 — Check-in and progress visuals
 

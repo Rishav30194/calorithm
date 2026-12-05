@@ -68,10 +68,7 @@ export const SyncPanel = ({ status, outbox, now, locale, onDiscard }: Props) => 
   const failed: FailedChange[] = summary?.failed ?? []
   const problem = status.state === 'update_required' ? null : status.problem
   return (
-    <section aria-labelledby="sync-title" className="flex flex-col gap-2">
-      <h2 id="sync-title" className="text-heading font-semibold">
-        {strings.sync.title}
-      </h2>
+    <section aria-label={strings.sync.title} className="flex flex-col gap-2">
       <p>{lastSyncedLine(status, now, locale)}</p>
       {outbox.state === 'loading' && <p className="text-muted">{strings.sync.checking}</p>}
       {outbox.state === 'failed' && (
@@ -92,7 +89,7 @@ export const SyncPanel = ({ status, outbox, now, locale, onDiscard }: Props) => 
       {problem === 'signed_out' && <p className="text-danger">{strings.sync.signedOut}</p>}
       {failed.length > 0 && (
         <>
-          <h3 className="mt-2 font-semibold">{strings.sync.failedTitle}</h3>
+          <h2 className="mt-2 font-semibold">{strings.sync.failedTitle}</h2>
           <ul className="flex flex-col gap-2">
             {failed.map((change) => (
               <Refused key={change.seq} change={change} onDiscard={onDiscard} />

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { ChevronRightIcon } from './icons'
+
 type Props = {
   title: string
   detail?: ReactNode
@@ -23,5 +25,29 @@ export const ListRow = ({ title, detail, onClick, trailing, disabled = false }: 
       {detail !== undefined && <span className="text-caption text-muted">{detail}</span>}
     </button>
     {trailing}
+  </li>
+)
+
+// One row of a list that goes to another screen, with a chevron at its end. Render it inside
+// a <ul>; it's the <li>.
+export const LinkRow = ({
+  title,
+  detail,
+  href,
+}: {
+  title: string
+  detail?: ReactNode
+  href: string
+}) => (
+  <li>
+    <a href={href} className="flex min-h-14 items-center gap-2 py-2">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-medium">{title}</span>
+        {detail !== undefined && <span className="text-caption text-muted">{detail}</span>}
+      </span>
+      <span className="text-muted">
+        <ChevronRightIcon />
+      </span>
+    </a>
   </li>
 )

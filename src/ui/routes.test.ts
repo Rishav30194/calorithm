@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { hrefFor, parseRoute, parseTab, type Route, routeHref, tabs } from './routes'
+import {
+  hrefFor,
+  parseRoute,
+  parseTab,
+  type Route,
+  routeHref,
+  settingsSections,
+  tabs,
+} from './routes'
 
 describe('parseTab', () => {
   it('reads each tab from its hash', () => {
@@ -47,6 +55,9 @@ describe('parseRoute', () => {
       { tab: 'checkin', screen: 'checkin' },
       { tab: 'progress', screen: 'progress' },
       { tab: 'settings', screen: 'settings' },
+      ...settingsSections.map(
+        (section): Route => ({ tab: 'settings', screen: 'setting', section }),
+      ),
     ]
     for (const route of routes) expect(parseRoute(routeHref(route))).toEqual(route)
   })
@@ -69,6 +80,19 @@ describe('parseRoute', () => {
       date: '2000-01-01',
     })
     expect(parseRoute('#/log/day')).toEqual({ tab: 'log', screen: 'log', date: null })
+  })
+
+  it('reads each settings section, and falls back to the list for an unknown one', () => {
+    expect(parseRoute('#/settings/higher-days')).toEqual({
+      tab: 'settings',
+      screen: 'setting',
+      section: 'higherDays',
+    })
+    expect(routeHref({ tab: 'settings', screen: 'setting', section: 'data' })).toBe(
+      '#/settings/data',
+    )
+    expect(parseRoute('#/settings/higherDays')).toEqual({ tab: 'settings', screen: 'settings' })
+    expect(parseRoute('#/settings/elsewhere')).toEqual({ tab: 'settings', screen: 'settings' })
   })
 
   it('treats an id that isn’t a UUID as an unknown screen', () => {

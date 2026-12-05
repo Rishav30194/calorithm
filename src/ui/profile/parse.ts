@@ -38,6 +38,36 @@ export type ProfileFormValues = {
   higherExtra: string
 }
 
+// Settings shows the profile as three sections, each saving only its own fields (phase 27).
+export const profileSections = ['profile', 'goal', 'higherDays'] as const
+
+export type ProfileSection = (typeof profileSections)[number]
+
+const sectionFields: Record<ProfileSection, readonly (keyof ProfileFormValues)[]> = {
+  profile: ['heightCm', 'heightFeet', 'heightInches', 'birthDate', 'sex', 'activityLevel'],
+  goal: ['goalDirection', 'goalAmount', 'targetWeight', 'proteinGPerKg', 'calorieFloorKcal'],
+  higherDays: ['higherDays', 'higherExtra'],
+}
+
+// The section's fields as typed, and every other field as shown, so parsing the result can
+// change nothing outside the section.
+export const sectionValues = (
+  values: ProfileFormValues,
+  shown: ProfileFormValues,
+  section: ProfileSection,
+): ProfileFormValues => {
+  const scoped = { ...shown }
+  for (const field of sectionFields[section]) Object.assign(scoped, { [field]: values[field] })
+  return scoped
+}
+
+// Whether the section's fields differ from `from`, such as what the form showed when opened.
+export const sectionChanged = (
+  values: ProfileFormValues,
+  from: ProfileFormValues,
+  section: ProfileSection,
+): boolean => sectionFields[section].some((field) => values[field] !== from[field])
+
 export type ProfileFormErrors = Partial<
   Record<
     | 'height'
@@ -47,6 +77,8 @@ export type ProfileFormErrors = Partial<
     | 'targetWeightBehind'
     | 'protein'
     | 'calorieFloor'
+    // A new floor that leaves the saved higher-calorie days' extra too large.
+    | 'calorieFloorDays'
     | 'calorieDays',
     true
   >

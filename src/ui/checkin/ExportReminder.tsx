@@ -19,7 +19,10 @@ export const ExportReminder = ({ reminder, locale }: Props) => {
           ? text.never
           : text.stale(longDate(reminder.lastExportDay, locale))}
       </p>
-      <ButtonLink href={routeHref({ tab: 'settings', screen: 'settings' })} className="self-start">
+      <ButtonLink
+        href={routeHref({ tab: 'settings', screen: 'setting', section: 'data' })}
+        className="self-start"
+      >
         {text.link}
       </ButtonLink>
     </aside>

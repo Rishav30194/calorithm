@@ -11,6 +11,7 @@ import {
 
 import { strings } from '@/strings'
 
+import type { SettingsSection } from './routes'
 import { ScreenErrorBoundary } from './ScreenErrorBoundary'
 import { Shell } from './Shell'
 import { SyncBadge } from './SyncBadge'
@@ -53,7 +54,10 @@ const Badge = () => {
   return <SyncBadge status={status} outbox={outbox} locale={navigator.language} />
 }
 
-const SyncSettings = () => {
+type DataSection = Exclude<SettingsSection, 'account'>
+
+// One settings section; the account's is the shell's own.
+const SectionScreen = ({ section }: { section: DataSection }) => {
   const status = useSyncStatus()
   const outbox = useOutbox()
   const units = useUnits()
@@ -62,28 +66,38 @@ const SyncSettings = () => {
   const now = useNow()
   const [ProfileScreen, setProfileScreen] = useState(loadProfileScreen)
   const [BackupScreen, setBackupScreen] = useState(loadBackupScreen)
-  return (
-    <>
-      <ScreenErrorBoundary onRetry={() => setProfileScreen(() => loadProfileScreen())}>
-        <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
-          <ProfileScreen locale={navigator.language} />
-        </Suspense>
-      </ScreenErrorBoundary>
-      <UnitsSetting units={units} onChange={setUnits} />
-      <SyncPanel
-        status={status}
-        outbox={outbox}
-        now={now}
-        locale={navigator.language}
-        onDiscard={discard}
-      />
-      <ScreenErrorBoundary onRetry={() => setBackupScreen(() => loadBackupScreen())}>
-        <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
-          <BackupScreen locale={navigator.language} />
-        </Suspense>
-      </ScreenErrorBoundary>
-    </>
-  )
+  switch (section) {
+    case 'profile':
+    case 'goal':
+    case 'higherDays':
+      return (
+        <ScreenErrorBoundary onRetry={() => setProfileScreen(() => loadProfileScreen())}>
+          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+            <ProfileScreen section={section} locale={navigator.language} />
+          </Suspense>
+        </ScreenErrorBoundary>
+      )
+    case 'units':
+      return <UnitsSetting units={units} onChange={setUnits} />
+    case 'sync':
+      return (
+        <SyncPanel
+          status={status}
+          outbox={outbox}
+          now={now}
+          locale={navigator.language}
+          onDiscard={discard}
+        />
+      )
+    case 'data':
+      return (
+        <ScreenErrorBoundary onRetry={() => setBackupScreen(() => loadBackupScreen())}>
+          <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>
+            <BackupScreen locale={navigator.language} />
+          </Suspense>
+        </ScreenErrorBoundary>
+      )
+  }
 }
 
 type Props = {
@@ -106,7 +120,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
       email={email}
       signOut={signOut}
       badge={<Badge />}
-      settings={<SyncSettings />}
+      settings={(section) => <SectionScreen key={section} section={section} />}
       logScreen={(date) => (
         <ScreenErrorBoundary onRetry={() => setLogScreen(() => loadLogScreen())}>
           <Suspense fallback={<p className="text-muted">{strings.loading}</p>}>

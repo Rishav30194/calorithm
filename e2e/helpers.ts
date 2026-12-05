@@ -83,3 +83,17 @@ export const expectNoAxeViolations = async (page: Page) => {
     .analyze()
   expect(results.violations).toEqual([])
 }
+
+// Settings is a list of sections, each its own screen (phase 27). Opens one from the tab bar,
+// through the list, by its title.
+export const openSettingsSection = async (page: Page, title: string) => {
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Settings' })
+    .click()
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: new RegExp(`^${title}`) })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}
