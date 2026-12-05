@@ -29,8 +29,9 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 - **Editing the log:** select entries to copy, move, or remove them, or make a recipe of
   them; copy a whole day into another; see what's left of today's targets.
 - **Weight trend:** daily weigh-ins with a smoothed trend line that ignores day-to-day water
-  swings, charted over 1 week to all time with the average and change over the range; every
-  weigh-in listed by month.
+  swings, charted over 1 week to all time with the average and change over the range, a
+  chart you can tap, drag along, or step through a day at a time; every weigh-in listed by
+  month.
 - **Adaptive targets:** a weekly check-in estimates maintenance from your own data and adjusts
   calorie and protein targets, within safety limits.
 - **Goal weight:** losing or gaining heads for a goal weight, with the daily kcal, a

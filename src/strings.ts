@@ -481,6 +481,12 @@ export const strings = {
     // Read by screen readers instead of the chart, which shows the same data as the table.
     chartSummary: (from: string, to: string, low: string, high: string) =>
       `Chart from ${from} to ${to}: weigh-ins between ${low} and ${high}, and the trend line.`,
+    // The slider that picks one day of the chart to read (decision 0057).
+    chartDay: 'Day in the chart',
+    // One day's values, read aloud as the slider's value and shown over the chart. Each is a
+    // formatted weight; weighIn is null for a day without one.
+    readout: (day: string, weighIn: string | null, trend: string) =>
+      `${day}: ${weighIn === null ? 'no weigh-in' : `weighed ${weighIn}`}, trend ${trend}`,
     legendWeighIns: 'Weigh-ins',
     legendTrend: 'Trend',
     history: 'Weigh-ins',

@@ -1,4 +1,4 @@
-import { render as renderBare, screen, within } from '@testing-library/react'
+import { fireEvent, render as renderBare, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -119,7 +119,51 @@ describe('WeightView', () => {
     expect(chart).toHaveTextContent(
       'Chart from Sat 14 Nov to Sat 21 Nov: weigh-ins between 79 kg and 80 kg, and the trend line.',
     )
-    expect(chart.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(chart.querySelector('svg')).toHaveAttribute('role', 'presentation')
+  })
+
+  it('reads one day at a time from the chart by keyboard', async () => {
+    renderView(week)
+    const slider = screen.getByRole('slider', { name: text.chartDay })
+    // 8 days from Sat 14 Nov; it starts on the latest weigh-in, today.
+    expect(slider).toHaveAttribute('aria-valuenow', '8')
+    expect(slider).toHaveAttribute('aria-valuetext', text.readout('Sat 21 Nov', '79 kg', '79.9 kg'))
+
+    slider.focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(slider).toHaveAttribute('aria-valuetext', text.readout('Fri 20 Nov', null, '80 kg'))
+    await userEvent.keyboard('{Home}')
+    expect(slider).toHaveAttribute('aria-valuenow', '1')
+    expect(slider).toHaveAttribute('aria-valuetext', text.readout('Sat 14 Nov', '80 kg', '80 kg'))
+    // The same line shows over the chart for sighted users.
+    expect(screen.getByText(text.readout('Sat 14 Nov', '80 kg', '80 kg'))).toBeInTheDocument()
+  })
+
+  it('starts on the latest weigh-in, not today, and reads in pounds', () => {
+    renderView([{ date: '2026-11-19', kg: 80 }], { unit: 'lb' })
+    const slider = screen.getByRole('slider', { name: text.chartDay })
+    // 3 days from Thu 19 Nov to today; the weigh-in is the first.
+    expect(slider).toHaveAttribute('aria-valuenow', '1')
+    expect(slider).toHaveAttribute(
+      'aria-valuetext',
+      text.readout('Thu 19 Nov', '176.4 lb', '176.4 lb'),
+    )
+  })
+
+  it('picks the day nearest a click, and keeps it when the range changes', async () => {
+    renderView(week)
+    const slider = screen.getByRole('slider', { name: text.chartDay })
+    // A chart 320 pixels wide, as its drawing: 8 days from x 8 to 312, one every 43.4, so
+    // x 95 is nearest the third, Mon 16 Nov.
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 200))
+    fireEvent.pointerDown(slider, { pointerType: 'mouse', isPrimary: true, button: 0, clientX: 95 })
+    expect(slider).toHaveAttribute('aria-valuetext', text.readout('Mon 16 Nov', null, '80 kg'))
+
+    await userEvent.click(screen.getByRole('radio', { name: text.ranges['1w'].long }))
+    expect(screen.getByRole('slider', { name: text.chartDay })).toHaveAttribute(
+      'aria-valuetext',
+      text.readout('Mon 16 Nov', null, '80 kg'),
+    )
   })
 
   it('names the real weigh-ins in the summary, not the widened chart range', () => {

@@ -121,10 +121,23 @@ test('weigh-ins show the trend, the chart, and a summary', async ({ page }) => {
   await weighIn(page, today, '80')
 
   // The trend: 81, then 81 + 0.1 × (80 − 81) = 80.9.
-  await expect(page.getByText('Trend 80.9 kg')).toBeVisible()
+  await expect(page.getByText('Trend 80.9 kg', { exact: true })).toBeVisible()
   await expect(await row(page, today)).toContainText('80 kg80.9 kg')
   const chart = page.getByRole('region', { name: 'Weight chart' })
   await expect(chart).toContainText('weigh-ins between 80 kg and 81 kg')
+
+  // The chart reads one day at a time: it starts on the latest weigh-in, a click near its left
+  // edge picks the first day, and the keys move it.
+  const todayLine = `${await shortDay(page, today)}: weighed 80 kg, trend 80.9 kg`
+  const yesterdayLine = `${await shortDay(page, yesterday)}: weighed 81 kg, trend 81 kg`
+  const slider = chart.getByRole('slider', { name: 'Day in the chart' })
+  await expect(slider).toHaveAttribute('aria-valuetext', todayLine)
+  // The readout's longest line also sits, unseen, under it to hold its height.
+  await expect(chart.getByText(todayLine).filter({ visible: true })).toBeVisible()
+  await slider.click({ position: { x: 2, y: 100 } })
+  await expect(slider).toHaveAttribute('aria-valuetext', yesterdayLine)
+  await slider.press('End')
+  await expect(slider).toHaveAttribute('aria-valuetext', todayLine)
 
   // The ranges start at 3 months; a week holds both weigh-ins too.
   await expect(page.getByRole('radio', { name: '3 months' })).toBeChecked()
