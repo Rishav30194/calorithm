@@ -15,17 +15,24 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 29 (polish and quality pass), PR 1 deployed as 0.55.0 (#127,
-   2026-12-05).** The plan (five PRs, recorded in `docs/phases.md`) was approved on
+0. **Now: phase 29 (polish and quality pass), PR 2 (0.56.0, motion, decision 0060) built
+   on `feature/phase-29-motion`, not pushed.** PR 1 (0.55.0, #127) is deployed and passed
+   the user's iPhone check (2026-12-05). The plan (five PRs, recorded in `docs/phases.md`) was approved on
    2026-12-05, with the user's choice that the installed app follows the iPhone's text size
    (Dynamic Type) in PR 3. PR 1 (0.55.0, decision 0059): the kit's `Skeleton` and
    `EmptyState` replace every **Loading…** and empty line; `check:full` passed and
    `/code-review` ran (4 of 5 findings fixed; the faint light-theme skeleton bars are left
-   for the iPhone check). Next: the user checks 0.55.0 on the iPhone (a slow first
-   visit to a tab shows the skeleton; judge the faint light-theme bars); then PR 2
-   (motion), plan first. Each PR's plan still waits for the user's yes.
-   The random `ticks` failure found in PR 1 is fixed (the claim of at least 2 gridlines
-   holds from 3 lines up; the charts ask for 4 and 5). Phase 28 (check-in
+   for the iPhone check). PR 2: entrances only (sheets rise, dialogs scale in,
+   menus and toasts fade in, backdrops fade), every class behind `motion-safe:`; `check:full`
+   passed and `/code-review` ran (5 of 6 findings fixed; a dialog reopened after Chrome's
+   second Escape replays its entrance, accepted in decision 0060). Browser tests that measure
+   a size or run axe inside a dialog must wait for `entrancesDone` (`e2e/helpers.ts`) first;
+   `expectNoAxeViolations` does it itself. Next: push, open the PR, and merge (asked for),
+   then the user's iPhone check of 0.56.0 (a sheet, a menu, a dialog, and a toast, with
+   Reduce Motion off and on), then PR 3 (text size, Dynamic Type). Each PR's plan still
+   waits for the user's yes. The random `ticks` failure found in PR 1 is fixed (#129: the
+   claim of at least 2 gridlines holds from 3 lines up; the charts ask for 4 and 5).
+   Phase 28 (check-in
    and progress visuals) is done (2026-12-05): 0.51.0 to 0.54.0 (#117, #119, #121, and
    #124, decisions 0055 to 0058), each PR checked on the user's iPhone; the weight chart's
    check (tap, drag, scrolling, VoiceOver, and the round dots in Safari) passed on
