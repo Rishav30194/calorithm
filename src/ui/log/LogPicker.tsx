@@ -21,12 +21,19 @@ import {
 import { isMeasuredByWeight, type Portion, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 
-import { Button } from '../kit/Button'
+import { Button, TileButton } from '../kit/Button'
 import { Card } from '../kit/Card'
 import { IconButton } from '../kit/IconButton'
-import { PlusIcon } from '../kit/icons'
+import {
+  ChevronRightIcon,
+  ClipboardPasteIcon,
+  KeyboardIcon,
+  PlusIcon,
+  ScanBarcodeIcon,
+  ZapIcon,
+} from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
-import { Modal } from '../Modal'
+import { Sheet, SheetBack } from '../kit/Sheet'
 import { macroText } from '../macros'
 import { TextField } from '../TextField'
 import { AmountFields } from './AmountFields'
@@ -36,6 +43,8 @@ import { QuickAddPanel } from './QuickAddPanel'
 
 type Props = {
   meal: Meal
+  // The meal's + that opened the picker, which gets focus back when it closes.
+  opener?: HTMLElement | undefined
   picks: QuickPicks | undefined
   foods: FoodView[] | undefined
   recipes: RecipeView[] | undefined
@@ -120,11 +129,26 @@ const PickList = ({
     </section>
   )
 
+// The Open Government Licence allows "including or linking to" CoFID's attribution statement
+// (phase 26), so it sits one tap away wherever built-in values show.
+const SourcesNote = () => (
+  <details className="group text-small text-muted">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-accent [&::-webkit-details-marker]:hidden">
+      <span className="transition-transform group-open:rotate-90">
+        <ChevronRightIcon />
+      </span>
+      {strings.log.picker.sources}
+    </summary>
+    <p>{strings.log.picker.builtInSource}</p>
+  </details>
+)
+
 // Opened from a meal's Add button: one more tap on any row logs it, so a saved food takes two
 // taps from the log screen. A food measured by weight takes a third, to set the amount
 // (decision 0031).
 export const LogPicker = ({
   meal,
+  opener,
   picks,
   foods,
   recipes,
@@ -457,13 +481,26 @@ export const LogPicker = ({
   const nothingSaved = !loading && saved.length === 0 && needle === ''
 
   return (
-    <Modal
+    <Sheet
       title={strings.log.addTo(strings.log.meals[meal])}
+      closeLabel={text.close}
       onClose={close}
-      action={
-        <Button onClick={close} variant="quiet">
-          {text.close}
-        </Button>
+      opener={opener}
+      // In the footer, so the question shows wherever the list was scrolled to.
+      footer={
+        confirmClose && (
+          <div className="flex flex-col gap-2">
+            <p role="alert">{strings.log.plate.discardPrompt}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setConfirmClose(false)} variant="primary">
+                {strings.log.plate.keep}
+              </Button>
+              <Button onClick={onClose} tone="danger">
+                {strings.log.plate.discard}
+              </Button>
+            </div>
+          </div>
+        )
       }
     >
       {amountFor ? (
@@ -475,19 +512,16 @@ export const LogPicker = ({
           }}
           className="flex flex-col gap-3"
         >
-          <Button
-            onClick={() => {
+          <SheetBack
+            label={strings.log.label.back}
+            onBack={() => {
               setAmountFor(null)
               setProblem(null)
               setAmountError(undefined)
             }}
-            variant="quiet"
-            tone="accent"
-            className="-mx-2 self-start"
-          >
-            {strings.log.label.back}
-          </Button>
+          />
           <h3 className="font-semibold">{amountFor.name}</h3>
+          {'builtIn' in amountFor.pick && <SourcesNote />}
           {problem && (
             <p role="alert" className="text-danger">
               {problem}
@@ -518,14 +552,7 @@ export const LogPicker = ({
           }}
           className="flex flex-col gap-3"
         >
-          <Button
-            onClick={() => setEditing(null)}
-            variant="quiet"
-            tone="accent"
-            className="-mx-2 self-start"
-          >
-            {strings.log.label.back}
-          </Button>
+          <SheetBack label={strings.log.label.back} onBack={() => setEditing(null)} />
           <h3 className="font-semibold">{editing.row.name}</h3>
           <AmountFields
             portion={editing.row.portion}
@@ -568,23 +595,37 @@ export const LogPicker = ({
         />
       ) : (
         <>
+          <TextField label={text.search} value={query} onChange={search} type="search" />
+          <div className="grid grid-cols-4 gap-2">
+            <TileButton
+              label={text.scan}
+              caption={text.captions.scan}
+              icon={<ScanBarcodeIcon />}
+              onClick={() => setPanel('scan')}
+            />
+            <TileButton
+              label={text.enter}
+              caption={text.captions.enter}
+              icon={<KeyboardIcon />}
+              onClick={() => setPanel('enter')}
+            />
+            <TileButton
+              label={text.label}
+              caption={text.captions.label}
+              icon={<ClipboardPasteIcon />}
+              onClick={() => setPanel('label')}
+            />
+            <TileButton
+              label={strings.log.quickAdd.open}
+              caption={strings.log.quickAdd.open}
+              icon={<ZapIcon />}
+              onClick={() => setPanel('quick')}
+            />
+          </div>
           {problem && (
             <p role="alert" className="text-danger">
               {problem}
             </p>
-          )}
-          {confirmClose && (
-            <Card className="flex flex-col gap-2">
-              <p role="alert">{strings.log.plate.discardPrompt}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => setConfirmClose(false)} variant="primary">
-                  {strings.log.plate.keep}
-                </Button>
-                <Button onClick={onClose} tone="danger">
-                  {strings.log.plate.discard}
-                </Button>
-              </div>
-            </Card>
           )}
           {plate.length > 0 && (
             <Card as="section" label={strings.log.plate.title} className="flex flex-col gap-2">
@@ -621,20 +662,6 @@ export const LogPicker = ({
               </Button>
             </Card>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={() => setPanel('scan')} compact>
-              {text.scan}
-            </Button>
-            <Button onClick={() => setPanel('enter')} compact>
-              {text.enter}
-            </Button>
-            <Button onClick={() => setPanel('label')} compact>
-              {text.label}
-            </Button>
-            <Button onClick={() => setPanel('quick')} compact>
-              {strings.log.quickAdd.open}
-            </Button>
-          </div>
           {loading ? (
             <p className="text-muted">{strings.loading}</p>
           ) : (
@@ -662,7 +689,6 @@ export const LogPicker = ({
                   />
                 </>
               )}
-              <TextField label={text.search} value={query} onChange={search} type="search" />
               {needle === '' ? (
                 saved.length > 0 && (
                   <PickList title={text.all} rows={saved} onPick={pick} onAdd={addToPlate} />
@@ -702,9 +728,7 @@ export const LogPicker = ({
                     onPick={pick}
                     onAdd={addToPlate}
                   />
-                  {builtInRows.length > 0 && (
-                    <p className="text-small text-muted">{text.builtInSource}</p>
-                  )}
+                  {builtInRows.length > 0 && <SourcesNote />}
                 </section>
               )}
               {needle !== '' &&
@@ -716,6 +740,6 @@ export const LogPicker = ({
           )}
         </>
       )}
-    </Modal>
+    </Sheet>
   )
 }

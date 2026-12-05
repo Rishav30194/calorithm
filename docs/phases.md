@@ -1914,7 +1914,7 @@ iPhone check passed
 
 ## Phase 26 — Adding food
 
-**Status:** Not started
+**Status:** In progress (2026-12-04): PR 1 built
 
 **Goal:** find, size, and log a food in as few taps as today or fewer, with less on screen.
 
@@ -1940,6 +1940,50 @@ iPhone check passed
 - [ ] Search, the plate, the amount step, and the three sources pass their existing browser
   tests with updated names, and axe in both themes.
 - [ ] Focus moves into the sheet when it opens and returns to the **+** that opened it.
+
+**Plan** (approved 2026-12-04): three PRs, one after the other.
+1. **Kit `Sheet` and the picker in it** (0.44.0): a native `<dialog>` opened with
+   `showModal()`, full height on phones and a centred `max-w-sm` panel from 640 pixels
+   (decision 0049), with a header (back chevron, title, **Close**), a body that scrolls, and
+   a footer slot for PR 2. Search at the top; the four sources under it as one row of icon
+   buttons with short captions ("Scan", "Enter", "Label", "Quick add"), names unchanged.
+   **Back to search** moves from each panel into the sheet's header. The attribution moves
+   behind a **Sources** disclosure after the built-in results, its wording unchanged; the
+   Open Government Licence v3.0 allows "including or linking to" the attribution statement
+   (checked on SPDX's copy of the licence, 2026-12-04). Only the picker uses the sheet;
+   `Modal` stays for the other dialogs.
+2. **Rows and the plate bar** (0.45.0): every row shows its amount, kcal, and protein on one
+   line, the amount worded by `entryAmount` (phase 25); the **+** stays. A bar fixed to the
+   sheet's bottom shows the plate's count and total, opens the plate, and holds **Log all**.
+3. **The amount step and the entry dialog** (0.46.0), decision 0050: one amount field, with
+   the unit choice (servings, g, and oz, or servings, ml, and fl oz) as a segmented control
+   beside it, replacing the two linked fields (chosen by the user, 2026-12-04); a hint keeps
+   "1 serving is 40 g". A live preview of kcal and protein for the amount, and on today with
+   targets what's left after it; the entry dialog first adds back the entry's own amount.
+- Tests first: `Sheet` (modal, Escape and **Close**, footer, back, focus return), the row
+  text, the plate bar, the unit switch, and "left after". A browser test checks focus moves
+  into the sheet and back to the **+**.
+- Bundle: about 2 to 3 kB more over the three PRs (estimate).
+
+**Implementation notes:**
+- PR 1 (0.44.0): `Sheet` and `SheetBack` in `src/ui/kit/Sheet.tsx`; `TileButton` (an icon
+  over a caption, named in full, the caption inside the name for WCAG 2.5.3) in
+  `src/ui/kit/Button.tsx`; icons copied from Lucide: scan-barcode, keyboard,
+  clipboard-paste, and zap. The sheet's title stays "Add to Dinner" in every view, so the
+  browser tests' locators hold; each view keeps its own heading. The sheet returns focus to
+  its opener itself: React's effect cleanup runs after the dialog has left the page, so the
+  browser's own return doesn't happen, and the new browser test failed in both projects
+  without it. The log screen's axe test now also searches "roti" and opens **Sources** in
+  both themes. From `/code-review`: the log screen passes the meal's **+** to the sheet as
+  `opener`, since Safari doesn't focus a button on a tap (not checkable in the Chromium
+  browser tests; part of the iPhone check); the sheet opens again if the browser closes it
+  while it's on the page (Chrome's second Escape with no tap between, which headless
+  Chromium doesn't reproduce, so the browser test closes the dialog directly and fails
+  without the fix) and is `open:flex` so a closed one stays hidden; the question before
+  dropping a full plate sits in the sheet's footer, so it shows wherever the list was
+  scrolled; **Sources** has a chevron that turns when open, and a built-in food's amount
+  step shows it too. Not covered yet: the plate shows built-in values without **Sources**;
+  PR 2's plate view adds it.
 
 ## Phase 27 — Forms, foods, and settings
 

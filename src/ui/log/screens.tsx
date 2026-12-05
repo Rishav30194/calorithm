@@ -35,7 +35,7 @@ import { useSwipe } from './useSwipe'
 
 type Dialog =
   | { kind: 'none' }
-  | { kind: 'add'; meal: Meal }
+  | { kind: 'add'; meal: Meal; opener: HTMLElement }
   | { kind: 'copy'; meal: Meal }
   | { kind: 'entry'; entry: LoggedEntry }
   | { kind: 'to'; action: 'copy' | 'move' }
@@ -45,12 +45,14 @@ type Dialog =
 const Picker = ({
   date,
   meal,
+  opener,
   locale,
   units,
   onClose,
 }: {
   date: string
   meal: Meal
+  opener: HTMLElement
   locale: string
   // Read by the day, so the profile is known before the picker opens.
   units: Units
@@ -68,6 +70,7 @@ const Picker = ({
   return (
     <LogPicker
       meal={meal}
+      opener={opener}
       picks={picks}
       foods={foods}
       recipes={recipes}
@@ -239,7 +242,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         week={week}
         locale={locale}
         units={units}
-        onAdd={(meal) => setDialog({ kind: 'add', meal })}
+        onAdd={(meal, opener) => setDialog({ kind: 'add', meal, opener })}
         onCopy={(meal) => setDialog({ kind: 'copy', meal })}
         onCopyDay={() => setDialog({ kind: 'copyDay' })}
         onOpenEntry={(entry) => setDialog({ kind: 'entry', entry })}
@@ -258,7 +261,14 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         }}
       />
       {dialog.kind === 'add' && (
-        <Picker date={date} meal={dialog.meal} locale={locale} units={units} onClose={close} />
+        <Picker
+          date={date}
+          meal={dialog.meal}
+          opener={dialog.opener}
+          locale={locale}
+          units={units}
+          onClose={close}
+        />
       )}
       {dialog.kind === 'copy' && (
         <Copy date={date} into={dialog.meal} locale={locale} onClose={close} />

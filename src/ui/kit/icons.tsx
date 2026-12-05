@@ -114,3 +114,46 @@ export const SettingsIcon = () => (
     <circle cx="12" cy="12" r="3" />
   </Icon>
 )
+
+// The picker's sources: scan a barcode, type one, paste a label, and quick add.
+export const ScanBarcodeIcon = () => (
+  <Icon>
+    <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+    <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+    <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+    <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+    <path d="M8 7v10" />
+    <path d="M12 7v10" />
+    <path d="M17 7v10" />
+  </Icon>
+)
+
+export const KeyboardIcon = () => (
+  <Icon>
+    <path d="M10 8h.01" />
+    <path d="M12 12h.01" />
+    <path d="M14 8h.01" />
+    <path d="M16 12h.01" />
+    <path d="M18 8h.01" />
+    <path d="M6 8h.01" />
+    <path d="M7 16h10" />
+    <path d="M8 12h.01" />
+    <rect width="20" height="16" x="2" y="4" rx="2" />
+  </Icon>
+)
+
+export const ClipboardPasteIcon = () => (
+  <Icon>
+    <path d="M12 14h8" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v2.37" />
+    <path d="m17 17 3-3-3-3" />
+    <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37" />
+    <rect x="8" y="2" width="8" height="4" rx="1" />
+  </Icon>
+)
+
+export const ZapIcon = () => (
+  <Icon>
+    <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" />
+  </Icon>
+)

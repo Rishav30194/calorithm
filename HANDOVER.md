@@ -15,19 +15,24 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Next: phase 26 (adding food)**, which the user plans to start next session. Its scope
-   and acceptance criteria are in `docs/phases.md` (a kit `Sheet` that later replaces
-   `Modal`, compact source buttons, kcal and protein on every picker row, a plate bar, the
-   amount step with a live preview, and a **Sources** link for the attribution). Nothing is
-   built yet and no plan is approved: start by reading phase 26, the rules at the top of "UI
-   and UX phases", and `src/ui/log/LogPicker.tsx` (721 lines) with its panels, then propose
-   the plan (files, approach, tests, PR split, versions from 0.44.0, and any decision
-   record) and wait for approval. Rules for every UI and UX phase: no schema change, no new
-   stored data, and no change to a calculation; a phase that finds it needs one stops and
-   asks. Keep the CoFID attribution statement wherever its values show (licence). Run `npm
-   run screenshots` before and after each UI PR. The session-start hook names phase 12 as
-   current, since it picks the first phase not done; phase 12 stays on hold, so read this
-   item instead.
+0. **Now: phase 26 (adding food), PR 1 of 3 built** (2026-12-04) on
+   `feature/phase-26-sheet`, not pushed: the kit `Sheet` (decision 0049) with the picker in
+   it, search first, the four sources as one row of `TileButton`s, **Back to search** in
+   the sheet's header, and the attribution behind **Sources** (0.44.0). The plan (approved
+   2026-12-04, three PRs to 0.46.0, the single amount field chosen by the user) and PR 1's
+   notes, including the `/code-review` fixes, are in `docs/phases.md`. `/code-review` ran
+   and its findings are fixed; `check:full` hasn't run on the branch yet. Next: the user
+   asks for push, PR, and merge; then PR 2 (rows with kcal and protein, the plate bar, and
+   **Sources** in the plate view), then PR 3 (one amount field, decision 0050). For the
+   phase's iPhone check: focus back on the **+** after closing the picker with VoiceOver
+   (the sheet is given the **+**, since Safari doesn't focus a tapped button; the Chromium
+   browser tests can't show this), the sheet filling the screen inside the safe areas, and
+   **Sources** opening. Rules for every UI and UX phase: no schema change, no new stored
+   data, and no change to a calculation; a phase that finds it needs one stops and asks.
+   Keep the CoFID attribution statement wherever its values show (licence; the OGL allows
+   "including or linking to" it). Run `npm run screenshots` before and after each UI PR.
+   The session-start hook names phase 12 as current, since it picks the first phase not
+   done; phase 12 stays on hold, so read this item instead.
 1. **How the UI work goes** (phases 23 to 25 done; 26 to 29 left, all planned in
    `docs/phases.md`). Use the kit (`src/ui/kit/`) for every button, card, row, choice, menu,
    and header, `variant="danger"` only for confirming what can't be undone, and the tokens'

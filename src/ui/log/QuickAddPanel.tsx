@@ -4,6 +4,7 @@ import type { QuickAdd } from '@/data/log'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
+import { SheetBack } from '../kit/Sheet'
 import { TextField } from '../TextField'
 import { parseQuickAdd, type QuickAddField, type QuickAddValues } from './parse'
 
@@ -44,9 +45,7 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
-      <Button onClick={onBack} variant="quiet" tone="accent" className="-mx-2 self-start">
-        {strings.log.label.back}
-      </Button>
+      <SheetBack label={strings.log.label.back} onBack={onBack} />
       <h3 className="font-semibold">{text.title}</h3>
       <p className="text-caption text-muted">{text.hint}</p>
       {failed && (

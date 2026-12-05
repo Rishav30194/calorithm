@@ -119,6 +119,39 @@ describe('LogPicker', () => {
     return { onPick, onClose }
   }
 
+  // Phase 26: search first, then the four sources as one row, then the suggestions.
+  it('puts the search at the top, the four sources under it, and the suggestions after', () => {
+    renderPicker()
+    const sheet = screen.getByRole('dialog', { name: strings.log.addTo('Breakfast') })
+    const order = [
+      screen.getByLabelText(text.picker.search),
+      screen.getByRole('button', { name: text.picker.scan }),
+      screen.getByRole('button', { name: text.picker.enter }),
+      screen.getByRole('button', { name: text.picker.label }),
+      screen.getByRole('button', { name: text.quickAdd.open }),
+      screen.getByRole('heading', { name: text.picker.recent }),
+    ]
+    for (const [index, element] of order.entries()) {
+      const next = order[index + 1]
+      if (next) {
+        expect(
+          element.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+      }
+      expect(sheet).toContainElement(element)
+    }
+  })
+
+  it('puts the way back from a panel into the sheet’s header', async () => {
+    renderPicker()
+    await userEvent.click(screen.getByRole('button', { name: text.quickAdd.open }))
+    const back = screen.getByRole('button', { name: text.label.back })
+    const title = screen.getByRole('heading', { level: 2, name: strings.log.addTo('Breakfast') })
+    expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(back)
+    expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
+  })
+
   // Phase 14: a food measured by weight asks for the amount, starting from the last one.
   it('opens the amount step for a weighed quick pick, with the servings last logged', async () => {
     const { onPick, onClose } = renderPicker()
@@ -380,6 +413,23 @@ describe('LogPicker', () => {
       await userEvent.click(within(section).getByRole('button', { name: /^Turmeric/ }))
       // A teaspoon is a piece, not a weight, so it logs in one tap.
       expect(onPickBuiltIn).toHaveBeenCalledWith(haldi, 1)
+    })
+
+    // Phase 26: the attribution sits behind Sources, which the licence allows as a link.
+    it('keeps the attribution behind Sources at the end of the built-in results', async () => {
+      renderWith([], [haldi])
+      await userEvent.type(screen.getByLabelText(text.picker.search), 'haldi')
+      const section = screen.getByRole('region', { name: text.picker.builtIn })
+      const statement = within(section).getByText(text.picker.builtInSource)
+      expect(statement).not.toBeVisible()
+      await userEvent.click(within(section).getByText(text.picker.sources))
+      expect(statement).toBeVisible()
+      const rows = within(section).getAllByRole('button')
+      const last = rows.at(-1)
+      if (!last) throw new Error('no rows')
+      expect(
+        last.compareDocumentPosition(statement) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
     })
 
     it('shows your copy instead of the built-in item once you have one', async () => {
@@ -1284,8 +1334,10 @@ describe('LogDay', () => {
 
   it('adds to, copies into, and opens entries of a meal', async () => {
     const handlers = renderDay()
-    await userEvent.click(screen.getByRole('button', { name: text.addTo(text.meals.dinner) }))
-    expect(handlers.onAdd).toHaveBeenCalledWith('dinner')
+    const add = screen.getByRole('button', { name: text.addTo(text.meals.dinner) })
+    await userEvent.click(add)
+    // The + itself, so the picker can give it focus back where a tap doesn't focus it.
+    expect(handlers.onAdd).toHaveBeenCalledWith('dinner', add)
 
     // Copy from… sits in the meal's own menu (phase 25).
     expect(screen.queryByRole('button', { name: text.copyFromLabel(text.meals.snacks) })).toBeNull()
