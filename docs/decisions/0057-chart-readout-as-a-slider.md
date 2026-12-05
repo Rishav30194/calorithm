@@ -18,12 +18,17 @@ the same as the kcal color in both themes.
 - **The readout is a slider.** The chart sits in an element with `role="slider"`, named
   **Day in the chart**, whose value is the day's position and whose `aria-valuetext` is
   that day's line, for example "Thu 3 Dec: 1,995 kcal eaten, target 1,987 kcal,
-  maintenance 2,400 kcal" or "Mon 23 Nov: not logged". A tap, a sideways drag, or a click picks
-  the day under the pointer; arrow keys move a day, Page Up and Page Down a week, and Home
-  and End go to either end. VoiceOver moves it with a swipe up or down, as with any
-  adjustable control. The same line shows above the chart, hidden from screen readers since
-  the slider says it. The picked day starts at the latest logged day, and its slot is
-  outlined in the text color, as today is in the habit grids (decision 0056).
+  maintenance 2,400 kcal" or "Mon 23 Nov: not logged". A click picks the day under the
+  pointer at once; a touch picks it on a tap, or once it moves sideways more than 8 pixels,
+  so a vertical swipe that starts on the chart still scrolls the page without changing the
+  day. Arrow keys move a day, Page Up and Page Down a week, and Home and End go to either
+  end. VoiceOver should move it with a swipe up or down, as with any adjustable control;
+  that rests on Safari sending arrow keys for a web slider and is unverified until the
+  user's iPhone check. The same line shows above the chart, hidden from screen readers since
+  the slider says it, and holds the height of the longest day's line so the chart doesn't
+  move during a drag. The picked day is kept by date, so it stays put when the range moves
+  on at midnight; it starts at the latest logged day, and its slot is outlined in the text
+  color, as today is in the habit grids (decision 0056).
 - **Gridlines:** round values from `ticks` in `src/ui/chart/` (steps of 1, 2, 2.5, or 5
   times a power of 10, at most 5 lines for intake), drawn in the border color. Their labels
   are text in a column beside the chart, so they grow with the text size.
@@ -49,7 +54,9 @@ the same as the kcal color in both themes.
 
 ## Consequences
 
-- Screen readers get the chart a day at a time as well as its summary and table.
+- Screen readers get the chart a day at a time as well as its summary and table. If
+  VoiceOver's swipe doesn't move the slider on the iPhone, they still have the summary and
+  the table, and this decision gets revisited.
 - The readout starts on a logged day, so it never opens on "not logged" while one exists.
 - At 200% text the chart is taller and its label column wider, so the bars are narrower
   but every label and the readout stay readable.

@@ -31,21 +31,22 @@ export const IntakeBars = ({ days, locale }: Props) => {
   const topKcal = intakeScaleTop(days)
   const geometry = intakeGeometry(days, topKcal, ticks(0, topKcal, GRID_LINES))
   const { index, handlers } = useChartReadout({
-    count: days.length,
+    dates: days.map((day) => day.date),
     initial: latestLogged(days),
     indexAt: (fraction) => slotAt(fraction, days.length, INTAKE_CHART),
   })
   const kcal = (value: number | null) => (value === null ? null : formatKcal(value, locale))
+  const readoutOf = (day: DayProgress) =>
+    text.readout(
+      formatDay(day.date, locale),
+      day.logged ? kcal(day.kcal) : null,
+      kcal(day.targetKcal),
+      kcal(day.maintenanceKcal),
+    )
   const day = days[index]
-  const readout =
-    day === undefined
-      ? ''
-      : text.readout(
-          formatDay(day.date, locale),
-          day.logged ? kcal(day.kcal) : null,
-          kcal(day.targetKcal),
-          kcal(day.maintenanceKcal),
-        )
+  const readout = day === undefined ? '' : readoutOf(day)
+  // The longest line holds the readout's height, so the chart stays put during a drag.
+  const longest = days.map(readoutOf).reduce((a, b) => (b.length > a.length ? b : a), '')
   const picked = geometry.centers[index]
   const slot = (width - left - right) / Math.max(1, days.length)
   const first = days[0]?.date
@@ -55,9 +56,10 @@ export const IntakeBars = ({ days, locale }: Props) => {
   return (
     <div className="flex flex-col gap-2">
       {/* Shown for sighted users; screen readers hear it as the slider's value. */}
-      <p aria-hidden="true" className="min-h-12 font-medium">
-        {readout}
-      </p>
+      <div aria-hidden="true" className="grid font-medium">
+        <p className="invisible [grid-area:1/1]">{longest}</p>
+        <p className="[grid-area:1/1]">{readout}</p>
+      </div>
       <div className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-caption text-muted">
         <div
           role="slider"

@@ -25,9 +25,12 @@ with that.
    `v0.52.0`, 2026-12-05); `/code-review` found five, four fixed, and the habit card titles
    sharing the **Habits** heading's size kept, since the cards group them; it passed the
    user's iPhone check. PR 3 (the intake chart, 0.53.0, decision 0057) is built on
-   `feature/phase-28-intake-chart`. **Next:** push and the PR when the user asks, then the
-   user's iPhone check of 0.53.0 (tap and drag along the chart, the readout line, VoiceOver's
-   swipe up and down on the chart, gridline labels, the picked day's outline), then PR 4 (the
+   `feature/phase-28-intake-chart` (`/code-review` found six: five fixed, the VoiceOver
+   claim marked unverified; say so in the PR). **Next:** push and the PR when the user asks, then the
+   user's iPhone check of 0.53.0 (tap and drag along the chart, a vertical scroll starting on
+   the chart leaving the day alone, the readout line, gridline labels, the picked day's
+   outline, and VoiceOver's swipe up and down on the chart, which is unverified: it relies on
+   Safari sending arrow keys to a web slider), then PR 4 (the
    weight chart) on a new branch, reusing `src/ui/chart/`.
    At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
    they did before PR 2; letting the table size itself and the squares shrink made it worse

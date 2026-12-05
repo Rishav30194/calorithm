@@ -102,7 +102,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
           {text.intakeChartSummary(
             formatDay(first, locale),
             formatDay(last, locale),
-            days.some((day) => day.targetKcal !== null),
+            days.some((day) => day.targetKcal !== null || day.maintenanceKcal !== null),
           )}
         </p>
         <IntakeBars days={days} locale={locale} />
