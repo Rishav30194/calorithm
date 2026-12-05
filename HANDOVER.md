@@ -20,7 +20,9 @@ with that.
    0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart. PR 1 is on
    `feature/phase-28-checkin` (decision 0055; the user chose option A for the goal line's
    start, the trend at the earliest check-in in the latest run with the current goal
-   weight). **Next:** the user asks for push, PR, and merge; then the user's iPhone check of
+   weight). `/code-review` ran (one bug fixed: heading for the same weight again after
+   reaching it kept the old start; the band now reaches 3 to 1) and `npm run check:full`
+   passed (first-load 197.0 kB, +0.3 kB). **Next:** the user asks for push, PR, and merge; then the user's iPhone check of
    0.51.0, then PR 2 on a new branch from `main`. The screenshot history writes no check-ins
    (the script saves one through the app), so the gallery's goal line always sits at its
    start; the unit tests cover a line part-way along. `npm run screenshots` now shoots the
@@ -56,7 +58,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 196.7 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 197.0 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -200,7 +202,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 196.7 kB of the 250 kB budget (0.49.0, 2026-12-04, decision 0044); the log,
+- First-load JavaScript is 197.0 kB of the 250 kB budget (0.51.0, 2026-12-05, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
