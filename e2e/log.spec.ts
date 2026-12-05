@@ -376,9 +376,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await dinner.getByRole('button', { name: `Add ${food} to the plate` }).click()
       await expect(dinner.getByRole('region', { name: 'Plate' })).toBeVisible()
       await expectNoAxeViolations(page)
+      // The question shows wherever the list was scrolled to (phase 26).
+      await dinner.getByLabel('Search foods and recipes').fill('')
+      await dinner.getByRole('heading', { name: 'All foods and recipes' }).scrollIntoViewIfNeeded()
       await page.keyboard.press('Escape')
-      await expect(dinner.getByRole('button', { name: 'Keep the plate' })).toBeVisible()
+      await expect(dinner.getByRole('button', { name: 'Keep the plate' })).toBeInViewport()
       await expectNoAxeViolations(page)
+      // Chrome closes a dialog without asking on a second Escape with no tap between (its
+      // close watcher rules), which headless Chromium doesn't reproduce; closing it directly
+      // does the same. The sheet must open again, still modal.
+      await dinner.evaluate((sheet) => {
+        if (sheet instanceof HTMLDialogElement) sheet.close()
+      })
+      await expect.poll(() => dinner.evaluate((sheet) => sheet.matches(':modal'))).toBe(true)
       await dinner.getByRole('button', { name: 'Throw it away' }).click()
       await expect(dinner).toHaveCount(0)
 

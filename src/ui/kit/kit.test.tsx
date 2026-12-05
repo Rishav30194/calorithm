@@ -721,6 +721,37 @@ describe('Sheet', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(opener).toHaveFocus()
   })
+
+  // Safari doesn't focus a button on a tap, so the sheet can be told what opened it.
+  it('gives focus back to the opener it was given, though focus was elsewhere', () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    const { unmount } = render(
+      <Sheet title="Add to Lunch" closeLabel="Close" onClose={() => {}} opener={opener}>
+        <p>Body</p>
+      </Sheet>,
+    )
+    unmount()
+    expect(opener).toHaveFocus()
+    opener.remove()
+  })
+
+  // Chrome lets a second Escape close a dialog without asking, when nothing was tapped
+  // between them; the sheet stays open until its owner unmounts it.
+  it('opens again when the browser closes it while it is still on the page', () => {
+    const onClose = vi.fn()
+    const { sheet } = open({ onClose })
+    if (!(sheet instanceof HTMLDialogElement)) throw new Error('not a dialog')
+    sheet.open = false
+    fireEvent(sheet, new Event('close'))
+    expect(sheet).toHaveAttribute('open')
+  })
+
+  it('is hidden while closed, as a dialog is', () => {
+    const { sheet } = open()
+    expect(sheet.className).not.toMatch(/(^|\s)flex(\s|$)/)
+    expect(sheet).toHaveClass('open:flex')
+  })
 })
 
 describe('TileButton', () => {

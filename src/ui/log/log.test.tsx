@@ -1334,8 +1334,10 @@ describe('LogDay', () => {
 
   it('adds to, copies into, and opens entries of a meal', async () => {
     const handlers = renderDay()
-    await userEvent.click(screen.getByRole('button', { name: text.addTo(text.meals.dinner) }))
-    expect(handlers.onAdd).toHaveBeenCalledWith('dinner')
+    const add = screen.getByRole('button', { name: text.addTo(text.meals.dinner) })
+    await userEvent.click(add)
+    // The + itself, so the picker can give it focus back where a tap doesn't focus it.
+    expect(handlers.onAdd).toHaveBeenCalledWith('dinner', add)
 
     // Copy from… sits in the meal's own menu (phase 25).
     expect(screen.queryByRole('button', { name: text.copyFromLabel(text.meals.snacks) })).toBeNull()

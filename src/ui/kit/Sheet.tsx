@@ -22,6 +22,9 @@ type Props = {
   children: ReactNode
   // Stays at the bottom while the content scrolls, such as the picker's plate bar.
   footer?: ReactNode | undefined
+  // The control that opened the sheet, which gets focus back. Without it, whatever had focus
+  // when the sheet opened does; Safari doesn't focus a button on a tap, so pass it.
+  opener?: HTMLElement | null | undefined
 }
 
 // Undefined outside a sheet; null until the header's back slot is on the page.
@@ -29,17 +32,22 @@ const BackSlot = createContext<HTMLElement | null | undefined>(undefined)
 
 // A modal <dialog> (decision 0049): full height on phones, a centred panel on wider screens.
 // Focus stays inside it, Escape closes it, and focus goes back to what opened it.
-export const Sheet = ({ title, closeLabel, onClose, children, footer }: Props) => {
+export const Sheet = ({ title, closeLabel, onClose, children, footer, opener }: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [backSlot, setBackSlot] = useState<HTMLElement | null>(null)
+  // Read once, when the sheet opens.
+  const openedBy = useRef(opener)
+  const mounted = useRef(false)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    const opener = document.activeElement
+    const opener = openedBy.current ?? document.activeElement
+    mounted.current = true
     dialog.showModal()
     return () => {
+      mounted.current = false
       dialog.close()
       // The dialog is already off the page when this runs, so the browser's own return of
       // focus doesn't happen; the opener, such as a meal's +, gets it back here.
@@ -55,7 +63,15 @@ export const Sheet = ({ title, closeLabel, onClose, children, footer }: Props) =
         event.preventDefault()
         onClose()
       }}
-      className="m-0 flex h-dvh max-h-none w-full max-w-none flex-col bg-raised p-0 text-text backdrop:bg-bg/80 sm:m-auto sm:h-[85dvh] sm:max-w-sm sm:rounded-card sm:border sm:border-border"
+      // Chrome lets a second Escape (or Android back) close the dialog without asking, when
+      // nothing was tapped since the first; onCancel has already asked the owner, so the sheet
+      // opens again and stays modal until the owner removes it.
+      onClose={() => {
+        const dialog = ref.current
+        if (mounted.current && dialog && !dialog.open) dialog.showModal()
+      }}
+      // open:flex, not flex, so a closed dialog stays hidden as the browser's own style hides it.
+      className="m-0 h-dvh max-h-none w-full max-w-none flex-col bg-raised open:flex p-0 text-text backdrop:bg-bg/80 sm:m-auto sm:h-[85dvh] sm:max-w-sm sm:rounded-card sm:border sm:border-border"
     >
       <div className="flex min-h-11 shrink-0 items-center gap-1 border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2">
         <div ref={setBackSlot} className="-ml-3 flex empty:hidden" />

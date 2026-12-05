@@ -24,7 +24,14 @@ import { strings } from '@/strings'
 import { Button, TileButton } from '../kit/Button'
 import { Card } from '../kit/Card'
 import { IconButton } from '../kit/IconButton'
-import { ClipboardPasteIcon, KeyboardIcon, PlusIcon, ScanBarcodeIcon, ZapIcon } from '../kit/icons'
+import {
+  ChevronRightIcon,
+  ClipboardPasteIcon,
+  KeyboardIcon,
+  PlusIcon,
+  ScanBarcodeIcon,
+  ZapIcon,
+} from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { macroText } from '../macros'
@@ -36,6 +43,8 @@ import { QuickAddPanel } from './QuickAddPanel'
 
 type Props = {
   meal: Meal
+  // The meal's + that opened the picker, which gets focus back when it closes.
+  opener?: HTMLElement | undefined
   picks: QuickPicks | undefined
   foods: FoodView[] | undefined
   recipes: RecipeView[] | undefined
@@ -120,11 +129,26 @@ const PickList = ({
     </section>
   )
 
+// The Open Government Licence allows "including or linking to" CoFID's attribution statement
+// (phase 26), so it sits one tap away wherever built-in values show.
+const SourcesNote = () => (
+  <details className="group text-small text-muted">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-accent [&::-webkit-details-marker]:hidden">
+      <span className="transition-transform group-open:rotate-90">
+        <ChevronRightIcon />
+      </span>
+      {strings.log.picker.sources}
+    </summary>
+    <p>{strings.log.picker.builtInSource}</p>
+  </details>
+)
+
 // Opened from a meal's Add button: one more tap on any row logs it, so a saved food takes two
 // taps from the log screen. A food measured by weight takes a third, to set the amount
 // (decision 0031).
 export const LogPicker = ({
   meal,
+  opener,
   picks,
   foods,
   recipes,
@@ -461,6 +485,23 @@ export const LogPicker = ({
       title={strings.log.addTo(strings.log.meals[meal])}
       closeLabel={text.close}
       onClose={close}
+      opener={opener}
+      // In the footer, so the question shows wherever the list was scrolled to.
+      footer={
+        confirmClose && (
+          <div className="flex flex-col gap-2">
+            <p role="alert">{strings.log.plate.discardPrompt}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setConfirmClose(false)} variant="primary">
+                {strings.log.plate.keep}
+              </Button>
+              <Button onClick={onClose} tone="danger">
+                {strings.log.plate.discard}
+              </Button>
+            </div>
+          </div>
+        )
+      }
     >
       {amountFor ? (
         <form
@@ -480,6 +521,7 @@ export const LogPicker = ({
             }}
           />
           <h3 className="font-semibold">{amountFor.name}</h3>
+          {'builtIn' in amountFor.pick && <SourcesNote />}
           {problem && (
             <p role="alert" className="text-danger">
               {problem}
@@ -585,19 +627,6 @@ export const LogPicker = ({
               {problem}
             </p>
           )}
-          {confirmClose && (
-            <Card className="flex flex-col gap-2">
-              <p role="alert">{strings.log.plate.discardPrompt}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => setConfirmClose(false)} variant="primary">
-                  {strings.log.plate.keep}
-                </Button>
-                <Button onClick={onClose} tone="danger">
-                  {strings.log.plate.discard}
-                </Button>
-              </div>
-            </Card>
-          )}
           {plate.length > 0 && (
             <Card as="section" label={strings.log.plate.title} className="flex flex-col gap-2">
               <h3 className="font-semibold">{strings.log.plate.title}</h3>
@@ -699,16 +728,7 @@ export const LogPicker = ({
                     onPick={pick}
                     onAdd={addToPlate}
                   />
-                  {builtInRows.length > 0 && (
-                    // The Open Government Licence allows "including or linking to" CoFID's
-                    // attribution statement; it stays on this screen, one tap away.
-                    <details className="text-small text-muted">
-                      <summary className="flex min-h-11 cursor-pointer items-center font-medium text-accent">
-                        {text.sources}
-                      </summary>
-                      <p>{text.builtInSource}</p>
-                    </details>
-                  )}
+                  {builtInRows.length > 0 && <SourcesNote />}
                 </section>
               )}
               {needle !== '' &&

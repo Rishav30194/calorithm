@@ -26,10 +26,19 @@ portals into a slot there, as `HeaderAction` does for screens. Outside a sheet, 
 panel's own unit tests, it renders in place. Only one view shows at a time, so only one back
 control does.
 
-When the sheet unmounts, it gives focus back to the element that had it when it opened,
-such as a meal's **+**. The browser's own return of focus doesn't happen here: React's effect
-cleanup runs after the dialog has left the page, and a dialog removed from the page isn't
-closed in a way that returns focus. A browser test fails without the explicit return.
+When the sheet unmounts, it gives focus back to its opener: the control passed as `opener`
+(the log screen passes the meal's **+**), or else the element that had focus when it opened.
+The opener is passed because Safari doesn't focus a button on a tap, so the focused element
+can be the page itself. The browser's own return of focus doesn't happen here: React's
+effect cleanup runs after the dialog has left the page, and a dialog removed from the page
+isn't closed in a way that returns focus. A browser test fails without the explicit return.
+
+The sheet is `open:flex`, not `flex`, so a closed dialog stays hidden as the browser's own
+style hides it. If the browser closes it while it's still on the page, it opens again:
+Chrome lets a second Escape (or Android back) close a dialog without a cancelable `cancel`
+event when nothing was tapped since the first, and the picker's question before dropping a
+full plate would otherwise leave a closed, non-modal sheet on the page. `Modal` has the same
+gap until it moves to the sheet.
 
 ## Alternatives
 

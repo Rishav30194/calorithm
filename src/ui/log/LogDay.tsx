@@ -34,7 +34,8 @@ type Props = {
   locale: string
   // Weighed amounts show in g and ml, or oz and fl oz, as the entry dialog starts them.
   units: Units
-  onAdd: (meal: Meal) => void
+  // opener: the meal's +, which gets focus back when the picker closes.
+  onAdd: (meal: Meal, opener: HTMLElement) => void
   onCopy: (meal: Meal) => void
   // Copies a whole day into this one; no button when left out.
   onCopyDay?: () => void
@@ -307,7 +308,10 @@ export const LogDay = ({
                         {text.copyFrom}
                       </MenuButton>
                     </Menu>
-                    <IconButton label={text.addTo(name)} onClick={() => onAdd(meal)}>
+                    <IconButton
+                      label={text.addTo(name)}
+                      onClick={(event) => onAdd(meal, event.currentTarget)}
+                    >
                       <PlusIcon />
                     </IconButton>
                   </>

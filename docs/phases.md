@@ -1974,7 +1974,16 @@ iPhone check passed
   its opener itself: React's effect cleanup runs after the dialog has left the page, so the
   browser's own return doesn't happen, and the new browser test failed in both projects
   without it. The log screen's axe test now also searches "roti" and opens **Sources** in
-  both themes.
+  both themes. From `/code-review`: the log screen passes the meal's **+** to the sheet as
+  `opener`, since Safari doesn't focus a button on a tap (not checkable in the Chromium
+  browser tests; part of the iPhone check); the sheet opens again if the browser closes it
+  while it's on the page (Chrome's second Escape with no tap between, which headless
+  Chromium doesn't reproduce, so the browser test closes the dialog directly and fails
+  without the fix) and is `open:flex` so a closed one stays hidden; the question before
+  dropping a full plate sits in the sheet's footer, so it shows wherever the list was
+  scrolled; **Sources** has a chevron that turns when open, and a built-in food's amount
+  step shows it too. Not covered yet: the plate shows built-in values without **Sources**;
+  PR 2's plate view adds it.
 
 ## Phase 27 — Forms, foods, and settings
 
