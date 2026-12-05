@@ -10,7 +10,7 @@ Where things stand (2026-12-04, end of session): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.49.0** (tag `v0.49.0`, #111). Phases 1 to
 11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.48.0
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.49.0
 (2026-12-04); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
