@@ -179,6 +179,19 @@ const run = async (browser, scheme) => {
     false,
   )
   await shot(
+    'log-picker-plate-open',
+    async () => {
+      await pickerFor('Dinner')
+      await page
+        .getByRole('button', { name: 'Add Chicken breast curry to the plate' })
+        .first()
+        .click()
+      await page.getByRole('button', { name: 'Add Roti to the plate' }).first().click()
+      await page.getByRole('button', { name: /^Plate, / }).click()
+    },
+    false,
+  )
+  await shot(
     'log-picker-quick-add',
     async () => {
       await pickerFor('Snacks')

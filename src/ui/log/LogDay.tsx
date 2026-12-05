@@ -6,9 +6,8 @@ import type { DayView } from '@/data/logHooks'
 import type { Units } from '@/data/profile'
 import type { TargetView } from '@/data/storage'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
-import { formatAmount, formatKcal, formatProtein } from '@/domain/format'
+import { formatKcal, formatProtein } from '@/domain/format'
 import { type Meal, meals, missingCarbsOrFat } from '@/domain/nutrition'
-import { entryAmount } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
@@ -18,6 +17,7 @@ import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../kit/icons'
 import { Menu, MenuButton, MenuLink } from '../kit/Menu'
 import { HeaderAction } from '../kit/ScreenHeader'
 import { routeHref } from '../routes'
+import { amountText } from './amount'
 import { DaySummary, type ShownTargets } from './DaySummary'
 import { SelectionBar } from './SelectionBar'
 import { WeekStrip } from './WeekStrip'
@@ -61,26 +61,6 @@ export type Selection = {
   onMakeRecipe: () => void
 }
 
-// The amount in the food's own unit (phase 25): "80 g", "3 × piece", or "1 serving".
-const amountText = (entry: LoggedEntry, units: Units, locale: string): string => {
-  const shown = entryAmount(entry.servings, entry.serving, units === 'imperial')
-  switch (shown.kind) {
-    case 'measured':
-      return strings.log.amount.weight(
-        formatAmount(shown.amount, locale),
-        strings.log.amount.units[shown.unit],
-      )
-    case 'count':
-      return strings.log.count(
-        formatAmount(shown.servings, locale),
-        shown.size === null ? null : formatAmount(shown.size, locale),
-        shown.unit,
-      )
-    case 'servings':
-      return strings.log.servings(formatAmount(shown.servings, locale), shown.servings === 1)
-  }
-}
-
 // An entry's name, amount, and kcal on one line and its protein under them, as both the
 // button and the checkbox show it; carbs and fat are in the entry dialog. The hidden commas
 // keep the parts apart when read as one name.
@@ -99,7 +79,7 @@ const EntryText = ({
         <span className="font-medium">{entry.name}</span>
         <span className="sr-only">{strings.log.partSeparator}</span>{' '}
         <span className="whitespace-nowrap text-caption text-muted">
-          {amountText(entry, units, locale)}
+          {amountText(entry.servings, entry.serving, units, locale)}
         </span>
       </span>
       <span className="sr-only">{strings.log.partSeparator}</span>{' '}

@@ -152,6 +152,24 @@ describe('LogPicker', () => {
     expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
   })
 
+  // Phase 26: every row says how much, and what that comes to.
+  it('shows each row’s amount, kcal, and protein, worded as the log words them', () => {
+    renderPicker()
+    // 2 servings of 40 g of oats; 1 serving of chili.
+    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
+    if (!recent) throw new Error('no recent section')
+    expect(within(recent).getByRole('button', { name: /^Oats/ })).toHaveTextContent(
+      'Oats80 g · 300 kcal · 10 g protein',
+    )
+    const usual = screen
+      .getByRole('heading', { name: text.picker.usual.breakfast })
+      .closest('section')
+    if (!usual) throw new Error('no usual section')
+    expect(within(usual).getByRole('button', { name: /^Chili/ })).toHaveTextContent(
+      'ChiliRecipe · 1 serving · 500 kcal · 30 g protein',
+    )
+  })
+
   // Phase 14: a food measured by weight asks for the amount, starting from the last one.
   it('opens the amount step for a weighed quick pick, with the servings last logged', async () => {
     const { onPick, onClose } = renderPicker()
@@ -432,6 +450,16 @@ describe('LogPicker', () => {
       ).toBeTruthy()
     })
 
+    it('shows Sources in the plate view while a built-in food is on the plate', async () => {
+      renderWith([], [haldi])
+      await userEvent.type(screen.getByLabelText(text.picker.search), 'haldi')
+      await userEvent.click(screen.getByRole('button', { name: text.plate.add('Turmeric') }))
+      await userEvent.click(screen.getByRole('button', { name: /^Plate, / }))
+      const plate = screen.getByRole('region', { name: text.plate.title })
+      expect(within(plate).getByText(text.picker.sources)).toBeInTheDocument()
+      expect(plate).toHaveTextContent(text.picker.builtInSource)
+    })
+
     it('shows your copy instead of the built-in item once you have one', async () => {
       renderWith([{ ...oats, id: 'f9', name: 'Turmeric', catalogId: 'turmeric' }], [haldi])
       await userEvent.type(screen.getByLabelText(text.picker.search), 'turm')
@@ -645,12 +673,69 @@ describe('LogPicker plate', () => {
     return { onLogPlate, onClose, onPick, add }
   }
 
+  // Phase 26: the plate opens from its bar at the bottom of the sheet.
+  const openPlate = async () => {
+    await userEvent.click(screen.getByRole('button', { name: /^Plate, / }))
+    return screen.getByRole('region', { name: text.plate.title })
+  }
+
+  it('shows a bar with the plate’s count and total, outside the list, with Log all', async () => {
+    const { onLogPlate, add } = renderPlate()
+    expect(screen.queryByRole('button', { name: /^Plate, / })).toBeNull()
+    await add('Oats')
+    await add('Roti')
+
+    const open = screen.getByRole('button', { name: /^Plate, / })
+    // 150 + 150 kcal; 5 + 5 g protein.
+    expect(open).toHaveAccessibleName('Plate, 2 items 300 kcal · 10 g protein')
+    const search = screen.getByLabelText(text.picker.search)
+    const body = search.closest('.overflow-y-auto')
+    expect(body?.contains(open)).toBe(false)
+    expect(screen.queryByRole('region', { name: text.plate.title })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: text.plate.logAll }))
+    expect(onLogPlate).toHaveBeenCalledOnce()
+  })
+
+  it('opens the plate as its own view, and goes back to the list', async () => {
+    const { add } = renderPlate()
+    await add('Oats')
+    const plate = await openPlate()
+    expect(plate).toHaveTextContent('Oats')
+    expect(screen.queryByLabelText(text.picker.search)).toBeNull()
+    // Log all stays one tap away in the plate view too.
+    expect(screen.getByRole('button', { name: text.plate.logAll })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: text.label.back }))
+    expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
+  })
+
+  it('goes back to the plate after changing an amount, and hides the bar meanwhile', async () => {
+    const { add } = renderPlate()
+    await add('Oats')
+    const plate = await openPlate()
+    await userEvent.click(within(plate).getByRole('button', { name: text.plate.edit('Oats') }))
+    expect(screen.queryByRole('button', { name: text.plate.logAll })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: text.plate.back }))
+    expect(screen.getByRole('region', { name: text.plate.title })).toBeInTheDocument()
+  })
+
+  it('goes back to the list once the last item is removed', async () => {
+    const { add } = renderPlate()
+    await add('Oats')
+    const plate = await openPlate()
+    await userEvent.click(within(plate).getByRole('button', { name: text.plate.remove('Oats') }))
+    expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Plate, / })).toBeNull()
+  })
+
   it('builds a plate, changes an amount in grams, totals it, and logs it all', async () => {
     const { onLogPlate, onClose, add } = renderPlate()
     await add('Oats')
     await add('Roti')
     await add('Chili')
-    const plate = screen.getByRole('region', { name: text.plate.title })
+    const plate = await openPlate()
 
     // 150 g of a 40 g serving is 3.75 servings.
     await userEvent.click(within(plate).getByRole('button', { name: text.plate.edit('Oats') }))
@@ -664,7 +749,7 @@ describe('LogPicker plate', () => {
     // 562.5 + 150 + 500 kcal; 18.75 + 5 + 30 g protein.
     expect(updated).toHaveTextContent(text.plate.total('1,213 kcal · 53.8 g protein'))
 
-    await userEvent.click(within(updated).getByRole('button', { name: text.plate.logAll }))
+    await userEvent.click(screen.getByRole('button', { name: text.plate.logAll }))
     expect(onLogPlate).toHaveBeenCalledWith([
       { kind: 'saved', source: { kind: 'food', id: 'f1' }, servings: 3.75 },
       { kind: 'saved', source: { kind: 'food', id: 'f9' }, servings: 1 },
@@ -677,6 +762,7 @@ describe('LogPicker plate', () => {
   it('swaps a recipe for its ingredients, scaled to the servings typed', async () => {
     const { onLogPlate, add } = renderPlate()
     await add('Chili')
+    await openPlate()
     await userEvent.click(screen.getByRole('button', { name: text.plate.edit('Chili') }))
     const field = screen.getByLabelText(text.amount.servings)
     await userEvent.clear(field)
@@ -685,7 +771,7 @@ describe('LogPicker plate', () => {
 
     const plate = screen.getByRole('region', { name: text.plate.title })
     expect(plate).not.toHaveTextContent('Chili')
-    await userEvent.click(within(plate).getByRole('button', { name: text.plate.logAll }))
+    await userEvent.click(screen.getByRole('button', { name: text.plate.logAll }))
     expect(onLogPlate).toHaveBeenCalledWith([
       { kind: 'saved', source: { kind: 'food', id: 'f1' }, servings: 1 },
       { kind: 'saved', source: { kind: 'food', id: 'f9' }, servings: 0.25 },
@@ -716,6 +802,7 @@ describe('LogPicker plate', () => {
     )
     // Chili's foods are Oats and Roti, and neither is loaded here.
     await userEvent.click(screen.getByRole('button', { name: text.plate.add('Chili') }))
+    await openPlate()
     await userEvent.click(screen.getByRole('button', { name: text.plate.edit('Chili') }))
     await userEvent.click(screen.getByRole('button', { name: text.plate.useIngredients }))
 
@@ -727,6 +814,7 @@ describe('LogPicker plate', () => {
   it('says when the servings for the ingredients can’t be read', async () => {
     const { add } = renderPlate()
     await add('Chili')
+    await openPlate()
     await userEvent.click(screen.getByRole('button', { name: text.plate.edit('Chili') }))
     await userEvent.clear(screen.getByLabelText(text.amount.servings))
     await userEvent.click(screen.getByRole('button', { name: text.plate.useIngredients }))
@@ -739,6 +827,7 @@ describe('LogPicker plate', () => {
   it('offers the ingredients only for a recipe', async () => {
     const { add } = renderPlate()
     await add('Oats')
+    await openPlate()
     await userEvent.click(screen.getByRole('button', { name: text.plate.edit('Oats') }))
     expect(screen.queryByRole('button', { name: text.plate.useIngredients })).toBeNull()
   })
@@ -749,13 +838,14 @@ describe('LogPicker plate', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Roti/ }))
 
     expect(onPick).not.toHaveBeenCalled()
-    expect(screen.getByRole('region', { name: text.plate.title })).toHaveTextContent('Roti')
+    expect(await openPlate()).toHaveTextContent('Roti')
   })
 
   it('removes an item', async () => {
     const { add } = renderPlate()
     await add('Oats')
     await add('Roti')
+    await openPlate()
     await userEvent.click(screen.getByRole('button', { name: text.plate.remove('Oats') }))
 
     const plate = screen.getByRole('region', { name: text.plate.title })
@@ -792,6 +882,7 @@ describe('LogPicker plate', () => {
   it('asks before closing even while an amount is being changed', async () => {
     const { onClose, add } = renderPlate()
     await add('Oats')
+    await openPlate()
     await userEvent.click(screen.getByRole('button', { name: text.plate.edit('Oats') }))
     await userEvent.click(screen.getByRole('button', { name: text.picker.close }))
 

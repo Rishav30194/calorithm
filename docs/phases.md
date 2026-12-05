@@ -1914,7 +1914,7 @@ iPhone check passed
 
 ## Phase 26 — Adding food
 
-**Status:** In progress (2026-12-04): PR 1 merged (#102, 0.44.0)
+**Status:** In progress (2026-12-04): PR 1 merged (#102, 0.44.0), PR 2 built
 
 **Goal:** find, size, and log a food in as few taps as today or fewer, with less on screen.
 
@@ -1984,6 +1984,25 @@ iPhone check passed
   scrolled; **Sources** has a chevron that turns when open, and a built-in food's amount
   step shows it too. Not covered yet: the plate shows built-in values without **Sources**;
   PR 2's plate view adds it.
+- PR 2 (0.45.0): `amountText` moved from `LogDay.tsx` to `src/ui/log/amount.ts`, so the
+  picker's rows and the log's word an amount the same way. Every row reads amount, kcal, and
+  protein ("80 g · 300 kcal · 10 g protein", "2 × piece · 220 kcal · 7 g protein"); recipes
+  start with "Recipe · 1 serving"; a quick pick whose food isn't loaded shows its amount
+  alone. Built-in rows lose the weight in brackets, as the log's do ("1 × medium"). The plate
+  is a bar in the sheet's footer: "Plate, 2 items" over its kcal and protein, a button that
+  opens the plate's own view, and **Log all**. The plate view (back is **Back to search**)
+  lists each item with the same wording, **Change**, and **Remove**, the total, and
+  **Sources** while a built-in food is on it; it goes back to the list when emptied.
+  Changing an amount hides the bar, so **Log all** can't skip the change being typed, and
+  its back is **Back to the plate** when it came from there. The question before dropping
+  the plate replaces the bar, and closing no longer moves the user back to the list. The bar
+  is named by its content ("Plate, 2 items 300 kcal · 10 g protein"): an `aria-label` that
+  joined the lines with a comma failed axe's visible-text rule, and a hidden comma between
+  them read as "items , 300" in Chromium, since an `sr-only` element is a block there. The
+  log's rows from phase 25 use hidden commas the same way, so their Chromium names likely
+  read "Oats , 80 g ,"; unchanged here. Browser tests open the plate from the bar before
+  using **Change** (2) and press **Log all** in the sheet; the recent-foods test checks a
+  row's wording. The gallery adds `log-picker-plate-open`. First-load JavaScript 194.3 kB.
 
 ## Phase 27 — Forms, foods, and settings
 
