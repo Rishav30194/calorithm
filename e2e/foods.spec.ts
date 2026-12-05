@@ -56,9 +56,12 @@ test('a food can be created, edited, archived, and restored', async ({ page }) =
 
   await search(page, 'Search foods', name)
   const row = page.getByRole('link', { name: new RegExp(`^${name}`) })
-  await expect(row).toContainText('40 g · 150 kcal · 5 g protein · 27 g carbs · 2.5 g fat')
+  // A row shows the serving, kcal, and protein (phase 27); carbs and fat are in the editor.
+  await expect(row).toContainText('40 g · 150 kcal · 5 g protein')
 
   await row.click()
+  await expect(page.getByLabel('Carbs per serving (g)')).toHaveValue('27')
+  await expect(page.getByLabel('Fat per serving (g)')).toHaveValue('2.5')
   await page.getByLabel('kcal per serving').fill('160')
   await page.getByRole('button', { name: 'Save' }).click()
   await search(page, 'Search foods', name)
@@ -71,7 +74,9 @@ test('a food can be created, edited, archived, and restored', async ({ page }) =
   await search(page, 'Search foods', name)
   await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveCount(0)
 
-  await page.getByLabel('Show archived').check()
+  const filter = page.getByRole('group', { name: 'Foods to show' })
+  await filter.locator('label', { hasText: /^Archived$/ }).click()
+  await expect(filter.getByRole('radio', { name: 'Archived' })).toBeChecked()
   await page.getByRole('link', { name: new RegExp(`^${name}`) }).click()
   await page.getByRole('button', { name: 'Restore' }).click()
   await expect(page.getByRole('button', { name: 'Archive' })).toBeVisible()
@@ -190,7 +195,7 @@ test('a recipe totals its ingredients', async ({ page }) => {
   await page.getByRole('button', { name: 'Save' }).click()
   await search(page, 'Search recipes', porridge)
   await expect(page.getByRole('link', { name: new RegExp(`^${porridge}`) })).toContainText(
-    'Makes 4 · 91 kcal · 3.4 g protein · 14.7 g carbs · 2.2 g fat a serving',
+    '1 serving · 91 kcal · 3.4 g protein',
   )
 })
 

@@ -9,6 +9,7 @@ import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { CatalogList } from './CatalogList'
 import { FoodEditor } from './FoodEditor'
 import { RecipeEditor } from './RecipeEditor'
+import { foodRowDetail, recipeRowDetail } from './rows'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
 beforeAll(() => {
@@ -389,16 +390,56 @@ describe('CatalogList', () => {
     { id: 'b', name: 'Butter', archived: true, detail: '10 g', href: '#/log/foods/b' },
   ]
   const props = { text: strings.foods }
+  const list = strings.foods
 
-  it('hides archived rows until asked, and filters by search', async () => {
+  it('shows active rows, or archived ones when chosen, without a tag on each', async () => {
     render(<CatalogList {...props} items={items} />)
-    expect(screen.queryByRole('link', { name: /Butter/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: list.active })).toBeChecked()
+    expect(screen.getByRole('link', { name: /^Oats/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Butter/ })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByLabelText(strings.foods.showArchived))
-    expect(screen.getByRole('link', { name: /Butter/ })).toHaveTextContent(strings.foods.archived)
+    await userEvent.click(screen.getByRole('radio', { name: list.archived }))
+    expect(screen.getByRole('link', { name: /^Butter/ })).toHaveTextContent('Butter10 g')
+    expect(screen.queryByRole('link', { name: /^Oats/ })).not.toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText(strings.foods.search), 'zz')
     expect(screen.getByText(strings.foods.noMatch)).toBeInTheDocument()
+  })
+
+  it('puts the search first', () => {
+    render(<CatalogList {...props} items={items} />)
+    const search = screen.getByLabelText(strings.foods.search)
+    const filter = screen.getByRole('group', { name: list.filter })
+    expect(search.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('says so when nothing is archived', async () => {
+    render(<CatalogList {...props} items={items.filter((item) => !item.archived)} />)
+    await userEvent.click(screen.getByRole('radio', { name: list.archived }))
+    expect(screen.getByText(strings.foods.noneArchived)).toBeInTheDocument()
+    expect(screen.queryByText(strings.foods.noMatch)).not.toBeInTheDocument()
+  })
+
+  it('says so when everything is archived', () => {
+    render(<CatalogList {...props} items={items.filter((item) => item.archived)} />)
+    expect(screen.getByText(strings.foods.allArchived)).toBeInTheDocument()
+    expect(screen.queryByText(strings.foods.noMatch)).not.toBeInTheDocument()
+  })
+
+  it('shows the extra matches under Active only', async () => {
+    render(<CatalogList {...props} items={items} extra={() => <p>built-in matches</p>} />)
+    expect(screen.getByText('built-in matches')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: list.archived }))
+    expect(screen.queryByText('built-in matches')).not.toBeInTheDocument()
+  })
+
+  it('shows the empty state below the search when built-in foods can be searched', () => {
+    render(<CatalogList {...props} items={[]} extra={() => null} />)
+    const search = screen.getByLabelText(strings.foods.search)
+    const empty = screen.getByText(strings.foods.empty)
+    expect(search.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // With nothing of your own, there's nothing archived to choose.
+    expect(screen.queryByRole('radio')).toBeNull()
   })
 
   it('shows the empty state', () => {
@@ -406,6 +447,22 @@ describe('CatalogList', () => {
     expect(screen.getByText(strings.foods.empty)).toBeInTheDocument()
     // Add food sits in the shell's header on this screen; Shell.test.tsx checks it there.
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+})
+
+// Phase 27: a list row is the name, then the serving, kcal, and protein, as the picker words it.
+describe('list rows', () => {
+  it('words a food by its own serving', () => {
+    expect(foodRowDetail(oats, 'en-US')).toBe('40 g · 150 kcal · 5 g protein')
+    expect(foodRowDetail({ ...oats, servingSize: 1, servingUnit: 'medium' }, 'en-US')).toBe(
+      '1 medium · 150 kcal · 5 g protein',
+    )
+  })
+
+  it('words a recipe per serving', () => {
+    const chili = { kcal: 500, proteinG: 30.5, carbsG: null, fatG: null }
+    expect(recipeRowDetail(chili, 'en-US')).toBe('1 serving · 500 kcal · 30.5 g protein')
+    expect(recipeRowDetail(chili, 'de-DE')).toBe('1 serving · 500 kcal · 30,5 g protein')
   })
 })
 

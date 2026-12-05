@@ -87,9 +87,11 @@ test('an export imported into another account brings its data across (phase 6 cr
 
   await openFoods(other)
   await other.getByLabel('Search foods').fill(name)
-  await expect(other.getByRole('link', { name: new RegExp(name) })).toContainText(
-    '40 g · 150 kcal · 5 g protein · 27 g carbs · 2.5 g fat',
-  )
+  const row = other.getByRole('link', { name: new RegExp(name) })
+  await expect(row).toContainText('40 g · 150 kcal · 5 g protein')
+  await row.click()
+  await expect(other.getByLabel('Carbs per serving (g)')).toHaveValue('27')
+  await expect(other.getByLabel('Fat per serving (g)')).toHaveValue('2.5')
   await context.close()
 })
 
