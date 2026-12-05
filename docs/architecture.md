@@ -378,10 +378,11 @@ Phases 15 and 16, decision 0034.
   (copied from Lucide with its licences, decision 0045). Components are added when a screen
   first needs one.
 - **Charts:** `src/ui/chart/` holds what the charts share (decision 0057): `ticks` for round
-  gridline values, and `useChartReadout` with `indexForKey` and `slotAt`, which make a chart
-  a slider over its days, picked by tap, sideways drag, click, or keys and announced as the
-  slider's value. The intake chart on **Progress** uses them; the weight chart joins in
-  phase 28's PR 4.
+  gridline values (with a minimum step), and `useChartReadout` with `indexForKey`, `slotAt`
+  (equal slots, for bars), and `nearestAt` (points from edge to edge, for a line), which make
+  a chart a slider over its days, picked by tap, sideways drag, click, or keys and announced
+  as the slider's value. The intake chart on **Progress** and the weight chart on **Weight**
+  (decision 0058) use them.
 - **Shell:** `src/ui/Shell.tsx` gives every route a header (title, back on inner screens, one
   action; the log route gets an empty slot that the log screen fills with its **Day
   options** menu through `HeaderAction`), the tab bar with icons, the toast region inside `<main>` (decision 0047), and

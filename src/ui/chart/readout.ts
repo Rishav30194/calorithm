@@ -28,7 +28,7 @@ export const indexForKey = (key: string, index: number, count: number): number |
   }
 }
 
-// The plot's place in the chart's viewBox, for a chart of equal slots.
+// The plot's place in the chart's viewBox.
 export type PlotBox = { width: number; left: number; right: number }
 
 // The slot under a point at `fraction` of the chart's width, for count equal slots across the
@@ -37,4 +37,12 @@ export const slotAt = (fraction: number, count: number, plot: PlotBox): number =
   const x = fraction * plot.width - plot.left
   const slot = Math.floor((x / (plot.width - plot.left - plot.right)) * count)
   return Math.min(count - 1, Math.max(0, Number.isFinite(slot) ? slot : 0))
+}
+
+// The day nearest a point at `fraction` of the chart's width, for count days placed evenly from
+// the plot's left edge to its right, as on a line chart by date.
+export const nearestAt = (fraction: number, count: number, plot: PlotBox): number => {
+  const x = fraction * plot.width - plot.left
+  const day = Math.round((x / (plot.width - plot.left - plot.right)) * (count - 1))
+  return Math.min(count - 1, Math.max(0, Number.isFinite(day) ? day : 0))
 }

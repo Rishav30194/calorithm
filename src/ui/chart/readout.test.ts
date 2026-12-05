@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { indexForKey, slotAt } from './readout'
+import { indexForKey, nearestAt, slotAt } from './readout'
 
 describe('indexForKey', () => {
   it.each([
@@ -50,6 +50,39 @@ describe('slotAt', () => {
           expect(Number.isInteger(slot)).toBe(true)
           expect(slot).toBeGreaterThanOrEqual(0)
           expect(slot).toBeLessThan(count)
+        },
+      ),
+    )
+  })
+})
+
+describe('nearestAt', () => {
+  // 5 days from 8 to 312 of 320: one every 76.
+  const plot = { width: 320, left: 8, right: 8 }
+
+  it('finds the day nearest a point across the plot', () => {
+    expect(nearestAt(0, 5, plot)).toBe(0)
+    expect(nearestAt(8 / 320, 5, plot)).toBe(0)
+    expect(nearestAt(45 / 320, 5, plot)).toBe(0)
+    expect(nearestAt(47 / 320, 5, plot)).toBe(1)
+    expect(nearestAt(160 / 320, 5, plot)).toBe(2)
+    expect(nearestAt(1, 5, plot)).toBe(4)
+  })
+
+  it('gives the only day of a one-day chart', () => {
+    expect(nearestAt(0.7, 1, plot)).toBe(0)
+  })
+
+  it('always gives a day in range', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: -2, max: 3, noNaN: true }),
+        fc.integer({ min: 1, max: 4000 }),
+        (fraction, count) => {
+          const day = nearestAt(fraction, count, plot)
+          expect(Number.isInteger(day)).toBe(true)
+          expect(day).toBeGreaterThanOrEqual(0)
+          expect(day).toBeLessThan(count)
         },
       ),
     )

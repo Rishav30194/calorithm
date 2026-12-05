@@ -2146,7 +2146,8 @@ the user's iPhone check of each PR passed
 **Status:** In progress: PR 1 (the check-in) deployed in 0.51.0 (#117) and checked on the
 user's iPhone (2026-12-05); PR 2 (this week and habits) deployed in 0.52.0 (#119) and
 checked on the user's iPhone (2026-12-05); PR 3 (the intake chart) deployed in 0.53.0 (#121) and checked
-on the user's iPhone (2026-12-05); PR 4 (the weight chart, 0.54.0) next
+on the user's iPhone (2026-12-05); PR 4 (the weight chart, 0.54.0) built, waiting for the
+user's iPhone check
 
 **Goal:** the numbers that drive the targets read at a glance.
 
@@ -2212,6 +2213,17 @@ on the user's iPhone (2026-12-05); PR 4 (the weight chart, 0.54.0) next
   color. **Show each day** is the kit's `Disclosure`. `intakeGeometry` also returns each
   gridline's height and each day's centre. The screenshot history has no check-in, so the
   gallery shows no target or maintenance line; the unit tests cover them.
+- PR 4 (0.54.0), decision 0058: `WeightChart` follows `IntakeBars`: the same slider, readout
+  line, 14 rem height, gridlines, and label column. `chartGeometry` takes the unit and also
+  returns `grid` (up to 4 lines, in the shown unit, from `ticks` with a minimum step of 0.5)
+  and `days` (each point on the trend). `nearestAt` in `src/ui/chart/readout.ts` picks the
+  nearest day, since the weight chart's days run from edge to edge. The readout starts on the
+  latest weigh-in; the picked day is a rule in the text color with a marker on the trend.
+  Weigh-ins are round-capped zero-length segments, so they stay round when the drawing
+  stretches; they draw round in Playwright's WebKit, and the iPhone check confirms Safari.
+  The drawing and every day's line are memoized per range (`dayFormatter` in `days.ts` reuses
+  one Intl formatter), so a drag over years of days stays smooth. The chart lost its panel in
+  the page's color and its top and bottom labels with units.
 
 ## Phase 29 — Polish and quality pass
 
