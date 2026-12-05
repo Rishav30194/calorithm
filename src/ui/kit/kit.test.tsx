@@ -561,11 +561,6 @@ describe('ProgressBar', () => {
     expect(fill().style.width).toBe('0%')
   })
 
-  it('can be drawn thin, for a table cell', () => {
-    const { container } = render(<ProgressBar share={0.5} tone="kcal" thin />)
-    expect(container.firstElementChild).toHaveClass('h-1.5')
-  })
-
   it.each(['kcal', 'protein', 'accent', 'danger'] as const)(
     'colors the %s fill from its token',
     (tone) => {

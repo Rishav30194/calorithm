@@ -5,6 +5,7 @@ import { calendarWeeks, type DayProgress, type HabitCount, habitCounts } from '@
 import { strings } from '@/strings'
 
 import { weekdayNames } from '../dates'
+import { Card, CardHeader } from '../kit/Card'
 import { formatDay } from '../weight/days'
 
 type Props = {
@@ -27,10 +28,10 @@ type GridProps = {
 
 // One habit as a calendar, Monday to Sunday. A done day is a filled square and the rest are
 // outlined, so the grid doesn't rest on color alone; each cell's text names the day and
-// whether it was done.
+// whether it was done. Today has a ring in the text color, which shows on a filled and an
+// empty square alike (decision 0056).
 const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps) => {
   const text = strings.progress
-  const titleId = useId()
   const byDate = new Map(days.map((day) => [day.date, day]))
   const first = days[0]?.date ?? today
   const last = days.at(-1)?.date ?? today
@@ -39,17 +40,16 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
   const dayNumber = new Intl.NumberFormat(locale)
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <h3 id={titleId} className="font-semibold">
-        {title}
-      </h3>
-      <p className="text-muted">
-        {text.habitSummary(
+    <Card as="section" label={title} className="flex flex-col gap-2">
+      <CardHeader
+        title={title}
+        level={3}
+        detail={text.habitSummary(
           formatCount(count.week, locale),
           formatCount(count.range, locale),
           formatCount(days.length, locale),
         )}
-      </p>
+      />
       <table className="w-full table-fixed text-center text-caption">
         <thead className="text-muted">
           <tr>
@@ -68,14 +68,16 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
                 const day = date === null ? undefined : byDate.get(date)
                 if (date === null || day === undefined) return <td key={name} />
                 const isDone = done(day)
+                const isToday = date === today
                 return (
                   <td key={name} className="p-0.5">
                     <span
+                      data-today={isToday ? '' : undefined}
                       className={`mx-auto flex size-9 items-center justify-center rounded-control border-2 tabular-nums ${
                         isDone
                           ? 'border-accent bg-accent text-accent-text'
                           : 'border-border text-muted'
-                      } ${date === today ? 'font-semibold underline underline-offset-2' : ''}`}
+                      } ${isToday ? 'font-semibold outline-2 outline-offset-2 outline-text' : ''}`}
                     >
                       <span aria-hidden="true">{dayNumber.format(Number(date.slice(8)))}</span>
                       <span className="sr-only">
@@ -90,7 +92,7 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
           ))}
         </tbody>
       </table>
-    </section>
+    </Card>
   )
 }
 

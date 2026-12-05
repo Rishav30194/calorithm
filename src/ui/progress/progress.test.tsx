@@ -56,8 +56,14 @@ describe('WeekProgress', () => {
     expect(tuesday).toHaveTextContent(`Tue 24${text.notLogged}`)
     expect(wednesday).toHaveAttribute('aria-current', 'date')
     expect(wednesday).toHaveTextContent('Wed 252,201 kcalof 2,000 kcal95.5 gof 140 g')
-    // A day still ahead shows only its targets.
+    // A day still ahead shows only its targets, over empty bars.
     expect(thursday).toHaveTextContent('Thu 26Target 2,000 kcalTarget 140 g')
+    const empty = thursday?.querySelectorAll<HTMLElement>('[data-fill]') ?? []
+    expect([...empty].map((fill) => fill.style.width)).toEqual(['0%', '0%'])
+    // Today's bars against its targets: 2201 / 2000, capped at full, and 95.5 / 140 = 68.21%.
+    const [kcalFill, proteinFill] = wednesday?.querySelectorAll<HTMLElement>('[data-fill]') ?? []
+    expect(kcalFill?.style.width).toBe('100%')
+    expect(proteinFill?.style.width).toMatch(/^68\.21/)
     // Hand-computed: (1800 + 2201) / 2 = 2000.5, so 2,001; (120 + 95.5) / 2 = 107.75, so 107.8.
     expect(rows().at(-1)).toHaveTextContent('Average2,001 kcalof 2,000 kcal107.8 gof 140 g')
   })
@@ -206,6 +212,21 @@ describe('HabitsView', () => {
     expect(
       screen.getByText(`${text.notMarkedComplete('Wed 25 Nov')}${text.today}`),
     ).toBeInTheDocument()
+  })
+
+  it('marks only today in each calendar, done or not', () => {
+    const { container } = render(
+      <HabitsView
+        days={habitMonth({ [today]: { weighedIn: true } })}
+        today={today}
+        locale="en-GB"
+      />,
+    )
+    const marked = [...container.querySelectorAll('[data-today]')]
+    expect(marked.map((cell) => cell.textContent)).toEqual([
+      `25${text.weighedIn('Wed 25 Nov')}${text.today}`,
+      `25${text.notMarkedComplete('Wed 25 Nov')}${text.today}`,
+    ])
   })
 
   it('counts this week and the 30 days, naming each day done or not', () => {
