@@ -2280,7 +2280,9 @@ and the user's iPhone check of each PR passed
   route), the log, weight, check-in, progress, profile, and food screens, the picker, the
   built-in matches, and the copy dialogs' counts. `EmptyState` is the muted line, with no
   button, since each empty state's action already sits beside it; the food and recipe lists,
-  the pickers, weigh-ins, the recipe's ingredients, and the intake chart use it.
-  `src/ui/theme.node.test.ts` fails on the loading text outside a `Skeleton` label written
-  on one line. The loaded screens' screenshots didn't change; the skeletons were checked by
+  the pickers and their no-match lines, weigh-ins and an empty range, the recipe's
+  ingredients, and the intake chart use it. `src/ui/theme.node.test.ts` fails on the loading
+  text, or "Loading…" written out, anywhere outside a `Skeleton`, and on a new loading string.
+  The bars use the divider color, faint on the surface in the light theme; they're
+  decorative, and the iPhone check judges whether they show enough. The loaded screens' screenshots didn't change; the skeletons were checked by
   holding back each screen's module in a development build, in both themes at 360 pixels.

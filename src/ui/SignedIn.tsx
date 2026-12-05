@@ -11,7 +11,7 @@ import {
 
 import { strings } from '@/strings'
 
-import { Skeleton } from './kit/Skeleton'
+import { Skeleton, type SkeletonLayout } from './kit/Skeleton'
 import type { FoodRoute, SettingsSection } from './routes'
 import { ScreenErrorBoundary } from './ScreenErrorBoundary'
 import { Shell } from './Shell'
@@ -56,10 +56,20 @@ const Badge = () => {
 }
 
 // The lists load as rows, the editors as fields.
-const FoodScreensLoading = ({ route }: { route: FoodRoute }) => {
-  const layout = route.screen === 'foods' || route.screen === 'recipes' ? 'list' : 'form'
-  return <Skeleton layout={layout} label={strings.loading} />
+const foodScreenLayout = (screen: FoodRoute['screen']): SkeletonLayout => {
+  switch (screen) {
+    case 'foods':
+    case 'recipes':
+      return 'list'
+    case 'food':
+    case 'recipe':
+      return 'form'
+  }
 }
+
+const FoodScreensLoading = ({ route }: { route: FoodRoute }) => (
+  <Skeleton layout={foodScreenLayout(route.screen)} label={strings.loading} />
+)
 
 type DataSection = Exclude<SettingsSection, 'account'>
 

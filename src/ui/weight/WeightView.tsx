@@ -205,7 +205,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
           <div className="flex flex-col gap-3">
             <RangePicker range={range} onChange={setRange} />
             {stats.averageKg === null ? (
-              <p className="text-muted">{text.noneInRange}</p>
+              <EmptyState message={text.noneInRange} />
             ) : (
               <p>
                 <span className="font-semibold">

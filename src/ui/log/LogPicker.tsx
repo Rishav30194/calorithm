@@ -802,7 +802,7 @@ export const LogPicker = ({
                 saved.length === 0 &&
                 builtInRows.length === 0 &&
                 // Only once the list has loaded: not while loading, nor beside its error.
-                Array.isArray(builtIn) && <p className="text-muted">{text.noMatch}</p>}
+                Array.isArray(builtIn) && <EmptyState message={text.noMatch} />}
             </>
           )}
         </>
