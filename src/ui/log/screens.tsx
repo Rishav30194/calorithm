@@ -24,6 +24,7 @@ import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
+import type { Budget } from './AmountFields'
 import { CopyDayDialog } from './CopyDayDialog'
 import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
@@ -46,6 +47,7 @@ const Picker = ({
   date,
   meal,
   opener,
+  budget,
   locale,
   units,
   onClose,
@@ -53,6 +55,7 @@ const Picker = ({
   date: string
   meal: Meal
   opener: HTMLElement
+  budget: Budget | null
   locale: string
   // Read by the day, so the profile is known before the picker opens.
   units: Units
@@ -71,6 +74,7 @@ const Picker = ({
     <LogPicker
       meal={meal}
       opener={opener}
+      budget={budget}
       picks={picks}
       foods={foods}
       recipes={recipes}
@@ -203,6 +207,8 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
     },
   )
   if (!day) return <p className="text-muted">{strings.loading}</p>
+  // Today with targets: the amount previews what's left after it (phase 26).
+  const budget = date === today && targets ? { eaten: day.total, targets } : null
 
   // Only the selected entries still on this day: one removed or moved away by a sync can't be
   // unticked, so it's left out of the count and of every action.
@@ -265,6 +271,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           date={date}
           meal={dialog.meal}
           opener={dialog.opener}
+          budget={budget}
           locale={locale}
           units={units}
           onClose={close}
@@ -305,6 +312,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           entry={dialog.entry}
           locale={locale}
           units={units}
+          budget={budget}
           onSave={(servings) => actions.changeServings(dialog.entry.id, servings)}
           onRemove={async () => {
             await actions.remove(dialog.entry.id)

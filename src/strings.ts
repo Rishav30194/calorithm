@@ -282,10 +282,15 @@ export const strings = {
       amount: (unit: string) => `Amount (${unit})`,
       unit: 'Unit',
       units: { g: 'g', oz: 'oz', ml: 'ml', 'fl oz': 'fl oz' },
+      // The unit choice's option for servings, set like the units beside it.
+      servingsUnit: 'servings',
       // One serving's weight, beside the servings field.
       perServing: (amount: string) => `1 serving is ${amount}`,
       weight: (amount: string, unit: string) => `${amount} ${unit}`,
-      preview: (nutrients: string) => `That’s ${nutrients}`,
+      // Under the amount's preview, on a day with targets (phase 26).
+      leftAfter: (kcal: string, protein: string) => `After this: ${kcal} · ${protein}`,
+      proteinLeft: (amount: string) => `${amount} protein left`,
+      proteinOver: (amount: string) => `${amount} protein over`,
       error: 'Enter servings from 0.01 to 1000, or an amount that comes to that.',
       tooLarge: 'That’s more than one entry can hold. Enter less, or log it as two entries.',
       // An entry saved before the app checked the limits, whose one serving is already past them.

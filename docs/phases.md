@@ -1914,7 +1914,7 @@ iPhone check passed
 
 ## Phase 26 — Adding food
 
-**Status:** In progress (2026-12-04): PRs 1 and 2 merged (#102 and #103, 0.44.0 and 0.45.0)
+**Status:** In progress (2026-12-04): PRs 1 and 2 merged (#102 and #103, 0.44.0 and 0.45.0), PR 3 built
 
 **Goal:** find, size, and log a food in as few taps as today or fewer, with less on screen.
 
@@ -2012,6 +2012,21 @@ iPhone check passed
   pull a screen reader to the title); the edit form's back is always **Back to the plate**.
   Kept: the bar is a hand-written button, like the log's entry rows, since no kit component
   has two lines in one button; `theme.node.test.ts` passes.
+- PR 3 (0.46.0), decision 0050: `AmountFields` is one field with the kit's
+  `SegmentedControl` beside it (**servings**, then g and oz or ml and fl oz), set level with
+  the input under the label; the hint "1 serving is 40 g" sits under the row. It starts as
+  the log row shows the food (`measured`): weighed foods in the Units setting's unit,
+  counted ones in servings, so the entry dialog and a plate item's **Change** open on the
+  row's amount. The preview: kcal and protein at heading size, carbs and fat, and on today
+  with targets "After this: … left · … protein left" (or "over"), from the summary card's
+  `leftOf`; the log screen passes `budget` (today's targets and the day's total) to the
+  picker and the entry dialog, which takes the entry's own amount off first. Plate edits
+  have no budget. New unit tests in `src/ui/log/amountFields.test.tsx` (13); the entry
+  dialog and picker tests use one field; their fixtures now carry a `serving`, as entries
+  have since phase 25. Browser tests ask for `getByLabel('Servings', { exact: true })`,
+  since Playwright matches labels case-insensitively and the option reads "servings", and
+  tap an option's label, since Playwright reports the label as intercepting `check()` on
+  the hidden radio.
 
 ## Phase 27 — Forms, foods, and settings
 

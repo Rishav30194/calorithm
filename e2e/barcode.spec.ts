@@ -100,9 +100,11 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(target?.height).toBeGreaterThanOrEqual(44)
       await expectNoAxeViolations(page)
 
-      await unit.getByRole('radio', { name: 'fl oz' }).check()
+      // The label is tapped, as a person does; the radio under it is visually hidden.
+      await unit.locator('label', { hasText: /^fl oz$/ }).click()
       await entry.getByLabel('Amount (fl oz)').fill('8')
-      await expect(entry.getByLabel('Servings')).toHaveValue('2.37')
+      await unit.locator('label', { hasText: /^servings$/ }).click()
+      await expect(entry.getByLabel('Servings', { exact: true })).toHaveValue('2.37')
       await entry.getByRole('button', { name: 'Save' }).click()
       await expect(entry).toHaveCount(0)
 
