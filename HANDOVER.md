@@ -8,34 +8,21 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-12-05, end of session): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.50.0** (tag `v0.50.0`, #114). Phases 1 to
-11 and 13 to 26 are done, each with the user's iPhone check; phase 12 waits for the user's
+11 and 13 to 27 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.50.0
 (2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 4 of 4 deployed in 0.50.0** (#114,
-   decision 0054; the deploy run passed, tag `v0.50.0`, and the live bundle serves the new
-   weight screen). PRs 1 to 3 are
-   live (0.47.0 to 0.49.0, #106, #108, #111) and passed the user's iPhone checks. PR 4 makes
-   the weight screen a trend card (trend, 7-day change, range choice, average, and chart),
-   then the weigh-in as one row (weight, a **Today** day button that opens the date field,
-   **Save**), then **Weigh-ins** by month over the whole history (latest month open, closed
-   months draw no rows, a save opens its month; the range no longer widens). The user chose
-   the trend card first (2026-12-05). A typed weight asks before leaving; a picked day alone
-   doesn't (decision 0054). `/code-review` (medium) found four issues and a reminder about
-   this file: the day button couldn't close the field after a day error, a day error stayed
-   after a valid day, and the label touched the input (no `gap-y-1`), all fixed with tests; the
-   picked day not asking before leaving is intended. `npm run check:full` passed on
-   2026-12-05 after `npm run db:reset` (202 browser tests: 186 passed, 16 skipped).
-   `/security-review` isn't needed: no auth, sync, or import code changed. Before and after
-   screenshots: the screen at 360 pixels went from 2,774 to about 1,360 pixels tall; the new
-   `weight-day` shot shows the open day field.
-   **Next:** the user's iPhone check (the day button and date wheel, months opening, asking before leaving
-   with a typed weight), and then a docs PR marks phase 27 done (its last two acceptance
-   criteria: the renamed browser tests and asking before leaving, both passing in
-   `check:full`). Browser tests open the day field through the button named `Day: …` before
+0. **Now: phase 28 (check-in and progress visuals), not started.** Phase 27 (forms, foods,
+   and settings) is done (2026-12-05): four PRs, 0.47.0 to 0.50.0 (#106, #108, #111, #114,
+   decisions 0051 to 0054), each passing the user's iPhone check; the last was the weight
+   screen (a trend card, a one-row weigh-in with a **Today** day button, and weigh-ins by
+   month). **Next:** in a new session, on a new branch from `main`, read phase 28's scope in
+   `docs/phases.md`, run `npm run screenshots`, and propose a plan (PRs, versions from
+   0.51.0, files, and tests) for the user's approval before any code, as phase 27's plan was.
+   Browser tests open the day field through the button named `Day: …` before
    filling **Day**. A form that stays shown after its save runs it through
    `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
    `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves the last
@@ -47,7 +34,7 @@ with that.
    statement wherever its values show. Run `npm run screenshots` before and after each UI PR.
    The session-start hook names phase 12 as current, since it picks the first phase not
    done; phase 12 stays on hold, so read this item instead.
-1. **How the UI work goes** (phases 23 to 26 done; 27 to 29 left, all planned in
+1. **How the UI work goes** (phases 23 to 27 done; 28 and 29 left, all planned in
    `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
    returns focus to an `opener` passed in, since Safari doesn't focus a tapped button, and
    takes a `view` so focus moves to its title when a view change removes the focused
@@ -76,10 +63,10 @@ with that.
    Changes to `.github/workflows/` need the user's approval. Other open items, for the user
    to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
    when the subscription arrives.
-3. Phases done in recent sessions, for reference: 27 is in progress (PR 1, 0.47.0, #106,
+3. Phases done in recent sessions, for reference: 27 (forms, foods, and settings, done 2026-12-05: PR 1, 0.47.0, #106,
    decision 0051: kit form pieces and asking before leaving a changed form; PR 2, 0.48.0,
    decision 0052: settings as sections; PR 3, 0.49.0, #111, decision 0053: active or
-   archived lists; PR 4, 0.50.0, decision 0054: the weight screen), 26 (adding food, 0.44.0 to 0.46.0, #102
+   archived lists; PR 4, 0.50.0, #114, decision 0054: the weight screen), 26 (adding food, 0.44.0 to 0.46.0, #102
    to #104, decisions 0049 and 0050; the plate bar hides while a source panel is open, a
    change from the scope that the user's iPhone check accepted), 25 (the log screen, 0.41.0 to 0.43.0,
    #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,
