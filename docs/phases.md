@@ -2143,7 +2143,7 @@ the user's iPhone check of each PR passed
 
 ## Phase 28 — Check-in and progress visuals
 
-**Status:** Not started
+**Status:** In progress: PR 1 (the check-in, 0.51.0) built
 
 **Goal:** the numbers that drive the targets read at a glance.
 
@@ -2165,6 +2165,32 @@ the user's iPhone check of each PR passed
 - [ ] Each chart's value readout works by touch, mouse, and keyboard, and is announced.
 - [ ] Charts read correctly in both themes and at 200% text size.
 - [ ] Empty, partial, and full histories each show sensibly.
+
+**Plan (approved 2026-12-05):** four PRs, then a docs PR to mark the phase done.
+1. 0.51.0: the check-in (decision 0055): the targets as the main card, the estimate with a
+   small up or down label, the goal as a line from where the goal began (option A, the
+   user's choice: the trend at the earliest check-in in the latest unbroken run with the
+   current goal weight) with the trend marked, **How this was worked out** as a disclosure,
+   and the export reminder as a quiet card.
+2. 0.52.0: progress, this week, as day rows with kcal and protein bars against each day's
+   target, days ahead dimmed; the habit grids in kit cards with today outlined.
+3. 0.53.0: the intake chart, taller, with labelled gridlines, the target and maintenance
+   lines, and a value readout by touch, mouse, and keyboard that's announced; the shared
+   pieces (`src/ui/chart/`: gridline values and the readout hook) land here.
+4. 0.54.0: the weight chart with the same gridlines and readout.
+
+**Implementation notes:**
+- PR 1 (0.51.0), decision 0055: `goalStart` in `src/domain/goal.ts` (a run ends at another
+  goal weight, none, or a check-in not heading for the goal), and `CheckinState` gains
+  `goalStart` for the shown check-in (the ready one, else the latest). `GoalLine` in
+  `src/ui/checkin/` draws the line from `goalShare.ts` (`lineShare`, `bandShare`; the band
+  takes the line's middle 60%), hidden from screen readers, with "Started from a trend
+  weight of … at the … check-in." under it. The estimate's change is a label with an arrow
+  (Lucide's `arrow-up`, `arrow-down`, and `minus`, from lucide-static 1.87.0), and how it was
+  worked out sits in the kit's new `Disclosure`. The kit's `Card` takes `as="aside"` for the
+  export reminder, which keeps its name **Your data**. `npm run screenshots` adds
+  `checkin-text-200`, `progress-text-200`, and `weight-text-200`, each screen at 200% text;
+  at that size the tab bar's labels overlap, which phase 29's text-size work covers.
 
 ## Phase 29 — Polish and quality pass
 

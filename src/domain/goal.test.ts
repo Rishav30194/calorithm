@@ -4,8 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { addDays, daysBetween } from './dates'
 import {
   effectiveRate,
+  type GoalCheckin,
+  type GoalMode,
   goalAhead,
+  goalModes,
   goalPreview,
+  goalStart,
   maintenanceBand,
   planGoal,
   projectedGoalDate,
@@ -315,6 +319,109 @@ describe('effectiveRate', () => {
         const kcal = Math.round(maintenance + (rate * 7700) / 7)
         expect(Math.abs(effectiveRate(kcal, maintenance) - rate)).toBeLessThanOrEqual(0.01)
       }),
+    )
+  })
+})
+
+describe('goalStart', () => {
+  const point = (
+    date: string,
+    targetWeightKg: number | null,
+    trendWeightKg: number,
+    goalMode: GoalMode | null = targetWeightKg === null ? null : 'toward_goal',
+  ): GoalCheckin => ({ date, goalMode, targetWeightKg, trendWeightKg })
+
+  it('is the shown check-in itself when it starts the goal', () => {
+    expect(goalStart(point('2026-11-21', 75, 82), [])).toEqual({
+      date: '2026-11-21',
+      trendWeightKg: 82,
+    })
+  })
+
+  it('is the earliest check-in in the latest run with the same goal weight', () => {
+    const earlier = [
+      point('2026-10-24', 75, 84.5),
+      point('2026-11-14', 75, 82.6),
+      point('2026-10-31', 72, 84),
+      point('2026-11-07', 75, 83.2),
+    ]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)).toEqual({
+      date: '2026-11-07',
+      trendWeightKg: 83.2,
+    })
+  })
+
+  it('ends a run at a check-in with no goal weight', () => {
+    const earlier = [point('2026-11-07', 75, 83.2), point('2026-11-14', null, 82.6)]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)).toEqual({
+      date: '2026-11-21',
+      trendWeightKg: 82,
+    })
+  })
+
+  // Heading for the same weight again after reaching it starts a new run.
+  it('ends a run at a check-in that had reached the goal or was keeping a weight', () => {
+    const earlier = [
+      point('2026-10-03', 75, 90),
+      point('2026-10-31', 75, 74.9, 'goal_reached'),
+      point('2026-11-07', 75, 76.2, 'returning'),
+      point('2026-11-14', 75, 77),
+    ]
+    expect(goalStart(point('2026-11-21', 75, 76.8), earlier)).toEqual({
+      date: '2026-11-14',
+      trendWeightKg: 77,
+    })
+  })
+
+  it('compares goal weights in whole hundredths, as stored', () => {
+    const earlier = [point('2026-11-14', 75.000_000_1, 82.6)]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)?.date).toBe('2026-11-14')
+  })
+
+  it('ignores check-ins dated on or after the shown one', () => {
+    const earlier = [point('2026-11-21', 75, 90), point('2026-11-28', 75, 81)]
+    expect(goalStart(point('2026-11-21', 75, 82), earlier)?.trendWeightKg).toBe(82)
+  })
+
+  it('is null without a goal weight, or unless heading for the goal', () => {
+    expect(goalStart(point('2026-11-21', null, 82), [point('2026-11-14', null, 83)])).toBeNull()
+    expect(goalStart(point('2026-11-21', 75, 75.2, 'maintaining'), [])).toBeNull()
+  })
+
+  it('is the start of the run that ends at the shown check-in, and no earlier', () => {
+    const day = fc.integer({ min: 0, max: 200 }).map((n) => addDays('2026-01-01', n))
+    const checkin = fc.record({
+      date: day,
+      goalMode: fc.constantFrom(null, ...goalModes),
+      targetWeightKg: fc.constantFrom(null, 72, 75),
+      trendWeightKg: weightKg,
+    })
+    fc.assert(
+      fc.property(
+        // One check-in a day, as stored.
+        fc.uniqueArray(checkin, { selector: (c) => c.date }),
+        checkin,
+        (earlier, shown) => {
+          const start = goalStart(shown, earlier)
+          const inRun = (c: GoalCheckin) =>
+            c.goalMode === 'toward_goal' && c.targetWeightKg === shown.targetWeightKg
+          if (shown.targetWeightKg === null || shown.goalMode !== 'toward_goal') {
+            expect(start).toBeNull()
+            return
+          }
+          if (start === null) throw new Error('expected a start')
+          const before = earlier.filter((c) => c.date < shown.date)
+          const inside = before.filter((c) => c.date >= start.date)
+          expect(inside.every(inRun)).toBe(true)
+          // The start's trend is that check-in's, and the one before it isn't in the run.
+          const at = start.date === shown.date ? shown : before.find((c) => c.date === start.date)
+          expect(at?.trendWeightKg).toBe(start.trendWeightKg)
+          const previous = before
+            .filter((c) => c.date < start.date)
+            .sort((a, b) => b.date.localeCompare(a.date))[0]
+          if (previous !== undefined) expect(inRun(previous)).toBe(false)
+        },
+      ),
     )
   })
 })

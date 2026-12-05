@@ -47,6 +47,26 @@ const Icon = ({ children }: { children: ReactNode }) => (
   </svg>
 )
 
+export const ArrowUpIcon = () => (
+  <Icon>
+    <path d="m5 12 7-7 7 7" />
+    <path d="M12 19V5" />
+  </Icon>
+)
+
+export const ArrowDownIcon = () => (
+  <Icon>
+    <path d="M12 5v14" />
+    <path d="m19 12-7 7-7-7" />
+  </Icon>
+)
+
+export const MinusIcon = () => (
+  <Icon>
+    <path d="M5 12h14" />
+  </Icon>
+)
+
 export const PlusIcon = () => (
   <Icon>
     <path d="M5 12h14" />

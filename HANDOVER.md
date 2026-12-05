@@ -15,13 +15,19 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 28 (check-in and progress visuals), not started.** Phase 27 (forms, foods,
-   and settings) is done (2026-12-05): four PRs, 0.47.0 to 0.50.0 (#106, #108, #111, #114,
-   decisions 0051 to 0054), each passing the user's iPhone check; the last was the weight
-   screen (a trend card, a one-row weigh-in with a **Today** day button, and weigh-ins by
-   month). **Next:** in a new session, on a new branch from `main`, read phase 28's scope in
-   `docs/phases.md`, run `npm run screenshots`, and propose a plan (PRs, versions from
-   0.51.0, files, and tests) for the user's approval before any code, as phase 27's plan was.
+0. **Now: phase 28 (check-in and progress visuals), PR 1 of 4 built.** The plan (approved
+   2026-12-05) is in `docs/phases.md`: 0.51.0 the check-in, 0.52.0 this week and habits,
+   0.53.0 the intake chart with a shared value readout, 0.54.0 the weight chart. PR 1 is on
+   `feature/phase-28-checkin` (decision 0055; the user chose option A for the goal line's
+   start, the trend at the earliest check-in in the latest run with the current goal
+   weight). `/code-review` ran (one bug fixed: heading for the same weight again after
+   reaching it kept the old start; the band now reaches 3 to 1) and `npm run check:full`
+   passed (first-load 197.0 kB, +0.3 kB). **Next:** the user asks for push, PR, and merge; then the user's iPhone check of
+   0.51.0, then PR 2 on a new branch from `main`. The screenshot history writes no check-ins
+   (the script saves one through the app), so the gallery's goal line always sits at its
+   start; the unit tests cover a line part-way along. `npm run screenshots` now shoots the
+   check-in, progress, and weight screens at 200% text (`*-text-200`); there the tab bar's
+   labels overlap, left for phase 29.
    Browser tests open the day field through the button named `Day: …` before
    filling **Day**. A form that stays shown after its save runs it through
    `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
@@ -52,7 +58,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 196.7 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 197.0 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -196,7 +202,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 196.7 kB of the 250 kB budget (0.49.0, 2026-12-04, decision 0044); the log,
+- First-load JavaScript is 197.0 kB of the 250 kB budget (0.51.0, 2026-12-05, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;

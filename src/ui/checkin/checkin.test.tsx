@@ -55,11 +55,15 @@ const skipped: CheckinFields = {
   completeDaysInWeek: 2,
 }
 
-const due = (checkin: CheckinFields): CheckinState => ({
+const due = (
+  checkin: CheckinFields,
+  goalStart: CheckinState['goalStart'] = null,
+): CheckinState => ({
   latest: null,
   due: true,
   unit: 'kg',
   outcome: { kind: 'ready', checkin },
+  goalStart,
 })
 
 const setup = (state: CheckinState) => {
@@ -82,6 +86,18 @@ describe('CheckinView', () => {
     await user.click(screen.getByRole('button', { name: text.save }))
     expect(onSave).toHaveBeenCalledWith(updated)
     expect(await screen.findByRole('status')).toHaveTextContent(text.saved)
+  })
+
+  it('puts the targets in their own card and how the estimate was made behind a disclosure', () => {
+    setup(due(updated))
+    const targets = screen.getByRole('region', { name: text.targets })
+    expect(targets).toHaveTextContent('1,850 kcal')
+    expect(targets).toHaveTextContent('147.6 g')
+    const how = screen.getByText(text.adaptive('24', '28', text.trendDown('1.2 kg')))
+    const details = how.closest('details')
+    expect(details).not.toBeNull()
+    expect(details?.open).toBe(false)
+    expect(details?.querySelector('summary')).toHaveTextContent(text.howWorkedOut)
   })
 
   it('says a first estimate came from the formula', () => {
@@ -165,13 +181,14 @@ describe('CheckinView', () => {
       due: true,
       unit: 'kg',
       outcome: { kind: 'blocked', reason: 'no_weigh_ins' },
+      goalStart: null,
     })
     expect(screen.getByText(text.noWeighIns)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: text.goToWeight })).toHaveAttribute('href', '#/weight')
   })
 
   it('shows the last check-in and when the next is due, with nothing to save', () => {
-    setup({ latest: updated, due: false, unit: 'kg', outcome: null })
+    setup({ latest: updated, due: false, unit: 'kg', outcome: null, goalStart: null })
     expect(screen.getByText(text.last('21 November 2026'), { exact: false })).toBeInTheDocument()
     expect(screen.getByText(text.next('28 November 2026'), { exact: false })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.save })).toBeNull()
@@ -250,6 +267,28 @@ describe('CheckinView goal', () => {
     expect(goalText()).toHaveTextContent(text.projected('27 February 2027'))
   })
 
+  // Phase 28 (decision 0055): hand-computed, 82 kg is 2 of the 9 kg from 84 to 75 kg, 22.2%.
+  it('draws the line from where the goal began, with the trend marked, and says so', () => {
+    setup(
+      due(
+        { ...updated, goalMode: 'toward_goal', targetWeightKg: 75 },
+        { date: '2026-10-31', trendWeightKg: 84 },
+      ),
+    )
+    expect(goalText()).toHaveTextContent(text.started('84 kg', '31 October 2026'))
+    const line = screen.getByText(text.lineStart('84 kg')).closest('[aria-hidden="true"]')
+    expect(line).toHaveTextContent(text.lineGoal('75 kg'))
+    expect(line).toHaveTextContent(text.lineTrend('82 kg'))
+    const marker = screen.getByText(text.lineTrend('82 kg'))
+    expect(Number.parseFloat(marker.style.left)).toBeCloseTo(22.22, 1)
+  })
+
+  it('draws no line toward a goal without a start', () => {
+    setup(due({ ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }))
+    expect(screen.queryByText(text.lineStart('82 kg'))).toBeNull()
+    expect(goalText()).not.toHaveTextContent('Started from')
+  })
+
   // Hand-computed: the band around 80 kg is 78.8 to 81.2 kg, and 82 kg is above it.
   it('explains a slow rate back to the band, then holding inside it', () => {
     const returning = {
@@ -276,6 +315,11 @@ describe('CheckinView goal', () => {
     // Hand-computed: the band around 81 kg is 79.78 to 82.22 kg, shown with one decimal.
     expect(goalText()).toHaveTextContent(text.maintaining('82 kg', '79.8 kg', '82.2 kg'))
     expect(goalText()).not.toHaveTextContent('Projected')
+    // The line shows the band's ends and the trend inside it, and no start.
+    const line = screen.getByText(text.lineTrend('82 kg')).closest('[aria-hidden="true"]')
+    expect(line).toHaveTextContent('79.8 kg')
+    expect(line).toHaveTextContent('82.2 kg')
+    expect(line).not.toHaveTextContent('Start')
   })
 
   it('says when the goal is reached', () => {

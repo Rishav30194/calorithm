@@ -74,3 +74,4 @@ change a decision, write a new record that supersedes the old one.
 | [0052](0052-settings-as-sections.md) | Settings as sections, each saving its own fields | Accepted |
 | [0053](0053-active-or-archived-and-shorter-list-rows.md) | Active or archived, and shorter list rows | Accepted |
 | [0054](0054-weight-screen-layout.md) | Weight screen: a trend card, a one-row weigh-in, and weigh-ins by month | Accepted |
+| [0055](0055-checkin-layout-and-goal-start.md) | Check-in: the targets as the main card, and a goal line from where the goal began | Accepted |

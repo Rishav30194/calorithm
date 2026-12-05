@@ -618,6 +618,50 @@ describe('checkinState', () => {
     })
   })
 
+  it('gives where the latest check-in’s goal weight began', async () => {
+    const goal = { ...fields, goalMode: 'toward_goal', targetWeightKg: 75 } as const
+    await saveCheckin(db, time.clock, userId, { ...goal, date: '2026-10-31', targetWeightKg: 72 })
+    await saveCheckin(db, time.clock, userId, { ...goal, date: '2026-11-07', trendWeightKg: 83.4 })
+    await saveCheckin(db, time.clock, userId, { ...goal, date: '2026-11-16', trendWeightKg: 82.9 })
+    expect(await checkinState(db, userId, today)).toMatchObject({
+      due: false,
+      goalStart: { date: '2026-11-07', trendWeightKg: 83.4 },
+    })
+  })
+
+  it('gives where a ready check-in’s goal weight began, counting the saved ones', async () => {
+    await saveProfileSettings(
+      ctx(),
+      userId,
+      {
+        heightCm: 180,
+        birthDate: '1996-06-01',
+        sex: 'male',
+        activityLevel: 'moderate',
+        goalRateKgPerWeek: -0.5,
+        targetWeightKg: 75,
+      },
+      today,
+    )
+    await saveCheckin(db, time.clock, userId, {
+      ...fields,
+      date: '2026-11-14',
+      goalMode: 'toward_goal',
+      targetWeightKg: 75,
+      trendWeightKg: 83.4,
+    })
+    await setWeighIn(db, time.clock, userId, { date: '2026-09-01', kg: 80 })
+    expect(await checkinState(db, userId, today)).toMatchObject({
+      outcome: { kind: 'ready', checkin: { targetWeightKg: 75 } },
+      goalStart: { date: '2026-11-14', trendWeightKg: 83.4 },
+    })
+  })
+
+  it('gives no goal start without a goal weight', async () => {
+    await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-11-16' })
+    expect(await checkinState(db, userId, today)).toMatchObject({ goalStart: null })
+  })
+
   it('is blocked without a weigh-in', async () => {
     expect(await checkinState(db, userId, today)).toMatchObject({
       due: true,
