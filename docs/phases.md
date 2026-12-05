@@ -2143,11 +2143,8 @@ the user's iPhone check of each PR passed
 
 ## Phase 28 — Check-in and progress visuals
 
-**Status:** In progress: PR 1 (the check-in) deployed in 0.51.0 (#117) and checked on the
-user's iPhone (2026-12-05); PR 2 (this week and habits) deployed in 0.52.0 (#119) and
-checked on the user's iPhone (2026-12-05); PR 3 (the intake chart) deployed in 0.53.0 (#121) and checked
-on the user's iPhone (2026-12-05); PR 4 (the weight chart) deployed in 0.54.0 (#124), waiting
-for the user's iPhone check
+**Status:** Done (2026-12-05): deployed in 0.51.0 to 0.54.0 (#117, #119, #121, and #124),
+and the user's iPhone check of each PR passed
 
 **Goal:** the numbers that drive the targets read at a glance.
 
@@ -2164,11 +2161,18 @@ for the user's iPhone check
 - **Habits:** the two grids keep their meaning, styled with the kit; today outlined.
 
 **Acceptance criteria:**
-- [ ] Every number on these screens still comes from the same `src/domain/` functions;
-  no calculation changes.
-- [ ] Each chart's value readout works by touch, mouse, and keyboard, and is announced.
-- [ ] Charts read correctly in both themes and at 200% text size.
-- [ ] Empty, partial, and full histories each show sensibly.
+- [x] Every number on these screens still comes from the same `src/domain/` functions;
+  no calculation changes. PR 1's `goalStart` (decision 0055) only picks where the goal
+  line starts; no target, estimate, or trend changed.
+- [x] Each chart's value readout works by touch, mouse, and keyboard, and is announced
+  (unit tests on both charts' sliders, `e2e/progress.spec.ts` and `e2e/weight.spec.ts`, and
+  the user's iPhone checks with VoiceOver, 2026-12-05).
+- [x] Charts read correctly in both themes and at 200% text size (axe in both themes,
+  `npm run screenshots` including `*-text-200`). At 200% text, **This week**'s columns,
+  the habit grids, the weight ranges, and the tab bar still overflow, as before this
+  phase; phase 29's text-size work owns them.
+- [x] Empty, partial, and full histories each show sensibly (unit and browser tests for no
+  weigh-ins or logged days, a single day, and a full range; the screenshot gallery).
 
 **Plan (approved 2026-12-05):** four PRs, then a docs PR to mark the phase done.
 1. 0.51.0: the check-in (decision 0055): the targets as the main card, the estimate with a
