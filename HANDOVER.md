@@ -15,31 +15,30 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 1 of 4 merged.** The plan was
-   approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0,
-   #106, decision 0051) is live (tag `v0.47.0`): kit `TextField` (moved), `SelectField`,
-   `ChoiceGroup`, `FieldRow`, and `FormActions`; asking before leaving a changed food or
-   recipe (`src/ui/leaveGuard.tsx`); the food form's nutrients as a 2 by 2 grid.
-   **Next: PR 2 (0.48.0, settings as sections)**, to start in a new session on a new
-   branch `feature/phase-27-settings` from `main`. Before coding PR 2, read phase 27's plan item 2 and the
-   settings code: `src/ui/Shell.tsx` (`Settings`, `headerFor`), `src/ui/SignedIn.tsx`
-   (`SyncSettings`), `src/ui/routes.ts`, `src/ui/profile/` (`ProfileForm.tsx`,
-   `parse.ts`), `UnitsSetting.tsx`, `SyncPanel.tsx`, and `src/ui/backup/`, and the
-   browser tests `profile`, `account`, `backup`, `session`, and `checkin` that open
-   settings. The plan is approved, so no new approval is needed for PR 2's scope; run
-   `npm run screenshots` from the branch before the first code change. The PR 2 profile
-   split uses `ChoiceGroup`, `SelectField`, `FieldRow` (feet and inches), and
-   `useLeaveGuard` with `guardSave`; each section's save must leave other sections' fields
-   out of the changes (unit tests). The checks that span sections (a new calorie floor
-   against the saved higher-day extra, and the goal weight against today's trend) keep
-   reading the other section's saved value, as `ProfileForm` does now. The browser tests
-   need `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves
-   the last build. Rules for every UI and UX phase: no schema change, no
-   new stored data, and no change to a calculation; a phase that finds it needs one stops
-   and asks. Keep the CoFID attribution statement wherever its values show. Run
-   `npm run screenshots` before and after each UI PR. The
-   session-start hook names phase 12 as current, since it picks the first phase not done;
-   phase 12 stays on hold, so read this item instead.
+0. **Now: phase 27 (forms, foods, and settings), PR 2 of 4 merged at the user's request.** The plan
+   was approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0,
+   #106, decision 0051) is live (tag `v0.47.0`). PR 2 (0.48.0, decision 0052, settings as
+   sections) is on `feature/phase-27-settings`, committed, with `/code-review` findings fixed
+   (one nit left as is: an unknown `#/settings/<slug>` shows the list without rewriting the
+   address, as unknown log addresses do). `check:full` passed (198 browser tests, all 16
+   files). Still to do: confirm the deploy run for the merge and tag `v0.48.0`, record
+   the deploy in `docs/phases.md`, and the user's iPhone check of the settings list, each
+   section's save, the leave question on a changed section, and Account's **Delete
+   account** placement.
+   `/security-review` wasn't run: sign-out and account deletion only moved screens, with no
+   change to auth, sync, or import code. **Next after that: PR 3 (0.49.0, foods and recipes
+   lists)**, on a new branch from `main`: search first, **Active** or **Archived** as a
+   segmented choice, rows of name, then serving, kcal, and protein. Read phase 27's plan item
+   3 and `src/ui/food/` (the foods and recipes lists) first, and run `npm run screenshots`
+   from the branch before the first code change. A form that stays shown after its save runs
+   it through `guardSave(save, { staysShown: true })` (decision 0052). The browser tests
+   need `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves the
+   last build, and settings sections open through `openSettingsSection` in `e2e/helpers.ts`.
+   Rules for every UI and UX phase: no schema change, no new stored data, and no change to a
+   calculation; a phase that finds it needs one stops and asks. Keep the CoFID attribution
+   statement wherever its values show. Run `npm run screenshots` before and after each UI PR.
+   The session-start hook names phase 12 as current, since it picks the first phase not
+   done; phase 12 stays on hold, so read this item instead.
 1. **How the UI work goes** (phases 23 to 26 done; 27 to 29 left, all planned in
    `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
    returns focus to an `opener` passed in, since Safari doesn't focus a tapped button, and
@@ -70,7 +69,8 @@ with that.
    to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
    when the subscription arrives.
 3. Phases done in recent sessions, for reference: 27 is in progress (PR 1, 0.47.0, #106,
-   decision 0051: kit form pieces and asking before leaving a changed form), 26 (adding food, 0.44.0 to 0.46.0, #102
+   decision 0051: kit form pieces and asking before leaving a changed form; PR 2, 0.48.0,
+   decision 0052: settings as sections), 26 (adding food, 0.44.0 to 0.46.0, #102
    to #104, decisions 0049 and 0050; the plate bar hides while a source panel is open, a
    change from the scope that the user's iPhone check accepted), 25 (the log screen, 0.41.0 to 0.43.0,
    #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,
