@@ -213,7 +213,7 @@ describe('ExportReminder', () => {
     expect(screen.getByText(strings.exportReminder.never)).toBeVisible()
     expect(screen.getByRole('link', { name: strings.exportReminder.link })).toHaveAttribute(
       'href',
-      '#/settings',
+      '#/settings/data',
     )
   })
 

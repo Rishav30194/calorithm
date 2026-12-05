@@ -59,12 +59,42 @@ const Form = () => {
   )
 }
 
+// A form that stays shown after a save, as a settings section does: what it saved becomes
+// what it compares with.
+const StayingForm = () => {
+  const [name, setName] = useState('')
+  const [saved, setSaved] = useState('')
+  const { guardSave } = useLeaveGuard(name !== saved)
+  const save = async () => {
+    if (await guardSave(async () => true)) setSaved(name)
+  }
+  return (
+    <>
+      <label>
+        Name
+        <input value={name} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <button type="button" onClick={() => void save()}>
+        Save
+      </button>
+    </>
+  )
+}
+
 const renderShell = () =>
   render(
     <Shell
       email="seed.user@calorithm.test"
       signOut={signOut}
-      foodScreens={(route) => (route.screen === 'food' ? <Form /> : <p>Foods list</p>)}
+      foodScreens={(route) =>
+        route.screen === 'food' ? (
+          <Form />
+        ) : route.screen === 'recipe' ? (
+          <StayingForm />
+        ) : (
+          <p>Foods list</p>
+        )
+      }
       weightScreen={<p>Weight screen</p>}
     />,
   )
@@ -152,6 +182,17 @@ describe('leaving a form', () => {
     await userEvent.click(weightTab())
     expect(await screen.findByText('Weight screen')).toBeInTheDocument()
     expect(dialog()).toBeNull()
+  })
+
+  it('asks again about changes made after a save, on a form that stays shown', async () => {
+    window.location.hash = '#/log/recipes/new'
+    renderShell()
+    await userEvent.type(screen.getByLabelText('Name'), 'Oats')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.type(screen.getByLabelText('Name'), ' bran')
+
+    await userEvent.click(weightTab())
+    expect(dialog()).toBeInTheDocument()
   })
 
   it('leaves by going back after browser back, adding no history entry', async () => {

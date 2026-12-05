@@ -1,4 +1,4 @@
-import { type ChangeEvent, useId, useRef, useState } from 'react'
+import { type ChangeEvent, useRef, useState } from 'react'
 
 import type { ImportResult } from '@/data/backup/backup'
 import type { ExportFile, ImportFailure, ParseExportResult } from '@/data/backup/format'
@@ -63,7 +63,6 @@ export const BackupView = ({
   onCheck,
   onImport,
 }: Props) => {
-  const headingId = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [pending, setPending] = useState<{ text: string; file: ExportFile } | null>(null)
@@ -143,10 +142,7 @@ export const BackupView = ({
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-heading font-semibold">
-        {text.title}
-      </h2>
+    <section aria-label={text.title} className="flex flex-col gap-3">
       <p>{text.body}</p>
       {lastExportDay !== undefined && (
         <p className="text-muted">

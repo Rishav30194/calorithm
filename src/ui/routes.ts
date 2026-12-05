@@ -8,6 +8,29 @@ export const tabs = ['log', 'weight', 'checkin', 'progress', 'settings'] as cons
 
 export type Tab = (typeof tabs)[number]
 
+// Settings is a list of sections, each its own screen (phase 27).
+export const settingsSections = [
+  'profile',
+  'goal',
+  'higherDays',
+  'units',
+  'sync',
+  'data',
+  'account',
+] as const
+
+export type SettingsSection = (typeof settingsSections)[number]
+
+const sectionSlugs: Record<SettingsSection, string> = {
+  profile: 'profile',
+  goal: 'goal',
+  higherDays: 'higher-days',
+  units: 'units',
+  sync: 'sync',
+  data: 'data',
+  account: 'account',
+}
+
 // Food and recipe screens sit under the log tab. An id of null is a new row.
 export type FoodRoute =
   | { tab: 'log'; screen: 'foods' | 'recipes' }
@@ -21,6 +44,7 @@ export type Route =
   | { tab: 'checkin'; screen: 'checkin' }
   | { tab: 'progress'; screen: 'progress' }
   | { tab: 'settings'; screen: 'settings' }
+  | { tab: 'settings'; screen: 'setting'; section: SettingsSection }
 
 const tabSchema = z.enum(tabs)
 const idSchema = z.uuid()
@@ -55,6 +79,13 @@ const parseLog = ([list, id]: string[]): Route => {
   }
 }
 
+const parseSettings = ([slug]: string[]): Route => {
+  const section = settingsSections.find((name) => sectionSlugs[name] === slug)
+  return section === undefined
+    ? { tab: 'settings', screen: 'settings' }
+    : { tab: 'settings', screen: 'setting', section }
+}
+
 export const parseRoute = (hash: string): Route => {
   const [first, ...rest] = segmentsOf(hash)
   const parsed = tabSchema.safeParse(first)
@@ -69,7 +100,7 @@ export const parseRoute = (hash: string): Route => {
     case 'progress':
       return { tab, screen: 'progress' }
     case 'settings':
-      return { tab, screen: 'settings' }
+      return parseSettings(rest)
   }
 }
 
@@ -85,6 +116,8 @@ export const routeHref = (route: Route): string => {
       return `#/log/recipes/${route.id ?? 'new'}`
     case 'log':
       return route.date ? `#/log/day/${route.date}` : '#/log'
+    case 'setting':
+      return `#/settings/${sectionSlugs[route.section]}`
     default:
       return `#/${route.tab}`
   }

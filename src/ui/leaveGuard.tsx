@@ -148,9 +148,13 @@ export const useLeaveGuard = (changed: boolean) => {
   const changedNow = useRef(changed)
   const allowed = useRef(false)
 
+  // After each render, since a form that stays shown after its save compares with what it
+  // saved: it holds no changes until the next edit, which must ask again, even when it held
+  // none before the save either, as when it saved a value it filled in by itself.
   useEffect(() => {
     changedNow.current = changed
-  }, [changed])
+    if (!changed) allowed.current = false
+  })
 
   useEffect(() => registry?.register(() => changedNow.current && !allowed.current), [registry])
 

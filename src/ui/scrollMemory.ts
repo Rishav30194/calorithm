@@ -7,7 +7,7 @@ export const RESTORE_MS = 1000
 const RETRY_MS = 50
 
 // The five tabs' own screens, today's log among them. Everything else, such as Foods, an
-// editor, or the log on another day, is an inner screen and opens at the top.
+// editor, a settings section, or the log on another day, is an inner screen and opens at the top.
 export const isTopScreen = (route: Route): boolean => {
   switch (route.screen) {
     case 'log':
@@ -21,6 +21,7 @@ export const isTopScreen = (route: Route): boolean => {
     case 'recipes':
     case 'food':
     case 'recipe':
+    case 'setting':
       return false
   }
 }

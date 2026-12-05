@@ -2,10 +2,23 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { expectNoAxeViolations, profileUser, signInAs } from './helpers'
 
-const openSettings = async (page: Page) => {
-  await signInAs(page, profileUser)
-  await page.goto('./#/settings')
-  await expect(page.getByRole('heading', { name: 'Profile', level: 2 })).toBeVisible()
+const sectionTitles = {
+  profile: 'Profile',
+  goal: 'Goal and targets',
+  'higher-days': 'Higher-calorie days',
+} as const
+
+// Signs in, unless already, and opens one of the profile's settings sections.
+const openSection = async (page: Page, section: keyof typeof sectionTitles, signIn = true) => {
+  if (signIn) await signInAs(page, profileUser)
+  await page.goto(`./#/settings/${section}`)
+  await expect(page.getByRole('heading', { name: sectionTitles[section], level: 1 })).toBeVisible()
+}
+
+const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true })
+
+const saved = async (page: Page) => {
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
 }
 
 // Waits until the outbox is empty, so the saved profile reaches the server before the test ends.
@@ -40,35 +53,43 @@ test.describe('the profile form', () => {
   test.describe.configure({ mode: 'serial' })
 
   test('saves every setting, and keeps them across a reload', async ({ page }) => {
-    // A random floor, so a value left by an earlier run can't make the test pass.
+    // A random height and floor, so values left by an earlier run can't make the test pass.
+    const height = String(150 + Math.floor(Math.random() * 50))
     const floor = String(1000 + Math.floor(Math.random() * 2000))
     // The profile user has no weigh-ins, so any goal weight is accepted.
     const goal = String(55 + Math.floor(Math.random() * 20))
-    await openSettings(page)
+    await openSection(page, 'profile')
 
-    await page.getByLabel('Height (cm)').fill('172.5')
+    await page.getByLabel('Height (cm)').fill(height)
     await page.getByLabel('Birth date').fill('1990-04-12')
     await page.getByRole('radio', { name: 'Female' }).check()
     await page.getByRole('radio', { name: /^Light/ }).check()
+    await saveButton(page).click()
+    await saved(page)
+
+    await openSection(page, 'goal', false)
     await page.getByRole('radio', { name: 'Lose weight' }).check()
     await page.getByLabel('Amount a week (kg)').fill('0.4')
     await page.getByLabel('Goal weight (kg)').fill(goal)
     await page.getByLabel('Protein (g per kg of body weight)').selectOption('2')
     await page.getByLabel('Calorie floor (kcal)').fill(floor)
-    await page.getByRole('button', { name: 'Save profile' }).click()
-    await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
+    await saveButton(page).click()
+    await saved(page)
     await waitForSync(page)
 
     await page.reload()
-    await expect(page.getByLabel('Height (cm)')).toHaveValue('172.5')
-    await expect(page.getByLabel('Birth date')).toHaveValue('1990-04-12')
-    await expect(page.getByRole('radio', { name: 'Female' })).toBeChecked()
-    await expect(page.getByRole('radio', { name: /^Light/ })).toBeChecked()
     await expect(page.getByRole('radio', { name: 'Lose weight' })).toBeChecked()
     await expect(page.getByLabel('Amount a week (kg)')).toHaveValue('0.4')
     await expect(page.getByLabel('Goal weight (kg)')).toHaveValue(goal)
     await expect(page.getByLabel('Protein (g per kg of body weight)')).toHaveValue('2')
     await expect(page.getByLabel('Calorie floor (kcal)')).toHaveValue(floor)
+
+    // Saving the goal left the profile section's values as saved.
+    await openSection(page, 'profile', false)
+    await expect(page.getByLabel('Height (cm)')).toHaveValue(height)
+    await expect(page.getByLabel('Birth date')).toHaveValue('1990-04-12')
+    await expect(page.getByRole('radio', { name: 'Female' })).toBeChecked()
+    await expect(page.getByRole('radio', { name: /^Light/ })).toBeChecked()
   })
 
   // Phase 19: higher-calorie days reach the server and come back.
@@ -77,13 +98,13 @@ test.describe('the profile form', () => {
     // A random day and extra, so values left by an earlier run can't make the test pass.
     const day = days[Math.floor(Math.random() * 7)] ?? 'Saturday'
     const extra = String(100 + Math.floor(Math.random() * 800))
-    await openSettings(page)
+    await openSection(page, 'higher-days')
 
     for (const name of days) await page.getByRole('checkbox', { name }).uncheck()
     await page.getByRole('checkbox', { name: day }).check()
     await page.getByLabel('Extra kcal on each of these days').fill(extra)
-    await page.getByRole('button', { name: 'Save profile' }).click()
-    await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
+    await saveButton(page).click()
+    await saved(page)
     await waitForSync(page)
 
     await page.reload()
@@ -94,45 +115,79 @@ test.describe('the profile form', () => {
 
   test('a new device shows the saved profile, not defaults', async ({ page, browser }) => {
     const floor = String(1000 + Math.floor(Math.random() * 2000))
-    await openSettings(page)
+    await openSection(page, 'goal')
     await page.getByLabel('Calorie floor (kcal)').fill(floor)
-    await page.getByRole('button', { name: 'Save profile' }).click()
-    await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
+    await saveButton(page).click()
+    await saved(page)
     await waitForSync(page)
 
     // A fresh context has no local database, like a second device.
     const other = await browser.newContext()
     const fresh = await other.newPage()
-    await openSettings(fresh)
+    await openSection(fresh, 'goal')
     await expect(fresh.getByLabel('Calorie floor (kcal)')).toHaveValue(floor)
     await other.close()
   })
 
   test('names a value the database would refuse, and saves nothing', async ({ page }) => {
-    await openSettings(page)
+    await openSection(page, 'goal')
     await page.getByLabel('Calorie floor (kcal)').fill('800')
-    await page.getByRole('button', { name: 'Save profile' }).click()
+    await saveButton(page).click()
     await expect(page.getByText('Enter a whole number from 1000 to 3000.')).toBeVisible()
     await expect(page.getByRole('main').getByRole('status')).toHaveText('')
   })
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`the settings screen in the ${colorScheme} theme`, () => {
+  test.describe(`the settings screens in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('has no axe violations, with the form’s errors showing', async ({ page }) => {
-      await openSettings(page)
+    test('have no axe violations, with the forms’ errors showing', async ({ page }) => {
+      await signInAs(page, profileUser)
+      await page.goto('./#/settings')
+      await expect(page.getByRole('link', { name: /^Account/ })).toBeVisible()
+      await expectNoAxeViolations(page)
+      for (const [slug, title] of [
+        ['units', 'Units'],
+        ['sync', 'Sync'],
+        ['data', 'Your data'],
+        ['account', 'Account'],
+      ] as const) {
+        await page.goto(`./#/settings/${slug}`)
+        await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+        await expectNoAxeViolations(page)
+      }
+
+      // Nothing is saved: each form shows an error instead.
+      await openSection(page, 'profile', false)
       await expectNoAxeViolations(page)
       await page.getByLabel('Height (cm)').fill('20')
-      await page.getByRole('button', { name: 'Save profile' }).click()
+      await saveButton(page).click()
       await expect(page.getByText('Enter a height from 100 to 250 cm.')).toBeVisible()
       await expectNoAxeViolations(page)
-      // The higher-calorie days section, open with an error; nothing is saved.
+
+      // The height typed is unsaved, so going back asks first.
+      await page.getByRole('link', { name: 'Back to settings' }).click()
+      await expect(page.getByRole('dialog', { name: 'Leave without saving?' })).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', { name: 'Leave' }).click()
+      await page.getByRole('link', { name: /^Goal and targets/ }).click()
+      await expect(page.getByRole('heading', { name: 'Goal and targets', level: 1 })).toBeVisible()
+      await page.getByLabel('Calorie floor (kcal)').fill('800')
+      await saveButton(page).click()
+      await expect(page.getByText('Enter a whole number from 1000 to 3000.')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('link', { name: 'Back to settings' }).click()
+      await page.getByRole('button', { name: 'Leave' }).click()
+      await page.getByRole('link', { name: /^Higher-calorie days/ }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Higher-calorie days', level: 1 }),
+      ).toBeVisible()
       const saturday = page.getByRole('checkbox', { name: 'Saturday' })
       if (!(await saturday.isChecked())) await saturday.check()
       await page.getByLabel('Extra kcal on each of these days').fill('9999')
-      await page.getByRole('button', { name: 'Save profile' }).click()
+      await saveButton(page).click()
       await expect(page.getByText('Enter a whole number from 1 to 5000.')).toBeVisible()
       await expectNoAxeViolations(page)
     })

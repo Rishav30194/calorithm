@@ -51,11 +51,11 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
             href={routeHref(
               noWeighIns
                 ? { tab: 'weight', screen: 'weight' }
-                : { tab: 'settings', screen: 'settings' },
+                : { tab: 'settings', screen: 'setting', section: 'profile' },
             )}
             className="self-start"
           >
-            {noWeighIns ? text.goToWeight : text.goToSettings}
+            {noWeighIns ? text.goToWeight : text.goToProfile}
           </ButtonLink>
         </>
       )

@@ -1,15 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { restoreDeleteMeUser, serverRowsOf } from './database'
-import { deleteMeUser, expectNoAxeViolations, importUser, signInAs } from './helpers'
-
-const openSettings = async (page: Page) => {
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Settings' })
-    .click()
-  await expect(page.getByRole('heading', { name: 'Sync' })).toBeVisible()
-}
+import {
+  deleteMeUser,
+  expectNoAxeViolations,
+  importUser,
+  openSettingsSection,
+  signInAs,
+} from './helpers'
 
 const localDatabases = (page: Page): Promise<string[]> =>
   page.evaluate(async () => (await indexedDB.databases()).flatMap((db) => db.name ?? []))
@@ -30,10 +28,11 @@ test.describe('deleting the account', () => {
     await page.getByLabel(/^Weight \(/).fill('80')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText(/^Saved\./)).toBeVisible()
-    await openSettings(page)
+    await openSettingsSection(page, 'Sync')
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
     expect(serverRowsOf(deleteMeUser.id)).toBeGreaterThan(1)
 
+    await openSettingsSection(page, 'Account')
     await page.getByRole('button', { name: 'Delete account' }).click()
     await deleteDialog(page).getByLabel('Password').fill('Not-The-Password-1')
     await deleteDialog(page).getByRole('button', { name: 'Delete account' }).click()
@@ -60,14 +59,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test('has no axe violations, and Cancel deletes nothing', async ({ page }) => {
       await signInAs(page, importUser)
-      await openSettings(page)
+      await openSettingsSection(page, 'Account')
       await page.getByRole('button', { name: 'Delete account' }).click()
       await expect(deleteDialog(page)).toBeVisible()
       await expectNoAxeViolations(page)
 
       await deleteDialog(page).getByRole('button', { name: 'Cancel' }).click()
       await expect(deleteDialog(page)).toHaveCount(0)
-      await expect(page.getByRole('heading', { name: 'Sync' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible()
     })
   })
 }

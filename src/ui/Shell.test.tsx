@@ -33,7 +33,52 @@ const renderShell = (signOut: SignOutControls) =>
 
 describe('Shell settings', () => {
   beforeEach(() => {
+    window.location.hash = '#/settings/account'
+  })
+
+  it('lists every section as a link, with the email under Account', () => {
     window.location.hash = '#/settings'
+    renderShell(controls({ step: 'idle' }))
+    const main = screen.getByRole('main')
+    const sections = strings.settings.sections
+    const names = within(main)
+      .getAllByRole('link')
+      .map((link) => link.textContent)
+    expect(names).toEqual([
+      `${sections.profile.title}${sections.profile.detail}`,
+      `${sections.goal.title}${sections.goal.detail}`,
+      `${sections.higherDays.title}${sections.higherDays.detail}`,
+      `${sections.units.title}${sections.units.detail}`,
+      `${sections.sync.title}${sections.sync.detail}`,
+      `${sections.data.title}${sections.data.detail}`,
+      `${sections.account.title}seed.user@calorithm.test`,
+    ])
+    expect(within(main).getByRole('link', { name: /^Higher-calorie days/ })).toHaveAttribute(
+      'href',
+      '#/settings/higher-days',
+    )
+    expect(screen.queryByRole('button', { name: strings.deleteAccount.open })).toBeNull()
+  })
+
+  it('draws each other section from the signed-in app', () => {
+    window.location.hash = '#/settings/units'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        settings={(section) => <p>Section {section}</p>}
+      />,
+    )
+    expect(screen.getByText('Section units')).toBeInTheDocument()
+  })
+
+  it('puts Delete account last, after sign-out', () => {
+    renderShell(controls({ step: 'idle' }))
+    const buttons = within(screen.getByRole('main')).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      strings.settings.signOut,
+      strings.deleteAccount.open,
+    ])
   })
 
   it('starts sign-out', async () => {
@@ -63,7 +108,7 @@ describe('Shell settings', () => {
 
 describe('Sign-out warning', () => {
   beforeEach(() => {
-    window.location.hash = '#/settings'
+    window.location.hash = '#/settings/account'
   })
 
   it('says how many changes would be lost', () => {
@@ -168,6 +213,20 @@ describe('Shell header', () => {
       strings.recipes.editor.editTitle,
       strings.recipes.editor.back,
       '#/log/recipes',
+      null,
+    ],
+    [
+      '#/settings/goal',
+      strings.settings.sections.goal.title,
+      strings.settings.back,
+      '#/settings',
+      null,
+    ],
+    [
+      '#/settings/account',
+      strings.settings.sections.account.title,
+      strings.settings.back,
+      '#/settings',
       null,
     ],
   ])('names %s and links back', (hash, title, back, backHref, action) => {

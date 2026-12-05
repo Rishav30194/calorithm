@@ -60,7 +60,7 @@ const waitForSync = async (page: Page) => {
 // check-in is due. Returns that day.
 const openOnDueDay = async (page: Page): Promise<string> => {
   await signInAs(page, checkinUser)
-  await page.goto('./#/settings')
+  await page.goto('./#/settings/sync')
   await expect(page.getByText(/^Last synced/)).toBeVisible({ timeout: 15_000 })
   const latest = await latestCheckinDate(page)
   const today = latest === null ? FIRST_DAY : addDays(latest, 7)
@@ -70,12 +70,12 @@ const openOnDueDay = async (page: Page): Promise<string> => {
 }
 
 const fillProfile = async (page: Page) => {
-  await page.goto('./#/settings')
+  await page.goto('./#/settings/profile')
   await page.getByLabel('Height (cm)').fill('175')
   await page.getByLabel('Birth date').fill('1990-04-12')
   await page.getByRole('radio', { name: 'Male', exact: true }).check()
   await page.getByRole('radio', { name: /^Moderate/ }).check()
-  await page.getByRole('button', { name: 'Save profile' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('main').getByRole('status').first()).toHaveText('Saved.')
 }
 
@@ -160,11 +160,11 @@ test.describe('the weekly check-in', () => {
     await weighIn(page, today)
     // Enough complete days that the week updates, not skips, and takes the new mode.
     for (let days = 1; days <= 4; days++) await markComplete(page, addDays(today, -days))
-    await page.goto('./#/settings')
+    await page.goto('./#/settings/goal')
     await page.getByRole('radio', { name: 'Keep my weight' }).check()
     // Every weigh-in is 80 kg, so the trend is too.
     await expect(page.getByLabel('Weight to keep (kg)')).toHaveValue('80')
-    await page.getByRole('button', { name: 'Save profile' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('main').getByRole('status').first()).toHaveText('Saved.')
 
     await page.goto('./#/checkin')

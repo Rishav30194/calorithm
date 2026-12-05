@@ -552,8 +552,8 @@ export const strings = {
     noWeighIns: 'Weigh in first: the check-in needs at least one weigh-in.',
     goToWeight: 'Go to Weight',
     profileIncomplete:
-      'Fill in your height, birth date, sex, and activity in Settings: the first estimate needs them.',
-    goToSettings: 'Go to Settings',
+      'Fill in your height, birth date, sex, and activity in your profile: the first estimate needs them.',
+    goToProfile: 'Go to Profile',
   },
 
   targets: {
@@ -611,13 +611,13 @@ export const strings = {
     protein: 'Protein (g per kg of body weight)',
     calorieFloor: 'Calorie floor (kcal)',
     calorieFloorHint: 'Your calorie target never goes below this.',
-    higherDays: 'Higher-calorie days',
+    higherDays: 'Days that get more',
     higherDaysHint:
       'Eat more on the days you pick. The other days get less, so the week’s total stays the same. Protein stays the same every day.',
     higherExtra: 'Extra kcal on each of these days',
     week: 'Your week',
     weekLater: 'Each day’s target shows here after your first check-in.',
-    save: 'Save profile',
+    save: 'Save',
     saved: 'Saved.',
     failed: 'Couldn’t save that. Try again.',
     offline: 'Can’t save the profile until this device has synced once. Connect and try again.',
@@ -646,6 +646,11 @@ export const strings = {
         `With your calorie floor, each of these days can get up to ${max} more.`,
       calorieDaysNone:
         'Your target is at your calorie floor, so no day can give up any kcal. Pick no days, or lower the floor.',
+      // A new floor checked against the saved higher-calorie days, set in their own section.
+      calorieFloorDays: (max: string) =>
+        `At this floor, each higher-calorie day can get up to ${max} more. Lower their extra in Higher-calorie days first.`,
+      calorieFloorDaysNone:
+        'At this floor, no day can give up any kcal. Pick no higher-calorie days first, or keep a lower floor.',
     },
   },
 
@@ -701,6 +706,18 @@ export const strings = {
   },
 
   settings: {
+    // Each section is its own screen (phase 27); the account's detail is the email.
+    sections: {
+      profile: { title: 'Profile', detail: 'Height, birth date, sex, and activity' },
+      goal: { title: 'Goal and targets', detail: 'Goal weight, protein, and calorie floor' },
+      higherDays: { title: 'Higher-calorie days', detail: 'More kcal on the days you pick' },
+      units: { title: 'Units', detail: 'Kilograms or pounds' },
+      sync: { title: 'Sync', detail: 'What has synced and what’s waiting' },
+      data: { title: 'Your data', detail: 'Export and import' },
+      account: { title: 'Account' },
+    },
+    back: 'Back to settings',
+    deleteHint: 'Deletes your account and everything in it, from the server and this device.',
     signedInAs: 'Signed in as',
     signOut: 'Sign out',
     signingOut: 'Signing out…',

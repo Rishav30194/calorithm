@@ -210,8 +210,8 @@ checked by the table's Zod schema. It turns off the library's own read retries (
 `src/data/DataProvider.tsx` opens the signed-in user's database and runs the engine. Screens
 use its hooks (`useSyncStatus`, `useOutbox`, `useUnits`, `useSetUnits`, `useDiscard`) and the
 food hooks in `src/data/foodHooks.ts`, and never see Dexie or the Supabase client. The header shows a sync badge when something needs
-attention; Settings shows the last sync, changes waiting, and refused changes with
-**Discard**.
+attention; Settings' **Sync** section shows the last sync, changes waiting, and refused changes
+with **Discard**.
 
 ### Schema versions
 
@@ -235,7 +235,7 @@ A phone can stay offline for weeks with outbox entries in an old shape. To stay 
   security does the rest.
 - Sign-ups are off in the dashboard while there's one user. `PLAN.md`, "Before friends join",
   replaces this with invite codes.
-- **Delete account** on the settings screen signs in again with the password, then calls
+- **Delete account**, last on Settings' **Account** section, signs in again with the password, then calls
   `public.delete_account()`. The function deletes the auth user, and every user table's
   `on delete cascade` removes the rows, only when the JWT's `amr` claim shows a password
   sign-in in the last 5 minutes (decision 0023). The app then deletes this device's database
@@ -274,7 +274,7 @@ the result in `checkins` when you save it. Decision 0021 holds the rules.
 - **Import:** `importData` gives rows new ids when the file comes from another account, then
   writes each row newer than this device's copy, with its outbox entry, in one transaction.
   Rows keep the file's `client_updated_at`, so the server's trigger also keeps newer edits.
-- **Screens:** **Your data** on the settings screen exports and imports, asking before an
+- **Screens:** Settings' **Your data** section exports and imports, asking before an
   import with the file's export date and item count. The check-in screen shows a reminder once
   the last export from this device is more than 30 days old, or, on a device that never
   exported, once its oldest log entry or weigh-in is (`src/domain/backup.ts`).

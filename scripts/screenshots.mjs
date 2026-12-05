@@ -143,6 +143,13 @@ const run = async (browser, scheme) => {
     ['checkin', '#/checkin'],
     ['progress', '#/progress'],
     ['settings', '#/settings'],
+    ['settings-profile', '#/settings/profile'],
+    ['settings-goal', '#/settings/goal'],
+    ['settings-higher-days', '#/settings/higher-days'],
+    ['settings-units', '#/settings/units'],
+    ['settings-sync', '#/settings/sync'],
+    ['settings-data', '#/settings/data'],
+    ['settings-account', '#/settings/account'],
   ]) {
     await shot(`${name}-first-screen`, () => open(hash), false)
     await shot(name, () => open(hash))

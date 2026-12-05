@@ -3,17 +3,26 @@ import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { useToday } from '../useToday'
+import { GoalForm } from './GoalForm'
+import { HigherDaysForm } from './HigherDaysForm'
 import { ProfileForm } from './ProfileForm'
+import type { ProfileSection } from './parse'
 
-// Loaded on demand from the settings screen, keeping the form out of the first-load bundle.
-export const ProfileSettingsScreen = ({ locale }: { locale: string }) => {
+// Loaded on demand from a settings section, keeping the forms out of the first-load bundle.
+export const ProfileSettingsScreen = ({
+  section,
+  locale,
+}: {
+  section: ProfileSection
+  locale: string
+}) => {
   const today = useToday()
   const state = useProfileView()
   const save = useSaveProfile()
   const plan = useWeekPlan()
   const basis = useGoalBasis(today)
-  // The week plan sets the extra's limit and the basis the goal preview, so the form waits for
-  // both as for the profile.
+  // The week plan sets the extra's and the floor's limits and the basis the goal preview, so
+  // the forms wait for both as for the profile.
   if (plan === undefined || basis === undefined)
     return <p className="text-muted">{strings.loading}</p>
   switch (state.kind) {
@@ -21,29 +30,33 @@ export const ProfileSettingsScreen = ({ locale }: { locale: string }) => {
       return <p className="text-muted">{strings.loading}</p>
     case 'unavailable':
       return (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-heading font-semibold">{strings.profile.title}</h2>
+        <div className="flex flex-col gap-2">
           <p role="alert">
             {state.reason === 'offline' ? strings.profile.unavailable : strings.sync.signedOut}
           </p>
           <Button onClick={state.retry} className="self-start">
             {strings.profile.retry}
           </Button>
-        </section>
+        </div>
       )
-    case 'ready':
+    case 'ready': {
       // A unit change remounts the form, so text typed in the old unit is dropped.
-      return (
-        <ProfileForm
-          key={state.view.unit}
-          settings={state.view.settings}
-          unit={state.view.unit}
-          today={today}
-          locale={locale}
-          plan={plan}
-          basis={basis}
-          onSave={save}
-        />
-      )
+      const key = state.view.unit
+      const props = {
+        settings: state.view.settings,
+        unit: state.view.unit,
+        today,
+        locale,
+        onSave: save,
+      }
+      switch (section) {
+        case 'profile':
+          return <ProfileForm key={key} {...props} />
+        case 'goal':
+          return <GoalForm key={key} {...props} plan={plan} basis={basis} />
+        case 'higherDays':
+          return <HigherDaysForm key={key} {...props} plan={plan} />
+      }
+    }
   }
 }

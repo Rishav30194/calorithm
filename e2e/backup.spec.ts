@@ -2,19 +2,19 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, type Page, test } from '@playwright/test'
 
-import { expectNoAxeViolations, importUser, seedUser, signInAs } from './helpers'
+import {
+  expectNoAxeViolations,
+  importUser,
+  openSettingsSection,
+  seedUser,
+  signInAs,
+} from './helpers'
 
 // Rows stay in the local database between runs, so every name is unique to its test run.
 const unique = (name: string) =>
   `${name} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
-const openSettings = async (page: Page) => {
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Settings' })
-    .click()
-  await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible()
-}
+const openSettings = (page: Page) => openSettingsSection(page, 'Your data')
 
 const yourData = (page: Page) => page.getByRole('region', { name: 'Your data' })
 
@@ -81,6 +81,8 @@ test('an export imported into another account brings its data across (phase 6 cr
     .getByRole('button', { name: 'Import' })
     .click()
   await expect(yourData(other).getByRole('status')).toContainText('Imported.')
+  // The import's rows are already waiting in the outbox, so this can't show before they go.
+  await openSettingsSection(other, 'Sync')
   await expect(other.getByText('Everything is synced')).toBeVisible({ timeout: 30_000 })
 
   await openFoods(other)
