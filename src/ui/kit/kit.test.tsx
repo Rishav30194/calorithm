@@ -423,6 +423,20 @@ describe('LinkRow', () => {
     expect(row).toHaveAttribute('href', '#/settings/units')
     expect(row).toHaveTextContent('Kilograms or pounds')
     expect(row.className).toMatch(/\bmin-h-14\b/)
+    // Wraps by default, so a detail such as the account's email shows in full.
+    expect(screen.getByText('Units').className).not.toMatch(/\btruncate\b/)
+  })
+
+  it('keeps each line to one when asked, with the full text still in its name', () => {
+    const long = 'A very long food name that would wrap at 360 pixels wide'
+    render(
+      <ul>
+        <LinkRow title={long} detail="40 g" href="#/log/foods/a" oneLine />
+      </ul>,
+    )
+    expect(screen.getByRole('link', { name: new RegExp(`^${long}`) })).toBeInTheDocument()
+    expect(screen.getByText(long).className).toMatch(/\btruncate\b/)
+    expect(screen.getByText('40 g').className).toMatch(/\btruncate\b/)
   })
 })
 

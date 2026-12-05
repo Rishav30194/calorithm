@@ -1,10 +1,9 @@
 import { type CatalogFood, searchCatalog } from '@/data/catalog/search'
 import type { CatalogState } from '@/data/logHooks'
-import { formatAmount } from '@/domain/format'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { ListRow } from '../kit/ListRow'
-import { macroText } from '../macros'
+import { foodRowDetail } from './rows'
 
 type Props = {
   // Undefined until the first search asks for the list.
@@ -59,10 +58,7 @@ export const BuiltInMatches = ({
               <ListRow
                 key={item.id}
                 title={item.name}
-                detail={strings.foods.detail(
-                  strings.foods.serving(formatAmount(item.servingSize, locale), item.servingUnit),
-                  macroText(item, locale),
-                )}
+                detail={foodRowDetail(item, locale)}
                 onClick={() => onPick(item)}
                 disabled={busy}
               />

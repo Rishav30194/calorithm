@@ -2040,7 +2040,7 @@ iPhone check passed
 
 ## Phase 27 — Forms, foods, and settings
 
-**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106; PR 2 deployed in 0.48.0, #108, iPhone check passed)
+**Status:** In progress (plan approved 2026-12-04; PR 1 of 4 deployed in 0.47.0, #106; PR 2 deployed in 0.48.0, #108, iPhone check passed; PR 3, 0.49.0, built)
 
 **Goal:** short screens where each form does one job.
 
@@ -2113,6 +2113,17 @@ iPhone check passed
   Profile (**Go to Profile**) and the export reminder opens Your data. Tallest section at
   360 by 780: Goal and targets, 990 pixels (`npm run screenshots`, which now shoots each
   section).
+- PR 3 (0.49.0), decision 0053: `CatalogList` puts the search first, then **Active** or
+  **Archived** as a `SegmentedControl` (shown once you have a food or recipe of your own),
+  each showing only its own rows; built-in matches show under **Active** only. An empty view
+  says "No archived foods." or "All your foods are archived." (recipes alike), and a search
+  under **Active** that matches archived items says so. Rows are the kit's `LinkRow` with the
+  new `oneLine`, which cuts the title and detail short with an ellipsis (the settings list
+  still wraps, for the email).
+  `src/ui/food/rows.ts` words the detail as the log picker does: a food's saved serving, then
+  its kcal and protein; a recipe as `1 serving · …`. Built-in matches (the foods list and the
+  ingredient picker) use the food wording too. Carbs, fat, and a recipe's servings now show
+  only in the editors; the foods and backup browser tests read carbs and fat from the editor.
 
 ## Phase 28 — Check-in and progress visuals
 

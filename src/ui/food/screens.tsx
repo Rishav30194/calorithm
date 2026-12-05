@@ -8,18 +8,16 @@ import {
   useRecipeActions,
   useRecipes,
 } from '@/data/foodHooks'
-import type { FoodView } from '@/data/foods'
 import { useCatalog } from '@/data/logHooks'
-import { formatAmount } from '@/domain/format'
 import { strings } from '@/strings'
 
-import { macroText } from '../macros'
 import { type FoodRoute, routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { BuiltInMatches } from './BuiltInMatches'
 import { CatalogList } from './CatalogList'
 import { FoodEditor } from './FoodEditor'
 import { RecipeEditor } from './RecipeEditor'
+import { foodRowDetail, recipeRowDetail } from './rows'
 
 const foodsHref = routeHref({ tab: 'log', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'log', screen: 'recipes' })
@@ -48,12 +46,6 @@ const useGoWhileShown = () => {
   }, [])
 }
 
-const foodDetail = (food: FoodView, locale: string) =>
-  strings.foods.detail(
-    strings.foods.serving(formatAmount(food.servingSize, locale), food.servingUnit),
-    macroText(food, locale),
-  )
-
 const Foods = ({ locale }: { locale: string }) => {
   const foods = useFoods()
   const actions = useFoodActions()
@@ -63,7 +55,7 @@ const Foods = ({ locale }: { locale: string }) => {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   if (!foods) return <Loading />
-  // Archived copies count too: they're in your list behind Show archived, so the same item
+  // Archived copies count too: they're in your list under Archived, so the same item
   // isn't offered twice.
   const copied = new Set(foods.flatMap((food) => (food.catalogId ? [food.catalogId] : [])))
   // A built-in item becomes one of your foods and opens for checking against your pack.
@@ -82,13 +74,13 @@ const Foods = ({ locale }: { locale: string }) => {
         id: food.id,
         name: food.name,
         archived: food.archived,
-        detail: foodDetail(food, locale),
+        detail: foodRowDetail(food, locale),
         href: routeHref({ tab: 'log', screen: 'food', id: food.id }),
       }))}
       onSearch={(query) => {
         if (query.trim() !== '') setSearched(true)
       }}
-      extra={(query, shown) => (
+      extra={(query, own) => (
         <>
           {failed && (
             <p role="alert" className="text-danger">
@@ -100,7 +92,7 @@ const Foods = ({ locale }: { locale: string }) => {
             query={query}
             copied={copied}
             locale={locale}
-            ownMatches={shown}
+            ownMatches={own}
             noMatch={strings.foods.noMatch}
             busy={busy}
             onRetry={catalog.retry}
@@ -122,10 +114,7 @@ const Recipes = ({ locale }: { locale: string }) => {
         id: recipe.id,
         name: recipe.name,
         archived: recipe.archived,
-        detail: strings.recipes.detail(
-          strings.recipes.makes(formatAmount(recipe.servings, locale)),
-          strings.recipes.perServing(macroText(recipe.perServing, locale)),
-        ),
+        detail: recipeRowDetail(recipe.perServing, locale),
         href: routeHref({ tab: 'log', screen: 'recipe', id: recipe.id }),
       }))}
     />

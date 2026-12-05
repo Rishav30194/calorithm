@@ -72,3 +72,4 @@ change a decision, write a new record that supersedes the old one.
 | [0050](0050-one-amount-field-with-a-unit-choice.md) | One amount field with a unit choice | Accepted |
 | [0051](0051-asking-before-leaving-a-changed-form.md) | Asking before leaving a changed form | Accepted |
 | [0052](0052-settings-as-sections.md) | Settings as sections, each saving its own fields | Accepted |
+| [0053](0053-active-or-archived-and-shorter-list-rows.md) | Active or archived, and shorter list rows | Accepted |

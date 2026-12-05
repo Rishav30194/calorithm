@@ -15,22 +15,30 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 27 (forms, foods, and settings), PR 2 of 4 deployed and checked.** The plan
-   was approved 2026-12-04 and is in `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0,
-   #106, decision 0051) and PR 2 (0.48.0, #108, decision 0052, settings as sections) are
-   live (tag `v0.48.0`; the deploy run passed and the live bundle serves the new screens).
-   One `/code-review` nit was left as is: an unknown `#/settings/<slug>` shows the list
-   without rewriting the address, as unknown log addresses do. The user's iPhone check of
-   PR 2 passed (2026-12-04): the settings list, a save in each profile section, the leave
-   question on a changed section, and where **Delete account** sits. `/security-review` wasn't run for
-   PR 2: sign-out and account deletion only moved screens, with no change to auth, sync, or
-   import code. **Next: PR 3 (0.49.0, foods and recipes lists)**, in a new session, on a new branch from `main`: search first, **Active** or **Archived** as a
-   segmented choice, rows of name, then serving, kcal, and protein. Read phase 27's plan item
-   3 and `src/ui/food/` (the foods and recipes lists) first, and run `npm run screenshots`
-   from the branch before the first code change. A form that stays shown after its save runs
-   it through `guardSave(save, { staysShown: true })` (decision 0052). The browser tests
-   need `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves the
-   last build, and settings sections open through `openSettingsSection` in `e2e/helpers.ts`.
+0. **Now: phase 27 (forms, foods, and settings), PR 3 of 4 built on
+   `feature/phase-27-lists`, not yet pushed.** The plan was approved 2026-12-04 and is in
+   `docs/phases.md` under phase 27 ("Plan"). PR 1 (0.47.0, #106, decision 0051) and PR 2
+   (0.48.0, #108, decision 0052, settings as sections) are live, and PR 2 passed the user's
+   iPhone check. PR 3 (0.49.0, decision 0053) makes the foods and recipes lists search first,
+   then **Active** or **Archived**, with rows of name, then serving, kcal, and protein (a
+   recipe reads `1 serving · …`; the user chose per serving). `/code-review` (medium) found
+   three issues, all fixed in the branch's second commit: an archived match under **Active**
+   now says so, only one empty message shows, and `LinkRow` cuts lines short only with
+   `oneLine`, so the settings email still wraps. Three nits are left as is: the built-in
+   copy's failure alert hides under **Archived** (it belongs to the built-in rows, which show
+   under **Active** only), the search stays when switching filters (decision 0053), and recipe
+   rows no longer show how many servings a recipe makes (decision 0053). `npm run check:full`
+   passed on 2026-12-04 after `npm run db:reset`. **Next:** the user asks for push, PR, and
+   merge; after the deploy, the user's iPhone check of both lists (the filter, a long name,
+   an archived food found from **Active**). Then PR 4 (0.50.0, the weight screen), on a new
+   branch from `main`: read phase 27's plan item 4 and `src/ui/weight/` first, and run `npm
+   run screenshots` before the first code change. `/security-review` isn't needed for PR 3:
+   no auth, sync, or import code changed. A form that stays shown after its save runs it
+   through `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
+   `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves the last
+   build, and settings sections open through `openSettingsSection` in `e2e/helpers.ts`. A
+   segmented choice's option is selected in browser tests through its `label`, since the
+   radio is visually hidden and `check()` times out on it.
    Rules for every UI and UX phase: no schema change, no new stored data, and no change to a
    calculation; a phase that finds it needs one stops and asks. Keep the CoFID attribution
    statement wherever its values show. Run `npm run screenshots` before and after each UI PR.
@@ -54,7 +62,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 196.6 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 196.7 kB used; about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -67,7 +75,8 @@ with that.
    when the subscription arrives.
 3. Phases done in recent sessions, for reference: 27 is in progress (PR 1, 0.47.0, #106,
    decision 0051: kit form pieces and asking before leaving a changed form; PR 2, 0.48.0,
-   decision 0052: settings as sections), 26 (adding food, 0.44.0 to 0.46.0, #102
+   decision 0052: settings as sections; PR 3, 0.49.0, decision 0053: active or archived
+   lists), 26 (adding food, 0.44.0 to 0.46.0, #102
    to #104, decisions 0049 and 0050; the plate bar hides while a source panel is open, a
    change from the scope that the user's iPhone check accepted), 25 (the log screen, 0.41.0 to 0.43.0,
    #98 to #100, decision 0048), 23 (design foundation, 0.35.0 to 0.37.0, #90 to #93,
@@ -197,7 +206,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 196.6 kB of the 250 kB budget (0.48.0, 2026-12-04, decision 0044); the log,
+- First-load JavaScript is 196.7 kB of the 250 kB budget (0.49.0, 2026-12-04, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;
