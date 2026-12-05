@@ -265,7 +265,7 @@ export const Shell = (props: Props) => {
                   <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current=page]:bg-surface">
                     <TabIcon />
                   </span>
-                  <span className="@max-[19rem]:sr-only">{strings.tabs[name]}</span>
+                  <span className="@max-[17.5rem]:sr-only">{strings.tabs[name]}</span>
                 </a>
               </li>
             )

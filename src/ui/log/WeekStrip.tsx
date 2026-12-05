@@ -65,10 +65,10 @@ export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
               <span className={day.date === today ? 'font-semibold text-accent' : 'text-muted'}>
                 {/* The short name, or one letter at large text; screen readers always get the
                     short name. */}
-                <span aria-hidden="true" className="@max-[20rem]:hidden">
+                <span aria-hidden="true" className="@max-[16rem]:hidden">
                   {names[weekday]}
                 </span>
-                <span aria-hidden="true" className="hidden @max-[20rem]:inline">
+                <span aria-hidden="true" className="hidden @max-[16rem]:inline">
                   {letters[weekday]}
                 </span>
                 <span className="sr-only">{names[weekday]}</span>

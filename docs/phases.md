@@ -2310,17 +2310,21 @@ mark the phase done.
   for touch devices whose Safari knows it (`@supports` and `@media (hover: none)`), with
   line height 1.5 and a Biome suppression (it reads the keyword as a family), and keeps
   fields at `max(1rem, 16px)`. Container queries: the tab bar's labels become screen reader
-  only below 19 rem; the week strip's rings take `w-full max-w-9` and the names one letter
-  below 20 rem (both visible forms hidden from screen readers, with the short name always
+  only below 17.5 rem; the week strip's rings take `w-full max-w-9` and the names one letter
+  below 16 rem (both visible forms hidden from screen readers, with the short name always
   spoken); `FieldRow` stacks below 16 rem; the log's day title drops to body size, without
-  side padding, below 12 rem. `SegmentedControl` wraps by default (and the amount's unit
-  choice); `ScreenHeader` keeps back and title together (`basis-24`) and wraps the action;
+  side padding, below 12 rem. `SegmentedControl` wraps by default, and the amount's row wraps its
+  unit choice under the input; stacked `FieldRow` fields sit 1 rem apart; `ScreenHeader` keeps back and title together (`basis-24`) and wraps the action;
   `CardHeader` wraps its actions (`basis-40`); `Choice` and the log's complete checkbox
   don't shrink; the account's email and a wrapping `LinkRow` detail use `wrap-anywhere`.
   The only change at normal text: **Very active**'s radio had been shrinking on **Profile**
-  and no longer does. `e2e/text-size.spec.ts` checks seven screens at 17, 23, and 32-pixel
-  root text (content inside its padding, no overlapping controls, tab labels, or week
-  rings; sticky and fixed layers skipped), and, on the phone, icons-only tabs and one-letter
-  days that still say their names; `npm run screenshots` shoots every screen at 200% text.
+  and no longer does. `e2e/text-size.spec.ts` checks eight screens and the picker at 16, 17,
+  19, 21, 23, and 32-pixel root text (content inside its padding, the header and dialogs
+  inside their edges, no overlapping controls, tab labels, or week rings; sticky and fixed
+  layers skipped; each screen waits for its own content), and, on the phone, labels and
+  short names at 17 pixels on 320 and 360-pixel screens, icons-only tabs, and one-letter
+  days that still say their names; `npm run screenshots` shoots every screen and the amount
+  sheet at 200% text. `/code-review` caught the first thresholds (19 and 20 rem) switching
+  at the default text size on narrow phones, and the ring check matching nothing.
   Unverified until the iPhone check: the size each setting gives, the Accessibility sizes,
   and whether a home-screen app follows the setting.

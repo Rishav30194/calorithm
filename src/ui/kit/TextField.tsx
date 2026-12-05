@@ -47,7 +47,12 @@ export const TextField = ({
     .filter(Boolean)
     .join(' ')
   return (
-    <div className={inRow ? 'row-span-4 grid min-w-0 grid-rows-subgrid' : 'flex flex-col gap-1'}>
+    // In a row, the field keeps its own small gaps when the row stacks with wider ones.
+    <div
+      className={
+        inRow ? 'row-span-4 grid min-w-0 grid-rows-subgrid gap-y-1' : 'flex flex-col gap-1'
+      }
+    >
       <label htmlFor={id} className={inRow ? 'row-start-1 self-end font-medium' : 'font-medium'}>
         {label}
       </label>
@@ -97,6 +102,8 @@ export const TextField = ({
 // one label or hint wraps and the other doesn't. At large text they stack (decision 0061).
 export const FieldRow = ({ children }: { children: ReactNode }) => (
   <div className="@container">
-    <div className="grid grid-cols-2 gap-x-3 gap-y-1 @max-[16rem]:grid-cols-1">{children}</div>
+    <div className="grid grid-cols-2 gap-x-3 gap-y-1 @max-[16rem]:grid-cols-1 @max-[16rem]:gap-y-4">
+      {children}
+    </div>
   </div>
 )

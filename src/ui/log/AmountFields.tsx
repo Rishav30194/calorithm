@@ -132,9 +132,10 @@ export const AmountFields = ({
   return (
     <div className="flex flex-col gap-3">
       {/* Ends level, so the unit choice stays beside the input when a narrow label wraps; the
-          error and hint go under the row for the same reason. */}
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1">
+          error and hint go under the row for the same reason. At large text the unit choice
+          wraps under the input (decision 0061). */}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 basis-24">
           <TextField
             label={unit === 'servings' ? text.servings : text.amount(text.units[unit])}
             value={value}
@@ -157,7 +158,7 @@ export const AmountFields = ({
             ]}
             value={unit}
             onChange={choose}
-            className="flex shrink-0 flex-wrap items-center gap-1"
+            className="flex flex-wrap items-center gap-1"
           />
         )}
       </div>

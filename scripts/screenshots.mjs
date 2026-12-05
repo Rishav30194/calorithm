@@ -293,6 +293,16 @@ const run = async (browser, scheme) => {
     },
     false,
   )
+  // The amount sheet's unit choice, which the browser test's user has no food to open.
+  await shot(
+    'log-picker-amount-text-200',
+    async () => {
+      await pickerFor('Dinner')
+      await textAt200()
+      await page.getByRole('dialog').getByRole('button', { name: /^Oats/ }).first().click()
+    },
+    false,
+  )
 
   await context.close()
 }

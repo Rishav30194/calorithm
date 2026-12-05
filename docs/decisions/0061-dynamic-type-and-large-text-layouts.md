@@ -31,15 +31,22 @@ open); the user's iPhone check settles them.
   17 pixels) makes everything about 6% larger.
 - **Layouts switch by width in rem**, through Tailwind's container queries (`@container`
   and `@max-[…rem]:`): a width in rem shrinks as text grows, so normal text never triggers
-  them. The tab bar shows icons only below 19 rem, its labels kept for screen readers (the
-  user's choice); the week strip's rings share the width and its names drop to one letter
-  below 20 rem; paired fields stack below 16 rem; the day title drops to body size below
+  them. The tab bar shows icons only below 17.5 rem, its labels kept for screen readers
+  (the user's choice); the week strip's rings share the width and its names drop to one
+  letter below 16 rem; paired fields stack below 16 rem; the day title drops to body size below
   12 rem. Elsewhere, wrapping does it: segmented choices wrap, a screen header's action and
   a card header's actions wrap under the title, and an email breaks anywhere. Radios and
   checkboxes no longer shrink.
-- `e2e/text-size.spec.ts` loads the log, check-in, foods, new food, settings, profile, and
-  account screens with the root at 17, 23, and 32 pixels, and fails when anything in the
-  content crosses its padding, two controls overlap, or tab labels or week rings overlap.
+  The thresholds keep labels and short day names at Apple's default text (17 pixels) on a
+  320-pixel Display Zoom screen, and switch from about 21 pixels on a 360-pixel one; a
+  segmented choice's row and the amount's unit choice wrap too.
+- `e2e/text-size.spec.ts` loads the log, check-in, foods, new food, settings, profile,
+  account, and data screens and the picker with the root at 16, 17, 19, 21, 23, and 32
+  pixels, and fails when anything in the content crosses its padding, anything in the header
+  or a dialog crosses its edges, two controls overlap, or tab labels or week rings overlap;
+  it also checks that 17-pixel text keeps the labels and short names at 320 and 360 pixels.
+  The amount sheet isn't in it (its user has no food that opens one); the screenshot gallery
+  shows it at 200%.
 
 ## Alternatives
 

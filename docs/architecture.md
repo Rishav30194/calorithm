@@ -370,7 +370,7 @@ Phases 15 and 16, decision 0034.
   `font: -apple-system-body` on `html`, for touch devices only; fields stay at 16 pixels or
   more. Components switch layout by their width in rem through container queries, or wrap,
   so large text never overflows (decision 0061); `e2e/text-size.spec.ts` checks the screens
-  at 17, 23, and 32-pixel text.
+  at 16 to 32-pixel text.
 - **Motion:** entrances only (decision 0060): sheets, dialogs, menus, toasts, and backdrops
   play a keyframe from `src/index.css` when they appear, and leave at once. Every animation
   and transition class sits behind `motion-safe:`, so reduced motion turns them all off;
