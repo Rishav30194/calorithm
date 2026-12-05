@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.56.0** (tag `v0.56.0`, #130). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.57.0** (tag `v0.57.0`, #132). Phases 1 to
 11 and 13 to 28 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.54.0
@@ -16,7 +16,7 @@ a nutrition label log one serving without the amount step (decision 0031); the u
 with that.
 
 0. **Now: phase 29 (polish and quality pass), PR 3 (0.57.0, text size, decision 0061)
-   built on `feature/phase-29-text-size`, not pushed.** The plan grew to six PRs
+   deployed (#132, 2026-12-05).** The plan grew to six PRs
    (2026-12-05, the user's approval): PR 3 follows the iPhone's text size (Dynamic Type)
    and holds the shared layouts at large text, with icons-only tabs when labels don't fit
    (the user's choice); PR 4 does progress and weight. Unverified until the user's iPhone
@@ -35,8 +35,7 @@ with that.
    passed and `/code-review` ran (5 of 6 findings fixed; a dialog reopened after Chrome's
    second Escape replays its entrance, accepted in decision 0060). Browser tests that measure
    a size or run axe inside a dialog must wait for `entrancesDone` (`e2e/helpers.ts`) first;
-   `expectNoAxeViolations` does it itself. Next: push, open the PR, and merge PR 3 when
-   asked, the user's iPhone check of 0.57.0 at several text sizes (Settings, Display &
+   `expectNoAxeViolations` does it itself. Next: the user's iPhone check of 0.57.0 at several text sizes (Settings, Display &
    Brightness, Text Size, and Accessibility, Larger Text), then PR 4 (progress and weight at
    large text). Each PR's plan still
    waits for the user's yes. The random `ticks` failure found in PR 1 is fixed (#129: the
