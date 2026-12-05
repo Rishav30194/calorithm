@@ -22,7 +22,9 @@ with that.
    2026-12-05) and passed the user's iPhone check; the user chose option A for the goal
    line's start, the trend at the earliest check-in in the latest run heading for the current
    goal weight. PR 2 (this week and habits, 0.52.0, decision 0056) is built on
-   `feature/phase-28-this-week-and-habits`. **Next:** push and the PR when the user asks, then
+   `feature/phase-28-this-week-and-habits` (two commits; `/code-review` found five, four
+   fixed, and the habit card titles sharing the **Habits** heading's size kept, since the
+   cards group them; say so in the PR). **Next:** push and the PR when the user asks, then
    the user's iPhone check of 0.52.0 (the week card, dimmed days ahead with empty bars,
    today's band, habit cards, today's ring), then PR 3 (the intake chart) on a new branch.
    At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as

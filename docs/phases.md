@@ -2196,8 +2196,9 @@ user's iPhone (2026-12-05); PR 2 (this week and habits, 0.52.0) built
   `CardHeader` holding the average line, and stays a table. Bars are the kit's full-height
   `ProgressBar`; a day ahead takes the muted color with its targets over empty bars, and
   today's cells sit on `bg-bg` as a band. Each habit grid is a kit card; today's square
-  carries `data-today` and a ring (`outline-2 outline-offset-2 outline-text`). At 200% text
-  both views still overflow a 360-pixel screen, as before; phase 29 owns that layout.
+  carries `data-today` and a ring (`outline-2 outline-offset-2 outline-text`). The kit's
+  `ProgressBar` lost its `thin` option, which had no other use. At 200% text both views
+  still overflow a 360-pixel screen, as before; phase 29 owns that layout.
 
 ## Phase 29 — Polish and quality pass
 
