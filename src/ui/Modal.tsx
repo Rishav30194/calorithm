@@ -40,7 +40,7 @@ export const Modal = ({ title, onClose, children, action }: Props) => {
         const dialog = ref.current
         if (mounted.current && dialog && !dialog.open) dialog.showModal()
       }}
-      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-raised p-4 text-text backdrop:bg-bg/80"
+      className="m-auto flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto rounded-card border border-border bg-raised p-4 text-text backdrop:bg-bg/80 motion-safe:animate-dialog-in motion-safe:backdrop:animate-fade-in"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id={titleId} className="text-heading font-semibold">

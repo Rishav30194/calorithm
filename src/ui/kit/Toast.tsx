@@ -23,12 +23,13 @@ export const useToast = (): Toast => useContext(ToastContext)
 // next to what failed, and a toast never holds a button: it's gone after a few seconds, so it
 // can't be the only way to undo or retry anything.
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
-  const [message, setMessage] = useState<string | null>(null)
+  // Counted so each message, even the same text again, remounts and plays its entrance.
+  const [message, setMessage] = useState<{ text: string; count: number } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const show = useCallback((next: string) => {
     if (timer.current !== null) clearTimeout(timer.current)
-    setMessage(next)
+    setMessage((current) => ({ text: next, count: (current?.count ?? 0) + 1 }))
     timer.current = setTimeout(() => {
       timer.current = null
       setMessage(null)
@@ -52,7 +53,12 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
         className="pointer-events-none fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex justify-center"
       >
         {message !== null && (
-          <p className="rounded-card bg-text px-4 py-3 font-medium text-bg shadow-lg">{message}</p>
+          <p
+            key={message.count}
+            className="rounded-card bg-text px-4 py-3 font-medium text-bg shadow-lg motion-safe:animate-toast-in"
+          >
+            {message.text}
+          </p>
         )}
       </div>
     </ToastContext.Provider>

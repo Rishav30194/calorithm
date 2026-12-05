@@ -92,6 +92,47 @@
   --radius-card: 0.75rem;
 }
 
+/* Motion (phase 29, decision 0060): entrances only, short, and used only behind motion-safe:
+   so reduced motion turns them all off (src/ui/theme.node.test.ts checks the classes).
+   Leaving is instant: Safari can't animate a dialog out of the top layer. */
+@theme {
+  --animate-sheet-in: sheet-in 200ms ease-out;
+  --animate-dialog-in: dialog-in 150ms ease-out;
+  --animate-menu-in: menu-in 120ms ease-out;
+  --animate-toast-in: toast-in 200ms ease-out;
+  --animate-fade-in: fade-in 200ms ease-out;
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.25rem);
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 html,
 body {
   background-color: var(--bg);

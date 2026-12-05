@@ -10,7 +10,7 @@ import {
   randomBarcode,
   randomDay,
 } from './barcode'
-import { expectNoAxeViolations, signIn } from './helpers'
+import { entrancesDone, expectNoAxeViolations, signIn } from './helpers'
 
 test('a pack found on Open Food Facts is checked, saved, and logged; a second lookup works offline', async ({
   page,
@@ -58,6 +58,7 @@ test('a pack Open Food Facts lists in g can be saved in ml with the same values'
   const measuredBy = picker.getByRole('group', { name: 'Measured by' })
   await expect(measuredBy.getByRole('radio', { name: 'Weight (g)' })).toBeChecked()
   const volume = measuredBy.getByRole('radio', { name: 'Volume (ml)' })
+  await entrancesDone(page)
   const target = await measuredBy.locator('label', { hasText: 'Volume (ml)' }).boundingBox()
   expect(target?.height).toBeGreaterThanOrEqual(44)
   await volume.check()
@@ -96,6 +97,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const unit = entry.getByRole('group', { name: 'Unit' })
       await expect(unit.getByRole('radio', { name: 'ml', exact: true })).toBeChecked()
       await expect(unit.getByRole('radio', { name: 'g', exact: true })).toHaveCount(0)
+      await entrancesDone(page)
       const target = await unit.locator('label', { hasText: 'fl oz' }).boundingBox()
       expect(target?.height).toBeGreaterThanOrEqual(44)
       await expectNoAxeViolations(page)

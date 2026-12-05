@@ -133,7 +133,7 @@ export const Menu = ({ label, children }: Props) => {
           ref={panel}
           id={panelId}
           style={place}
-          className="fixed z-20 flex min-w-56 flex-col rounded-card border border-border bg-raised py-1"
+          className="fixed z-20 flex min-w-56 flex-col rounded-card border border-border bg-raised py-1 motion-safe:animate-menu-in"
         >
           <CloseContext value={choose}>{children}</CloseContext>
         </div>

@@ -184,3 +184,28 @@ describe('loading text in src/ui', () => {
     expect(lines).toEqual(["loading: 'Loading…',", "builtInLoading: 'Loading built-in foods…',"])
   })
 })
+
+// Phase 29 (decision 0060): motion only behind motion-safe:, so reduced motion turns it off.
+// A class's utility is what follows its last variant, without Tailwind's important mark.
+describe('motion in src/ui', () => {
+  const utilityOf = (token: string) => (token.split(':').at(-1) ?? '').replace(/^!|!$/g, '')
+  const isMotion = (utility: string) => /^(animate-|transition($|-))/.test(utility)
+  const tokens = sources.flatMap(([path, text]) =>
+    text
+      .split(/[\s'"`{}]+/)
+      .filter((token) => isMotion(utilityOf(token)))
+      .map((token) => [path, token] as const),
+  )
+
+  it('finds the motion classes', () => {
+    expect(tokens.map(([, token]) => token)).toContain('motion-safe:animate-sheet-in')
+    expect(utilityOf('transition-[height]!')).toBe('transition-[height]')
+    expect(isMotion(utilityOf('!animate-pulse'))).toBe(true)
+  })
+
+  it('is always behind motion-safe:, or turns motion off', () => {
+    const allowed = (token: string) =>
+      token.startsWith('motion-safe:') || /^(animate|transition)-none$/.test(utilityOf(token))
+    expect(tokens.filter(([, token]) => !allowed(token))).toEqual([])
+  })
+})
