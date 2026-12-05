@@ -6,7 +6,7 @@ import type { Units } from '@/data/profile'
 import type { Portion } from '@/domain/portion'
 import { strings } from '@/strings'
 
-import { AmountFields, type Budget } from './AmountFields'
+import { AmountFields, type Budget, budgetWithout } from './AmountFields'
 
 const text = strings.log.amount
 const oats = { kcal: 150, proteinG: 5, carbsG: 27, fatG: 2.5 }
@@ -141,6 +141,41 @@ describe('AmountFields', () => {
     expect(lastServings()).toBeNull()
   })
 
+  // Out of range in one unit must not become a valid amount in another without retyping.
+  it('reports nothing after a unit change while what was typed is out of range', async () => {
+    const { choose, lastServings } = renderFields({ measured: false })
+    const field = screen.getByLabelText(text.servings)
+    await userEvent.clear(field)
+    // Past the 1000 servings an entry takes; 1500 g would be 37.5 servings.
+    await userEvent.type(field, '1500')
+    expect(lastServings()).toBeNull()
+    await choose('g')
+    expect(screen.getByLabelText(text.amount('g'))).toHaveValue('1500')
+    expect(lastServings()).toBeNull()
+  })
+
+  it('focuses the field when it has a weight, and not for servings alone', () => {
+    renderFields()
+    expect(screen.getByLabelText(text.amount('g'))).toHaveFocus()
+  })
+
+  // Opening a recipe's entry to remove it shouldn't bring up the phone's keyboard.
+  it('leaves a servings-only field unfocused', () => {
+    renderFields({ portion: null, measured: false })
+    expect(screen.getByLabelText(text.servings)).not.toHaveFocus()
+  })
+
+  it('shows the error under the row, with the unit choice level with the input', () => {
+    renderFields({ error: text.error })
+    const field = screen.getByLabelText(text.amount('g'))
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    const error = screen.getByText(text.error)
+    const row = field.closest('.flex.items-end')
+    expect(row).not.toBeNull()
+    expect(row?.contains(error)).toBe(false)
+    expect(row?.contains(screen.getByRole('group', { name: text.unit }))).toBe(true)
+  })
+
   it('shows an error on the field', () => {
     renderFields({ error: text.error })
     expect(screen.getByLabelText(text.amount('g'))).toHaveAccessibleDescription(
@@ -179,5 +214,28 @@ describe('AmountFields', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       text.leftAfter(strings.log.summary.kcalOver('200 kcal'), text.proteinOver('6 g')),
     )
+  })
+})
+
+describe('budgetWithout', () => {
+  const budget: Budget = {
+    eaten: { kcal: 1500, proteinG: 90.4 },
+    targets: { kcal: 2000, proteinG: 140 },
+  }
+
+  it('takes an entry’s own amount off what’s eaten', () => {
+    expect(budgetWithout(budget, { kcal: 300, proteinG: 10.2 })).toEqual({
+      eaten: { kcal: 1200, proteinG: 90.4 - 10.2 },
+      targets: budget.targets,
+    })
+  })
+
+  // An entry no longer on the day, as after a sync removed it, isn't in the total either.
+  it('leaves the budget as it is for an entry that isn’t on the day', () => {
+    expect(budgetWithout(budget, undefined)).toBe(budget)
+  })
+
+  it('has no budget on a day without one', () => {
+    expect(budgetWithout(null, { kcal: 300, proteinG: 10 })).toBeNull()
   })
 })

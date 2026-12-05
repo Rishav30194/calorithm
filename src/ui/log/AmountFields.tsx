@@ -25,6 +25,22 @@ import { parseServings } from './parse'
 // left after it; null or left out on a day without targets.
 export type Budget = { eaten: DailyTargets; targets: DailyTargets }
 
+// The budget for changing an entry already in the day's total: its own amount comes off. An
+// entry no longer on the day, as after a sync removed it, isn't in the total to take off.
+export const budgetWithout = (
+  budget: Budget | null,
+  entry: DailyTargets | undefined,
+): Budget | null =>
+  budget && entry
+    ? {
+        targets: budget.targets,
+        eaten: {
+          kcal: budget.eaten.kcal - entry.kcal,
+          proteinG: budget.eaten.proteinG - entry.proteinG,
+        },
+      }
+    : budget
+
 type Unit = 'servings' | AmountUnit
 
 type Props = {
@@ -71,6 +87,7 @@ export const AmountFields = ({
   const [servings, setServings] = useState<number | null>(initialServings)
   const name = useId()
   const hintId = useId()
+  const errorId = useId()
 
   // Servings as typed, or the servings an amount comes to, rounded as servings are stored.
   const servingsIn = (typed: string, from: Unit): number | null => {
@@ -92,15 +109,14 @@ export const AmountFields = ({
   }
 
   // Between weights the typed amount converts itself, since the servings are rounded; to or
-  // from servings it comes from the servings. What doesn't parse stays as typed.
+  // from servings it comes from the servings. What doesn't parse stays as typed and still
+  // reports nothing, so a number refused in one unit isn't taken in another until retyped.
   const choose = (next: Unit) => {
     if (!portion || next === unit) return
     if (servings !== null) {
       if (next === 'servings') setValue(show(servings))
       else if (unit === 'servings') setValue(show(amountInUnit(servings, portion, next)))
       else setValue(show(convertAmount(toNumber(value), unit, next)))
-    } else {
-      report(servingsIn(value, next))
     }
     setUnit(next)
   }
@@ -115,20 +131,23 @@ export const AmountFields = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-2">
+      {/* Ends level, so the unit choice stays beside the input when a narrow label wraps; the
+          error and hint go under the row for the same reason. */}
+      <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <TextField
             label={unit === 'servings' ? text.servings : text.amount(text.units[unit])}
             value={value}
             onChange={type}
             inputMode="decimal"
-            error={error}
-            describedBy={hint ? hintId : undefined}
-            autoFocus
+            invalid={error !== undefined}
+            describedBy={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ')}
+            // Only with an amount to type: a recipe's entry opened to remove it shouldn't bring
+            // up the phone's keyboard.
+            autoFocus={portion !== null}
           />
         </div>
         {weights && (
-          // Level with the input, under the field's one-line label.
           <SegmentedControl
             legend={text.unit}
             name={name}
@@ -138,10 +157,15 @@ export const AmountFields = ({
             ]}
             value={unit}
             onChange={choose}
-            className="mt-7 flex shrink-0 items-center gap-1"
+            className="flex shrink-0 items-center gap-1"
           />
         )}
       </div>
+      {error && (
+        <p id={errorId} className="text-caption text-danger">
+          {error}
+        </p>
+      )}
       {hint && (
         <p id={hintId} className="text-caption text-muted">
           {hint}

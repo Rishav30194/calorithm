@@ -1123,15 +1123,15 @@ describe('EntryDialog', () => {
     expect(onSave).toHaveBeenCalledWith(0.7)
   })
 
-  // Phase 26: what's left today after the amount, without the entry's own amount counted twice.
-  it('previews what’s left today after the amount typed, in place of the entry’s own', () => {
-    // 2 servings: 300 kcal and 10 g protein already in the day's 1,500 kcal and 90 g.
+  // Phase 26: what's left today after the amount; the budget comes without the entry's own.
+  it('previews what’s left today after the amount typed', () => {
+    // 2 servings: 300 kcal and 10 g protein, on a day with 1,200 kcal and 80 g without it.
     render(
       <EntryDialog
         entry={entry()}
         locale="en-US"
         units="metric"
-        budget={{ eaten: { kcal: 1500, proteinG: 90 }, targets: { kcal: 2000, proteinG: 140 } }}
+        budget={{ eaten: { kcal: 1200, proteinG: 80 }, targets: { kcal: 2000, proteinG: 140 } }}
         onSave={vi.fn()}
         onRemove={vi.fn()}
         onClose={vi.fn()}

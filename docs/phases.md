@@ -2026,7 +2026,14 @@ iPhone check passed
   have since phase 25. Browser tests ask for `getByLabel('Servings', { exact: true })`,
   since Playwright matches labels case-insensitively and the option reads "servings", and
   tap an option's label, since Playwright reports the label as intercepting `check()` on
-  the hidden radio.
+  the hidden radio. From `/code-review`: a unit switch while the text doesn't parse keeps
+  reporting nothing (1,500 servings, refused, no longer became a valid 1,500 g); the entry
+  dialog's budget comes from the entry as the day holds it now (`budgetWithout`), since a
+  sync can change or remove it while the dialog is open; the row ends level and the error
+  and hint sit under it, so the unit choice stays beside the input when the label wraps
+  ("Amount (fl oz)" takes two lines in the entry dialog at 360 pixels, checked in a
+  browser); the field takes focus only when it has a weight, as before, so a recipe's entry
+  opened to remove it doesn't bring up the keyboard.
 
 ## Phase 27 — Forms, foods, and settings
 

@@ -26,11 +26,15 @@ same amount as its row.
 Switching keeps the servings: between weights the typed amount converts itself (5 oz is
 141.7 g, not the 141.6 g that the rounded 3.54 servings give); to servings the field shows
 the servings; from servings it shows their amount. Text that doesn't read as an amount stays
-as typed and reports nothing, and the error stays on the one field.
+as typed and reports nothing until it's retyped, so a number refused in one unit isn't
+taken in another; the error stays on the one field, shown under the row with the hint so
+the unit choice stays level with the input when the label wraps.
 
 The preview is kcal and protein at heading size, carbs and fat under them, and on today,
 with targets, what's left after the amount ("After this: 500 kcal left · 49.6 g protein
-left", or "over"). The entry dialog takes its own current amount off what's eaten first.
+left", or "over"). The entry dialog takes the entry's own amount off what's eaten first,
+as the day holds it now (`budgetWithout`), since a sync can change it while the dialog is
+open.
 The numbers come from the same `leftOf` the summary card uses.
 
 ## Alternatives

@@ -24,7 +24,7 @@ import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
 import { useToday } from '../useToday'
-import type { Budget } from './AmountFields'
+import { type Budget, budgetWithout } from './AmountFields'
 import { CopyDayDialog } from './CopyDayDialog'
 import { CopyDialog } from './CopyDialog'
 import { EntryDialog } from './EntryDialog'
@@ -312,7 +312,11 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           entry={dialog.entry}
           locale={locale}
           units={units}
-          budget={budget}
+          // The entry as it is now: a sync can change or remove it while the dialog is open.
+          budget={budgetWithout(
+            budget,
+            meals.flatMap((meal) => day.byMeal[meal]).find((entry) => entry.id === dialog.entry.id),
+          )}
           onSave={(servings) => actions.changeServings(dialog.entry.id, servings)}
           onRemove={async () => {
             await actions.remove(dialog.entry.id)
