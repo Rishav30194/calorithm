@@ -35,9 +35,10 @@ with that.
    passed and `/code-review` ran (5 of 6 findings fixed; a dialog reopened after Chrome's
    second Escape replays its entrance, accepted in decision 0060). Browser tests that measure
    a size or run axe inside a dialog must wait for `entrancesDone` (`e2e/helpers.ts`) first;
-   `expectNoAxeViolations` does it itself. Next: push, open the PR, and merge PR 3 when asked, the user's iPhone check of 0.57.0
-   at several text sizes (Settings, Display & Brightness, Text Size, and Accessibility,
-   Larger Text), then PR 4 (progress and weight at large text). Each PR's plan still
+   `expectNoAxeViolations` does it itself. Next: push, open the PR, and merge PR 3 when
+   asked, the user's iPhone check of 0.57.0 at several text sizes (Settings, Display &
+   Brightness, Text Size, and Accessibility, Larger Text), then PR 4 (progress and weight at
+   large text). Each PR's plan still
    waits for the user's yes. The random `ticks` failure found in PR 1 is fixed (#129: the
    claim of at least 2 gridlines holds from 3 lines up; the charts ask for 4 and 5).
    Phase 28 (check-in
