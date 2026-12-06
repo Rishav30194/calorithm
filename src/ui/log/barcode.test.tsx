@@ -53,6 +53,8 @@ describe('BarcodePanel', () => {
 
     expect(handlers.onLookup).toHaveBeenCalledWith('8901234567890')
     expect(screen.getByText(text.archived)).toBeInTheDocument()
+    // Phase 29: the serving, kcal, and protein, as every other food row.
+    expect(screen.getByText('100 g · 265 kcal · 18.3 g protein')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Paneer/ }))
     expect(handlers.onLogSaved).toHaveBeenCalledWith('f1')
     expect(handlers.onDone).toHaveBeenCalled()

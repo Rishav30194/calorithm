@@ -15,8 +15,14 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 29 (polish and quality pass), PR 5 (0.59.0, installed app colors, decision
-   0063) deployed (#136, 2026-12-05)**. The bar's
+0. **Now: phase 29 (polish and quality pass), PR 6 (0.60.0, strings and the screen review,
+   decision 0064) built on its branch, its PR waiting for the user's approval.** One verb per
+   action (a weigh-in's **Delete** is now **Remove**, the plate's **Throw it away** is
+   **Discard**), the food form's four values under **Per serving** with short labels, and
+   ingredient and saved-barcode rows as serving, kcal, and protein. The audit table and the
+   one finding left (the check-in's own heading) are in `docs/phases.md`. After it merges and
+   deploys: the user's iPhone check of 0.57.0 to 0.60.0, then a docs PR marking phase 29 done.
+   PR 5 (0.59.0, installed app colors, decision 0063) deployed (#136, 2026-12-05). The bar's
    `theme-color` and a launch's first frame now take the page color in each theme, in place
    of teal; no launch images. Its iPhone check: in light and dark, does the installed app's
    status bar match the header, and does launching flash white or teal in dark mode? Reports
@@ -98,7 +104,7 @@ with that.
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is
-   250 kB (decision 0044), 197.1 kB used; about 26 kB of unused Supabase clients (realtime,
+   250 kB (decision 0044), 197.5 kB used (0.60.0); about 26 kB of unused Supabase clients (realtime,
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
@@ -243,7 +249,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
   `npm run dev`, `check:full`, or the e2e tests.
 - The app and preview live under `/calorithm/`, also locally.
-- First-load JavaScript is 197.1 kB of the 250 kB budget (0.54.0, 2026-12-05, decision 0044); the log,
+- First-load JavaScript is 197.5 kB of the 250 kB budget (0.60.0, 2026-12-05, decision 0044); the log,
   food, and backup screens and the built-in food list load on demand. A new screen of any
   size, and the barcode scanner, should too.
 - The built-in food list is rebuilt from USDA CSV downloads that aren't committed;

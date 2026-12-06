@@ -29,10 +29,10 @@ test('pasted label text fills the food form, and the food is saved and logged', 
   await picker.getByRole('button', { name: 'Read label' }).click()
 
   await expect(picker.getByLabel('Serving size')).toHaveValue('100')
-  await expect(picker.getByLabel('kcal per serving')).toHaveValue('456')
-  await expect(picker.getByLabel('Protein per serving (g)')).toHaveValue('7.2')
-  await expect(picker.getByLabel('Carbs per serving (g)')).toHaveValue('64.5')
-  await expect(picker.getByLabel('Fat per serving (g)')).toHaveValue('18.9')
+  await expect(picker.getByLabel('kcal', { exact: true })).toHaveValue('456')
+  await expect(picker.getByLabel('Protein (g)')).toHaveValue('7.2')
+  await expect(picker.getByLabel('Carbs (g)')).toHaveValue('64.5')
+  await expect(picker.getByLabel('Fat (g)')).toHaveValue('18.9')
   await picker.getByLabel('Name').fill(name)
   await picker.getByRole('button', { name: 'Save and log' }).click()
 
@@ -70,11 +70,11 @@ test('Paste reads copied label text into the food form in one tap', async ({ pag
   )
   await picker.getByRole('button', { name: 'Paste', exact: true }).click()
 
-  await expect(picker.getByLabel('kcal per serving')).toHaveValue('190')
+  await expect(picker.getByLabel('kcal', { exact: true })).toHaveValue('190')
   await expect(picker.getByLabel('Serving size')).toHaveValue('40')
-  await expect(picker.getByLabel('Protein per serving (g)')).toHaveValue('6')
-  await expect(picker.getByLabel('Carbs per serving (g)')).toHaveValue('24')
-  await expect(picker.getByLabel('Fat per serving (g)')).toHaveValue('7')
+  await expect(picker.getByLabel('Protein (g)')).toHaveValue('6')
+  await expect(picker.getByLabel('Carbs (g)')).toHaveValue('24')
+  await expect(picker.getByLabel('Fat (g)')).toHaveValue('7')
 })
 
 for (const scheme of ['light', 'dark'] as const) {

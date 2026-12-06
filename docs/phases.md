@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132), PR 4 in 0.58.0 (#134), and PR 5 in 0.59.0 (#136), the user's iPhone check of all three pending
+**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132), PR 4 in 0.58.0 (#134), and PR 5 in 0.59.0 (#136), the user's iPhone check of all three pending; PR 6 (0.60.0) built, its PR waits for the user's approval
 
 **Goal:** the whole app feels finished on the iPhone.
 
@@ -2251,9 +2251,9 @@ and the user's iPhone check of each PR passed
   and a full iPhone check by the user.
 
 **Acceptance criteria:**
-- [ ] No screen shows a bare "Loading…" text.
-- [ ] With reduced motion on, nothing animates.
-- [ ] Every finding in the audit list is fixed or recorded with a reason.
+- [x] No screen shows a bare "Loading…" text.
+- [x] With reduced motion on, nothing animates.
+- [x] Every finding in the audit list is fixed or recorded with a reason.
 - [ ] `npm run check:full` passes and the user's iPhone check passes on every screen.
 
 **Plan (approved 2026-12-05; PR 3 split in two on 2026-12-05):** six PRs, then a docs PR to
@@ -2364,3 +2364,34 @@ mark the phase done.
   next (it takes effect only after reinstalling). `/code-review` noted that a sheet's raised color doesn't
   match the bar in dark, and that a dark-mode Android launch shows a white splash; both are
   recorded in decision 0063 as known limits.
+- PR 6 (0.60.0), decision 0064: one verb per action. A weigh-in's **Delete** is now
+  **Remove**, like entries, ingredients, and the plate; **Delete** is only for the account.
+  The plate's **Throw it away** is **Discard**, like Sync's **Discard change**. Messages say
+  "Pick" (three said "Choose"), Live Text steps say "tap", the barcode screen opens **Read
+  nutrition label** as the picker does, every failed save reads "Couldn't save that. Try
+  again.", back buttons drop "the", and a food gone from a recipe was "removed", not
+  "deleted". Two directions were out of date: the picker's empty text now points to Foods
+  and Recipes in the log's day menu, and a reached goal names Settings, Goal and targets.
+  The food form groups kcal, protein, carbs, and fat under a **Per serving** legend with
+  short labels (**kcal**, **Protein (g)**, **Carbs (g)**, **Fat (g)**), as Quick add has
+  them, so the paired labels no longer wrap unevenly at 360 pixels. A recipe's ingredients,
+  the ingredient picker, and the barcode screen's saved foods show the serving, kcal, and
+  protein, as every other food row does; carbs and fat stay in the recipe's totals and the
+  editor. The screen-by-screen review against the audit list (2026-12-05, screenshots at
+  360 pixels in both themes):
+
+  | Audit finding | Result |
+  |---|---|
+  | No shared components | Fixed in phases 23 to 28. Outside `src/ui/kit/`, the only plain buttons are five rows and titles that act as buttons (an entry, a weigh-in's day, a month, the day title, the plate bar). |
+  | Flat hierarchy | Fixed in phases 25 to 28: kcal, protein, trend, targets, and the estimate are display figures. |
+  | Text where controls belong | Fixed in phases 24 and 25: chevrons, tab icons, and each meal's `+` and menu. |
+  | Long, unbroken pages | Fixed in phase 27: settings as sections, weigh-ins by month. |
+  | Wrong or missing titles | Fixed in phase 24. Left: **Check-in** keeps its "Weekly check-in" heading under the header, since it names the card a due check-in adds and the sign-in browser test tells the two apart by it. |
+  | Dense rows | Fixed in phases 25 to 27 for the log, picker, and lists; this PR fixes the recipe's ingredients and the barcode screen's saved foods. |
+
+  The changed screens (new food and the recipe editor) were compared before and after in
+  both themes and at 200% text; the other screens' screenshots didn't change. `/code-review`
+  found the plate test still pressing **Throw it away**, the check-in's own failed-save line,
+  and the "deleted" food in a recipe; all three are fixed. `check:full` passed (210 browser
+  tests; the 20 skipped run in the other project only); first-load JavaScript is 197.5 kB, as
+  at 0.59.0.

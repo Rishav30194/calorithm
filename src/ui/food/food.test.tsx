@@ -284,6 +284,9 @@ describe('RecipeEditor', () => {
     await addIngredient('Oats')
     await addIngredient('Milk')
     const oatsServings = screen.getByLabelText(recipeText.ingredientServings('Oats'))
+    // Phase 29: the serving, kcal, and protein, as the picker's rows; carbs and fat stay in
+    // the totals, so the hint fits on one line at 360 pixels.
+    expect(oatsServings).toHaveAccessibleDescription('40 g · 150 kcal · 5 g protein')
     await user.clear(oatsServings)
     await user.type(oatsServings, '2')
 

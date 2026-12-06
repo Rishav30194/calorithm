@@ -25,7 +25,7 @@ test('a pack found on Open Food Facts is checked, saved, and logged; a second lo
   await expect(picker.getByText(/^Found on Open Food Facts/)).toBeVisible()
   await expect(picker.getByRole('link', { name: '© Open Food Facts contributors' })).toBeVisible()
   await expect(picker.getByLabel('Name')).toHaveValue('Nutella')
-  await expect(picker.getByLabel('kcal per serving')).toHaveValue('539')
+  await expect(picker.getByLabel('kcal', { exact: true })).toHaveValue('539')
   await expect(picker.getByLabel('Barcode (optional)')).toHaveValue(code)
   await picker.getByRole('button', { name: 'Save and log' }).click()
   await expect(picker).toHaveCount(0)
@@ -63,7 +63,7 @@ test('a pack Open Food Facts lists in g can be saved in ml with the same values'
   expect(target?.height).toBeGreaterThanOrEqual(44)
   await volume.check()
   await expect(picker.getByLabel('Serving unit')).toHaveValue('ml')
-  await expect(picker.getByLabel('kcal per serving')).toHaveValue('539')
+  await expect(picker.getByLabel('kcal', { exact: true })).toHaveValue('539')
   await picker.getByRole('button', { name: 'Save and log' }).click()
   await expect(picker).toHaveCount(0)
   await page
