@@ -83,3 +83,4 @@ change a decision, write a new record that supersedes the old one.
 | [0061](0061-dynamic-type-and-large-text-layouts.md) | Follow the iPhone's text size, and switch layouts by width in rem | Accepted |
 | [0062](0062-stacked-tables-at-large-text.md) | At large text, tables stack into day blocks and keep their table roles | Accepted |
 | [0063](0063-installed-app-colors-without-launch-images.md) | The installed app takes the page color for its bar and launch, without launch images | Accepted |
+| [0064](0064-one-verb-per-action.md) | One verb per action across screens | Accepted |

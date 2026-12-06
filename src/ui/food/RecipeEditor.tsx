@@ -3,7 +3,6 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { CatalogFood } from '@/data/catalog/search'
 import type { FoodView, RecipeDetail, RecipeInput } from '@/data/foods'
 import type { CatalogState } from '@/data/logHooks'
-import { formatAmount } from '@/domain/format'
 import {
   type Ingredient,
   missingCarbsOrFat,
@@ -28,6 +27,7 @@ import {
   recipeFormChanged,
   toNumber,
 } from './forms'
+import { foodRowDetail } from './rows'
 
 type Props = {
   recipe: RecipeDetail | null
@@ -106,11 +106,9 @@ export const RecipeEditor = ({ recipe, foods, locale, onSave, onSetArchived, bui
   }
 
   const nutrientText = (nutrients: Nutrients) => macroText(nutrients, locale)
-  const describeFood = (food: FoodView) =>
-    strings.foods.detail(
-      strings.foods.serving(formatAmount(food.servingSize, locale), food.servingUnit),
-      nutrientText(food),
-    )
+  // The serving, kcal, and protein, as the log picker's rows (phase 29); carbs and fat show in
+  // the recipe's totals.
+  const describeFood = (food: FoodView) => foodRowDetail(food, locale)
 
   // Totals follow the fields as typed, counting only servings that parse.
   const ingredients: Ingredient[] = items.flatMap((item) => {

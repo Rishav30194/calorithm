@@ -3,16 +3,15 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { BarcodeLookup } from '@/data/barcodeLookup'
 import type { CatalogCopy, FoodInput, FoodView } from '@/data/foods'
 import { OPEN_FOOD_FACTS_SOURCE, type ProductDraft } from '@/data/openFoodFacts/lookup'
-import { formatAmount } from '@/domain/format'
 import { strings } from '@/strings'
 
 import { emptyFoodValues, FoodForm } from '../food/FoodForm'
 import { editableNumber, type FoodFormValues } from '../food/forms'
+import { foodRowDetail } from '../food/rows'
 import { Button } from '../kit/Button'
 import { ListRow } from '../kit/ListRow'
 import { SheetBack } from '../kit/Sheet'
 import { TextField } from '../kit/TextField'
-import { macroText } from '../macros'
 import { OpenFoodFactsCredit } from '../OpenFoodFactsCredit'
 import { BarcodeCamera, type CameraProblem } from './BarcodeCamera'
 import { LabelPanel } from './LabelPanel'
@@ -211,17 +210,7 @@ export const BarcodePanel = ({
               <ListRow
                 key={food.id}
                 title={food.name}
-                detail={
-                  food.archived
-                    ? text.archived
-                    : strings.foods.detail(
-                        strings.foods.serving(
-                          formatAmount(food.servingSize, locale),
-                          food.servingUnit,
-                        ),
-                        macroText(food, locale),
-                      )
-                }
+                detail={food.archived ? text.archived : foodRowDetail(food, locale)}
                 onClick={() => void logSaved(food.id)}
                 disabled={busy}
               />

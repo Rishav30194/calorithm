@@ -170,42 +170,45 @@ export const FoodForm = ({
         </ChoiceGroup>
       )}
       {note}
-      <FieldRow>
-        <TextField
-          inRow
-          label={text.kcal}
-          value={values.kcal}
-          onChange={set('kcal')}
-          inputMode="numeric"
-          error={errors.kcal}
-        />
-        <TextField
-          inRow
-          label={text.proteinG}
-          value={values.proteinG}
-          onChange={set('proteinG')}
-          inputMode="decimal"
-          error={errors.proteinG}
-        />
-      </FieldRow>
-      <FieldRow>
-        <TextField
-          inRow
-          label={text.carbsG}
-          value={values.carbsG}
-          onChange={set('carbsG')}
-          inputMode="decimal"
-          error={errors.carbsG}
-        />
-        <TextField
-          inRow
-          label={text.fatG}
-          value={values.fatG}
-          onChange={set('fatG')}
-          inputMode="decimal"
-          error={errors.fatG}
-        />
-      </FieldRow>
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-2 text-heading font-semibold">{text.perServing}</legend>
+        <FieldRow>
+          <TextField
+            inRow
+            label={text.kcal}
+            value={values.kcal}
+            onChange={set('kcal')}
+            inputMode="numeric"
+            error={errors.kcal}
+          />
+          <TextField
+            inRow
+            label={text.proteinG}
+            value={values.proteinG}
+            onChange={set('proteinG')}
+            inputMode="decimal"
+            error={errors.proteinG}
+          />
+        </FieldRow>
+        <FieldRow>
+          <TextField
+            inRow
+            label={text.carbsG}
+            value={values.carbsG}
+            onChange={set('carbsG')}
+            inputMode="decimal"
+            error={errors.carbsG}
+          />
+          <TextField
+            inRow
+            label={text.fatG}
+            value={values.fatG}
+            onChange={set('fatG')}
+            inputMode="decimal"
+            error={errors.fatG}
+          />
+        </FieldRow>
+      </fieldset>
       <TextField
         label={text.barcode}
         hint={text.barcodeHint}

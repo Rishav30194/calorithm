@@ -82,7 +82,7 @@ const waitForSync = async (page: Page, userId: string) => {
 const remove = async (page: Page, day: string) => {
   const label = `Edit weigh-in for ${await shortDay(page, day)}`
   await page.getByRole('button', { name: label }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('button', { name: label })).toHaveCount(0)
 }
 

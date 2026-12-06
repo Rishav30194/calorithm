@@ -191,14 +191,14 @@ export const strings = {
       logAll: 'Log all',
       // The bar at the bottom of the picker (phase 26).
       bar: (count: string, one: boolean) => `Plate, ${count} ${one ? 'item' : 'items'}`,
-      back: 'Back to the plate',
+      back: 'Back to plate',
       tooLarge: (name: string) =>
         `${name} is more than one entry can hold. Change its amount, or remove it.`,
       missing: (name: string) =>
         `${name} is no longer in your foods or recipes. Remove it from the plate, then log the rest.`,
-      discardPrompt: 'Close and throw away the plate? Nothing on it is logged yet.',
+      discardPrompt: 'Discard the plate? Nothing on it is logged yet.',
       keep: 'Keep the plate',
-      discard: 'Throw it away',
+      discard: 'Discard',
     },
     picker: {
       recent: 'Recent',
@@ -220,7 +220,7 @@ export const strings = {
       rowDetail: (amount: string, kcalAndProtein: string | null) =>
         kcalAndProtein === null ? amount : `${amount} · ${kcalAndProtein}`,
       empty:
-        'No foods or recipes yet. Search the built-in foods, or add your own from Foods and Recipes on the log screen.',
+        'No foods or recipes yet. Search the built-in foods, or add your own from Foods and Recipes in the log’s day menu.',
       builtIn: 'Built-in foods',
       builtInLoading: 'Loading built-in foods…',
       builtInFailed: 'Built-in foods couldn’t load.',
@@ -258,8 +258,8 @@ export const strings = {
         'Couldn’t reach Open Food Facts. Check your connection, or enter the food from its label.',
       saveAndLog: 'Save and log',
       lookupFailed: 'Couldn’t look that up. Try again.',
-      readLabel: 'Read the label',
-      backToForm: 'Back to the form',
+      readLabel: 'Read nutrition label',
+      backToForm: 'Back to form',
       tryAgain: 'Try again',
     },
     label: {
@@ -273,7 +273,7 @@ export const strings = {
       stepPaste: 'Come back here and tap Paste.',
       paste: 'Paste',
       pasteFailed:
-        'Couldn’t read what you copied. Paste it into the box below yourself, then select Read label.',
+        'Couldn’t read what you copied. Paste it into the box below yourself, then tap Read label.',
       pasteEmpty: 'Nothing is copied yet. Copy the label’s text first, then tap Paste.',
       text: 'Label text',
       textHint: 'If Paste doesn’t work, paste the text here yourself.',
@@ -349,10 +349,9 @@ export const strings = {
     empty: 'No foods of your own yet. Search the built-in foods, or add the foods you eat often.',
     noneArchived: 'No archived foods.',
     allArchived: 'All your foods are archived.',
-    archivedMatch: 'Archived foods match too. Choose Archived to see them.',
+    archivedMatch: 'Archived foods match too. Pick Archived to see them.',
     noMatch: 'No foods match your search.',
     serving: (size: string, unit: string) => `${size} ${unit}`,
-    detail: (serving: string, nutrients: string) => `${serving} · ${nutrients}`,
     addBuiltInFailed: 'Couldn’t add that food. Try again.',
     editor: {
       newTitle: 'New food',
@@ -362,10 +361,12 @@ export const strings = {
       servingSize: 'Serving size',
       servingUnit: 'Serving unit',
       servingUnitHint: 'For example g, ml, or slice',
-      kcal: 'kcal per serving',
-      proteinG: 'Protein per serving (g)',
-      carbsG: 'Carbs per serving (g)',
-      fatG: 'Fat per serving (g)',
+      // The four values sit under perServing, so their labels stay short (phase 29).
+      perServing: 'Per serving',
+      kcal: 'kcal',
+      proteinG: 'Protein (g)',
+      carbsG: 'Carbs (g)',
+      fatG: 'Fat (g)',
       barcode: 'Barcode (optional)',
       barcodeHint: 'The digits under the bars on the pack',
       save: 'Save',
@@ -382,7 +383,7 @@ export const strings = {
       byWeight: 'Weight (g)',
       byVolume: 'Volume (ml)',
       notFound: 'This food isn’t on this device. It may have been removed on another device.',
-      saveFailed: 'Couldn’t save. Try again.',
+      saveFailed: 'Couldn’t save that. Try again.',
       archiveFailed: 'Couldn’t change that. Try again.',
     },
     errors: {
@@ -415,7 +416,7 @@ export const strings = {
     empty: 'No recipes yet. Build one from your foods to log it in one tap.',
     noneArchived: 'No archived recipes.',
     allArchived: 'All your recipes are archived.',
-    archivedMatch: 'Archived recipes match too. Choose Archived to see them.',
+    archivedMatch: 'Archived recipes match too. Pick Archived to see them.',
     noMatch: 'No recipes match your search.',
     missingCarbsOrFat:
       'Some ingredients have no carbs or fat set, so this recipe’s carbs and fat aren’t set either.',
@@ -439,7 +440,7 @@ export const strings = {
       restore: 'Restore',
       archivedNote: 'Archived. It stays on past days, but not in pickers.',
       notFound: 'This recipe isn’t on this device. It may have been removed on another device.',
-      saveFailed: 'Couldn’t save. Try again.',
+      saveFailed: 'Couldn’t save that. Try again.',
       archiveFailed: 'Couldn’t change that. Try again.',
       noPerServing: '–',
     },
@@ -509,10 +510,10 @@ export const strings = {
     rangeDown: (amount: string) => `Down ${amount} over this range`,
     rangeUp: (amount: string) => `Up ${amount} over this range`,
     rangeSteady: 'No change over this range',
-    noneInRange: 'None in this range. Choose a longer range to see earlier weigh-ins.',
+    noneInRange: 'None in this range. Pick a longer range to see earlier weigh-ins.',
     edit: (day: string) => `Edit weigh-in for ${day}`,
     editTitle: (day: string) => `Weigh-in for ${day}`,
-    remove: 'Delete',
+    remove: 'Remove',
     cancel: 'Cancel',
   },
 
@@ -562,7 +563,7 @@ export const strings = {
     lineGoal: (weight: string) => `Goal ${weight}`,
     lineTrend: (weight: string) => `Trend ${weight}`,
     goalReached: (target: string, low: string, high: string) =>
-      `You’ve reached your goal of ${target}. From now on the check-in keeps your trend weight between ${low} and ${high}. You can change this in Settings.`,
+      `You’ve reached your goal of ${target}. From now on the check-in keeps your trend weight between ${low} and ${high}. You can change this in Settings, Goal and targets.`,
     maintaining: (trend: string, low: string, high: string) =>
       `Your trend weight of ${trend} is between ${low} and ${high}, so your calorie target is your maintenance.`,
     returningDown: (trend: string, high: string, rate: string) =>
@@ -681,7 +682,7 @@ export const strings = {
     metric: 'Metric (kg)',
     imperial: 'Imperial (lb)',
     offline: 'Can’t change units until this device has synced once. Connect and try again.',
-    failed: 'Couldn’t save that change. Try again.',
+    failed: 'Couldn’t save that. Try again.',
   },
 
   sync: {
