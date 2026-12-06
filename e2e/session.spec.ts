@@ -18,6 +18,25 @@ const localDatabases = (page: Page): Promise<string[]> =>
 
 const dbName = (user: { id: string }) => `calorithm-${user.id}`
 
+// The units stored in a user's profile row on this device, or null before the row exists.
+const storedUnits = (page: Page, user: { id: string }) =>
+  page.evaluate(
+    ({ name, id }) =>
+      new Promise<string | null>((resolve, reject) => {
+        const open = indexedDB.open(name)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const row = open.result.transaction('profile').objectStore('profile').get(id)
+          row.onsuccess = () => {
+            resolve(row.result?.units ?? null)
+            open.result.close()
+          }
+          row.onerror = () => reject(row.error)
+        }
+      }),
+    { name: dbName(user), id: user.id },
+  )
+
 const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true })
 const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in' })
 
@@ -90,11 +109,14 @@ test.describe('unsent changes at sign-out', () => {
       : 'Imperial (lb)'
     const other = current === 'Metric (kg)' ? 'Imperial (lb)' : 'Metric (kg)'
     // Units can't change offline until the profile exists on this device, so one change
-    // goes out online first. A write waits 3 seconds before it's sent, so the Sync screen
-    // still shows it waiting.
+    // goes out online first. The stored row proves the write, and its outbox entry, landed;
+    // the Sync screen may already show it sent, since a fast machine can send it before the
+    // screen opens (CI did on 2026-12-05).
     await page.getByRole('radio', { name: other }).check()
+    await expect
+      .poll(() => storedUnits(page, secondUser))
+      .toBe(other === 'Metric (kg)' ? 'metric' : 'imperial')
     await openSync(page)
-    await expect(page.getByText('1 change waiting to sync')).toBeVisible()
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
     await page.context().setOffline(true)
     await openSettingsSection(page, 'Units')
