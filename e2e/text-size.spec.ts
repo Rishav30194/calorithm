@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { writeLayoutHistory } from './database'
 import { entrancesDone, layoutUser, signInAs } from './helpers'
 
 // Phase 29 criterion (decision 0061): the layout holds at the iPhone's larger text settings
@@ -8,10 +9,13 @@ import { entrancesDone, layoutUser, signInAs } from './helpers'
 // unverified on a device, and 200% of 16.
 const sizes = ['16px', '17px', '19px', '21px', '23px', '32px'] as const
 
-// Screens whose layout PR 3 fixed, each with something its own content shows once loaded;
-// progress and weight follow in PR 4.
+// Every screen with something its own content shows once loaded. Progress and weight show
+// the layout user's synthetic history (writeLayoutHistory).
 const screens: [string, string, (page: Page) => Locator][] = [
   ['log', './#/log', (page) => page.getByRole('region', { name: 'Breakfast' })],
+  // The intake chart shows only once the synced history has logged days in it.
+  ['progress', './#/progress', (page) => page.getByRole('slider', { name: 'Day in the chart' })],
+  ['weight', './#/weight', (page) => page.getByRole('slider', { name: 'Day in the chart' })],
   ['check-in', './#/checkin', (page) => page.getByRole('heading', { name: 'Weekly check-in' })],
   ['foods', './#/log/foods', (page) => page.getByRole('searchbox', { name: 'Search foods' })],
   ['new food', './#/log/foods/new', (page) => page.getByRole('textbox', { name: 'Name' })],
@@ -34,13 +38,22 @@ const setRoot = (page: Page, size: string) =>
 const layoutProblems = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const problems: string[] = []
+    // Inside a box clipped to a pixel: screen reader only, whether by the sr-only class or a
+    // variant of it such as a stacked table's header row.
+    const clipped = (element: Element) => {
+      for (let at: Element | null = element; at; at = at.parentElement) {
+        const box = at.getBoundingClientRect()
+        if (box.width <= 1 && getComputedStyle(at).overflow === 'hidden') return true
+      }
+      return false
+    }
     const shown = (element: Element) => {
       const box = element.getBoundingClientRect()
       return (
         box.width > 1 &&
         box.height > 1 &&
         getComputedStyle(element).visibility !== 'hidden' &&
-        !element.closest('.sr-only')
+        !clipped(element)
       )
     }
     const name = (element: Element) => {
@@ -83,6 +96,9 @@ const layoutProblems = (page: Page): Promise<string[]> =>
         const rect = element.getBoundingClientRect()
         if (rect.left < left || rect.right > right)
           problems.push(`${name(element)} crosses the edge`)
+        // A table cell's content can spill into the next cell without reaching the edge.
+        if (element.matches('td, th') && element.scrollWidth > element.clientWidth + 1)
+          problems.push(`${name(element)} spills out of its cell`)
       }
       const controls = elements.filter(
         (element) =>
@@ -115,6 +131,10 @@ const layoutProblems = (page: Page): Promise<string[]> =>
     return problems
   })
 
+test.beforeAll(() => {
+  writeLayoutHistory(layoutUser.id)
+})
+
 test.beforeEach(async ({ page }) => {
   await signInAs(page, layoutUser)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
@@ -133,6 +153,12 @@ for (const size of sizes) {
       await expect(loaded(page)).toBeVisible()
       await check(screen)
     }
+    // The intake chart's table of each day, closed at first.
+    await page.goto('./#/progress')
+    await setRoot(page, size)
+    await page.locator('summary', { hasText: 'Show each day' }).click()
+    await expect(page.locator('details[open]').getByRole('rowheader').first()).toBeVisible()
+    await check('progress days')
     // The week strip's rings are checked for overlap, so they must be there.
     await page.goto('./#/log')
     await setRoot(page, size)
@@ -160,7 +186,65 @@ test('normal text keeps the tab labels and short day names, even 320 pixels wide
     await expect.poll(async () => (await label.boundingBox())?.width ?? 0).toBeGreaterThan(1)
     const monday = page.getByRole('navigation', { name: 'This week' }).getByRole('listitem').first()
     await expect(monday.getByText('Mon', { exact: true }).first()).toBeVisible()
+
+    await page.goto('./#/progress')
+    await setRoot(page, '17px')
+    const kcal = page
+      .getByRole('region', { name: 'This week' })
+      .getByRole('columnheader', { name: 'Calories' })
+    await expect.poll(async () => (await kcal.boundingBox())?.width ?? 0).toBeGreaterThan(1)
+    await expect(habitNames(page)).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
   }
+  // One row of ranges where the screen has room for it.
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('./#/weight')
+  await setRoot(page, '17px')
+  const tops = await rangeTops(page)
+  expect(new Set(tops).size).toBe(1)
+})
+
+// The visible day names over the weigh-ins grid; each also has a screen reader copy.
+const habitNames = (page: Page) =>
+  page.getByRole('region', { name: 'Weigh-ins' }).locator('thead span[aria-hidden="true"]:visible')
+
+// The top of each weight range's button, rounded to a pixel.
+const rangeTops = async (page: Page): Promise<number[]> => {
+  const ranges = page.getByRole('group', { name: 'Range' }).locator('label')
+  await expect(ranges).toHaveCount(6)
+  return Promise.all(
+    (await ranges.all()).map(async (range) => Math.round((await range.boundingBox())?.y ?? -1)),
+  )
+}
+
+test('progress and weight stack at large text, and keep naming each value', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone width only')
+  await page.goto('./#/progress')
+  await setRoot(page, '32px')
+  const week = page.getByRole('region', { name: 'This week' })
+  // The header row is kept for screen readers, and each value shows its column's name.
+  const kcal = week.getByRole('columnheader', { name: 'Calories' })
+  await expect(kcal).toBeAttached()
+  const header = week.getByRole('rowgroup').first()
+  await expect.poll(async () => (await header.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1)
+  await expect(week.getByRole('cell').getByText('Calories').first()).toBeVisible()
+  await expect(week.getByRole('row')).toHaveCount(await week.locator('tr').count())
+  await expect(habitNames(page)).toHaveText(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+  await expect(
+    page.getByRole('region', { name: 'Weigh-ins' }).getByRole('columnheader').first(),
+  ).toHaveAccessibleName(/^Mon/)
+
+  await page.goto('./#/weight')
+  await setRoot(page, '32px')
+  expect(new Set(await rangeTops(page)).size).toBeGreaterThan(1)
+  // The weight field takes the whole row, with Day and Save under it.
+  const field = await page.getByRole('textbox', { name: /^Weight/ }).boundingBox()
+  const save = await page.getByRole('button', { name: 'Save' }).boundingBox()
+  expect(field && save).toBeTruthy()
+  if (!field || !save) return
+  expect(save.y).toBeGreaterThan(field.y + field.height)
+  expect(field.x + field.width).toBeGreaterThanOrEqual(save.x + save.width - 1)
 })
 
 test('the tab labels give way to icons at large text, and keep naming the tabs', async ({

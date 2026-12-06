@@ -57,8 +57,9 @@ export const deleteMeUser = {
   password: 'Local-Seed-Pass-2026',
 }
 
-// The log screen's fit test only. Its one check-in, on 2000-01-01, puts targets on every later
-// day; each project logs on its own range of past days.
+// The log screen's fit test and the text-size test. Its one check-in, on 2000-01-01, puts
+// targets on every later day. The fit test logs on far-past days, each project its own range;
+// the text-size test fills the 30 days up to today (writeLayoutHistory in database.ts).
 export const layoutUser = {
   id: 'd0000000-0000-4000-8000-000000000011',
   email: 'layout.user@calorithm.test',

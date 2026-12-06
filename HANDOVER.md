@@ -15,8 +15,15 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 29 (polish and quality pass), PR 3 (0.57.0, text size, decision 0061)
-   deployed (#132, 2026-12-05).** The plan grew to six PRs
+0. **Now: phase 29 (polish and quality pass), PR 4 (0.58.0, progress and weight at large
+   text, decision 0062) on `feature/phase-29-progress-weight-text-size`** (plan
+   approved 2026-12-05); `check:full` passed and `/code-review` ran (5 nits in the tests,
+   all fixed). Its iPhone check joins 0.57.0's: **This week** and **Show each
+   day** stack into day blocks, the habit grids keep seven columns (one-letter names, then no
+   numbers), the ranges wrap to rows of three, and the weigh-in input takes its own row. The
+   thresholds come from Chromium; if Safari's text runs wider, the iPhone check shows it.
+   `e2e/text-size.spec.ts` writes the layout user's synthetic history (`writeLayoutHistory`)
+   before it runs. PR 3 (0.57.0, text size, decision 0061) is deployed (#132, 2026-12-05). The plan grew to six PRs
    (2026-12-05, the user's approval): PR 3 follows the iPhone's text size (Dynamic Type)
    and holds the shared layouts at large text, with icons-only tabs when labels don't fit
    (the user's choice); PR 4 does progress and weight. Unverified until the user's iPhone
@@ -35,9 +42,9 @@ with that.
    passed and `/code-review` ran (5 of 6 findings fixed; a dialog reopened after Chrome's
    second Escape replays its entrance, accepted in decision 0060). Browser tests that measure
    a size or run axe inside a dialog must wait for `entrancesDone` (`e2e/helpers.ts`) first;
-   `expectNoAxeViolations` does it itself. Next: the user's iPhone check of 0.57.0 at several text sizes (Settings, Display &
-   Brightness, Text Size, and Accessibility, Larger Text), then PR 4 (progress and weight at
-   large text). Each PR's plan still
+   `expectNoAxeViolations` does it itself. Next: the user's iPhone check of 0.57.0 and 0.58.0 at several text sizes (Settings,
+   Display & Brightness, Text Size, and Accessibility, Larger Text), then PR 5 (installed app
+   look). Each PR's plan still
    waits for the user's yes. The random `ticks` failure found in PR 1 is fixed (#129: the
    claim of at least 2 gridlines holds from 3 lines up; the charts ask for 4 and 5).
    Phase 28 (check-in
@@ -50,9 +57,7 @@ with that.
    through the kit, motion with reduced motion respected, text size, the installed app's
    look, a strings pass, and a screen-by-screen review. Its plan waits for the user's yes
    (the memory note says every PR's plan does).
-   At 200% text, **This week**'s columns and the habit grids overflow a 360-pixel screen, as
-   they did before PR 2; letting the table size itself and the squares shrink made it worse
-   (decision 0056), so phase 29's text-size work owns a stacked layout for them. The screenshot
+   The screenshot
    history writes no check-ins (the script saves one through the app), so the gallery's goal
    line always sits at its start; the unit tests cover a line part-way along.
    `npm run screenshots` now shoots the check-in, progress, and weight screens at 200% text

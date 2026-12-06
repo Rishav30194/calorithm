@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/noRedundantRoles: at large text the table's rows are drawn as blocks, and Safari before late 2023 dropped a table's meaning under a display change (Adrian Roselli's tests); the roles put it back (decision 0062)
 import { formatCount, formatKcal, formatProtein } from '@/domain/format'
 import { averageIntake, type DayProgress } from '@/domain/progress'
 import { ringShare } from '@/domain/week'
@@ -73,6 +74,17 @@ const Amount = ({
   </>
 )
 
+// A column's name over its value, shown only when the header row is hidden; screen readers
+// get the column header.
+const CellLabel = ({ children }: { children: string }) => (
+  <span
+    aria-hidden="true"
+    className="hidden text-caption font-normal text-muted @max-[14rem]:block"
+  >
+    {children}
+  </span>
+)
+
 // Each day's kcal and protein against that day's targets, Monday to Sunday, and the average
 // of the logged days so far (decision 0037). The table is the chart's text, so screen readers
 // hear each value with its day and column (decision 0056).
@@ -97,91 +109,142 @@ export const WeekProgress = ({ days, today, locale }: Props) => {
             : text.averageOver(formatCount(average.days, locale), average.days === 1)
         }
       />
-      <table className="w-full table-fixed text-left">
-        <thead className="text-caption text-muted">
-          <tr>
-            <th scope="col" className="w-20 py-1 pl-1 font-medium">
-              {text.day}
-            </th>
-            <th scope="col" className="py-1 pr-3 font-medium">
-              {text.kcal}
-            </th>
-            <th scope="col" className="py-1 font-medium">
-              {text.protein}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day, weekday) => {
-            const isToday = day.date === today
-            const ahead = day.date > today
-            // Today's cells sit on the page color, a band across the card; each end is rounded.
-            const band = isToday ? 'bg-bg first:rounded-l-control last:rounded-r-control' : ''
-            return (
-              <tr
-                key={day.date}
-                aria-current={isToday ? 'date' : undefined}
-                className={`border-t border-divider align-top ${ahead ? 'text-muted' : ''}`}
-              >
-                <th scope="row" className={`py-2 pl-1 font-normal ${band}`}>
-                  <span className={isToday ? 'font-semibold text-accent' : ''}>
-                    {names[weekday]}
-                  </span>{' '}
-                  {dayNumber.format(Number(day.date.slice(8)))}
-                </th>
-                {day.logged ? (
-                  <>
-                    <td className={`py-2 pr-3 tabular-nums ${band}`}>
-                      <Amount eaten={day.kcal} target={day.targetKcal} format={kcal} markOver />
-                    </td>
-                    <td className={`py-2 pr-1 tabular-nums ${band}`}>
-                      <Amount
-                        eaten={day.proteinG}
-                        target={day.targetProteinG}
-                        format={protein}
-                        markOver={false}
-                      />
-                    </td>
-                  </>
-                ) : ahead ? (
-                  <>
-                    <td className="py-2 pr-3 tabular-nums">
-                      <Ahead target={day.targetKcal} format={kcal} tone="kcal" />
-                    </td>
-                    <td className="py-2 pr-1 tabular-nums">
-                      <Ahead target={day.targetProteinG} format={protein} tone="protein" />
-                    </td>
-                  </>
-                ) : (
-                  <td colSpan={2} className={`py-2 pr-1 text-muted ${band}`}>
-                    {text.notLogged}
-                  </td>
-                )}
-              </tr>
-            )
-          })}
-        </tbody>
-        {average !== null && (
-          <tfoot>
-            <tr className="border-t-2 border-divider align-top">
-              <th scope="row" className="py-2 pl-1 font-semibold">
-                {text.average}
+      {/* Below 14rem, at large text, each day becomes a block: its name on a line, then kcal
+          and protein side by side (one under the other below 9rem), each with its column's
+          name (decision 0062). The explicit
+          roles keep it a table for screen readers once its rows are no longer drawn as one. */}
+      <div className="@container">
+        <table role="table" className="w-full table-fixed text-left @max-[14rem]:block">
+          <thead role="rowgroup" className="text-caption text-muted @max-[14rem]:sr-only">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="w-20 py-1 pl-1 font-medium">
+                {text.day}
               </th>
-              <td className="py-2 pr-3 font-semibold tabular-nums">
-                <Amount eaten={average.kcal} target={average.targetKcal} format={kcal} markOver />
-              </td>
-              <td className="py-2 pr-1 font-semibold tabular-nums">
-                <Amount
-                  eaten={average.proteinG}
-                  target={average.targetProteinG}
-                  format={protein}
-                  markOver={false}
-                />
-              </td>
+              <th role="columnheader" scope="col" className="py-1 pr-3 font-medium">
+                {text.kcal}
+              </th>
+              <th role="columnheader" scope="col" className="py-1 font-medium">
+                {text.protein}
+              </th>
             </tr>
-          </tfoot>
-        )}
-      </table>
+          </thead>
+          <tbody role="rowgroup" className="@max-[14rem]:block">
+            {days.map((day, weekday) => {
+              const isToday = day.date === today
+              const ahead = day.date > today
+              // Today's cells sit on the page color, a band across the card; each end is
+              // rounded. Stacked, the band is the whole block.
+              const band = isToday
+                ? 'bg-bg first:rounded-l-control last:rounded-r-control @max-[14rem]:bg-transparent'
+                : ''
+              return (
+                <tr
+                  key={day.date}
+                  role="row"
+                  aria-current={isToday ? 'date' : undefined}
+                  className={`border-t border-divider align-top @max-[14rem]:grid @max-[14rem]:grid-cols-2 @max-[9rem]:grid-cols-1 @max-[14rem]:gap-x-3 @max-[14rem]:px-1 @max-[14rem]:pb-2 ${
+                    isToday ? '@max-[14rem]:rounded-control @max-[14rem]:bg-bg' : ''
+                  } ${ahead ? 'text-muted' : ''}`}
+                >
+                  <th
+                    role="rowheader"
+                    scope="row"
+                    className={`py-2 pl-1 font-normal @max-[14rem]:col-span-2 @max-[9rem]:col-span-1 @max-[14rem]:pb-1 @max-[14rem]:pl-0 ${band}`}
+                  >
+                    <span className={isToday ? 'font-semibold text-accent' : ''}>
+                      {names[weekday]}
+                    </span>{' '}
+                    {dayNumber.format(Number(day.date.slice(8)))}
+                  </th>
+                  {day.logged ? (
+                    <>
+                      <td
+                        role="cell"
+                        className={`py-2 pr-3 tabular-nums @max-[14rem]:py-0 @max-[14rem]:pr-0 ${band}`}
+                      >
+                        <CellLabel>{text.kcal}</CellLabel>
+                        <Amount eaten={day.kcal} target={day.targetKcal} format={kcal} markOver />
+                      </td>
+                      <td
+                        role="cell"
+                        className={`py-2 pr-1 tabular-nums @max-[14rem]:py-0 @max-[14rem]:pr-0 ${band}`}
+                      >
+                        <CellLabel>{text.protein}</CellLabel>
+                        <Amount
+                          eaten={day.proteinG}
+                          target={day.targetProteinG}
+                          format={protein}
+                          markOver={false}
+                        />
+                      </td>
+                    </>
+                  ) : ahead ? (
+                    <>
+                      <td
+                        role="cell"
+                        className="py-2 pr-3 tabular-nums @max-[14rem]:py-0 @max-[14rem]:pr-0"
+                      >
+                        <CellLabel>{text.kcal}</CellLabel>
+                        <Ahead target={day.targetKcal} format={kcal} tone="kcal" />
+                      </td>
+                      <td
+                        role="cell"
+                        className="py-2 pr-1 tabular-nums @max-[14rem]:py-0 @max-[14rem]:pr-0"
+                      >
+                        <CellLabel>{text.protein}</CellLabel>
+                        <Ahead target={day.targetProteinG} format={protein} tone="protein" />
+                      </td>
+                    </>
+                  ) : (
+                    <td
+                      role="cell"
+                      colSpan={2}
+                      className={`py-2 pr-1 text-muted @max-[14rem]:col-span-2 @max-[9rem]:col-span-1 @max-[14rem]:py-0 @max-[14rem]:pr-0 ${band}`}
+                    >
+                      {text.notLogged}
+                    </td>
+                  )}
+                </tr>
+              )
+            })}
+          </tbody>
+          {average !== null && (
+            <tfoot role="rowgroup" className="@max-[14rem]:block">
+              <tr
+                role="row"
+                className="border-t-2 border-divider align-top @max-[14rem]:grid @max-[14rem]:grid-cols-2 @max-[9rem]:grid-cols-1 @max-[14rem]:gap-x-3 @max-[14rem]:px-1 @max-[14rem]:pb-2"
+              >
+                <th
+                  role="rowheader"
+                  scope="row"
+                  className="py-2 pl-1 font-semibold @max-[14rem]:col-span-2 @max-[9rem]:col-span-1 @max-[14rem]:pb-1 @max-[14rem]:pl-0"
+                >
+                  {text.average}
+                </th>
+                <td
+                  role="cell"
+                  className="py-2 pr-3 font-semibold tabular-nums @max-[14rem]:py-0 @max-[14rem]:pr-0"
+                >
+                  <CellLabel>{text.kcal}</CellLabel>
+                  <Amount eaten={average.kcal} target={average.targetKcal} format={kcal} markOver />
+                </td>
+                <td
+                  role="cell"
+                  className="py-2 pr-1 font-semibold tabular-nums @max-[14rem]:py-0 @max-[14rem]:pr-0"
+                >
+                  <CellLabel>{text.protein}</CellLabel>
+                  <Amount
+                    eaten={average.proteinG}
+                    target={average.targetProteinG}
+                    format={protein}
+                    markOver={false}
+                  />
+                </td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
     </Card>
   )
 }

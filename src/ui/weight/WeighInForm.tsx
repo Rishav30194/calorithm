@@ -106,43 +106,47 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
       </h2>
       <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-2">
         {/* The weight field's label, hint, input, and error rows, with the buttons beside its
-            input. Its error shows under the whole row instead, where it has room. */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1">
-          <TextField
-            inRow
-            label={text.weight(unit)}
-            value={weight}
-            onChange={(value) => {
-              setWeight(value)
-              setStatus('idle')
-            }}
-            inputMode="decimal"
-            invalid={errors.weight === true}
-            describedBy={weightDescribedBy || undefined}
-          />
-          <Button
-            compact
-            aria-label={text.dayButton(dayLabel)}
-            aria-expanded={dayOpen}
-            aria-controls={dayOpen ? dayPanelId : undefined}
-            onClick={() => {
-              // A closed field hides its error, which would otherwise come back on reopening.
-              if (dayOpen) clearDayError()
-              setDayOpen(!dayOpen)
-            }}
-            className="col-start-2 row-start-3"
-          >
-            {dayLabel}
-          </Button>
-          <Button
-            type="submit"
-            compact
-            disabled={status === 'busy'}
-            variant="primary"
-            className="col-start-3 row-start-3"
-          >
-            {text.save}
-          </Button>
+            input. Its error shows under the whole row instead, where it has room. Below 16rem,
+            at large text, the input takes the whole width and the buttons share the next row
+            (decision 0062). */}
+        <div className="@container">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1 @max-[16rem]:grid-cols-2 @max-[16rem]:[&>:first-child]:col-span-2">
+            <TextField
+              inRow
+              label={text.weight(unit)}
+              value={weight}
+              onChange={(value) => {
+                setWeight(value)
+                setStatus('idle')
+              }}
+              inputMode="decimal"
+              invalid={errors.weight === true}
+              describedBy={weightDescribedBy || undefined}
+            />
+            <Button
+              compact
+              aria-label={text.dayButton(dayLabel)}
+              aria-expanded={dayOpen}
+              aria-controls={dayOpen ? dayPanelId : undefined}
+              onClick={() => {
+                // A closed field hides its error, which would otherwise come back on reopening.
+                if (dayOpen) clearDayError()
+                setDayOpen(!dayOpen)
+              }}
+              className="col-start-2 row-start-3 @max-[16rem]:col-start-1 @max-[16rem]:row-start-5"
+            >
+              {dayLabel}
+            </Button>
+            <Button
+              type="submit"
+              compact
+              disabled={status === 'busy'}
+              variant="primary"
+              className="col-start-3 row-start-3 @max-[16rem]:col-start-2 @max-[16rem]:row-start-5"
+            >
+              {text.save}
+            </Button>
+          </div>
         </div>
         {dayOpen && (
           <div id={dayPanelId} ref={dayPanel} className="scroll-mb-24">

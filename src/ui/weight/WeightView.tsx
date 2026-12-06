@@ -70,7 +70,9 @@ const RangePicker = ({
     }))}
     value={range}
     onChange={onChange}
-    className="grid grid-cols-6 gap-1"
+    // Two rows of three below 17.25rem, at large text, and three rows of two below 10rem
+    // (decision 0062).
+    className="grid grid-cols-6 gap-1 @max-[17.25rem]:grid-cols-3 @max-[10rem]:grid-cols-2"
   />
 )
 
@@ -202,7 +204,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
           <EmptyState message={weighIns.length === 0 ? text.empty : text.noneRecent} />
         )}
         {weighIns.length > 0 && (
-          <div className="flex flex-col gap-3">
+          <div className="@container flex flex-col gap-3">
             <RangePicker range={range} onChange={setRange} />
             {stats.averageKg === null ? (
               <EmptyState message={text.noneInRange} />

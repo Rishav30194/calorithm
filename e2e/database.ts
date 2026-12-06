@@ -114,3 +114,62 @@ export const clearDaysOf = (userId: string, first: string, last: string): void =
     { id: userId, first, last },
   )
 }
+
+// Gives the layout user a synthetic history in the 30 days up to today, the test machine's
+// local day, which the browser shares (the database's own day is UTC): one food, an entry most days, weigh-ins, and days marked complete,
+// so the progress and weight screens have bars, squares, ranges, and a chart to lay out.
+// Fixed ids and `on conflict do nothing` keep it to one copy of each row, however many runs
+// and parallel workers write it. The log fit test uses far-past days, which this never
+// touches.
+export const writeLayoutHistory = (userId: string): void => {
+  const now = new Date()
+  const pad = (value: number) => String(value).padStart(2, '0')
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  void runSql(
+    `
+    begin;
+    insert into public.foods (
+      id, user_id, name, serving_size, serving_unit, kcal, protein_g, carbs_g, fat_g,
+      client_updated_at, schema_version
+    )
+    values (
+      'f0000000-0000-4000-8000-000000000011', :'id', 'Layout dal', 1, 'bowl', 1850, 132.5, 210,
+      48, now(), 4
+    )
+    on conflict do nothing;
+    insert into public.log_entries (
+      id, user_id, date, meal, food_id, servings, name, kcal, protein_g, carbs_g, fat_g,
+      kcal_per_serving, protein_g_per_serving, carbs_g_per_serving, fat_g_per_serving,
+      serving_size, serving_unit, logged_at, client_updated_at, schema_version
+    )
+    select
+      extensions.uuid_generate_v5(
+        'b1c0e7a2-5d6f-4e8a-9c3b-2a7d4f1e6c50', :'id' || '/' || to_char(day, 'YYYY-MM-DD')
+      ),
+      :'id', day::date, 'lunch', 'f0000000-0000-4000-8000-000000000011', 1, 'Layout dal',
+      1850, 132.5, 210, 48, 1850, 132.5, 210, 48, 1, 'bowl', day + interval '13 hours', now(), 3
+    from generate_series((:'today')::date - 30, (:'today')::date, interval '1 day') as day
+    where extract(day from day)::int % 7 <> 0
+    on conflict do nothing;
+    insert into public.days (id, user_id, date, complete, client_updated_at, schema_version)
+    select
+      extensions.uuid_generate_v5(
+        '55e70c90-e7ae-4176-b16f-2c8bfcbdef11', :'id' || '/' || to_char(day, 'YYYY-MM-DD')
+      ),
+      :'id', day::date, extract(day from day)::int % 5 <> 0, now(), 1
+    from generate_series((:'today')::date - 30, (:'today')::date - 1, interval '1 day') as day
+    on conflict do nothing;
+    insert into public.weights (id, user_id, date, weight_kg, client_updated_at, schema_version)
+    select
+      extensions.uuid_generate_v5(
+        '927e1d10-0ca5-4624-ba33-d19a9497f975', :'id' || '/' || to_char(day, 'YYYY-MM-DD')
+      ),
+      :'id', day::date, round((78 + 0.05 * ((:'today')::date - day::date))::numeric, 2), now(), 1
+    from generate_series((:'today')::date - 30, (:'today')::date, interval '1 day') as day
+    where extract(day from day)::int % 4 <> 0
+    on conflict do nothing;
+    commit;
+    `,
+    { id: userId, today },
+  )
+}

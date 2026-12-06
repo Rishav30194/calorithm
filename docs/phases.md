@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132); the user's iPhone check is next
+**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132), its iPhone check pending; PR 4 (0.58.0) built
 
 **Goal:** the whole app feels finished on the iPhone.
 
@@ -2328,3 +2328,22 @@ mark the phase done.
   at the default text size on narrow phones, and the ring check matching nothing.
   Unverified until the iPhone check: the size each setting gives, the Accessibility sizes,
   and whether a home-screen app follows the setting.
+- PR 4 (0.58.0), decision 0062: below 14 rem, **This week** and the table under **Show each
+  day** draw each row as a block (the day on its own line; kcal and protein side by side,
+  one under the other below 9 rem; the day table's columns one per line), with the header
+  row kept for screen readers and each value's column name shown, hidden from screen readers.
+  Both tables carry explicit table roles, since Safari before late 2023 dropped a table's
+  meaning under a display change; one `biome-ignore-all` per file gives the reason. The habit
+  squares share the width (`w-full max-w-9`, square), the day names drop to one letter below
+  13 rem, and the numbers hide below 10.5 rem. The weight ranges go three across below 17.25
+  rem and two below 10 rem. The weigh-in row puts the input on its own row below 16 rem; the
+  weigh-ins table already holds. The thresholds come from a sweep of root sizes in
+  Chromium at 360 pixels (where each piece spilled: 12.7, 11.7, 11.8, 9.4, 17.1, and 12.9
+  rem); the layouts hold to about 39-pixel text. `e2e/text-size.spec.ts` adds progress,
+  weight, and the open day table, fails on a table cell whose content spills, skips anything
+  inside a box clipped to a pixel, and writes the layout user's synthetic history first
+  (`writeLayoutHistory`). Phone tests check that 17-pixel text keeps the table, the short
+  names, and one row of ranges at 360 pixels, and that 32-pixel text stacks while keeping
+  each value's name. The normal-text screenshots are unchanged in both themes. Unit tests
+  that compare a row's whole text now include the hidden column names. At large text the
+  squares turn to circles, since their corner radius grows with the text.

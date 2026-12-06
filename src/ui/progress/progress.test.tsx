@@ -29,6 +29,8 @@ const week = (overrides: Partial<Record<string, Partial<DayProgress>>> = {}): Da
     ...overrides[date],
   }))
 
+// A row's text includes each value's column name, shown only when the table stacks at large
+// text (decision 0062).
 const rows = () => within(screen.getByRole('table')).getAllByRole('row')
 
 describe('WeekProgress', () => {
@@ -52,12 +54,14 @@ describe('WeekProgress', () => {
 
     expect(screen.getByText(text.averageOver('2', false))).toBeInTheDocument()
     const [, monday, tuesday, wednesday, thursday] = rows()
-    expect(monday).toHaveTextContent('Mon 231,800 kcalof 2,000 kcal120 gof 140 g')
+    expect(monday).toHaveTextContent('Mon 23Calories1,800 kcalof 2,000 kcalProtein120 gof 140 g')
     expect(tuesday).toHaveTextContent(`Tue 24${text.notLogged}`)
     expect(wednesday).toHaveAttribute('aria-current', 'date')
-    expect(wednesday).toHaveTextContent('Wed 252,201 kcalof 2,000 kcal95.5 gof 140 g')
+    expect(wednesday).toHaveTextContent(
+      'Wed 25Calories2,201 kcalof 2,000 kcalProtein95.5 gof 140 g',
+    )
     // A day still ahead shows only its targets, over empty bars.
-    expect(thursday).toHaveTextContent('Thu 26Target 2,000 kcalTarget 140 g')
+    expect(thursday).toHaveTextContent('Thu 26CaloriesTarget 2,000 kcalProteinTarget 140 g')
     const empty = thursday?.querySelectorAll<HTMLElement>('[data-fill]') ?? []
     expect([...empty].map((fill) => fill.style.width)).toEqual(['0%', '0%'])
     // Today's bars against its targets: 2201 / 2000, capped at full, and 95.5 / 140 = 68.21%.
@@ -65,20 +69,22 @@ describe('WeekProgress', () => {
     expect(kcalFill?.style.width).toBe('100%')
     expect(proteinFill?.style.width).toMatch(/^68\.21/)
     // Hand-computed: (1800 + 2201) / 2 = 2000.5, so 2,001; (120 + 95.5) / 2 = 107.75, so 107.8.
-    expect(rows().at(-1)).toHaveTextContent('Average2,001 kcalof 2,000 kcal107.8 gof 140 g')
+    expect(rows().at(-1)).toHaveTextContent(
+      'AverageCalories2,001 kcalof 2,000 kcalProtein107.8 gof 140 g',
+    )
   })
 
   it('says nothing is logged up to today when only a day ahead is', () => {
     const days = week({ '2026-11-26': { logged: true, kcal: 600, proteinG: 30 } })
     render(<WeekProgress days={days} today={today} locale="en-GB" />)
     expect(screen.getByText(text.nothingSoFar)).toBeInTheDocument()
-    expect(rows()[4]).toHaveTextContent('Thu 26600 kcal30 g')
+    expect(rows()[4]).toHaveTextContent('Thu 26Calories600 kcalProtein30 g')
   })
 
   it('shows intake alone before the first check-in', () => {
     const days = week({ '2026-11-24': { logged: true, kcal: 1500, proteinG: 80 } })
     render(<WeekProgress days={days} today={today} locale="en-GB" />)
-    expect(rows()[2]).toHaveTextContent('Tue 241,500 kcal80 g')
+    expect(rows()[2]).toHaveTextContent('Tue 24Calories1,500 kcalProtein80 g')
     expect(screen.queryByText(/^of /)).not.toBeInTheDocument()
     expect(screen.getByText(text.averageOver('1', true))).toBeInTheDocument()
   })
@@ -174,9 +180,9 @@ describe('IntakeView', () => {
     await userEvent.click(screen.getByText(text.showDays))
     const table = screen.getByRole('table')
     const [, newest] = within(table).getAllByRole('row')
-    expect(newest).toHaveTextContent('Tue 24 Nov2,3002,0002,500')
+    expect(newest).toHaveTextContent('Tue 24 NovEaten2,300Target2,000Maintenance2,500')
     expect(within(table).getByRole('row', { name: /Sat 21 Nov/ })).toHaveTextContent(
-      `Sat 21 Nov${text.notLogged}2,0002,500`,
+      `Sat 21 NovEaten${text.notLogged}Target2,000Maintenance2,500`,
     )
     expect(within(table).getAllByRole('row')).toHaveLength(31)
   })
