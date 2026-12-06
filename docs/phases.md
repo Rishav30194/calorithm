@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132), PR 4 in 0.58.0 (#134), and PR 5 in 0.59.0 (#136), the user's iPhone check of all three pending; PR 6 (0.60.0) built, its PR waits for the user's approval
+**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132), PR 4 in 0.58.0 (#134), and PR 5 in 0.59.0 (#136), the user's iPhone check of all three pending; PR 6 deployed in 0.60.0 (#138); the user's iPhone check of PRs 3 to 6 pending
 
 **Goal:** the whole app feels finished on the iPhone.
 
