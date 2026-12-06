@@ -8,86 +8,43 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-12-05, end of session): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.60.0** (tag `v0.60.0`, #138). Phases 1 to
-11 and 13 to 28 are done, each with the user's iPhone check; phase 12 waits for the user's
+11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.54.0
-(2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
+`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.60.0
+(checked 2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 29 (polish and quality pass), PR 6 (0.60.0, strings and the screen review,
-   decision 0064) deployed (#138, 2026-12-05).** One verb per
-   action (a weigh-in's **Delete** is now **Remove**, the plate's **Throw it away** is
-   **Discard**), the food form's four values under **Per serving** with short labels, and
-   ingredient and saved-barcode rows as serving, kcal, and protein. The audit table and the
-   one finding left (the check-in's own heading) are in `docs/phases.md`. After it merges and
-   deploys: the user's iPhone check of 0.57.0 to 0.60.0, then a docs PR marking phase 29 done.
-   PR 5 (0.59.0, installed app colors, decision 0063) deployed (#136, 2026-12-05). The bar's
-   `theme-color` and a launch's first frame now take the page color in each theme, in place
-   of teal; no launch images. Its iPhone check: in light and dark, does the installed app's
-   status bar match the header, and does launching flash white or teal in dark mode? Reports
-   on iOS 26 conflict (status bar from `theme-color` or from the page), so the check settles
-   it; if it still mismatches, try `apple-mobile-web-app-status-bar-style` (needs a
-   reinstall). PR 4 (0.58.0, progress and weight at large
-   text, decision 0062) deployed (#134, 2026-12-05); `check:full` passed and
-   `/code-review` ran (5 nits in the tests, all fixed). Its iPhone check joins 0.57.0's: **This week** and **Show each
-   day** stack into day blocks, the habit grids keep seven columns (one-letter names, then no
-   numbers), the ranges wrap to rows of three, and the weigh-in input takes its own row. The
-   thresholds come from Chromium; if Safari's text runs wider, the iPhone check shows it.
-   `e2e/text-size.spec.ts` writes the layout user's synthetic history (`writeLayoutHistory`)
-   before it runs. PR 3 (0.57.0, text size, decision 0061) is deployed (#132, 2026-12-05). The plan grew to six PRs
-   (2026-12-05, the user's approval): PR 3 follows the iPhone's text size (Dynamic Type)
-   and holds the shared layouts at large text, with icons-only tabs when labels don't fit
-   (the user's choice); PR 4 does progress and weight. Unverified until the user's iPhone
-   check of 0.57.0: the size each text setting gives (likely 17 pixels at the default), the
-   Accessibility sizes, and whether a home-screen app follows the setting at all; if the
-   Accessibility sizes go far past 32 pixels, the thresholds may need lowering or the root a
-   cap. PR 2 (0.56.0, motion, decision 0060) is deployed (#130) and passed the user's iPhone
-   check (2026-12-05). PR 1 (0.55.0, #127) is deployed and passed
-   the user's iPhone check (2026-12-05). The plan (five PRs, recorded in `docs/phases.md`) was approved on
-   2026-12-05, with the user's choice that the installed app follows the iPhone's text size
-   (Dynamic Type) in PR 3. PR 1 (0.55.0, decision 0059): the kit's `Skeleton` and
-   `EmptyState` replace every **Loading…** and empty line; `check:full` passed and
-   `/code-review` ran (4 of 5 findings fixed; the faint light-theme skeleton bars are left
-   for the iPhone check). PR 2: entrances only (sheets rise, dialogs scale in,
-   menus and toasts fade in, backdrops fade), every class behind `motion-safe:`; `check:full`
-   passed and `/code-review` ran (5 of 6 findings fixed; a dialog reopened after Chrome's
-   second Escape replays its entrance, accepted in decision 0060). Browser tests that measure
-   a size or run axe inside a dialog must wait for `entrancesDone` (`e2e/helpers.ts`) first;
-   `expectNoAxeViolations` does it itself. Next: the user's iPhone check of 0.57.0 and 0.58.0 at several text sizes (Settings,
-   Display & Brightness, Text Size, and Accessibility, Larger Text) and of 0.59.0's colors in
-   light and dark, then PR 6 (strings and the
-   screen-by-screen review). Each PR's plan still
-   waits for the user's yes. The random `ticks` failure found in PR 1 is fixed (#129: the
-   claim of at least 2 gridlines holds from 3 lines up; the charts ask for 4 and 5).
-   Phase 28 (check-in
-   and progress visuals) is done (2026-12-05): 0.51.0 to 0.54.0 (#117, #119, #121, and
-   #124, decisions 0055 to 0058), each PR checked on the user's iPhone; the weight chart's
-   check (tap, drag, scrolling, VoiceOver, and the round dots in Safari) passed on
-   2026-12-05. Both charts share `src/ui/chart/`: `ticks` (with a minimum step), the
-   slider's `indexForKey`, `slotAt` for bars and `nearestAt` for a line, and
-   `useChartReadout`. Phase 29's scope is in `docs/phases.md`: skeletons and empty states
-   through the kit, motion with reduced motion respected, text size, the installed app's
-   look, a strings pass, and a screen-by-screen review. Its plan waits for the user's yes
-   (the memory note says every PR's plan does).
-   The screenshot
-   history writes no check-ins (the script saves one through the app), so the gallery's goal
-   line always sits at its start; the unit tests cover a line part-way along.
-   `npm run screenshots` now shoots the check-in, progress, and weight screens at 200% text
-   (`*-text-200`); there the tab bar's labels overlap, left for phase 29.
-   Browser tests open the day field through the button named `Day: …` before
-   filling **Day**. A form that stays shown after its save runs it through
+0. **Now: the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
+   was marked done on 2026-12-05 after the user's iPhone check of 0.57.0 to 0.60.0 passed:
+   skeletons and empty states (0.55.0, decision 0059), entrance motion behind reduced motion
+   (0.56.0, decision 0060), the iPhone's text size and large-text layouts (0.57.0 and
+   0.58.0, decisions 0061 and 0062), the installed app's colors (0.59.0, decision 0063), and
+   one verb per action with the screen-by-screen review (0.60.0, decision 0064). Nothing is
+   in progress. Open items for the user to pick from: turning CI back on (item 2, proposed
+   now that the UI phases are done), the optional iPhone check (item 5), the open questions
+   below, and phase 12 when the MacroFactor subscription arrives. The session-start hook
+   names phase 12 as current, since it picks the first phase not done; phase 12 stays on
+   hold, so read this item instead.
+   Warnings carried from phase 29: browser tests that measure a size or run axe inside a
+   dialog wait for `entrancesDone` (`e2e/helpers.ts`) first; `expectNoAxeViolations` does it
+   itself. `e2e/text-size.spec.ts` writes the layout user's synthetic history
+   (`writeLayoutHistory`) before it runs. A test that compares two counts takes both on each
+   try (#139: counting once failed under load). New text follows decision 0064's verb table.
+   The screenshot history writes no check-ins (the script saves one through the app), so the
+   gallery's goal line always sits at its start; the unit tests cover a line part-way along.
+   Browser tests open the day field through the button named `Day: …` before filling
+   **Day**. A form that stays shown after its save runs it through
    `guardSave(save, { staysShown: true })` (decision 0052). The browser tests need
    `npm run build:local` before `npm run test:e2e` when run alone; Playwright serves the last
    build, and settings sections open through `openSettingsSection` in `e2e/helpers.ts`. A
    segmented choice's option is selected in browser tests through its `label`, since the
-   radio is visually hidden and `check()` times out on it.
-   Rules for every UI and UX phase: no schema change, no new stored data, and no change to a
-   calculation; a phase that finds it needs one stops and asks. Keep the CoFID attribution
-   statement wherever its values show. Run `npm run screenshots` before and after each UI PR.
-   The session-start hook names phase 12 as current, since it picks the first phase not
-   done; phase 12 stays on hold, so read this item instead.
-1. **How the UI work goes** (phases 23 to 28 done; 29 left, planned in `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
+   radio is visually hidden and `check()` times out on it. Run `npm run db:reset` before
+   `gh pr create`, since random browser-test days collide after many local runs.
+   Rules that still hold for UI work: no schema change, no new stored data, and no change to
+   a calculation without asking. Keep the CoFID attribution statement wherever its values
+   show. Run `npm run screenshots` before and after each UI PR.
+1. **How the UI work goes** (phases 23 to 29 done; details in `docs/phases.md`). A dialog that holds a flow is the kit's `Sheet` (decision 0049; it
    returns focus to an `opener` passed in, since Safari doesn't focus a tapped button, and
    takes a `view` so focus moves to its title when a view change removes the focused
    control); the other dialogs still use `src/ui/Modal.tsx`, which has Chrome's
@@ -110,12 +67,13 @@ with that.
    command first; edit in one command, commit in the next.
 2. **Also proposed: turn CI back on** (not yet approved). "Watch out for" says to restore
    the triggers in `ci.yml` and the `workflow_run` trigger in `deploy.yml` once the app is in
-   maintenance, which is after the UI and UX phases. Until then every push to `main` deploys
+   maintenance, which is after the UI and UX phases (done 2026-12-05). Until then every push to `main` deploys
    with no automatic check, and the local `check:full` before each PR is the only gate.
    Changes to `.github/workflows/` need the user's approval. Other open items, for the user
    to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
    when the subscription arrives.
-3. Phases done in recent sessions, for reference: 28 (check-in and progress visuals, done
+3. Phases done in recent sessions, for reference: 29 (polish and quality pass, done
+   2026-12-05, 0.55.0 to 0.60.0, #127 to #138, decisions 0059 to 0064), 28 (check-in and progress visuals, done
    2026-12-05, 0.51.0 to 0.54.0, #117 to #124, decisions 0055 to 0058), 27 (forms, foods, and settings, done 2026-12-05: PR 1, 0.47.0, #106,
    decision 0051: kit form pieces and asking before leaving a changed form; PR 2, 0.48.0,
    decision 0052: settings as sections; PR 3, 0.49.0, #111, decision 0053: active or

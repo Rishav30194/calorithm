@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132), PR 4 in 0.58.0 (#134), and PR 5 in 0.59.0 (#136), the user's iPhone check of all three pending; PR 6 deployed in 0.60.0 (#138); the user's iPhone check of PRs 3 to 6 pending
+**Status:** Done (2026-12-05): deployed in 0.55.0 to 0.60.0 (#127, #130, #132, #134, #136, and #138), and checked on the user's iPhone
 
 **Goal:** the whole app feels finished on the iPhone.
 
@@ -2254,7 +2254,7 @@ and the user's iPhone check of each PR passed
 - [x] No screen shows a bare "Loading…" text.
 - [x] With reduced motion on, nothing animates.
 - [x] Every finding in the audit list is fixed or recorded with a reason.
-- [ ] `npm run check:full` passes and the user's iPhone check passes on every screen.
+- [x] `npm run check:full` passes and the user's iPhone check passes on every screen.
 
 **Plan (approved 2026-12-05; PR 3 split in two on 2026-12-05):** six PRs, then a docs PR to
 mark the phase done.
@@ -2395,3 +2395,7 @@ mark the phase done.
   and the "deleted" food in a recipe; all three are fixed. `check:full` passed (210 browser
   tests; the 20 skipped run in the other project only); first-load JavaScript is 197.5 kB, as
   at 0.59.0.
+- Phase 29 done (2026-12-05): the user's iPhone check of 0.57.0 to 0.60.0 passed, covering
+  the text sizes, the installed app's colors in light and dark, and PR 6's wording and food
+  form. PRs 1 and 2 had passed their own checks. A test race found while recording PR 6
+  (the large-text progress test counting `tr` elements once) is fixed in #139.
