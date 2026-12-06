@@ -410,7 +410,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         if (sheet instanceof HTMLDialogElement) sheet.close()
       })
       await expect.poll(() => dinner.evaluate((sheet) => sheet.matches(':modal'))).toBe(true)
-      await dinner.getByRole('button', { name: 'Throw it away' }).click()
+      await dinner.getByRole('button', { name: 'Discard', exact: true }).click()
       await expect(dinner).toHaveCount(0)
 
       await meal(page, 'Lunch')
