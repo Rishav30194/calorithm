@@ -2399,3 +2399,263 @@ mark the phase done.
   the text sizes, the installed app's colors in light and dark, and PR 6's wording and food
   form. PRs 1 and 2 had passed their own checks. A test race found while recording PR 6
   (the large-text progress test counting `tr` elements once) is fixed in #139.
+
+## Redesign phases (30 to 37)
+
+Phases 23 to 29 made the interface consistent and accessible. Phases 30 to 37 change
+structure and interaction where research shows a better pattern. They come from a review on
+2026-12-05 of every screen at 0.60.0, in both themes at 360 pixels. That review compared the
+app with MacroFactor, Cronometer, Lifesum, Yazio, Lose It!, MyFitnessPal, and Carbon, a 2026
+independent UX ranking, a peer-reviewed study on diet apps (Eikey 2021, BJPsych Open), and
+Apple's Human Interface Guidelines. The full findings, with sources, are in the plan the user
+approved on 2026-12-05; the main ones are below. Patterns are taken from other apps, never
+their visual design, text, or brand colors.
+
+What the review found:
+- **Red past a target.** The week strip's ring and the **This week** bar turn red over the
+  kcal target. In the study, participants linked red over-budget visuals to guilt and shame,
+  and said "One calorie over is different than being like 400 calories over." MacroFactor
+  and Cronometer keep their colors neutral about adherence.
+- **One color, two meanings.** Teal marks both actions and kcal data; Apple's guidance is to
+  avoid using one color for different meanings. In dark mode, Progress is mostly one bright
+  teal. The carbs and fat colors exist but no screen uses them.
+- **Controls that don't look like what they are.**
+  - Segmented choices look like separate bordered buttons.
+  - Search fields carry a visible label instead of a search icon and placeholder.
+  - **Add food** and **Add recipe** are large filled buttons in the header.
+  - Two disclosure styles are in use.
+  - On-or-off choices are checkboxes rather than switches.
+- **The log's day title.** **Today** has a dotted underline, the web's sign for an
+  abbreviation with a tooltip, not for a button. Picking a day takes two steps (a date field,
+  then **Show**), and there's no one-tap way back to today.
+- **Actions out of reach.**
+  - The daily weigh-in sits below the weight chart, out of sight on first load.
+  - **Select** mode's actions sit above the meals, away from the ticked rows.
+  - **Foods** and **Recipes** are hidden in the day menu.
+- **The check-in.** Nothing says when a check-in is due. The check-in is one long page that
+  repeats its title, and it ends with an export reminder that belongs with backups.
+- **A new user's first steps.** A new user meets three dead ends in a row: Log asks for a
+  check-in, Check-in asks for the profile, then Profile.
+
+The user's choices (2026-12-05):
+- No red for food; teal stays the action color, and kcal moves to a neutral ink.
+- **Check-in** becomes **Plan**, with a badge when the check-in is due.
+- The weigh-in opens as a sheet.
+- A first-run setup is built before friends join.
+
+Rules for every phase here:
+- No schema change and no new stored data. Pure logic goes in `src/domain/`, test first.
+- Each PR's plan waits for the user's yes. A choice between real alternatives gets a decision
+  record.
+- Screenshots before and after, `/code-review`, `check:full`, CI, and the user's iPhone
+  check, in both themes.
+- Every screen keeps its loading, empty, error, and loaded states, axe passes at every text
+  size `e2e/text-size.spec.ts` covers, and browser tests are updated for renamed controls,
+  never weakened.
+
+Not settled by the review:
+- The "close enough" band (5% over a target) is a judgement call.
+- Whether `showPicker()` opens the date picker from a button in a home-screen app on iOS is
+  unverified; phase 32 checks it on the iPhone, with a sheet as the fallback.
+
+## Phase 30 — Color roles and neutral feedback
+
+**Status:** Not started
+
+**Goal:** colors that each mean one thing, and feedback on targets that informs without
+judging.
+
+**Scope:**
+- **Color roles:**
+  - `--kcal` becomes a near-ink neutral in each theme, and teal (`--accent`) marks only
+    actions, selection, links, and today.
+  - The week ring, the habit squares, and the intake chart's bars use `kcal`.
+  - The chart's target and maintenance lines get a halo, so they stay distinct from the
+    bars.
+- **Neutral "over":**
+  - No danger color for food.
+  - A bar past its target scales to the amount eaten, with a tick at the target, and a ring
+    gains a darker overflow arc.
+  - A pure band rating in `src/domain/targets.ts` treats up to 5% over as on target; the
+    words read "On target" or "N over".
+- **Protein as a goal:** protein past its target reads "Protein target met", with a check,
+  in the amount sheet and the **Left** view, not "over".
+- **Carbs and fat in use:**
+  - A labelled split bar for protein, carbs, and fat on the day summary, from each macro's
+    share of energy (4, 4, and 9 kcal per gram, in `src/domain/nutrition.ts`).
+  - It's hidden when carbs or fat are partial.
+  - The three colors get a color-blindness and greyscale check.
+- **Dark mode and contrast:**
+  - Softer dark fills of similar saturation and lightness, and grays that match the tinted
+    page.
+  - `prefers-contrast: more` overrides, with `theme-color` kept in step (decision 0063).
+
+**Acceptance criteria:**
+- [ ] Red appears only for errors and confirming **Delete account**.
+- [ ] Teal appears only on actions, selection, links, and today; a test keeps `--kcal` and
+  `--accent` apart.
+- [ ] The protein, carbs, and fat colors pass a color-blindness simulation and keep 3 to 1
+  in both themes and with increased contrast.
+- [ ] `npm run check:full` passes, and the user's iPhone check passes on the log, progress,
+  check-in, and weight screens in both themes.
+
+**Plan:** five PRs, from 0.61.0: color roles (decision 0065), neutral over with the band
+(decision 0066), protein as a goal, carbs and fat in use, then dark mode and increased
+contrast.
+
+## Phase 31 — Shared controls
+
+**Status:** Not started
+
+**Goal:** kit pieces that look like what they do, for the later phases to build with.
+
+**Scope:**
+- **`SegmentedControl`:** one track with equal segments and a selected pill (Apple, Segmented
+  controls). It's used for **Eaten**/**Left**, **Active**/**Archived**, the weight ranges,
+  and the amount's unit choice, and still wraps at large text (decision 0061).
+- **`SearchField`:** a magnifier icon, a placeholder, a clear button, and a label for screen
+  readers. It's used in the picker, Foods, Recipes, and the ingredient picker.
+- **Header actions:** **Add food** and **Add recipe** become a named **+** `IconButton`.
+- **Disclosures:** **How this was worked out** and **Show each day** use the kit
+  `Disclosure`.
+- **New pieces:** `Stepper` (−/+ beside a field), `Switch` (a checkbox with
+  `role="switch"`, in a list row), and `ListRow` with a trailing value.
+
+**Acceptance criteria:**
+- [ ] No native disclosure triangle and no visible label above a search field remain.
+- [ ] Each new piece has unit tests for its states, name, and 44-pixel target, and passes
+  axe in both themes.
+- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+## Phase 32 — The log screen and moving between days
+
+**Status:** Not started
+
+**Goal:** the log's day is easy to read, change, and return from, and its actions sit where
+they're used.
+
+**Scope:**
+- **Day title:**
+  - The dotted underline goes, and the title becomes "Today ⌄", a button with a chevron
+    icon.
+  - It opens the date picker, and a picked day loads at once, without **Show**.
+  - A **Today** pill shows on any other day.
+- **Week strip:** a dot under each logged day, and a ring only where the day has a target.
+- **Meal cards:** **+** as a tonal accent button and **…** neutral; an empty meal offers a
+  one-tap add row.
+- **Select mode:** its actions move to a bar fixed at the bottom with the count, and **Done**
+  moves to the header.
+- **Day complete:** a `Switch` row.
+- **Foods and Recipes:** move from the day menu to a **Library** group in Settings, with
+  **Manage foods** in the picker. Their routes stay.
+
+**Acceptance criteria:**
+- [ ] Any day is reachable in one picker step, and today in one tap from any day.
+- [ ] Select mode's actions are visible while ticking rows anywhere on the page.
+- [ ] `npm run check:full` passes, and the user's iPhone check passes, including the date
+  picker in the installed app.
+
+## Phase 33 — Adding food
+
+**Status:** Not started
+
+**Goal:** fewer steps from opening the picker to a logged amount.
+
+**Scope:**
+- **The picker's title:** "Add to Dinner ⌄" switches the meal without closing the sheet.
+- **The amount sheet:** a `Stepper` beside the amount, stepping by 0.5 servings or by a gram
+  step suited to the unit.
+- **Quick add:** kcal with protein, and carbs with fat, as paired fields; "Optional" as a
+  hint, not part of the label.
+
+**Acceptance criteria:**
+- [ ] The meal can change without leaving the picker.
+- [ ] An amount can change in steps without the keyboard.
+- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+## Phase 34 — Weight
+
+**Status:** Not started
+
+**Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
+
+**Scope:**
+- **Weigh-in sheet:**
+  - A header **+**, and a "Today's weigh-in" card when today has none, open a sheet with the
+    weight (decimal keypad), a date row, and **Save**.
+  - The inline form leaves the page; its logic is reused.
+- **Chart:** a one-line readout, and the ranges on the one-track `SegmentedControl`.
+- **Weigh-ins by month:** list rows with a chevron, in place of underlined dates.
+
+**Acceptance criteria:**
+- [ ] Weighing in starts from the first screen without scrolling.
+- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+## Phase 35 — Plan, the guided check-in, and Progress
+
+**Status:** Not started
+
+**Goal:** the weekly check-in is announced when due and walks through its result one step
+at a time.
+
+**Scope:**
+- **Tab:**
+  - **Check-in** becomes **Plan**, with a badge, named for screen readers, while a check-in is
+    due.
+  - The route becomes `plan`, and the old route redirects.
+- **Plan overview:** cards for the targets, maintenance, and goal progress, with one title.
+- **Guided check-in:**
+  - A sheet in four steps (your week, the new estimate, the new targets by day, **Save**),
+    with progress dots and **Back**.
+  - It reuses `src/domain/checkin.ts` with no calculation change.
+- **Progress:** the "Last 30 days" summary and chart become one card.
+- **Export reminder:** moves to Settings, **Your data**.
+
+**Acceptance criteria:**
+- [ ] A due check-in shows a badge on its tab, and saving it clears the badge.
+- [ ] The check-in's numbers match today's check-in for the same data (unit tests).
+- [ ] `npm run check:full` passes, and the user's iPhone check passes, including VoiceOver on
+  the steps.
+
+## Phase 36 — Settings
+
+**Status:** Not started
+
+**Goal:** settings read as grouped lists with their values in view, and hold the library and
+the credits.
+
+**Scope:**
+- **Grouped lists:**
+  - **Profile** and **Goal and targets** show their values on the trailing side.
+  - Units and the goal type use segmented controls.
+- **Higher-calorie days:** seven weekday chips in one row.
+- **Sync:** the status shows in its Settings row; the screen opens only for problems.
+- **New groups:** **Library** (Foods, Recipes) and **About** (version, the USDA, CoFID, and
+  Open Food Facts credits with their licences, and privacy). The picker's **Sources** note
+  links to **About**.
+
+**Acceptance criteria:**
+- [ ] Every setting's current value is visible from the Settings list or its section without
+  opening a field.
+- [ ] The data-source credits are reachable from Settings.
+- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+## Phase 37 — First-run setup
+
+**Status:** Not started
+
+**Goal:** a new user reaches their first targets in one guided pass, before friends join.
+
+**Scope:**
+- **Trigger:** shown once while the profile is incomplete. It can be skipped and reopened
+  from Settings.
+- **Steps:** units, then profile, then goal, then the first weigh-in, then the first targets
+  (from the existing starting formula; the first check-in saves them).
+- **Navigation:** progress dots and **Back**, following Apple's onboarding guidance ("fast,
+  fun, and optional").
+- **Afterwards:** the three dead-end messages point to the setup until it's done.
+
+**Acceptance criteria:**
+- [ ] A new seed user reaches saved targets through the setup alone (browser test).
+- [ ] Skipping leaves the app usable, and the setup reopens from Settings.
+- [ ] `npm run check:full` passes, and the user's iPhone check passes with a new test account.

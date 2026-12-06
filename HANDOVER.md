@@ -15,7 +15,27 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
+0. **Next: the redesign phases 30 to 37** (planned 2026-12-05, the user's approval; scope
+   and research in `docs/phases.md`, "Redesign phases"). Start with phase 30, PR 1 (color
+   roles, decision 0065); its detailed plan waits for the user's yes, as every PR's does.
+   The user chose: no red for food, teal for actions only with kcal in a neutral ink,
+   **Check-in** renamed **Plan** with a due badge and a guided check-in, a weigh-in sheet,
+   and a first-run setup before friends join. PR 1's plan, as presented on 2026-12-05
+   (confirm with the user before coding; they'll pick it up in the next session):
+   - **Tokens:** `--kcal` becomes a near-ink neutral in each theme, tested at 3 to 1 against
+     `--surface` and the bar track.
+   - **Data off teal:** these move from teal (`accent`) to the neutral ink: the week strip
+     ring (`WeekStrip.tsx`), the habit squares (`HabitsView.tsx`), the weight trend line
+     and its legend (`WeightChart.tsx`), and the goal line (`GoalLine.tsx`).
+   - **Intake chart:** its bars already use `fill-kcal`, so they change with the token. Its
+     target and maintenance lines get a halo in the page color.
+   - **Teal stays on** buttons, selection, links, today, and the selected tab.
+   - **Red stays for now:** removing the over-target red is PR 2.
+   - **Test:** `theme.node.test.ts` fails if `--kcal` equals `--accent`, or if a data
+     component uses an `accent` class.
+   - **Version:** 0.61.0, with decision 0065.
+   Earlier:
+   **the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
    was marked done on 2026-12-05 after the user's iPhone check of 0.57.0 to 0.60.0 passed:
    skeletons and empty states (0.55.0, decision 0059), entrance motion behind reduced motion
    (0.56.0, decision 0060), the iPhone's text size and large-text layouts (0.57.0 and
