@@ -4,7 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Calorie and protein tracking with a weekly maintenance estimate." />
-    <meta name="theme-color" content="#0f766e" />
+    <!-- The page color of each theme, which the header sits on (decision 0063). Keep in step
+         with --bg in src/index.css; src/ui/theme.node.test.ts checks it. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f10" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Paints the first frame of a launch in the page color, before the stylesheet arrives. -->
+    <style>
+      html {
+        background-color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background-color: #0b0f10;
+        }
+      }
+    </style>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Calorithm</title>

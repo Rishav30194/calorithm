@@ -8,7 +8,9 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { configDefaults } from 'vitest/config'
 
-const themeColor = '#0f766e'
+// The light theme's page color (--bg in src/index.css): a manifest can't vary by theme, and
+// index.html gives each theme its own (decision 0063).
+const pageColor = '#ffffff'
 
 // The app compares this with app_config.min_app_version before every sync.
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
@@ -35,8 +37,8 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: themeColor,
+        background_color: pageColor,
+        theme_color: pageColor,
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

@@ -44,3 +44,28 @@ test('the retired label reader cache is deleted at start', async ({ page }) => {
   await page.goto('./')
   await expect.poll(() => page.evaluate(() => caches.has('label-reader'))).toBe(false)
 })
+
+// Decision 0063: a launch's first frame is the page color of each theme, before the stylesheet
+// or the app arrives, and the bar color follows the theme.
+for (const [scheme, color, bar] of [
+  ['light', 'rgb(255, 255, 255)', '#ffffff'],
+  ['dark', 'rgb(11, 15, 16)', '#0b0f10'],
+] as const) {
+  test(`the first frame is the page color in the ${scheme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    // Only the document arrives: no stylesheet, script, or service worker.
+    await page.route(/\.(css|js)$/, (route) => route.abort())
+    await page.goto('./')
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor))
+      .toBe(color)
+    const themeColor = await page.evaluate(
+      (query) =>
+        document
+          .querySelector(`meta[name="theme-color"][media="${query}"]`)
+          ?.getAttribute('content'),
+      `(prefers-color-scheme: ${scheme})`,
+    )
+    expect(themeColor).toBe(bar)
+  })
+}
