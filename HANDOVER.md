@@ -21,8 +21,8 @@ with that.
    (0.56.0, decision 0060), the iPhone's text size and large-text layouts (0.57.0 and
    0.58.0, decisions 0061 and 0062), the installed app's colors (0.59.0, decision 0063), and
    one verb per action with the screen-by-screen review (0.60.0, decision 0064). Nothing is
-   in progress. Open items for the user to pick from: turning CI back on (item 2, proposed
-   now that the UI phases are done), the optional iPhone check (item 5), the open questions
+   in progress; CI is back on (item 2). Open items for the user to pick from: the optional
+   iPhone check (item 5), the open questions
    below, and phase 12 when the MacroFactor subscription arrives. The session-start hook
    names phase 12 as current, since it picks the first phase not done; phase 12 stays on
    hold, so read this item instead.
@@ -65,13 +65,12 @@ with that.
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
-2. **Also proposed: turn CI back on** (not yet approved). "Watch out for" says to restore
-   the triggers in `ci.yml` and the `workflow_run` trigger in `deploy.yml` once the app is in
-   maintenance, which is after the UI and UX phases (done 2026-12-05). Until then every push to `main` deploys
-   with no automatic check, and the local `check:full` before each PR is the only gate.
-   Changes to `.github/workflows/` need the user's approval. Other open items, for the user
-   to pick from: the optional iPhone check (item 5), the open questions below, and phase 12
-   when the subscription arrives.
+2. **CI is back on** (2026-12-05, the user's request, after the UI and UX phases): `ci.yml`
+   runs on every PR and push to `main`, and `deploy.yml` deploys only a commit on `main` that
+   passed CI (`workflow_run`), as before the pause on 2026-11-21. A merge now deploys a few
+   minutes later than before, once CI finishes; if CI fails on `main`, nothing deploys until
+   a fix passes. Other open items, for the user to pick from: the optional iPhone check
+   (item 5), the open questions below, and phase 12 when the subscription arrives.
 3. Phases done in recent sessions, for reference: 29 (polish and quality pass, done
    2026-12-05, 0.55.0 to 0.60.0, #127 to #138, decisions 0059 to 0064), 28 (check-in and progress visuals, done
    2026-12-05, 0.51.0 to 0.54.0, #117 to #124, decisions 0055 to 0058), 27 (forms, foods, and settings, done 2026-12-05: PR 1, 0.47.0, #106,
@@ -191,10 +190,9 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   `*.node.test.ts` and type-checked with Node's types (`tsconfig.node.json`).
 - Vitest restores mocks after each test (`restoreMocks`), so a spy made at module level stops
   working after the first test; make spies in `beforeEach`.
-- CI is paused (2026-11-21, the user's request, to speed up feature work): `ci.yml` runs only
-  by hand, and `deploy.yml` deploys every push to `main`. `npm run check:full` before each
-  PR is the only gate, so never skip it. Turn CI back on when the app moves to maintenance:
-  restore the triggers in `ci.yml` and the `workflow_run` trigger in `deploy.yml`.
+- CI runs `check:full` and the shipped-package audit on every PR and push to `main`, and
+  `deploy.yml` deploys only after it passes on `main`. It was paused from 2026-11-21 to
+  2026-12-05; the local `check:full` before each PR still runs too.
 - `e2e/account.spec.ts` deletes `delete.me@calorithm.test`; `e2e/database.ts` puts it back
   first with `docker exec supabase_db_calorithm psql`. The container name comes from
   `project_id` in `supabase/config.toml`.
