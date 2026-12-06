@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.58.0** (tag `v0.58.0`, #134). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.59.0** (tag `v0.59.0`, #136). Phases 1 to
 11 and 13 to 28 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
 `min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.54.0
@@ -16,7 +16,7 @@ a nutrition label log one serving without the amount step (decision 0031); the u
 with that.
 
 0. **Now: phase 29 (polish and quality pass), PR 5 (0.59.0, installed app colors, decision
-   0063) on `feature/phase-29-installed-app-look`** (plan approved 2026-12-05). The bar's
+   0063) deployed (#136, 2026-12-05)**. The bar's
    `theme-color` and a launch's first frame now take the page color in each theme, in place
    of teal; no launch images. Its iPhone check: in light and dark, does the installed app's
    status bar match the header, and does launching flash white or teal in dark mode? Reports
