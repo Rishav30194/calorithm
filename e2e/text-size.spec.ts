@@ -229,7 +229,14 @@ test('progress and weight stack at large text, and keep naming each value', asyn
   const header = week.getByRole('rowgroup').first()
   await expect.poll(async () => (await header.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1)
   await expect(week.getByRole('cell').getByText('Calories').first()).toBeVisible()
-  await expect(week.getByRole('row')).toHaveCount(await week.locator('tr').count())
+  // Every tr keeps its row role. Both counts are taken on each try, since a day can still
+  // arrive while the screen fills in; counting the tr elements once failed under load.
+  await expect
+    .poll(async () => {
+      const [rows, trs] = [await week.getByRole('row').count(), await week.locator('tr').count()]
+      return rows === trs ? 'every tr is a row' : `${rows} rows for ${trs} tr elements`
+    })
+    .toBe('every tr is a row')
   await expect(habitNames(page)).toHaveText(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
   await expect(
     page.getByRole('region', { name: 'Weigh-ins' }).getByRole('columnheader').first(),
