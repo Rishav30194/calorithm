@@ -1,12 +1,11 @@
 name: CI
 
-# Paused during feature development (2026-11-21) to save time: `npm run check:full` runs the
-# same checks locally before every PR opens (`guard-bash.sh`). To turn CI back on, restore
-# these triggers and switch deploy.yml back to workflow_run, as its comments say.
+# Runs on every PR and every push to main; deploy.yml deploys only a commit that passed here.
+# It was paused from 2026-11-21 to 2026-12-05, during feature and UI work.
 on:
-  # pull_request:
-  # push:
-  #   branches: [main]
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
