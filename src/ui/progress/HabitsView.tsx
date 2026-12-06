@@ -37,6 +37,7 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
   const last = days.at(-1)?.date ?? today
   const long = weekdayNames(locale, 'long')
   const short = weekdayNames(locale, 'short')
+  const letters = weekdayNames(locale, 'narrow')
   const dayNumber = new Intl.NumberFormat(locale)
 
   return (
@@ -50,48 +51,61 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
           formatCount(days.length, locale),
         )}
       />
-      <table className="w-full table-fixed text-center text-caption">
-        <thead className="text-muted">
-          <tr>
-            {short.map((name, i) => (
-              <th key={name} scope="col" abbr={long[i]} className="py-1 font-medium">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {calendarWeeks(first, last).map((week) => (
-            <tr key={week.find((date) => date !== null) ?? ''}>
-              {short.map((name, column) => {
-                const date = week[column] ?? null
-                const day = date === null ? undefined : byDate.get(date)
-                if (date === null || day === undefined) return <td key={name} />
-                const isDone = done(day)
-                const isToday = date === today
-                return (
-                  <td key={name} className="p-0.5">
-                    <span
-                      data-today={isToday ? '' : undefined}
-                      className={`mx-auto flex size-9 items-center justify-center rounded-control border-2 tabular-nums ${
-                        isDone
-                          ? 'border-accent bg-accent text-accent-text'
-                          : 'border-border text-muted'
-                      } ${isToday ? 'font-semibold outline-2 outline-offset-2 outline-text' : ''}`}
-                    >
-                      <span aria-hidden="true">{dayNumber.format(Number(date.slice(8)))}</span>
-                      <span className="sr-only">
-                        {label(formatDay(date, locale), isDone)}
-                        {date === today && text.today}
-                      </span>
-                    </span>
-                  </td>
-                )
-              })}
+      {/* At large text the squares shrink with their columns; below 13rem the day names drop
+          to one letter, and below 10.5rem the squares drop their numbers (decision 0062). */}
+      <div className="@container">
+        <table className="w-full table-fixed text-center text-caption">
+          <thead className="text-muted">
+            <tr>
+              {short.map((name, i) => (
+                <th key={name} scope="col" abbr={long[i]} className="py-1 font-medium">
+                  {/* Screen readers always get the short name. */}
+                  <span aria-hidden="true" className="@max-[13rem]:hidden">
+                    {name}
+                  </span>
+                  <span aria-hidden="true" className="hidden @max-[13rem]:inline">
+                    {letters[i]}
+                  </span>
+                  <span className="sr-only">{name}</span>
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {calendarWeeks(first, last).map((week) => (
+              <tr key={week.find((date) => date !== null) ?? ''}>
+                {short.map((name, column) => {
+                  const date = week[column] ?? null
+                  const day = date === null ? undefined : byDate.get(date)
+                  if (date === null || day === undefined) return <td key={name} />
+                  const isDone = done(day)
+                  const isToday = date === today
+                  return (
+                    <td key={name} className="p-0.5">
+                      <span
+                        data-today={isToday ? '' : undefined}
+                        className={`mx-auto flex aspect-square w-full max-w-9 items-center justify-center rounded-control border-2 tabular-nums ${
+                          isDone
+                            ? 'border-accent bg-accent text-accent-text'
+                            : 'border-border text-muted'
+                        } ${isToday ? 'font-semibold outline-2 outline-offset-2 outline-text' : ''}`}
+                      >
+                        <span aria-hidden="true" className="@max-[10.5rem]:hidden">
+                          {dayNumber.format(Number(date.slice(8)))}
+                        </span>
+                        <span className="sr-only">
+                          {label(formatDay(date, locale), isDone)}
+                          {date === today && text.today}
+                        </span>
+                      </span>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   )
 }
