@@ -2231,7 +2231,7 @@ and the user's iPhone check of each PR passed
 
 ## Phase 29 — Polish and quality pass
 
-**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132) and PR 4 in 0.58.0 (#134), the user's iPhone check of both pending
+**Status:** In progress: PR 1 deployed in 0.55.0 (#127), the user's iPhone check passed; PR 2 deployed in 0.56.0 (#130), the user's iPhone check passed; PR 3 deployed in 0.57.0 (#132) and PR 4 in 0.58.0 (#134), the user's iPhone check of both pending; PR 5 (0.59.0) built
 
 **Goal:** the whole app feels finished on the iPhone.
 
@@ -2347,3 +2347,20 @@ mark the phase done.
   each value's name. The normal-text screenshots are unchanged in both themes. Unit tests
   that compare a row's whole text now include the hidden column names. At large text the
   squares turn to circles, since their corner radius grows with the text.
+- PR 5 (0.59.0), decision 0063: `index.html` has two `theme-color` tags, one per
+  `prefers-color-scheme`, each the page color the header sits on (`#ffffff` and `#0b0f10`),
+  in place of the teal one. A `color-scheme` meta tag and inline CSS give `html` the page
+  color before the stylesheet arrives, so a launch's first frame matches the boot skeleton's
+  background. The manifest's `theme_color` and `background_color` take the light page color
+  (`pageColor` in `vite.config.ts`), since a manifest can't vary by theme. No launch images:
+  Apple documents `apple-touch-startup-image` only in an archived guide, a forum thread
+  reports it broken since iOS 16.4, and each iPhone size in both themes would add several
+  MB to the offline cache. `src/ui/theme.node.test.ts` fails if the tags, the inline colors,
+  or the manifest stop matching `--bg`; `e2e/pwa.spec.ts` blocks the stylesheet and scripts
+  and checks the first frame's color and the bar color in each theme (it failed on the old
+  `index.html`). Unverified until the iPhone check: whether iOS 26 colors a home-screen app's
+  status bar from `theme-color` or from the page, and what shows at launch before the first
+  frame. If the status bar still doesn't match, `apple-mobile-web-app-status-bar-style` is
+  next (it takes effect only after reinstalling). `/code-review` noted that a sheet's raised color doesn't
+  match the bar in dark, and that a dark-mode Android launch shows a white splash; both are
+  recorded in decision 0063 as known limits.

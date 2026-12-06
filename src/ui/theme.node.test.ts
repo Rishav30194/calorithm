@@ -209,3 +209,40 @@ describe('motion in src/ui', () => {
     expect(tokens.filter(([, token]) => !allowed(token))).toEqual([])
   })
 })
+
+// Phase 29 (decision 0063): the browser's bar and the first frame of a launch take the page
+// color, which the header sits on, in each theme. The manifest can't vary by theme, so it
+// takes the light one.
+describe('the installed app’s colors', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const config = readFileSync('vite.config.ts', 'utf8')
+  const themeColors = [...html.matchAll(/<meta\s+name="theme-color"([^>]*)>/g)].map((m) => {
+    const attributes = m[1] ?? ''
+    return {
+      media: /media="([^"]*)"/.exec(attributes)?.[1],
+      content: /content="([^"]*)"/.exec(attributes)?.[1],
+    }
+  })
+  // The inline style that paints the first frame before the stylesheet arrives.
+  const inline = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? ''
+  const darkInline = inline.slice(inline.indexOf('@media (prefers-color-scheme: dark)'))
+
+  it('gives each theme a theme-color of its page color', () => {
+    expect(themeColors).toEqual([
+      { media: '(prefers-color-scheme: light)', content: light.bg },
+      { media: '(prefers-color-scheme: dark)', content: dark.bg },
+    ])
+  })
+
+  it('paints the first frame in the page color of each theme', () => {
+    expect(html).toMatch(/<meta\s+name="color-scheme"\s+content="light dark"\s*\/?>/)
+    expect(inline.slice(0, inline.indexOf('@media'))).toContain(`background-color: ${light.bg}`)
+    expect(darkInline).toContain(`background-color: ${dark.bg}`)
+  })
+
+  it('gives the manifest the light page color', () => {
+    expect(config).toContain(`const pageColor = '${light.bg}'`)
+    expect(config).toContain('background_color: pageColor,')
+    expect(config).toContain('theme_color: pageColor,')
+  })
+})

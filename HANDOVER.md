@@ -15,8 +15,15 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: phase 29 (polish and quality pass), PR 4 (0.58.0, progress and weight at large
-   text, decision 0062) deployed (#134, 2026-12-05)**; `check:full` passed and
+0. **Now: phase 29 (polish and quality pass), PR 5 (0.59.0, installed app colors, decision
+   0063) on `feature/phase-29-installed-app-look`** (plan approved 2026-12-05). The bar's
+   `theme-color` and a launch's first frame now take the page color in each theme, in place
+   of teal; no launch images. Its iPhone check: in light and dark, does the installed app's
+   status bar match the header, and does launching flash white or teal in dark mode? Reports
+   on iOS 26 conflict (status bar from `theme-color` or from the page), so the check settles
+   it; if it still mismatches, try `apple-mobile-web-app-status-bar-style` (needs a
+   reinstall). PR 4 (0.58.0, progress and weight at large
+   text, decision 0062) deployed (#134, 2026-12-05); `check:full` passed and
    `/code-review` ran (5 nits in the tests, all fixed). Its iPhone check joins 0.57.0's: **This week** and **Show each
    day** stack into day blocks, the habit grids keep seven columns (one-letter names, then no
    numbers), the ranges wrap to rows of three, and the weigh-in input takes its own row. The
@@ -42,8 +49,9 @@ with that.
    second Escape replays its entrance, accepted in decision 0060). Browser tests that measure
    a size or run axe inside a dialog must wait for `entrancesDone` (`e2e/helpers.ts`) first;
    `expectNoAxeViolations` does it itself. Next: the user's iPhone check of 0.57.0 and 0.58.0 at several text sizes (Settings,
-   Display & Brightness, Text Size, and Accessibility, Larger Text), then PR 5 (installed app
-   look). Each PR's plan still
+   Display & Brightness, Text Size, and Accessibility, Larger Text) and of 0.59.0's colors in
+   light and dark, then PR 6 (strings and the
+   screen-by-screen review). Each PR's plan still
    waits for the user's yes. The random `ticks` failure found in PR 1 is fixed (#129: the
    claim of at least 2 gridlines holds from 3 lines up; the charts ask for 4 and 5).
    Phase 28 (check-in
