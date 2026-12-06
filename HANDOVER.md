@@ -15,7 +15,13 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Now: the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
+0. **Next: the redesign phases 30 to 37** (planned 2026-12-05, the user's approval; scope
+   and research in `docs/phases.md`, "Redesign phases"). Start with phase 30, PR 1 (color
+   roles, decision 0065); its detailed plan waits for the user's yes, as every PR's does.
+   The user chose: no red for food, teal for actions only with kcal in a neutral ink,
+   **Check-in** renamed **Plan** with a due badge and a guided check-in, a weigh-in sheet,
+   and a first-run setup before friends join. Earlier:
+   **the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
    was marked done on 2026-12-05 after the user's iPhone check of 0.57.0 to 0.60.0 passed:
    skeletons and empty states (0.55.0, decision 0059), entrance motion behind reduced motion
    (0.56.0, decision 0060), the iPhone's text size and large-text layouts (0.57.0 and
