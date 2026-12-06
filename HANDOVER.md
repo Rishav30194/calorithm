@@ -30,7 +30,8 @@ with that.
    dialog wait for `entrancesDone` (`e2e/helpers.ts`) first; `expectNoAxeViolations` does it
    itself. `e2e/text-size.spec.ts` writes the layout user's synthetic history
    (`writeLayoutHistory`) before it runs. A test that compares two counts takes both on each
-   try (#139: counting once failed under load). New text follows decision 0064's verb table.
+   try (#139: counting once failed under load), and a test never waits to see a change
+   waiting to sync while online, since CI's faster machine sends it first (the session test). New text follows decision 0064's verb table.
    The screenshot history writes no check-ins (the script saves one through the app), so the
    gallery's goal line always sits at its start; the unit tests cover a line part-way along.
    Browser tests open the day field through the button named `Day: …` before filling
@@ -199,7 +200,7 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 
 - The camera tests (`e2e/camera.spec.ts`) run on the full Chromium build
   (`channel: 'chromium'`), because Playwright's headless shell has no camera capture. CI's
-  `playwright install chromium` should install both; unverified while CI is paused.
+  `playwright install chromium` installs both; the camera tests passed on CI on 2026-12-05.
 - Open Food Facts allows 15 product reads a minute per IP address; probing it by hand during
   development hits that quickly.
 - Local Supabase runs on ports 55320 to 55329. Start it with `npm run db:start` before
