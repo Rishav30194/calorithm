@@ -6,37 +6,45 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-05, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.60.0** (tag `v0.60.0`, #138). Phases 1 to
+Where things stand (2026-12-07, end of session): the app is live at
+`https://rishav30194.github.io/calorithm/` as **0.62.0** (tag `v0.62.0`, #147). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription. The hosted project has migrations through `20261129020000`, and
-`min_app_version` is 0.19.0. The README and `docs/architecture.md` match 0.60.0
-(checked 2026-12-05); update them when a phase changes what users get. Foods from a barcode scan or
-a nutrition label log one serving without the amount step (decision 0031); the user is fine
-with that.
+MacroFactor subscription; phase 30 is in progress (item 0). The hosted project has
+migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
+`docs/architecture.md` match 0.62.0 (checked 2026-12-07); update them when a phase changes
+what users get. Foods from a barcode scan or a nutrition label log one serving without the
+amount step (decision 0031); the user is fine with that.
 
-0. **Phase 30, PR 2 (neutral over with the band, 0.62.0, decision 0066) is built** on
-   `feature/neutral-over` (approved 2026-12-07); not yet pushed or opened as a PR, which
-   the user asks for. No red for food: past the kcal target, the week ring and the kcal bars
-   run to the amount eaten, with a 2-pixel gap in the track's gray at the target and the part
-   past it in `text`; up to 5% over reads "On target" and draws full (`kcalBand` in
-   `src/domain/targets.ts`, `meter` in `src/domain/week.ts`). Red stays for errors and
-   destructive buttons (the user's choice, 2026-12-07). The screenshot history has no day
-   over its target, so the over and on-target states were checked by staging
-   `screens.user`'s day through `psql` and a scratch Playwright script (both themes, 360
-   pixels, the ring at 3x); the next `npm run screenshots` rewrites that user's rows.
-   For the user's iPhone check, both themes: in dark, the ring's arc past the target is
-   close to the kcal gray, so its two gaps carry the state at 36 pixels (decision 0066).
-   **0.61.0 (PR 1, color roles, decision 0065) is deployed** (#145, then #146, 2026-12-07)
-   and waits for the user's iPhone check: the habit grids are near-black squares in light,
-   and the goal line's fill isn't in the screenshot gallery (no check-ins in its history).
-   Next: PR 3 (protein as a goal). Carry into PR 5: protein, danger, and carbs reach only 2.5
-   to 2.8 to 1 against the bar track (`--border`), from before PR 1; extend the track check
-   in `theme.node.test.ts` to every fill then. The redesign phases 30 to 37 were planned
-   2026-12-05 (scope and research in `docs/phases.md`, "Redesign phases"); each PR's plan
-   waits for the user's yes. The user chose: no red for food, teal for actions only with
-   kcal in a neutral ink, **Check-in** renamed **Plan** with a due badge and a guided
-   check-in, a weigh-in sheet, and a first-run setup before friends join.
+0. **Next session: phase 30, PR 3 (protein as a goal).** Its scope is in `docs/phases.md`,
+   phase 30; its plan waits for the user's yes. Nothing is in progress, and CI is paused
+   (item 2). PRs 1 and 2 are deployed (2026-12-07) and wait for the user's iPhone check, in
+   both themes:
+   - **PR 1, 0.61.0, color roles (decision 0065, #145, then #146):** teal marks only
+     actions, selection, links, today, and the selected tab; `--kcal` is a near-ink neutral
+     (`#3f3f46` light, `#d4d4d8` dark); the habit squares and the weight trend are `text`,
+     the goal line's fill `muted`. To check: the habit grids are near-black squares in
+     light, and the goal line's fill isn't in the screenshot gallery (no check-ins in its
+     history).
+   - **PR 2, 0.62.0, neutral over with the band (decision 0066, #147):** no red for food.
+     Past the kcal target, the week ring and the kcal bars run to the amount eaten, with a
+     2-pixel gap in the track's gray at the target and the part past it in `text`; up to 5%
+     over reads "On target" and draws full (`kcalBand` in `src/domain/targets.ts`, `meter`
+     in `src/domain/week.ts`). Red stays for errors and destructive buttons (the user's
+     choice, 2026-12-07). To check: in dark, the ring's arc past the target is close to the
+     kcal gray, so its two gaps carry the state at 36 pixels.
+   - **Checking states the gallery lacks:** the screenshot history has no day over its
+     target and no check-ins before today. PR 2 was checked by copying `screens.user`'s
+     entries into dinner through `docker exec supabase_db_calorithm psql`, then shooting the
+     log and progress from a development server on port 5198 with a scratch Playwright script
+     (both themes, 360 pixels, the ring at 3x). The next `npm run screenshots` rewrites that
+     user's rows. Use the same way for PR 3's protein states if the gallery lacks them.
+   - **Carry into PR 5:** protein, danger, and carbs reach only 2.5 to 2.8 to 1 against the
+     bar track (`--border`), from before PR 1; extend the track check in
+     `theme.node.test.ts` to every fill then.
+   - The redesign phases 30 to 37 were planned 2026-12-05 (scope and research in
+     `docs/phases.md`, "Redesign phases"). The user chose: no red for food, teal for actions
+     only with kcal in a neutral ink, **Check-in** renamed **Plan** with a due badge and a
+     guided check-in, a weigh-in sheet, and a first-run setup before friends join.
    Earlier:
    **the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
    was marked done on 2026-12-05 after the user's iPhone check of 0.57.0 to 0.60.0 passed:
