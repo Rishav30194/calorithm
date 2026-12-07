@@ -85,9 +85,7 @@ const HabitGrid = ({ title, days, count, done, label, today, locale }: GridProps
                       <span
                         data-today={isToday ? '' : undefined}
                         className={`mx-auto flex aspect-square w-full max-w-9 items-center justify-center rounded-control border-2 tabular-nums ${
-                          isDone
-                            ? 'border-accent bg-accent text-accent-text'
-                            : 'border-border text-muted'
+                          isDone ? 'border-text bg-text text-bg' : 'border-border text-muted'
                         } ${isToday ? 'font-semibold outline-2 outline-offset-2 outline-text' : ''}`}
                       >
                         <span aria-hidden="true" className="@max-[10.5rem]:hidden">

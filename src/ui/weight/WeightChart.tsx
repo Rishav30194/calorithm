@@ -158,7 +158,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
               strokeWidth="2.5"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
-              className="stroke-accent"
+              className="stroke-text"
             />
             {/* The picked day's trend, marked in the text color over a halo in the card's. */}
             {picked !== undefined && (
@@ -207,7 +207,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
           {text.legendWeighIns}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0.5 w-4 bg-accent" />
+          <span className="inline-block h-0.5 w-4 bg-text" />
           {text.legendTrend}
         </span>
       </div>

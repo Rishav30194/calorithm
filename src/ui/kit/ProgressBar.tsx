@@ -1,11 +1,10 @@
 // danger: kcal past its target, where that matters.
-export type ProgressTone = 'kcal' | 'protein' | 'accent' | 'danger'
+export type ProgressTone = 'kcal' | 'protein' | 'danger'
 
 // Static class names, so Tailwind finds each one in the source.
 const fillClass: Record<ProgressTone, string> = {
   kcal: 'bg-kcal',
   protein: 'bg-protein',
-  accent: 'bg-accent',
   danger: 'bg-danger',
 }
 

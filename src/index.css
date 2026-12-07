@@ -8,7 +8,9 @@
    border: outlines of containers such as dialogs and cards, which need no minimum.
    control: edges of buttons, inputs, and toggles (WCAG 1.4.11, 3:1).
    divider: lines between rows and around bars, which only separate.
-   kcal, protein, carbs, fat: each nutrient's color in bars, rings, and labels. */
+   accent: actions, selection, links, and today only; never data (decision 0065).
+   kcal, protein, carbs, fat: each nutrient's color in bars, rings, and labels. kcal is a
+   near-ink neutral, so it never reads as an action. */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
@@ -22,7 +24,7 @@
   --accent: #0f766e;
   --accent-text: #ffffff;
   --danger: #b91c1c;
-  --kcal: #0f766e;
+  --kcal: #3f3f46;
   --protein: #6d28d9;
   --carbs: #1d4ed8;
   --fat: #92400e;
@@ -41,7 +43,7 @@
     --accent: #2dd4bf;
     --accent-text: #042f2e;
     --danger: #f87171;
-    --kcal: #2dd4bf;
+    --kcal: #d4d4d8;
     --protein: #a78bfa;
     --carbs: #60a5fa;
     --fat: #fbbf24;
