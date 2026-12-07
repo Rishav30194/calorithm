@@ -35,7 +35,7 @@ const Ring = ({ day }: { day: WeekDay }) => {
           strokeLinecap="round"
           strokeDasharray={`${ring.share * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
           transform="rotate(-90 18 18)"
-          className={ring.over ? 'stroke-danger' : 'stroke-accent'}
+          className={ring.over ? 'stroke-danger' : 'stroke-kcal'}
         />
       )}
     </svg>

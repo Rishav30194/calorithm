@@ -106,19 +106,33 @@ export const IntakeBars = ({ days, locale }: Props) => {
               />
             ))}
             {/* The picked day: its slot outlined in the text color, as today is in the habit
-                grids, over the bars and under the lines. */}
+                grids, over the bars and under the lines. The outline runs over a halo in the
+                card's color, since the ink bars are close to the text color (decision 0065). */}
             {picked !== undefined && (
-              <rect
-                x={picked - slot / 2}
-                y={top}
-                width={slot}
-                height={height - top - bottom}
-                rx="2"
-                fill="none"
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-                className="stroke-text"
-              />
+              <>
+                <rect
+                  x={picked - slot / 2}
+                  y={top}
+                  width={slot}
+                  height={height - top - bottom}
+                  rx="2"
+                  fill="none"
+                  strokeWidth="4.5"
+                  vectorEffect="non-scaling-stroke"
+                  className="stroke-surface"
+                />
+                <rect
+                  x={picked - slot / 2}
+                  y={top}
+                  width={slot}
+                  height={height - top - bottom}
+                  rx="2"
+                  fill="none"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                  className="stroke-text"
+                />
+              </>
             )}
             {/* Each line runs over a halo in the card's color, so it shows across the bars. */}
             {geometry.maintenancePath !== '' && (

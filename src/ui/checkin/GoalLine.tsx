@@ -57,7 +57,7 @@ export const GoalLine = ({ mode, startKg, targetKg, trendKg, unit, locale }: Pro
         <Above share={share}>{trend}</Above>
         <div className="relative h-2 rounded-full bg-divider">
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-accent"
+            className="absolute inset-y-0 left-0 rounded-full bg-muted"
             style={{ width: percent(share) }}
           />
           <Marker share={share} />
@@ -77,7 +77,7 @@ export const GoalLine = ({ mode, startKg, targetKg, trendKg, unit, locale }: Pro
       <Above share={share}>{trend}</Above>
       <div className="relative h-2 rounded-full bg-divider">
         <div
-          className="absolute inset-y-0 rounded-full bg-accent"
+          className="absolute inset-y-0 rounded-full bg-muted"
           style={{ left: percent(BAND_FROM), right: percent(1 - BAND_TO) }}
         />
         <Marker share={share} />

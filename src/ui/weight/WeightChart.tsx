@@ -132,7 +132,8 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
                 className="stroke-border"
               />
             ))}
-            {/* The picked day: a rule in the text color, under the weigh-ins and the trend. */}
+            {/* The picked day: a rule in the muted color, under the weigh-ins and the trend,
+                so it doesn't compete with the trend's text color (decision 0065). */}
             {picked !== undefined && (
               <line
                 x1={picked.x}
@@ -141,7 +142,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
                 y2={height - bottom}
                 strokeWidth="1.5"
                 vectorEffect="non-scaling-stroke"
-                className="stroke-text"
+                className="stroke-muted"
               />
             )}
             <path
@@ -158,7 +159,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
               strokeWidth="2.5"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
-              className="stroke-accent"
+              className="stroke-text"
             />
             {/* The picked day's trend, marked in the text color over a halo in the card's. */}
             {picked !== undefined && (
@@ -207,7 +208,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
           {text.legendWeighIns}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0.5 w-4 bg-accent" />
+          <span className="inline-block h-0.5 w-4 bg-text" />
           {text.legendTrend}
         </span>
       </div>

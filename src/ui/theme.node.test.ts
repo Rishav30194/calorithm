@@ -74,6 +74,16 @@ describe.each([
   it('text on the danger color reaches 4.5 to 1', () => {
     expect(contrast(value('accent-text'), value('danger'))).toBeGreaterThanOrEqual(4.5)
   })
+
+  // Teal means actions, selection, links, and today; kcal is data (decision 0065).
+  it('keeps kcal apart from the accent', () => {
+    expect(value('kcal')).not.toBe(value('accent'))
+  })
+
+  // The bars' and rings' track is the border color.
+  it('kcal graphics on the track reach 3 to 1', () => {
+    expect(contrast(value('kcal'), value('border'))).toBeGreaterThanOrEqual(3)
+  })
 })
 
 describe('the contrast calculation', () => {
@@ -105,6 +115,8 @@ const forbidden: [string, RegExp][] = [
     ),
   ],
   ['a color in square brackets', /-\[(#|rgb|hsl|oklch)/],
+  // A line or shape in teal reads as data; teal marks actions only (decision 0065).
+  ['an accent stroke or fill', /\b(stroke|fill)-accent(?![-\w])/],
   ['a font size outside the type scale', /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[\d/],
   // rounded-full (pills and circles) and rounded-sm (a legend swatch) stay; the rest use
   // the control and card radii.
@@ -142,6 +154,9 @@ const kitOnly: [string, RegExp][] = [
   ],
   ['a hand-written segmented choice', /\bhas-focus-visible:outline-2\b/],
   ['a hand-written card', /\brounded-card bg-surface p-3\b/],
+  // Data (bars, rings, lines, habit squares, the goal line) is drawn in ink or a nutrient's
+  // color; teal fills belong to the kit's buttons and segmented choices (decision 0065).
+  ['data in the accent color', /\b(bg|border)-accent(?![-\w])/],
 ]
 
 describe('controls outside src/ui/kit', () => {

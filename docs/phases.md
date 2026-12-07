@@ -2460,7 +2460,7 @@ Not settled by the review:
 
 ## Phase 30 — Color roles and neutral feedback
 
-**Status:** Not started
+**Status:** In progress: PR 1 (color roles, 0.61.0) built
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
@@ -2502,6 +2502,21 @@ judging.
 **Plan:** five PRs, from 0.61.0: color roles (decision 0065), neutral over with the band
 (decision 0066), protein as a goal, carbs and fat in use, then dark mode and increased
 contrast.
+
+**PR 1 plan (approved 2026-12-07):** 0.61.0, color roles (decision 0065).
+- `--kcal` becomes `#3f3f46` in light and `#d4d4d8` in dark; the week ring and the intake and
+  day bars follow the token.
+- The habit squares (`text`), the weight trend and its legend (`text`), and the goal line's
+  fill (`muted`) move off teal. They aren't kcal, so they use the ink tokens.
+- The intake chart's target and maintenance lines already had a halo in the card's color
+  (phase 28), so nothing changes there.
+- Red past the target stays until PR 2. The kit's `ProgressBar` loses its unused `accent`
+  tone.
+- `src/ui/theme.node.test.ts` fails if `--kcal` equals `--accent`, if `--kcal` falls under
+  3 to 1 on the track, on `stroke-accent` or `fill-accent` anywhere in `src/ui`, and on
+  `bg-accent` or `border-accent` outside `src/ui/kit/`.
+- From the code review: the weight chart's picked-day rule moves to `muted`, and the intake
+  chart's picked-day outline gets a halo, so both stay visible against the ink.
 
 ## Phase 31 — Shared controls
 

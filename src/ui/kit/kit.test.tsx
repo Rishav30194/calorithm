@@ -563,13 +563,10 @@ describe('ProgressBar', () => {
     expect(fill().style.width).toBe('0%')
   })
 
-  it.each(['kcal', 'protein', 'accent', 'danger'] as const)(
-    'colors the %s fill from its token',
-    (tone) => {
-      render(<ProgressBar share={0.5} tone={tone} />)
-      expect(fill()).toHaveClass(`bg-${tone}`)
-    },
-  )
+  it.each(['kcal', 'protein', 'danger'] as const)('colors the %s fill from its token', (tone) => {
+    render(<ProgressBar share={0.5} tone={tone} />)
+    expect(fill()).toHaveClass(`bg-${tone}`)
+  })
 })
 
 describe('Stat', () => {
