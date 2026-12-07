@@ -46,10 +46,19 @@ for actions only, with kcal in a neutral ink.
 - Teal on any screen means "you can tap this", and the tests stop new data from taking it.
 - The habit grids are heavier in light: done days are near-black squares. The user's iPhone
   check decides whether that's too strong.
-- The weigh-in dots (`muted`) and the trend line (`text`) differ by 1.35 to 1 in light and
-  1.73 to 1 in dark, so their shapes tell them apart, not their colors. The screenshots show
-  them apart in both themes.
+- The weigh-in dots (`muted`) and the trend line (`text`) differ by 2.29 to 1 in light and
+  2.33 to 1 in dark, so their shapes tell them apart more than their colors do. The
+  screenshots show them apart in both themes.
+- Two picked-day marks moved so they stay visible against ink: the weight chart's rule is
+  `muted` rather than `text`, so it doesn't compete with the trend, and the intake chart's
+  outline runs over a halo in the card's color, as its target and maintenance lines do.
 - Red still marks kcal over target in the week ring and the progress table; phase 30's
-  second PR replaces it (decision 0066).
+  second PR replaces it (decision 0066). Until then, an over-target ring differs from an
+  under-target one mainly by hue (1.61 to 1 in light, 1.87 to 1 in dark), which red-blind
+  readers can't see; each day's link names its kcal and target for screen readers, and
+  the day opens with one tap.
+- Protein, danger, and carbs reach only 2.5 to 2.8 to 1 against the bar track (light, and
+  dark for protein and danger); that was so before this change, and phase 30's fifth PR
+  (dark mode and contrast) takes it up.
 - Revisit if the user's iPhone check finds the ink data too heavy, or the trend hard to tell
   from the weigh-ins.

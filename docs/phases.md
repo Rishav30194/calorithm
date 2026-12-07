@@ -2515,6 +2515,8 @@ contrast.
 - `src/ui/theme.node.test.ts` fails if `--kcal` equals `--accent`, if `--kcal` falls under
   3 to 1 on the track, on `stroke-accent` or `fill-accent` anywhere in `src/ui`, and on
   `bg-accent` or `border-accent` outside `src/ui/kit/`.
+- From the code review: the weight chart's picked-day rule moves to `muted`, and the intake
+  chart's picked-day outline gets a halo, so both stay visible against the ink.
 
 ## Phase 31 — Shared controls
 

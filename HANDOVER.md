@@ -15,25 +15,26 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Next: the redesign phases 30 to 37** (planned 2026-12-05, the user's approval; scope
-   and research in `docs/phases.md`, "Redesign phases"). Start with phase 30, PR 1 (color
-   roles, decision 0065); its detailed plan waits for the user's yes, as every PR's does.
-   The user chose: no red for food, teal for actions only with kcal in a neutral ink,
+0. **Phase 30, PR 1 (color roles, 0.61.0, decision 0065) is built** on
+   `feature/color-roles` (approved 2026-12-07). Teal marks only actions, selection, links,
+   today, and the selected tab; `--kcal` is a near-ink neutral (`#3f3f46` light, `#d4d4d8`
+   dark) for the week ring and the bars; the habit squares and the weight trend are `text`,
+   the goal line's fill `muted`. `theme.node.test.ts` keeps teal off data. Review fixes: the
+   weight chart's picked-day rule is `muted`, and the intake chart's picked-day outline runs
+   over a halo. Not yet pushed or opened as a PR; the user asks for that. Then the user's
+   iPhone check, both themes: the habit grids are near-black squares in light, which may be
+   too heavy (decision 0065, Consequences). The screenshot history has no check-ins, so the
+   goal line's fill isn't in the gallery; check it on the iPhone's check-in screen.
+   Next after it: PR 2 (neutral over with the band, decision 0066). Carry into PR 2: the
+   week ring over target now differs from under target mainly by hue (gray against red,
+   1.61 to 1 light, 1.87 to 1 dark), so its overflow arc must not depend on color. Carry
+   into PR 5: protein, danger, and carbs reach only 2.5 to 2.8 to 1 against the bar track
+   (`--border`), from before this PR; extend the track check in `theme.node.test.ts` to
+   every fill then. The redesign phases 30 to 37 were planned 2026-12-05 (scope and
+   research in `docs/phases.md`, "Redesign phases"); each PR's plan waits for the user's
+   yes. The user chose: no red for food, teal for actions only with kcal in a neutral ink,
    **Check-in** renamed **Plan** with a due badge and a guided check-in, a weigh-in sheet,
-   and a first-run setup before friends join. PR 1's plan, as presented on 2026-12-05
-   (confirm with the user before coding; they'll pick it up in the next session):
-   - **Tokens:** `--kcal` becomes a near-ink neutral in each theme, tested at 3 to 1 against
-     `--surface` and the bar track.
-   - **Data off teal:** these move from teal (`accent`) to the neutral ink: the week strip
-     ring (`WeekStrip.tsx`), the habit squares (`HabitsView.tsx`), the weight trend line
-     and its legend (`WeightChart.tsx`), and the goal line (`GoalLine.tsx`).
-   - **Intake chart:** its bars already use `fill-kcal`, so they change with the token. Its
-     target and maintenance lines get a halo in the page color.
-   - **Teal stays on** buttons, selection, links, today, and the selected tab.
-   - **Red stays for now:** removing the over-target red is PR 2.
-   - **Test:** `theme.node.test.ts` fails if `--kcal` equals `--accent`, or if a data
-     component uses an `accent` class.
-   - **Version:** 0.61.0, with decision 0065.
+   and a first-run setup before friends join.
    Earlier:
    **the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
    was marked done on 2026-12-05 after the user's iPhone check of 0.57.0 to 0.60.0 passed:

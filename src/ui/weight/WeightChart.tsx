@@ -132,7 +132,8 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
                 className="stroke-border"
               />
             ))}
-            {/* The picked day: a rule in the text color, under the weigh-ins and the trend. */}
+            {/* The picked day: a rule in the muted color, under the weigh-ins and the trend,
+                so it doesn't compete with the trend's text color (decision 0065). */}
             {picked !== undefined && (
               <line
                 x1={picked.x}
@@ -141,7 +142,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
                 y2={height - bottom}
                 strokeWidth="1.5"
                 vectorEffect="non-scaling-stroke"
-                className="stroke-text"
+                className="stroke-muted"
               />
             )}
             <path

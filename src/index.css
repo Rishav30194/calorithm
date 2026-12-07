@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /* Theme tokens. Components use the Tailwind names (bg-bg, text-muted) and never fixed colors.
-   src/ui/theme.test.ts checks every text color at 4.5:1 and every control edge and
-   meaningful graphic at 3:1, on bg and surface, in both themes.
+   src/ui/theme.node.test.ts checks every text color at 4.5:1 and every control edge and
+   meaningful graphic at 3:1, on bg, surface, and raised, in both themes, and kcal at 3:1 on
+   the bar track (border).
    raised: dialogs, which sit above the page; lighter than surface in dark, where
    shadows don't show.
    border: outlines of containers such as dialogs and cards, which need no minimum.
