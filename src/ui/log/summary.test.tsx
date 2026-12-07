@@ -67,6 +67,27 @@ describe('DaySummary', () => {
     expect(card()).toHaveTextContent(targetText.overBy('12.8 g', '147.6 g'))
   })
 
+  // Phase 30: up to 5% past the target reads as on target (decision 0066).
+  it.each([1900, 1995])('says on target at %i kcal of 1,900, in the left view', (kcal) => {
+    render(
+      <DaySummary
+        total={{ ...total, kcal }}
+        targets={targets}
+        locale="en-GB"
+        view="left"
+        onViewChange={vi.fn()}
+      />,
+    )
+    expect(within(card()).getByText(text.onTarget)).toBeInTheDocument()
+  })
+
+  it('draws kcal past the target as a bar to the amount eaten, with the target marked', () => {
+    render(<DaySummary total={{ ...total, kcal: 2375 }} targets={targets} locale="en-GB" />)
+    // 1,900 ÷ 2,375 = 80%.
+    expect(bars()[0]).toHaveStyle({ width: 'calc(80% - 1px)' })
+    expect(card().querySelectorAll('[data-past]')).toHaveLength(1)
+  })
+
   it('offers no switch without a handler', () => {
     render(<DaySummary total={total} targets={targets} locale="en-GB" />)
     expect(screen.queryByRole('radio')).toBeNull()

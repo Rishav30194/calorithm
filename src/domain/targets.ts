@@ -58,3 +58,21 @@ export const leftOf = (
   const gap = Math.round((target - eaten) * scale) / scale
   return { amount: Math.abs(gap) + 0, over: gap < 0 }
 }
+
+// Up to this share of the target past it, a day's kcal reads as on target (decision 0066):
+// a few kcal over isn't worth a warning.
+const ON_TARGET_PERCENT = 105
+
+export type KcalBand =
+  | { band: 'under'; left: number }
+  | { band: 'on' }
+  | { band: 'over'; over: number }
+
+// Where a day's kcal sits against its target, in the whole kcal shown.
+export const kcalBand = (eaten: number, target: number): KcalBand => {
+  const e = Math.round(eaten)
+  const t = Math.round(target)
+  if (e < t) return { band: 'under', left: t - e }
+  if (e * 100 <= t * ON_TARGET_PERCENT) return { band: 'on' }
+  return { band: 'over', over: e - t }
+}

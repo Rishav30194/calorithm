@@ -64,14 +64,22 @@ describe('WeekProgress', () => {
     expect(thursday).toHaveTextContent('Thu 26CaloriesTarget 2,000 kcalProteinTarget 140 g')
     const empty = thursday?.querySelectorAll<HTMLElement>('[data-fill]') ?? []
     expect([...empty].map((fill) => fill.style.width)).toEqual(['0%', '0%'])
-    // Today's bars against its targets: 2201 / 2000, capped at full, and 95.5 / 140 = 68.21%.
+    // Today's bars against its targets. 2201 is past 2000 by more than 5%, so the kcal bar
+    // runs to 2,201 with the target marked at 2000 / 2201 = 90.87% (decision 0066), never
+    // red; protein is 95.5 / 140 = 68.21%.
     const [kcalFill, proteinFill] = wednesday?.querySelectorAll<HTMLElement>('[data-fill]') ?? []
-    expect(kcalFill?.style.width).toBe('100%')
+    expect(kcalFill?.style.width).toMatch(/^calc\(90\.86\d*% - 1px\)$/)
+    expect(wednesday?.querySelectorAll('[data-past]')).toHaveLength(1)
     expect(proteinFill?.style.width).toMatch(/^68\.21/)
+    expect(screen.getByRole('table').querySelector('.bg-danger')).toBeNull()
     // Hand-computed: (1800 + 2201) / 2 = 2000.5, so 2,001; (120 + 95.5) / 2 = 107.75, so 107.8.
-    expect(rows().at(-1)).toHaveTextContent(
+    // 2,001 is within 5% of 2,000, so the average's bar is full, with nothing past it.
+    const average = rows().at(-1)
+    expect(average).toHaveTextContent(
       'AverageCalories2,001 kcalof 2,000 kcalProtein107.8 gof 140 g',
     )
+    expect(average?.querySelector<HTMLElement>('[data-fill]')?.style.width).toBe('100%')
+    expect(average?.querySelectorAll('[data-past]')).toHaveLength(0)
   })
 
   it('says nothing is logged up to today when only a day ahead is', () => {

@@ -215,6 +215,17 @@ describe('AmountFields', () => {
       text.leftAfter(strings.log.summary.kcalOver('200 kcal'), text.proteinOver('6 g')),
     )
   })
+
+  // Phase 30: up to 5% past the target reads as on target (decision 0066).
+  it('says on target when the amount ends up to 5% past it', () => {
+    renderFields({
+      budget: { eaten: { kcal: 1750, proteinG: 80.4 }, targets: { kcal: 2000, proteinG: 140 } },
+    })
+    // 1750 + 300 = 2,050 kcal, 2.5% past 2,000.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      text.leftAfter(strings.log.summary.onTarget, text.proteinLeft('49.6 g')),
+    )
+  })
 })
 
 describe('budgetWithout', () => {

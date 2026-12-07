@@ -64,6 +64,8 @@ export const strings = {
       target: (target: string) => `Target ${target}`,
       kcalLeft: (amount: string) => `${amount} left`,
       kcalOver: (amount: string) => `${amount} over`,
+      // Phase 30: kcal up to 5% past the target (decision 0066).
+      onTarget: 'On target',
       carbsAndFat,
     },
     meals: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' },

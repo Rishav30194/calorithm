@@ -2460,7 +2460,8 @@ Not settled by the review:
 
 ## Phase 30 — Color roles and neutral feedback
 
-**Status:** In progress: PR 1 (color roles, 0.61.0) merged (#145), deploy pending
+**Status:** In progress: PR 1 (color roles, 0.61.0) deployed (#145, #146); PR 2 (neutral over,
+0.62.0) built
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
@@ -2491,7 +2492,8 @@ judging.
   - `prefers-contrast: more` overrides, with `theme-color` kept in step (decision 0063).
 
 **Acceptance criteria:**
-- [ ] Red appears only for errors and confirming **Delete account**.
+- [ ] Red appears only for errors and destructive actions (the user's choice, 2026-12-07,
+  decision 0066).
 - [ ] Teal appears only on actions, selection, links, and today; a test keeps `--kcal` and
   `--accent` apart.
 - [ ] The protein, carbs, and fat colors pass a color-blindness simulation and keep 3 to 1
@@ -2517,6 +2519,24 @@ contrast.
   `bg-accent` or `border-accent` outside `src/ui/kit/`.
 - From the code review: the weight chart's picked-day rule moves to `muted`, and the intake
   chart's picked-day outline gets a halo, so both stay visible against the ink.
+
+**PR 2 plan (approved 2026-12-07):** 0.62.0, neutral over with the band (decision 0066).
+- `kcalBand` in `src/domain/targets.ts`: under with what's left, on target up to 5% past
+  it (`eaten × 100 ≤ target × 105`, whole kcal), or over with the amount past it.
+- `meter` in `src/domain/week.ts` replaces `ringShare`, in the same bands: the share eaten,
+  full, or a scale that ends at the amount eaten with the target at `target / eaten`.
+- `ProgressBar` takes a `targetShare`: full, a 2-pixel gap in the track's gray at the
+  target, and the part past it in `text`; its `danger` tone goes. The week ring draws the
+  same way. The day summary's kcal bar and the progress table's kcal bar use it; protein
+  bars stay as they were until PR 3.
+- Words: "N left", "On target", or "N over" in the day summary's **Left** view and the
+  amount sheet; the 30-day averages stay exact.
+- `src/ui/theme.node.test.ts` fails on a `danger` stroke or fill, and on a red fill outside
+  `src/ui/kit/`. Red stays on destructive buttons (the user's choice, 2026-12-07).
+- From the code review: a ring under its target stops short of closing (its round caps
+  would otherwise close it from about 97%, so it looked on target); `meter` draws nothing
+  without a positive target; an infinite share fills a bar; and `ProgressBar` takes either
+  `share` or `targetShare`, never both.
 
 ## Phase 31 — Shared controls
 

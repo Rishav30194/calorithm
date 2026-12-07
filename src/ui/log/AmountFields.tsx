@@ -12,13 +12,13 @@ import {
   portionInUnit,
   servingsForAmountIn,
 } from '@/domain/portion'
-import { leftOf } from '@/domain/targets'
+import { kcalBand, leftOf } from '@/domain/targets'
 import { strings } from '@/strings'
 
 import { editableNumber, toNumber } from '../food/forms'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { TextField } from '../kit/TextField'
-import { carbsAndFatText } from '../macros'
+import { carbsAndFatText, kcalBandText } from '../macros'
 import { parseServings } from './parse'
 
 // Today's targets, and what's eaten without the entry being sized, for the preview of what's
@@ -195,7 +195,7 @@ const Preview = ({
   locale: string
 }) => {
   const text = strings.log.amount
-  const kcal = budget && leftOf(budget.eaten.kcal + nutrients.kcal, budget.targets.kcal, 0)
+  const kcal = budget && kcalBand(budget.eaten.kcal + nutrients.kcal, budget.targets.kcal)
   const protein =
     budget && leftOf(budget.eaten.proteinG + nutrients.proteinG, budget.targets.proteinG, 1)
   return (
@@ -210,9 +210,7 @@ const Preview = ({
       {kcal && protein && (
         <p className="text-caption">
           {text.leftAfter(
-            (kcal.over ? strings.log.summary.kcalOver : strings.log.summary.kcalLeft)(
-              formatKcal(kcal.amount, locale),
-            ),
+            kcalBandText(kcal, locale),
             (protein.over ? text.proteinOver : text.proteinLeft)(
               formatProtein(protein.amount, locale),
             ),

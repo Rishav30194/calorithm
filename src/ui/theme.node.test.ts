@@ -117,6 +117,8 @@ const forbidden: [string, RegExp][] = [
   ['a color in square brackets', /-\[(#|rgb|hsl|oklch)/],
   // A line or shape in teal reads as data; teal marks actions only (decision 0065).
   ['an accent stroke or fill', /\b(stroke|fill)-accent(?![-\w])/],
+  // Red is for errors and destructive actions, never for food (decision 0066).
+  ['a danger stroke or fill', /\b(stroke|fill)-danger(?![-\w])/],
   ['a font size outside the type scale', /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[\d/],
   // rounded-full (pills and circles) and rounded-sm (a legend swatch) stay; the rest use
   // the control and card radii.
@@ -157,6 +159,8 @@ const kitOnly: [string, RegExp][] = [
   // Data (bars, rings, lines, habit squares, the goal line) is drawn in ink or a nutrient's
   // color; teal fills belong to the kit's buttons and segmented choices (decision 0065).
   ['data in the accent color', /\b(bg|border)-accent(?![-\w])/],
+  // A red fill is the kit's destructive button only (decision 0066).
+  ['a red fill', /\bbg-danger(?![-\w])/],
 ]
 
 describe('controls outside src/ui/kit', () => {

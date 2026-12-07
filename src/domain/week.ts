@@ -1,4 +1,5 @@
 import { addDays, weekStart } from './dates'
+import { kcalBand } from './targets'
 
 // The seven days of the day's week, Monday to Sunday.
 export const weekDays = (day: string): string[] => {
@@ -19,11 +20,24 @@ export const checkinInEffect = <Checkin extends { date: string }>(
   return found
 }
 
-// How much of a ring a day fills: the share of its target eaten, full and marked over past it.
-export const ringShare = (
-  eatenKcal: number,
-  targetKcal: number,
-): { share: number; over: boolean } => ({
-  share: Math.min(1, Math.max(0, eatenKcal / targetKcal)),
-  over: eatenKcal > targetKcal,
-})
+// How a day's bar or ring is drawn, in the same bands as its words (decision 0066): the share
+// of the target eaten, full on target, or past it a scale that ends at the amount eaten, with
+// the target at targetShare along it.
+export type Meter =
+  | { kind: 'under'; share: number }
+  | { kind: 'on' }
+  | { kind: 'over'; targetShare: number }
+
+export const meter = (eatenKcal: number, targetKcal: number): Meter => {
+  // Targets come from a calorie floor of at least 1,000 kcal; without one, nothing is drawn.
+  if (!(targetKcal > 0)) return { kind: 'under', share: 0 }
+  const result = kcalBand(eatenKcal, targetKcal)
+  switch (result.band) {
+    case 'under':
+      return { kind: 'under', share: Math.max(0, eatenKcal / targetKcal) }
+    case 'on':
+      return { kind: 'on' }
+    case 'over':
+      return { kind: 'over', targetShare: targetKcal / eatenKcal }
+  }
+}
