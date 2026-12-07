@@ -42,6 +42,16 @@ describe('WeekStrip ring', () => {
     expect(arcs(ring, 'past')).toHaveLength(0)
   })
 
+  // Round caps add half the stroke at each end, so a ring just under its target would close
+  // and look the same as one on target; it keeps a gap at the top instead.
+  it('keeps a gap at the top just under the target', () => {
+    const ring = renderMonday(1990)
+    const arc = arcs(ring, 'eaten')[0]
+    const [length = 0] = (arc?.getAttribute('stroke-dasharray') ?? '').split(' ').map(Number)
+    // Circumference 2π × 15 ≈ 94.25; the caps add 4 and the gap is 2.
+    expect(length).toBeLessThanOrEqual(2 * Math.PI * 15 - 6)
+  })
+
   it('is full and unmarked up to 5% past the target', () => {
     const ring = renderMonday(2100)
     expect(arcs(ring, 'eaten')).toHaveLength(1)

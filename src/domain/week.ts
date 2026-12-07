@@ -29,6 +29,8 @@ export type Meter =
   | { kind: 'over'; targetShare: number }
 
 export const meter = (eatenKcal: number, targetKcal: number): Meter => {
+  // Targets come from a calorie floor of at least 1,000 kcal; without one, nothing is drawn.
+  if (!(targetKcal > 0)) return { kind: 'under', share: 0 }
   const result = kcalBand(eatenKcal, targetKcal)
   switch (result.band) {
     case 'under':

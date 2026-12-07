@@ -551,6 +551,7 @@ describe('ProgressBar', () => {
   it.each([
     [0.5, '50%'],
     [1.4, '100%'],
+    [Number.POSITIVE_INFINITY, '100%'],
     [-0.2, '0%'],
   ])('fills %s of the bar as %s, hidden from screen readers', (share, width) => {
     const { container } = render(<ProgressBar share={share} tone="kcal" />)
@@ -571,7 +572,7 @@ describe('ProgressBar', () => {
   // Phase 30: past the target, the bar runs to the amount eaten, with a gap at the target and
   // the part past it in the text color, never red (decision 0066).
   it('marks the target with a gap and draws the part past it in the text color', () => {
-    render(<ProgressBar share={1} targetShare={0.8} tone="kcal" />)
+    render(<ProgressBar targetShare={0.8} tone="kcal" />)
     expect(fill().style.width).toBe('calc(80% - 1px)')
     expect(fill()).toHaveClass('bg-kcal')
     const past = document.querySelector('[data-past]')
@@ -588,10 +589,7 @@ describe('ProgressBar', () => {
   it.each([
     [{ kind: 'under', share: 0.4 }, { share: 0.4 }],
     [{ kind: 'on' }, { share: 1 }],
-    [
-      { kind: 'over', targetShare: 0.8 },
-      { share: 1, targetShare: 0.8 },
-    ],
+    [{ kind: 'over', targetShare: 0.8 }, { targetShare: 0.8 }],
   ] as const)('draws the meter %o as %o', (from, to) => {
     expect(meterBar(from)).toEqual(to)
   })

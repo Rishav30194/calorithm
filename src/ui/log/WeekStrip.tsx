@@ -20,6 +20,9 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 // The gap at the target past it, in the ring's units (about 2 pixels at full size).
 const GAP = 2
+// Round caps add half the stroke at each end, so an arc under the target stops short of
+// closing: a ring just under it never looks like one on target.
+const UNDER_MAX = CIRCUMFERENCE - 4 - GAP
 
 // One arc of the ring from `from` along `length`, both in the ring's units, starting at the
 // top and running clockwise.
@@ -72,7 +75,7 @@ const Fill = ({ meter: shown }: { meter: Meter }) => {
         <Arc
           name="eaten"
           from={0}
-          length={shown.share * CIRCUMFERENCE}
+          length={Math.min(shown.share * CIRCUMFERENCE, UNDER_MAX)}
           className="stroke-kcal"
           round
         />

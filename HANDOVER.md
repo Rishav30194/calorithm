@@ -15,30 +15,28 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Phase 30, PR 1 (color roles, 0.61.0, decision 0065) is merged** (#145, `911a40e`,
-   2026-12-07) but wasn't deployed at merge: GitHub Actions had a major outage, so the push
-   to `main` started no CI run, and `deploy.yml` then waited for CI. CI is paused again
-   (item 2), so merging that pause deploys the head of `main`, 0.61.0 included, once Actions
-   works. If it doesn't, run `gh workflow run deploy.yml --ref main`, then check the live
-   bundle for 0.61.0. Teal marks only actions, selection, links,
-   today, and the selected tab; `--kcal` is a near-ink neutral (`#3f3f46` light, `#d4d4d8`
-   dark) for the week ring and the bars; the habit squares and the weight trend are `text`,
-   the goal line's fill `muted`. `theme.node.test.ts` keeps teal off data. Review fixes: the
-   weight chart's picked-day rule is `muted`, and the intake chart's picked-day outline runs
-   over a halo. Then the user's
-   iPhone check, both themes: the habit grids are near-black squares in light, which may be
-   too heavy (decision 0065, Consequences). The screenshot history has no check-ins, so the
-   goal line's fill isn't in the gallery; check it on the iPhone's check-in screen.
-   Next after it: PR 2 (neutral over with the band, decision 0066). Carry into PR 2: the
-   week ring over target now differs from under target mainly by hue (gray against red,
-   1.61 to 1 light, 1.87 to 1 dark), so its overflow arc must not depend on color. Carry
-   into PR 5: protein, danger, and carbs reach only 2.5 to 2.8 to 1 against the bar track
-   (`--border`), from before this PR; extend the track check in `theme.node.test.ts` to
-   every fill then. The redesign phases 30 to 37 were planned 2026-12-05 (scope and
-   research in `docs/phases.md`, "Redesign phases"); each PR's plan waits for the user's
-   yes. The user chose: no red for food, teal for actions only with kcal in a neutral ink,
-   **Check-in** renamed **Plan** with a due badge and a guided check-in, a weigh-in sheet,
-   and a first-run setup before friends join.
+0. **Phase 30, PR 2 (neutral over with the band, 0.62.0, decision 0066) is built** on
+   `feature/neutral-over` (approved 2026-12-07); not yet pushed or opened as a PR, which
+   the user asks for. No red for food: past the kcal target, the week ring and the kcal bars
+   run to the amount eaten, with a 2-pixel gap in the track's gray at the target and the part
+   past it in `text`; up to 5% over reads "On target" and draws full (`kcalBand` in
+   `src/domain/targets.ts`, `meter` in `src/domain/week.ts`). Red stays for errors and
+   destructive buttons (the user's choice, 2026-12-07). The screenshot history has no day
+   over its target, so the over and on-target states were checked by staging
+   `screens.user`'s day through `psql` and a scratch Playwright script (both themes, 360
+   pixels, the ring at 3x); the next `npm run screenshots` rewrites that user's rows.
+   For the user's iPhone check, both themes: in dark, the ring's arc past the target is
+   close to the kcal gray, so its two gaps carry the state at 36 pixels (decision 0066).
+   **0.61.0 (PR 1, color roles, decision 0065) is deployed** (#145, then #146, 2026-12-07)
+   and waits for the user's iPhone check: the habit grids are near-black squares in light,
+   and the goal line's fill isn't in the screenshot gallery (no check-ins in its history).
+   Next: PR 3 (protein as a goal). Carry into PR 5: protein, danger, and carbs reach only 2.5
+   to 2.8 to 1 against the bar track (`--border`), from before PR 1; extend the track check
+   in `theme.node.test.ts` to every fill then. The redesign phases 30 to 37 were planned
+   2026-12-05 (scope and research in `docs/phases.md`, "Redesign phases"); each PR's plan
+   waits for the user's yes. The user chose: no red for food, teal for actions only with
+   kcal in a neutral ink, **Check-in** renamed **Plan** with a due badge and a guided
+   check-in, a weigh-in sheet, and a first-run setup before friends join.
    Earlier:
    **the UI and UX phases (23 to 29) are done.** Phase 29 (polish and quality pass)
    was marked done on 2026-12-05 after the user's iPhone check of 0.57.0 to 0.60.0 passed:

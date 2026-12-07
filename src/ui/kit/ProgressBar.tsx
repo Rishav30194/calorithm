@@ -8,30 +8,28 @@ const fillClass: Record<ProgressTone, string> = {
   protein: 'bg-protein',
 }
 
-type Props = {
-  // How full, from 0 to 1; anything outside is clamped, and a missing value shows empty.
-  share: number
-  tone: ProgressTone
-  // Past the target: where the target falls on a bar that runs to the amount eaten. The bar
-  // is full, a gap in the track's color marks the target, and the part past it is in the
-  // text color (decision 0066).
-  targetShare?: number
-}
+// Either how full, from 0 to 1 (anything outside is clamped, and a missing value shows
+// empty), or, past the target, where the target falls on a bar that runs to the amount
+// eaten: the bar is full, a gap in the track's color marks the target, and the part past it
+// is in the text color (decision 0066).
+type Fill = { share: number; targetShare?: never } | { share?: never; targetShare: number }
 
-// A day's meter as a bar's props.
-export const meterBar = (meter: Meter): { share: number; targetShare?: number } => {
+type Props = Fill & { tone: ProgressTone }
+
+// A day's meter as a bar's fill.
+export const meterBar = (meter: Meter): Fill => {
   switch (meter.kind) {
     case 'under':
       return { share: meter.share }
     case 'on':
       return { share: 1 }
     case 'over':
-      return { share: 1, targetShare: meter.targetShare }
+      return { targetShare: meter.targetShare }
   }
 }
 
 const percentOf = (share: number) =>
-  Number.isFinite(share) ? Math.min(100, Math.max(0, share * 100)) : 0
+  Number.isNaN(share) ? 0 : Math.min(100, Math.max(0, share * 100))
 
 // A bar that repeats a number shown beside it, so it's hidden from screen readers.
 export const ProgressBar = ({ share, tone, targetShare }: Props) => {
@@ -41,7 +39,7 @@ export const ProgressBar = ({ share, tone, targetShare }: Props) => {
       <div
         data-fill
         className={`h-full rounded-full ${fillClass[tone]}`}
-        style={{ width: target === null ? `${percentOf(share)}%` : `calc(${target}% - 1px)` }}
+        style={{ width: target === null ? `${percentOf(share ?? 0)}%` : `calc(${target}% - 1px)` }}
       />
       {target !== null && (
         <div

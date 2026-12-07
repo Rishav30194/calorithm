@@ -2533,6 +2533,10 @@ contrast.
   amount sheet; the 30-day averages stay exact.
 - `src/ui/theme.node.test.ts` fails on a `danger` stroke or fill, and on a red fill outside
   `src/ui/kit/`. Red stays on destructive buttons (the user's choice, 2026-12-07).
+- From the code review: a ring under its target stops short of closing (its round caps
+  would otherwise close it from about 97%, so it looked on target); `meter` draws nothing
+  without a positive target; an infinite share fills a bar; and `ProgressBar` takes either
+  `share` or `targetShare`, never both.
 
 ## Phase 31 — Shared controls
 

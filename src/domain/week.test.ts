@@ -74,6 +74,12 @@ describe('meter', () => {
     expect(meter(2500, 2000)).toEqual({ kind: 'over', targetShare: 0.8 })
   })
 
+  // Targets come from a calorie floor of at least 1,000 kcal, so this is only a guard.
+  it('draws an empty meter without a positive target', () => {
+    expect(meter(0, 0)).toEqual({ kind: 'under', share: 0 })
+    expect(meter(1500, 0)).toEqual({ kind: 'under', share: 0 })
+  })
+
   it('keeps every share between 0 and 1, and puts the target before the end when over', () => {
     fc.assert(
       fc.property(
