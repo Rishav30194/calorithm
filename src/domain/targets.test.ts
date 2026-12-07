@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { leftOf, type TargetInput, targets } from './targets'
+import { kcalBand, leftOf, type TargetInput, targets } from './targets'
 
 const base: TargetInput = {
   maintenanceKcal: 2500,
@@ -169,6 +169,49 @@ describe('leftOf', () => {
           expect(over).toBe(e > t)
           expect(amount).toBeGreaterThanOrEqual(0)
           expect(over ? e - amount : e + amount).toBe(t)
+        },
+      ),
+    )
+  })
+})
+
+// Phase 30: kcal up to 5% past the target reads as on target (decision 0066).
+describe('kcalBand', () => {
+  it('is under with what is left, on target up to 5% over, and over past that', () => {
+    expect(kcalBand(1200, 2000)).toEqual({ band: 'under', left: 800 })
+    expect(kcalBand(2000, 2000)).toEqual({ band: 'on' })
+    // 5% of 2,000 is 100.
+    expect(kcalBand(2100, 2000)).toEqual({ band: 'on' })
+    expect(kcalBand(2101, 2000)).toEqual({ band: 'over', over: 101 })
+    expect(kcalBand(0, 2000)).toEqual({ band: 'under', left: 2000 })
+  })
+
+  it('rounds to whole kcal, as shown', () => {
+    expect(kcalBand(1999.6, 2000)).toEqual({ band: 'on' })
+    expect(kcalBand(1999.4, 2000)).toEqual({ band: 'under', left: 1 })
+  })
+
+  it('places every day in one band, with amounts that add back up to the target', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 30000 }),
+        fc.integer({ min: 1, max: 25000 }),
+        (e, t) => {
+          const result = kcalBand(e, t)
+          switch (result.band) {
+            case 'under':
+              expect(result.left).toBeGreaterThan(0)
+              expect(e + result.left).toBe(t)
+              break
+            case 'on':
+              expect(e).toBeGreaterThanOrEqual(t)
+              expect(e * 100).toBeLessThanOrEqual(t * 105)
+              break
+            case 'over':
+              expect(e * 100).toBeGreaterThan(t * 105)
+              expect(e - result.over).toBe(t)
+              break
+          }
         },
       ),
     )

@@ -1,5 +1,6 @@
 import { formatGrams, formatKcal, formatProtein } from '@/domain/format'
 import type { Nutrients } from '@/domain/nutrition'
+import type { KcalBand } from '@/domain/targets'
 import { strings } from '@/strings'
 
 // Grams of carbs or fat, or null when not set. A total over nothing at all has carbs and fat
@@ -22,3 +23,16 @@ export const carbsAndFatText = (nutrients: Nutrients, locale: string, empty = fa
     gramsOrUnset(nutrients.carbsG, locale, empty),
     gramsOrUnset(nutrients.fatG, locale, empty),
   )
+
+// What's left of the kcal target, on target, or how far past it (decision 0066).
+export const kcalBandText = (band: KcalBand, locale: string): string => {
+  const text = strings.log.summary
+  switch (band.band) {
+    case 'under':
+      return text.kcalLeft(formatKcal(band.left, locale))
+    case 'on':
+      return text.onTarget
+    case 'over':
+      return text.kcalOver(formatKcal(band.over, locale))
+  }
+}

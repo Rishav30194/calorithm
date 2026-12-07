@@ -85,3 +85,4 @@ change a decision, write a new record that supersedes the old one.
 | [0063](0063-installed-app-colors-without-launch-images.md) | The installed app takes the page color for its bar and launch, without launch images | Accepted |
 | [0064](0064-one-verb-per-action.md) | One verb per action across screens | Accepted |
 | [0065](0065-color-roles.md) | Teal marks actions only, and data is drawn in ink | Accepted |
+| [0066](0066-neutral-over-with-a-band.md) | Past the kcal target: no red, a band up to 5% over, and a meter that runs to the amount eaten | Accepted |

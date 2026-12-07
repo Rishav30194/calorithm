@@ -1,14 +1,15 @@
 import type { TargetView } from '@/data/storage'
 import { formatKcal, formatProtein } from '@/domain/format'
 import type { DailyTargets, Nutrients } from '@/domain/nutrition'
-import { leftOf } from '@/domain/targets'
+import { kcalBand, leftOf } from '@/domain/targets'
+import { meter } from '@/domain/week'
 import { strings } from '@/strings'
 
 import { Card } from '../kit/Card'
-import { ProgressBar } from '../kit/ProgressBar'
+import { meterBar, ProgressBar } from '../kit/ProgressBar'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { Stat } from '../kit/Stat'
-import { carbsAndFatText } from '../macros'
+import { carbsAndFatText, kcalBandText } from '../macros'
 import { routeHref } from '../routes'
 
 // trimmed: the calorie floor left the higher-calorie days less than set (decision 0033).
@@ -31,15 +32,11 @@ type Props = {
 
 const views: readonly TargetView[] = ['eaten', 'left']
 
-// The large number: kcal eaten, or what's left of the target, or how far past it.
-const kcalText = (view: TargetView, eaten: number, target: number | null, locale: string) => {
-  const format = (value: number) => formatKcal(value, locale)
-  if (view === 'eaten' || target === null) return format(eaten)
-  const { amount, over } = leftOf(eaten, target, 0)
-  return over
-    ? strings.log.summary.kcalOver(format(amount))
-    : strings.log.summary.kcalLeft(format(amount))
-}
+// The large number: kcal eaten, or where it sits against the target.
+const kcalText = (view: TargetView, eaten: number, target: number | null, locale: string) =>
+  view === 'eaten' || target === null
+    ? formatKcal(eaten, locale)
+    : kcalBandText(kcalBand(eaten, target), locale)
 
 // Protein eaten, or what's left of the target, or how far past it.
 const proteinText = (view: TargetView, eaten: number, target: number | null, locale: string) => {
@@ -92,7 +89,7 @@ export const DaySummary = ({
             detail: text.summary.target(formatKcal(measured.kcal, locale)),
           })}
         />
-        {measured && <ProgressBar share={total.kcal / measured.kcal} tone="kcal" />}
+        {measured && <ProgressBar tone="kcal" {...meterBar(meter(total.kcal, measured.kcal))} />}
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-2">

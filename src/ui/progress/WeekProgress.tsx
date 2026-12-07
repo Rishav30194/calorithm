@@ -1,12 +1,12 @@
 // biome-ignore-all lint/a11y/noRedundantRoles: at large text the table's rows are drawn as blocks, and Safari before late 2023 dropped a table's meaning under a display change (Adrian Roselli's tests); the roles put it back (decision 0062)
 import { formatCount, formatKcal, formatProtein } from '@/domain/format'
 import { averageIntake, type DayProgress } from '@/domain/progress'
-import { ringShare } from '@/domain/week'
+import { meter } from '@/domain/week'
 import { strings } from '@/strings'
 
 import { weekdayNames } from '../dates'
 import { Card, CardHeader } from '../kit/Card'
-import { ProgressBar } from '../kit/ProgressBar'
+import { meterBar, ProgressBar } from '../kit/ProgressBar'
 
 type Props = {
   // Monday to Sunday.
@@ -16,17 +16,18 @@ type Props = {
 }
 
 // The bar repeats the cell's text, so it's hidden from screen readers. Only kcal past its
-// target is marked; more protein than the target isn't a problem.
+// target is marked, never in red: the bar runs to the amount eaten with the target marked
+// (decision 0066). More protein than the target isn't a problem, so its bar stays full.
 // markOver is set for kcal only, so the bar's color also says which nutrient it is.
-const Bar = ({ eaten, target, markOver }: { eaten: number; target: number; markOver: boolean }) => {
-  const { share, over } = ringShare(eaten, target)
-  const tone = markOver ? (over ? 'danger' : 'kcal') : 'protein'
-  return (
-    <div className="mt-1">
-      <ProgressBar share={share} tone={tone} />
-    </div>
-  )
-}
+const Bar = ({ eaten, target, markOver }: { eaten: number; target: number; markOver: boolean }) => (
+  <div className="mt-1">
+    {markOver ? (
+      <ProgressBar tone="kcal" {...meterBar(meter(eaten, target))} />
+    ) : (
+      <ProgressBar tone="protein" share={eaten / target} />
+    )}
+  </div>
+)
 
 // A day still ahead: its target in muted text over an empty bar. Fading the row instead would
 // take its text under 4.5 to 1 contrast (decision 0056).

@@ -1,7 +1,7 @@
 import type { WeekDay } from '@/data/checkins'
 import { EARLIEST_DAY } from '@/domain/dates'
 import { formatKcal } from '@/domain/format'
-import { ringShare } from '@/domain/week'
+import { type Meter, meter } from '@/domain/week'
 import { strings } from '@/strings'
 
 import { longDate, weekdayNames } from '../dates'
@@ -18,28 +18,83 @@ type Props = {
 const RADIUS = 15
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-// The ring repeats the link's name, so it's hidden from screen readers.
+// The gap at the target past it, in the ring's units (about 2 pixels at full size).
+const GAP = 2
+
+// One arc of the ring from `from` along `length`, both in the ring's units, starting at the
+// top and running clockwise.
+const Arc = ({
+  from,
+  length,
+  className,
+  name,
+  round,
+}: {
+  from: number
+  length: number
+  className: string
+  name: 'eaten' | 'past'
+  round: boolean
+}) => (
+  <circle
+    data-arc={name}
+    cx="18"
+    cy="18"
+    r={RADIUS}
+    fill="none"
+    strokeWidth="4"
+    strokeLinecap={round ? 'round' : 'butt'}
+    strokeDasharray={`${Math.max(0, length)} ${CIRCUMFERENCE}`}
+    strokeDashoffset={-from}
+    transform="rotate(-90 18 18)"
+    className={className}
+  />
+)
+
+// The ring repeats the link's name, so it's hidden from screen readers. It's never red: past
+// the target it runs to the amount eaten, with a gap at the target and the arc past it in the
+// text color, so the shape says it without the color (decision 0066).
 const Ring = ({ day }: { day: WeekDay }) => {
-  const ring = day.targetKcal === null ? null : ringShare(day.kcal, day.targetKcal)
+  const shown = day.targetKcal === null ? null : meter(day.kcal, day.targetKcal)
   return (
     // Shrinks with its cell at large text, so seven rings always fit (decision 0061).
     <svg aria-hidden="true" viewBox="0 0 36 36" className="aspect-square w-full max-w-9">
       <circle cx="18" cy="18" r={RADIUS} fill="none" strokeWidth="4" className="stroke-border" />
-      {ring !== null && ring.share > 0 && (
-        <circle
-          cx="18"
-          cy="18"
-          r={RADIUS}
-          fill="none"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray={`${ring.share * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-          transform="rotate(-90 18 18)"
-          className={ring.over ? 'stroke-danger' : 'stroke-kcal'}
-        />
-      )}
+      {shown !== null && <Fill meter={shown} />}
     </svg>
   )
+}
+
+const Fill = ({ meter: shown }: { meter: Meter }) => {
+  switch (shown.kind) {
+    case 'under':
+      return shown.share > 0 ? (
+        <Arc
+          name="eaten"
+          from={0}
+          length={shown.share * CIRCUMFERENCE}
+          className="stroke-kcal"
+          round
+        />
+      ) : null
+    case 'on':
+      return <Arc name="eaten" from={0} length={CIRCUMFERENCE} className="stroke-kcal" round />
+    case 'over': {
+      const target = shown.targetShare * CIRCUMFERENCE
+      return (
+        <>
+          <Arc name="eaten" from={0} length={target - GAP} className="stroke-kcal" round={false} />
+          <Arc
+            name="past"
+            from={target}
+            length={CIRCUMFERENCE - target - GAP}
+            className="stroke-text"
+            round={false}
+          />
+        </>
+      )
+    }
+  }
 }
 
 // The week of the day shown, Monday to Sunday, each day's kcal against its own target
