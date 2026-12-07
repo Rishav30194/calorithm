@@ -15,13 +15,18 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Phase 30, PR 1 (color roles, 0.61.0, decision 0065) is built** on
-   `feature/color-roles` (approved 2026-12-07). Teal marks only actions, selection, links,
+0. **Phase 30, PR 1 (color roles, 0.61.0, decision 0065) is merged** (#145, `911a40e`,
+   2026-12-07) but **not deployed**: GitHub Actions had a major outage, so the push to
+   `main` started no CI run, and `deploy.yml` waits for CI. If no CI run for `911a40e`
+   appears once Actions recovers, run CI by hand (`gh workflow run ci.yml --ref main`), and
+   after it passes run the deploy by hand (`gh workflow run deploy.yml --ref main`), since
+   the automatic deploy follows only a CI run started by a push. Check the live bundle for
+   0.61.0 afterwards. Teal marks only actions, selection, links,
    today, and the selected tab; `--kcal` is a near-ink neutral (`#3f3f46` light, `#d4d4d8`
    dark) for the week ring and the bars; the habit squares and the weight trend are `text`,
    the goal line's fill `muted`. `theme.node.test.ts` keeps teal off data. Review fixes: the
    weight chart's picked-day rule is `muted`, and the intake chart's picked-day outline runs
-   over a halo. Not yet pushed or opened as a PR; the user asks for that. Then the user's
+   over a halo. Then the user's
    iPhone check, both themes: the habit grids are near-black squares in light, which may be
    too heavy (decision 0065, Consequences). The screenshot history has no check-ins, so the
    goal line's fill isn't in the gallery; check it on the iPhone's check-in screen.

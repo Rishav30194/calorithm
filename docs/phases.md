@@ -2460,7 +2460,7 @@ Not settled by the review:
 
 ## Phase 30 — Color roles and neutral feedback
 
-**Status:** In progress: PR 1 (color roles, 0.61.0) built
+**Status:** In progress: PR 1 (color roles, 0.61.0) merged (#145), deploy pending
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
