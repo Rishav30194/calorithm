@@ -15,13 +15,17 @@ MacroFactor subscription. The hosted project has migrations through `20261129020
 a nutrition label log one serving without the amount step (decision 0031); the user is fine
 with that.
 
-0. **Phase 30, PR 1 (color roles, 0.61.0, decision 0065) is built** on
-   `feature/color-roles` (approved 2026-12-07). Teal marks only actions, selection, links,
+0. **Phase 30, PR 1 (color roles, 0.61.0, decision 0065) is merged** (#145, `911a40e`,
+   2026-12-07) but wasn't deployed at merge: GitHub Actions had a major outage, so the push
+   to `main` started no CI run, and `deploy.yml` then waited for CI. CI is paused again
+   (item 2), so merging that pause deploys the head of `main`, 0.61.0 included, once Actions
+   works. If it doesn't, run `gh workflow run deploy.yml --ref main`, then check the live
+   bundle for 0.61.0. Teal marks only actions, selection, links,
    today, and the selected tab; `--kcal` is a near-ink neutral (`#3f3f46` light, `#d4d4d8`
    dark) for the week ring and the bars; the habit squares and the weight trend are `text`,
    the goal line's fill `muted`. `theme.node.test.ts` keeps teal off data. Review fixes: the
    weight chart's picked-day rule is `muted`, and the intake chart's picked-day outline runs
-   over a halo. Not yet pushed or opened as a PR; the user asks for that. Then the user's
+   over a halo. Then the user's
    iPhone check, both themes: the habit grids are near-black squares in light, which may be
    too heavy (decision 0065, Consequences). The screenshot history has no check-ins, so the
    goal line's fill isn't in the gallery; check it on the iPhone's check-in screen.
@@ -42,7 +46,7 @@ with that.
    (0.56.0, decision 0060), the iPhone's text size and large-text layouts (0.57.0 and
    0.58.0, decisions 0061 and 0062), the installed app's colors (0.59.0, decision 0063), and
    one verb per action with the screen-by-screen review (0.60.0, decision 0064). Nothing is
-   in progress; CI is back on (item 2). Open items for the user to pick from: the optional
+   in progress; CI was back on from 2026-12-05 to 2026-12-07 (item 2). Open items for the user to pick from: the optional
    iPhone check (item 5), the open questions
    below, and phase 12 when the MacroFactor subscription arrives. The session-start hook
    names phase 12 as current, since it picks the first phase not done; phase 12 stays on
@@ -87,11 +91,12 @@ with that.
    storage, functions) could still be dropped later. A command that edits files and then
    commits runs nothing if the commit hook blocks it, since the hook checks the whole
    command first; edit in one command, commit in the next.
-2. **CI is back on** (2026-12-05, the user's request, after the UI and UX phases): `ci.yml`
-   runs on every PR and push to `main`, and `deploy.yml` deploys only a commit on `main` that
-   passed CI (`workflow_run`), as before the pause on 2026-11-21. A merge now deploys a few
-   minutes later than before, once CI finishes; if CI fails on `main`, nothing deploys until
-   a fix passes. Other open items, for the user to pick from: the optional iPhone check
+2. **CI is paused again** (2026-12-07, the user's request: it slowed each deploy during
+   the redesign). `ci.yml` runs only by hand, and `deploy.yml` deploys every push to `main`,
+   as during the first pause (2026-11-21 to 2026-12-05). The local `check:full` before each
+   PR is the only gate, so never skip it. **Turn CI back on once phases 30 to 37 are all
+   deployed**, the user's plan: restore the triggers in `ci.yml` and the `workflow_run`
+   trigger in `deploy.yml`, reversing the PR that paused it (as #142 did). Other open items, for the user to pick from: the optional iPhone check
    (item 5), the open questions below, and phase 12 when the subscription arrives.
 3. Phases done in recent sessions, for reference: 29 (polish and quality pass, done
    2026-12-05, 0.55.0 to 0.60.0, #127 to #138, decisions 0059 to 0064), 28 (check-in and progress visuals, done
@@ -212,9 +217,11 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   `*.node.test.ts` and type-checked with Node's types (`tsconfig.node.json`).
 - Vitest restores mocks after each test (`restoreMocks`), so a spy made at module level stops
   working after the first test; make spies in `beforeEach`.
-- CI runs `check:full` and the shipped-package audit on every PR and push to `main`, and
-  `deploy.yml` deploys only after it passes on `main`. It was paused from 2026-11-21 to
-  2026-12-05; the local `check:full` before each PR still runs too.
+- CI is paused (2026-12-07, until phases 30 to 37 are deployed; also paused 2026-11-21 to
+  2026-12-05): `ci.yml` runs only by hand, and `deploy.yml` deploys every push to `main`.
+  `npm run check:full` before each PR is the only gate, and the shipped-package audit
+  (`npm audit --omit=dev`) doesn't run on its own; run it before each PR that changes
+  `package-lock.json`.
 - `e2e/account.spec.ts` deletes `delete.me@calorithm.test`; `e2e/database.ts` puts it back
   first with `docker exec supabase_db_calorithm psql`. The container name comes from
   `project_id` in `supabase/config.toml`.
