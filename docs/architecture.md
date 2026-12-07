@@ -249,12 +249,12 @@ All in `src/domain/`, as pure functions:
 |---|---|---|
 | `trend.ts` | Weigh-ins by date, a date range | Trend weight per day |
 | `maintenance.ts` | Days' intake, weigh-ins, previous estimate, profile, today | New estimate, or a reason it was skipped or blocked |
-| `targets.ts` | Maintenance, goal rate, trend weight, protein setting, calorie floor | kcal and protein targets, and any safety limit applied |
+| `targets.ts` | Maintenance, goal rate, trend weight, protein setting, calorie floor | kcal and protein targets, and any safety limit applied; a day's kcal band: under, on target up to 5% past it, or over (decision 0066) |
 | `goal.ts` | Trend weight, goal rate, target weight, and for a preview the estimate and floor | The goal mode, the rate to request, the maintenance band, the projected date, whether a goal lies ahead of the trend, a goal's daily kcal (decision 0035), and where the current goal weight began (decision 0055) |
 | `checkin.ts` | The above, the previous check-in, and the profile's settings | Whether a check-in is due, and the values to store |
 | `calorieDays.ts` | The daily kcal target, the calorie floor, the higher-calorie days setting | Each weekday's kcal target, and any trimming the floor needed (decision 0033) |
 | `dates.ts` | Date strings | Calendar-day arithmetic, with no time zones, and the Monday that starts a day's week |
-| `week.ts` | A day, the check-ins, a day's kcal and target | The day's week, the check-in in effect on a day, and how full its ring is (decision 0036) |
+| `week.ts` | A day, the check-ins, a day's kcal and target | The day's week, the check-in in effect on a day, and how its ring or bar is drawn: the share eaten, full, or past the target with the target marked (decisions 0036 and 0066) |
 | `nutrition.ts` | Entries, foods, recipes, servings | Totals, scaling and rounding, use scores, recent, most used, and usual for a meal, and a recipe's ingredients scaled to the servings logged |
 | `limits.ts` | One serving's values and the servings | Whether an entry fits the database's range checks; the limits themselves, checked against the database by `src/data/limits.integration.test.ts` |
 
