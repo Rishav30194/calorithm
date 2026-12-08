@@ -546,20 +546,20 @@ describe('SegmentedControl', () => {
 describe('SplitBar', () => {
   const segments = () => [...document.querySelectorAll<HTMLElement>('[data-segment]')]
 
-  it('draws each macro in order, sized by its share, hidden from screen readers', () => {
-    const { container } = render(<SplitBar shares={{ protein: 0.25, carbs: 0.5, fat: 0.25 }} />)
+  it('draws each macro in order, sized by its percentage, hidden from screen readers', () => {
+    const { container } = render(<SplitBar percents={{ protein: 25, carbs: 50, fat: 25 }} />)
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
     expect(segments().map((segment) => segment.dataset.segment)).toEqual([
       'protein',
       'carbs',
       'fat',
     ])
-    expect(segments().map((segment) => segment.style.flexGrow)).toEqual(['0.25', '0.5', '0.25'])
+    expect(segments().map((segment) => segment.style.flexGrow)).toEqual(['25', '50', '25'])
     expect(segments()[1]).toHaveClass('bg-carbs')
   })
 
-  it('leaves out a macro with no share, so no gap doubles', () => {
-    render(<SplitBar shares={{ protein: 0.5, carbs: 0.5, fat: 0 }} />)
+  it('leaves out a macro shown as 0%, so no gap doubles', () => {
+    render(<SplitBar percents={{ protein: 50, carbs: 50, fat: 0 }} />)
     expect(segments().map((segment) => segment.dataset.segment)).toEqual(['protein', 'carbs'])
   })
 

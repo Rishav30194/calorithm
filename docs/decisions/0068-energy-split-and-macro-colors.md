@@ -35,14 +35,17 @@ lightness.
   surface (WCAG 1.4.11), not 4.5 to 1. Light fat reaches 3.31 on the surface and dark carbs
   3.08 on a dialog.
 - **The check:** `src/ui/theme.node.test.ts` runs the same simulation and fails when any two
-  macro colors fall under 8 apart in either theme.
+  macro colors fall under 8 apart in either theme, and fails on `text-carbs` or `text-fat`
+  anywhere in `src/ui`.
 - **The split:** `energySplit` in `src/domain/nutrition.ts` weighs protein and carbs at 4
   kcal a gram and fat at 9 (Atwater's general factors), from the grams rather than the
   logged kcal, which can differ from them. Its whole percentages add up to 100 by the
   largest remainder, so a macro with nothing never shows as 1%.
-- **The bar:** the kit's `SplitBar` draws the segments in the order protein, carbs, fat, with
-  2-pixel gaps in the card's color and no track, hidden from screen readers. Under it, a
-  list named "Share of energy" gives each macro's swatch, name, and percentage. The gaps and
+- **The bar:** the kit's `SplitBar` draws the segments in the order protein, carbs, fat, sized
+  by the whole percentages, with 2-pixel gaps in the card's color and no track, hidden from
+  screen readers; a macro shown as 0% draws nothing. Under it, a list named "Share of
+  energy" gives each macro's swatch, name, and percentage. The list carries `role="list"`,
+  since Safari drops a list's meaning, and so its name, under `list-style: none`. The gaps and
   the legend carry the meaning, so color is never the only cue.
 - **When it shows:** on any day with something logged, today or not, when every entry has
   carbs and fat set; hidden while they're partial.
@@ -51,10 +54,10 @@ lightness.
 
 | Option | Why not |
 |---|---|
-| Keep the colors and rely on the gaps and legend | Fails the phase's color-blindness criterion; segments would look like one color to about 1 in 20 men |
-| Keep carbs and fat at 4.5 to 1 as text | Forces light carbs to near-black navy, close to the kcal ink |
-| A colorblind-safe set such as Okabe and Ito's | Its blue and vermillion sit near teal's role and the danger red; ordering by lightness keeps the families |
-| Shares of the logged kcal | The logged kcal isn't split by macro, and can include what the three don't (or differ from label rounding) |
+| Keep the colors and rely on the gaps and legend | Fails the phase's color-blindness criterion; protein and carbs would look like one color to people with red-green color blindness, commonly cited as about 1 in 12 men |
+| Keep carbs and fat at 4.5 to 1 as text | Light fat would have to darken toward brown, close to protein in greyscale, and dark carbs lighten toward protein; the lightness order that separates them needs the room |
+| A colorblind-safe set such as Okabe and Ito's | Its bluish green and vermillion sit near the teal action color and the danger red; ordering by lightness keeps each macro's family |
+| Shares of the logged kcal | The logged kcal isn't split by macro, and can differ from the grams' energy |
 | Show the bar while carbs or fat are partial | The shares would be wrong in an unknown direction |
 
 ## Consequences
@@ -63,3 +66,7 @@ lightness.
 - The protein bar against its track (2.77 to 1 in light) and the increased-contrast colors
   are still to come in PR 5, with the three macro colors kept apart there too.
 - The swatches stay 10 pixels at large text; the names beside them carry the meaning.
+- Light carbs (`#1e3a8a`) has about the same lightness as the kcal ink (`#3f3f46`). No screen
+  puts them side by side; if one does, add the pair to the check.
+- Whether VoiceOver on the iPhone reads the legend's name is unverified until the user's
+  check.

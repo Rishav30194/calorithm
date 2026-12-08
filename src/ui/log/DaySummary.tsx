@@ -114,8 +114,10 @@ export const DaySummary = ({
       <p className="text-caption text-muted">{carbsAndFatText(total, locale, empty)}</p>
       {split && (
         <div className="flex flex-col gap-1.5">
-          <SplitBar shares={split.shares} />
+          <SplitBar percents={split.percents} />
           <ul
+            // biome-ignore lint/a11y/noRedundantRoles: Safari drops a list's meaning, and so its name, under list-style: none, which Tailwind sets; the role puts it back (decision 0068)
+            role="list"
             aria-label={text.summary.energySplit}
             className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-muted"
           >

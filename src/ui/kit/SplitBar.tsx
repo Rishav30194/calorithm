@@ -8,19 +8,19 @@ const fillClass: Record<Macro, string> = {
 }
 
 // One bar split into each macro's share, in the order protein, carbs, fat, with a 2-pixel gap
-// in the card's color between segments and no track (decision 0068). A macro with no share
-// draws nothing, so no gap doubles. It repeats the legend beside it, so it's hidden from
-// screen readers.
-export const SplitBar = ({ shares }: { shares: Record<Macro, number> }) => (
+// in the card's color between segments and no track (decision 0068). It's sized from the
+// whole percentages the legend shows, so a macro shown as 0% draws nothing and no gap
+// doubles. It repeats the legend, so it's hidden from screen readers.
+export const SplitBar = ({ percents }: { percents: Record<Macro, number> }) => (
   <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full">
     {macros
-      .filter((macro) => shares[macro] > 0)
+      .filter((macro) => percents[macro] > 0)
       .map((macro) => (
         <div
           key={macro}
           data-segment={macro}
           className={`h-full basis-0 ${fillClass[macro]}`}
-          style={{ flexGrow: shares[macro] }}
+          style={{ flexGrow: percents[macro] }}
         />
       ))}
   </div>

@@ -2565,6 +2565,9 @@ contrast.
   carbs or fat are partial.
 - `src/ui/theme.node.test.ts` simulates the three deficiencies (Machado 2009) and
   greyscale, and fails when two macro colors fall under 8 apart in either theme.
+- From the code review: the legend list carries `role="list"` (Safari drops a styled list's
+  name), the bar is sized from the whole percentages so a 0% macro draws nothing, and the
+  theme test fails on `text-carbs` or `text-fat`.
 
 ## Phase 31 — Shared controls
 
