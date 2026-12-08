@@ -19,7 +19,8 @@ could have a matching band below its target.
 
 - **Met:** `proteinGoal` in `src/domain/targets.ts` returns met, or not met with what's left.
   It compares at the one decimal shown, and reaching the target exactly is met, so a day never
-  reads "0 g protein left".
+  reads "0 g protein left". Entries store protein at one decimal and the target is rounded to
+  one, so the rounding only absorbs floating-point error in a day's sum; it isn't a band.
 - **Words:** the day summary's **Left** view reads "Target met" beside the **Protein** label,
   with a check; the amount sheet reads "After this: … · Protein target met". Below the
   target, both keep "N left". The **Eaten** view keeps "eaten of target".
