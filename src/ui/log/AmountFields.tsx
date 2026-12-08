@@ -12,7 +12,7 @@ import {
   portionInUnit,
   servingsForAmountIn,
 } from '@/domain/portion'
-import { kcalBand, leftOf } from '@/domain/targets'
+import { kcalBand, proteinGoal } from '@/domain/targets'
 import { strings } from '@/strings'
 
 import { editableNumber, toNumber } from '../food/forms'
@@ -197,7 +197,7 @@ const Preview = ({
   const text = strings.log.amount
   const kcal = budget && kcalBand(budget.eaten.kcal + nutrients.kcal, budget.targets.kcal)
   const protein =
-    budget && leftOf(budget.eaten.proteinG + nutrients.proteinG, budget.targets.proteinG, 1)
+    budget && proteinGoal(budget.eaten.proteinG + nutrients.proteinG, budget.targets.proteinG)
   return (
     <div role="status" className="flex flex-col gap-1">
       <p className="text-heading font-semibold">
@@ -211,9 +211,7 @@ const Preview = ({
         <p className="text-caption">
           {text.leftAfter(
             kcalBandText(kcal, locale),
-            (protein.over ? text.proteinOver : text.proteinLeft)(
-              formatProtein(protein.amount, locale),
-            ),
+            protein.met ? text.proteinMet : text.proteinLeft(formatProtein(protein.left, locale)),
           )}
         </p>
       )}

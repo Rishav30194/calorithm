@@ -1,11 +1,12 @@
 import type { TargetView } from '@/data/storage'
 import { formatKcal, formatProtein } from '@/domain/format'
 import type { DailyTargets, Nutrients } from '@/domain/nutrition'
-import { kcalBand, leftOf } from '@/domain/targets'
+import { kcalBand, proteinGoal } from '@/domain/targets'
 import { meter } from '@/domain/week'
 import { strings } from '@/strings'
 
 import { Card } from '../kit/Card'
+import { CheckIcon } from '../kit/icons'
 import { meterBar, ProgressBar } from '../kit/ProgressBar'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { Stat } from '../kit/Stat'
@@ -38,16 +39,25 @@ const kcalText = (view: TargetView, eaten: number, target: number | null, locale
     ? formatKcal(eaten, locale)
     : kcalBandText(kcalBand(eaten, target), locale)
 
-// Protein eaten, or what's left of the target, or how far past it.
+// Protein eaten, or what's left of the target, or met at or past it with a check (decision
+// 0067). The check repeats the words, so the icon is hidden from screen readers.
 const proteinText = (view: TargetView, eaten: number, target: number | null, locale: string) => {
   const format = (value: number) => formatProtein(value, locale)
   const text = strings.targets
   if (target === null) return format(eaten)
   if (view === 'eaten') return text.progress(format(eaten), format(target))
-  const { amount, over } = leftOf(eaten, target, 1)
-  return over
-    ? text.overBy(format(amount), format(target))
-    : text.leftOf(format(amount), format(target))
+  const goal = proteinGoal(eaten, target)
+  if (!goal.met) return text.leftOf(format(goal.left), format(target))
+  return (
+    // Centred on its own, so the row's baseline comes from the words and lines up with the
+    // Protein label.
+    <span className="inline-flex items-baseline gap-1">
+      <span className="self-center">
+        <CheckIcon />
+      </span>
+      {text.met}
+    </span>
+  )
 }
 
 // The day's totals in one card: kcal large, protein second, carbs and fat quieter, and on

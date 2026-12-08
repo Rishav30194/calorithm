@@ -249,7 +249,7 @@ All in `src/domain/`, as pure functions:
 |---|---|---|
 | `trend.ts` | Weigh-ins by date, a date range | Trend weight per day |
 | `maintenance.ts` | Days' intake, weigh-ins, previous estimate, profile, today | New estimate, or a reason it was skipped or blocked |
-| `targets.ts` | Maintenance, goal rate, trend weight, protein setting, calorie floor | kcal and protein targets, and any safety limit applied; a day's kcal band: under, on target up to 5% past it, or over (decision 0066) |
+| `targets.ts` | Maintenance, goal rate, trend weight, protein setting, calorie floor | kcal and protein targets, and any safety limit applied; a day's kcal band: under, on target up to 5% past it, or over (decision 0066); protein met at or past its target, or what's left (decision 0067) |
 | `goal.ts` | Trend weight, goal rate, target weight, and for a preview the estimate and floor | The goal mode, the rate to request, the maintenance band, the projected date, whether a goal lies ahead of the trend, a goal's daily kcal (decision 0035), and where the current goal weight began (decision 0055) |
 | `checkin.ts` | The above, the previous check-in, and the profile's settings | Whether a check-in is due, and the values to store |
 | `calorieDays.ts` | The daily kcal target, the calorie floor, the higher-calorie days setting | Each weekday's kcal target, and any trimming the floor needed (decision 0033) |

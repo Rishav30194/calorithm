@@ -27,7 +27,7 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 - **Week strip:** the log shows the week, each day's kcal against its target as a ring; tap a
   day or swipe to move between days. Feedback stays neutral: never red for food, up to 5%
   over reads as on target, and past that the ring and bars run to the amount eaten with the
-  target marked.
+  target marked. Protein is a goal: past its target it reads as met, never over.
 - **Editing the log:** select entries to copy, move, or remove them, or make a recipe of
   them; copy a whole day into another; see what's left of today's targets.
 - **Weight trend:** daily weigh-ins with a smoothed trend line that ignores day-to-day water

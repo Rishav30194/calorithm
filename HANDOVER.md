@@ -15,10 +15,15 @@ migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README
 what users get. Foods from a barcode scan or a nutrition label log one serving without the
 amount step (decision 0031); the user is fine with that.
 
-0. **Next session: phase 30, PR 3 (protein as a goal).** Its scope is in `docs/phases.md`,
-   phase 30; its plan waits for the user's yes. Nothing is in progress, and CI is paused
-   (item 2). PRs 1 and 2 are deployed (2026-12-07) and wait for the user's iPhone check, in
-   both themes:
+0. **Phase 30, PR 3 (protein as a goal, 0.63.0, decision 0067) is built** on
+   `feature/protein-as-a-goal` (plan approved 2026-12-07, no band below the target):
+   protein at or past its target reads "Target met" with a check in the day summary's
+   **Left** view and "Protein target met" in the amount sheet. Next: push and open the PR
+   when the user asks, then the iPhone check. After that, PR 4 (carbs and fat in use), its
+   plan to confirm first. CI is paused (item 2). To check PR 3 on the iPhone: log past the
+   protein target, switch to **Left**, and open a food's amount sheet; at large text "Target
+   met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07) and
+   wait for the user's iPhone check, in both themes:
    - **PR 1, 0.61.0, color roles (decision 0065, #145, then #146):** teal marks only
      actions, selection, links, today, and the selected tab; `--kcal` is a near-ink neutral
      (`#3f3f46` light, `#d4d4d8` dark); the habit squares and the weight trend are `text`,
@@ -33,7 +38,10 @@ amount step (decision 0031); the user is fine with that.
      choice, 2026-12-07). To check: in dark, the ring's arc past the target is close to the
      kcal gray, so its two gaps carry the state at 36 pixels.
    - **Checking states the gallery lacks:** the screenshot history has no day over its
-     target and no check-ins before today. PR 2 was checked by copying `screens.user`'s
+     target, no day past its protein target, and no check-ins before today. The history's
+     days follow the database's UTC date, which can differ from the device's day (on the
+     evening of 2026-12-07 it was already 2026-12-08 in UTC), so insert synthetic rows on
+     the device's local date. PR 2 was checked by copying `screens.user`'s
      entries into dinner through `docker exec supabase_db_calorithm psql`, then shooting the
      log and progress from a development server on port 5198 with a scratch Playwright script
      (both themes, 360 pixels, the ring at 3x). The next `npm run screenshots` rewrites that

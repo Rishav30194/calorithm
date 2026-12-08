@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { kcalBand, leftOf, type TargetInput, targets } from './targets'
+import { kcalBand, proteinGoal, type TargetInput, targets } from './targets'
 
 const base: TargetInput = {
   maintenanceKcal: 2500,
@@ -147,28 +147,37 @@ describe('targets', () => {
   })
 })
 
-// Phase 17: what's left of a target, or how far past it.
-describe('leftOf', () => {
-  it('is the target minus what was eaten, or the amount over', () => {
-    expect(leftOf(1200, 2000)).toEqual({ amount: 800, over: false })
-    expect(leftOf(2000, 2000)).toEqual({ amount: 0, over: false })
-    expect(leftOf(2350, 2000)).toEqual({ amount: 350, over: true })
+// Phase 30: protein is a goal to reach, so past it is met, never "over" (decision 0067).
+describe('proteinGoal', () => {
+  it('is what is left below the target, and met at or past it', () => {
+    expect(proteinGoal(100, 147.6)).toEqual({ met: false, left: 47.6 })
+    expect(proteinGoal(147.6, 147.6)).toEqual({ met: true })
+    expect(proteinGoal(160.4, 147.6)).toEqual({ met: true })
   })
 
-  it('rounds protein to one decimal, as shown', () => {
-    expect(leftOf(100.04, 147.6, 1)).toEqual({ amount: 47.6, over: false })
+  it('compares at the one decimal shown', () => {
+    expect(proteinGoal(100.04, 147.6)).toEqual({ met: false, left: 47.6 })
+    // 147.56 shows as 147.6, so it never reads as 0 g left.
+    expect(proteinGoal(147.56, 147.6)).toEqual({ met: true })
+    expect(proteinGoal(147.54, 147.6)).toEqual({ met: false, left: 0.1 })
   })
 
-  it('adds back up to the target, or past it by the amount over', () => {
+  it('has no band below the target', () => {
+    expect(proteinGoal(145, 147.6)).toEqual({ met: false, left: 2.6 })
+  })
+
+  it('is met exactly when the shown amount reaches the target, and adds back up to it', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 20000 }),
-        fc.integer({ min: 1, max: 25000 }),
-        (e, t) => {
-          const { amount, over } = leftOf(e, t)
-          expect(over).toBe(e > t)
-          expect(amount).toBeGreaterThanOrEqual(0)
-          expect(over ? e - amount : e + amount).toBe(t)
+        fc.integer({ min: 1, max: 9999 }),
+        (eatenTenths, targetTenths) => {
+          const goal = proteinGoal(eatenTenths / 10, targetTenths / 10)
+          expect(goal.met).toBe(eatenTenths >= targetTenths)
+          if (!goal.met) {
+            expect(goal.left).toBeGreaterThan(0)
+            expect(Math.round((eatenTenths / 10 + goal.left) * 10)).toBe(targetTenths)
+          }
         },
       ),
     )
