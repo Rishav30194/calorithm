@@ -255,7 +255,7 @@ All in `src/domain/`, as pure functions:
 | `calorieDays.ts` | The daily kcal target, the calorie floor, the higher-calorie days setting | Each weekday's kcal target, and any trimming the floor needed (decision 0033) |
 | `dates.ts` | Date strings | Calendar-day arithmetic, with no time zones, and the Monday that starts a day's week |
 | `week.ts` | A day, the check-ins, a day's kcal and target | The day's week, the check-in in effect on a day, and how its ring or bar is drawn: the share eaten, full, or past the target with the target marked (decisions 0036 and 0066) |
-| `nutrition.ts` | Entries, foods, recipes, servings | Totals, scaling and rounding, use scores, recent, most used, and usual for a meal, and a recipe's ingredients scaled to the servings logged |
+| `nutrition.ts` | Entries, foods, recipes, servings | Totals, scaling and rounding, use scores, recent, most used, and usual for a meal, a recipe's ingredients scaled to the servings logged, and each macro's share of energy (decision 0068) |
 | `limits.ts` | One serving's values and the servings | Whether an entry fits the database's range checks; the limits themselves, checked against the database by `src/data/limits.integration.test.ts` |
 
 The check-in screen calls `runCheckin` with data from Dexie and today's local date, then stores

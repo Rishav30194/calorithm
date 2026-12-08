@@ -1,6 +1,6 @@
 import type { TargetView } from '@/data/storage'
-import { formatKcal, formatProtein } from '@/domain/format'
-import type { DailyTargets, Nutrients } from '@/domain/nutrition'
+import { formatKcal, formatPercent, formatProtein } from '@/domain/format'
+import { type DailyTargets, energySplit, macros, type Nutrients } from '@/domain/nutrition'
 import { kcalBand, proteinGoal } from '@/domain/targets'
 import { meter } from '@/domain/week'
 import { strings } from '@/strings'
@@ -9,6 +9,7 @@ import { Card } from '../kit/Card'
 import { CheckIcon } from '../kit/icons'
 import { meterBar, ProgressBar } from '../kit/ProgressBar'
 import { SegmentedControl } from '../kit/SegmentedControl'
+import { MacroSwatch, SplitBar } from '../kit/SplitBar'
 import { Stat } from '../kit/Stat'
 import { carbsAndFatText, kcalBandText } from '../macros'
 import { routeHref } from '../routes'
@@ -60,8 +61,8 @@ const proteinText = (view: TargetView, eaten: number, target: number | null, loc
   )
 }
 
-// The day's totals in one card: kcal large, protein second, carbs and fat quieter, and on
-// today the targets with their bars.
+// The day's totals in one card: kcal large, protein second, carbs and fat quieter with each
+// macro's share of energy, and on today the targets with their bars.
 export const DaySummary = ({
   total,
   targets,
@@ -73,6 +74,8 @@ export const DaySummary = ({
 }: Props) => {
   const text = strings.log
   const measured = targets ?? null
+  // Each macro's share of energy, hidden while carbs or fat are partial (decision 0068).
+  const split = empty || partial ? null : energySplit(total)
   return (
     <Card as="section" label={text.dayTotal} className="flex flex-col gap-3">
       <div
@@ -109,6 +112,25 @@ export const DaySummary = ({
         {measured && <ProgressBar share={total.proteinG / measured.proteinG} tone="protein" />}
       </div>
       <p className="text-caption text-muted">{carbsAndFatText(total, locale, empty)}</p>
+      {split && (
+        <div className="flex flex-col gap-1.5">
+          <SplitBar shares={split.shares} />
+          <ul
+            aria-label={text.summary.energySplit}
+            className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-muted"
+          >
+            {macros.map((macro) => (
+              <li key={macro} className="inline-flex items-center gap-1.5">
+                <MacroSwatch macro={macro} />
+                {text.summary.share(
+                  text.summary.macros[macro],
+                  formatPercent(split.percents[macro], locale),
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {partial && <p className="text-caption text-muted">{text.missingCarbsOrFat}</p>}
       {measured?.trimmed && <p className="text-caption text-muted">{strings.targets.trimmed}</p>}
       {targets === null && (

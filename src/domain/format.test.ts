@@ -6,6 +6,7 @@ import {
   formatAmount,
   formatCount,
   formatKcal,
+  formatPercent,
   formatProtein,
   formatWeight,
 } from './format'
@@ -17,6 +18,15 @@ describe('formatKcal', () => {
 
   it('follows the locale grouping', () => {
     expect(formatKcal(2150, 'de-DE')).toBe('2.150 kcal')
+  })
+})
+
+// Phase 30: the split bar's legend (decision 0068).
+describe('formatPercent', () => {
+  it('shows a whole percentage in the locale’s style', () => {
+    expect(formatPercent(24, 'en-GB')).toBe('24%')
+    expect(formatPercent(0, 'en-GB')).toBe('0%')
+    expect(formatPercent(100, 'de-DE')).toBe('100\u00a0%')
   })
 })
 

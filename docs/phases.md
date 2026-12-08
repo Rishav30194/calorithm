@@ -2462,7 +2462,8 @@ Not settled by the review:
 
 **Status:** In progress: PR 1 (color roles, 0.61.0, #145 and #146) and PR 2 (neutral over,
 0.62.0, #147) deployed 2026-12-07, and PR 3 (protein as a goal, 0.63.0, #149) deployed
-2026-12-08, all waiting for the user's iPhone check; PR 4 (carbs and fat in use) next
+2026-12-08, all waiting for the user's iPhone check; PR 4 (carbs and fat in use, 0.64.0)
+built
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
@@ -2547,6 +2548,23 @@ contrast.
   text color, hidden from screen readers) beside **Protein**; the amount sheet reads
   "Protein target met". The **Eaten** view and the protein bars don't change.
 - `strings.targets.overBy` and `strings.log.amount.proteinOver` go, with no other users.
+
+**PR 4 plan (approved 2026-12-08):** 0.64.0, carbs and fat in use (decision 0068).
+- The colors failed the scope's check: protein and carbs were 0.3 apart (OKLab, times 100)
+  with deuteranopia, and in light all three had one lightness. Carbs and fat change, darkest
+  to lightest carbs, protein, fat in both themes: `--carbs` `#1e3a8a` light and `#2563eb`
+  dark, `--fat` `#b7791f` light and `#fcd34d` dark (the user's choice, 2026-12-08). Each
+  pair is at least 8.9 apart with protanopia, deuteranopia, tritanopia, and greyscale.
+  Carbs and fat are graphics only, held to 3 to 1, not 4.5.
+- `energySplit` in `src/domain/nutrition.ts`: each macro's share of energy at 4, 4, and 9
+  kcal a gram, and whole percentages that add up to 100 (largest remainder); null when
+  carbs or fat isn't set or nothing has energy. `formatPercent` in `src/domain/format.ts`.
+- The kit's `SplitBar` (segments with 2-pixel gaps, no track, hidden from screen readers)
+  and `MacroSwatch`. The day summary shows the bar under the carbs and fat line, with a
+  legend list named "Share of energy", on any day with something logged; hidden while
+  carbs or fat are partial.
+- `src/ui/theme.node.test.ts` simulates the three deficiencies (Machado 2009) and
+  greyscale, and fails when two macro colors fall under 8 apart in either theme.
 
 ## Phase 31 — Shared controls
 

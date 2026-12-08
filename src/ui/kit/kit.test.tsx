@@ -20,6 +20,7 @@ import { SegmentedControl } from './SegmentedControl'
 import { SelectField } from './SelectField'
 import { Sheet, SheetBack } from './Sheet'
 import { SKELETON_DELAY_MS, Skeleton, type SkeletonLayout } from './Skeleton'
+import { MacroSwatch, SplitBar } from './SplitBar'
 import { Stat } from './Stat'
 import { TextField } from './TextField'
 import { TOAST_MS, ToastProvider, useToast } from './Toast'
@@ -538,6 +539,34 @@ describe('SegmentedControl', () => {
     const label = screen.getByRole('radio', { name: 'Left' }).closest('label')
     if (!label) throw new Error('no label')
     hasTarget(label)
+  })
+})
+
+// Phase 30: each macro's share of energy in one bar (decision 0068).
+describe('SplitBar', () => {
+  const segments = () => [...document.querySelectorAll<HTMLElement>('[data-segment]')]
+
+  it('draws each macro in order, sized by its share, hidden from screen readers', () => {
+    const { container } = render(<SplitBar shares={{ protein: 0.25, carbs: 0.5, fat: 0.25 }} />)
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+    expect(segments().map((segment) => segment.dataset.segment)).toEqual([
+      'protein',
+      'carbs',
+      'fat',
+    ])
+    expect(segments().map((segment) => segment.style.flexGrow)).toEqual(['0.25', '0.5', '0.25'])
+    expect(segments()[1]).toHaveClass('bg-carbs')
+  })
+
+  it('leaves out a macro with no share, so no gap doubles', () => {
+    render(<SplitBar shares={{ protein: 0.5, carbs: 0.5, fat: 0 }} />)
+    expect(segments().map((segment) => segment.dataset.segment)).toEqual(['protein', 'carbs'])
+  })
+
+  it('shows a swatch in the macro’s color, hidden from screen readers', () => {
+    const { container } = render(<MacroSwatch macro="fat" />)
+    expect(container.firstElementChild).toHaveClass('bg-fat')
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
   })
 })
 

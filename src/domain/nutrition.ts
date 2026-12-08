@@ -86,6 +86,49 @@ const exactScale = (perServing: Nutrients, servings: number): Nutrients => ({
 export const scaleNutrients = (perServing: Nutrients, servings: number): Nutrients =>
   rounded(exactScale(perServing, servings))
 
+export const macros = ['protein', 'carbs', 'fat'] as const
+
+export type Macro = (typeof macros)[number]
+
+// Atwater's general factors, in kcal a gram.
+const KCAL_PER_GRAM: Record<Macro, number> = { protein: 4, carbs: 4, fat: 9 }
+
+export type EnergySplit = {
+  // Each macro's share of the energy from all three, adding up to 1.
+  shares: Record<Macro, number>
+  // The shares as whole percentages that add up to 100.
+  percents: Record<Macro, number>
+}
+
+const byMacro = (value: (macro: Macro) => number): Record<Macro, number> => ({
+  protein: value('protein'),
+  carbs: value('carbs'),
+  fat: value('fat'),
+})
+
+// Each macro's share of the energy from protein, carbs, and fat (decision 0068), worked out
+// from the grams rather than the logged kcal, which can differ from them. Null when carbs or
+// fat isn't set, or nothing has energy.
+export const energySplit = ({ proteinG, carbsG, fatG }: Nutrients): EnergySplit | null => {
+  if (carbsG === null || fatG === null) return null
+  const grams: Record<Macro, number> = { protein: proteinG, carbs: carbsG, fat: fatG }
+  const energy = byMacro((macro) => grams[macro] * KCAL_PER_GRAM[macro])
+  const total = energy.protein + energy.carbs + energy.fat
+  if (!(total > 0)) return null
+
+  const exact = byMacro((macro) => (energy[macro] / total) * 100)
+  const percents = byMacro((macro) => Math.floor(exact[macro]))
+  // Largest remainder: the points the floors lose go to the largest fractions, so the
+  // percentages add up to 100. A macro with nothing has no fraction, so it never gets one.
+  // The sort is stable, so ties go in the order protein, carbs, fat.
+  const remainder = (macro: Macro) => exact[macro] - percents[macro]
+  const lost = 100 - (percents.protein + percents.carbs + percents.fat)
+  for (const macro of [...macros].sort((a, b) => remainder(b) - remainder(a)).slice(0, lost)) {
+    percents[macro] += 1
+  }
+  return { shares: byMacro((macro) => exact[macro] / 100), percents }
+}
+
 // True when any item has carbs or fat not set, so a total of them is only partial.
 export const missingCarbsOrFat = (items: readonly Pick<Nutrients, 'carbsG' | 'fatG'>[]): boolean =>
   items.some((item) => item.carbsG === null || item.fatG === null)

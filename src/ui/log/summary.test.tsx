@@ -167,4 +167,41 @@ describe('DaySummary', () => {
     render(<DaySummary total={total} targets={{ ...targets, trimmed: true }} locale="en-GB" />)
     expect(card()).toHaveTextContent(targetText.trimmed)
   })
+
+  // Phase 30: each macro's share of energy, from 4, 4, and 9 kcal a gram (decision 0068).
+  describe('the share of energy', () => {
+    const legend = () => within(card()).queryByRole('list', { name: text.energySplit })
+
+    it('splits the day by macro, with a legend screen readers hear', () => {
+      // 80.5 g protein, 120 g carbs, 30.5 g fat: 322, 480, and 274.5 kcal of 1,076.5.
+      render(<DaySummary total={total} targets={targets} locale="en-GB" />)
+      const list = within(card()).getByRole('list', { name: text.energySplit })
+      const items = within(list).getAllByRole('listitem')
+      expect(items.map((item) => item.textContent)).toEqual([
+        text.share(text.macros.protein, '30%'),
+        text.share(text.macros.carbs, '45%'),
+        text.share(text.macros.fat, '25%'),
+      ])
+      expect(card().querySelectorAll('[data-segment]')).toHaveLength(3)
+    })
+
+    it('shows on a day without targets', () => {
+      render(<DaySummary total={total} locale="en-GB" />)
+      expect(legend()).toBeInTheDocument()
+    })
+
+    it.each([
+      ['carbs or fat are partial', { partial: true }],
+      ['nothing is logged', { empty: true }],
+    ])('is hidden when %s', (_, props) => {
+      render(<DaySummary total={total} targets={targets} locale="en-GB" {...props} />)
+      expect(legend()).toBeNull()
+      expect(card().querySelector('[data-segment]')).toBeNull()
+    })
+
+    it('is hidden when carbs are not set', () => {
+      render(<DaySummary total={{ ...total, carbsG: null }} targets={targets} locale="en-GB" />)
+      expect(legend()).toBeNull()
+    })
+  })
 })

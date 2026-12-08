@@ -17,6 +17,12 @@ export const formatKcal = (kcal: number, locale: string): string =>
 // A count of things, such as changes waiting to sync.
 export const formatCount = (count: number, locale: string): string => number(count, 0, locale)
 
+// A whole percentage, such as a macro's share of energy, in the locale's style.
+export const formatPercent = (percent: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+    clean(percent, 0) / 100,
+  )
+
 // Serving sizes and servings: stored with two decimals.
 export const formatAmount = (value: number, locale: string): string => number(value, 2, locale)
 
