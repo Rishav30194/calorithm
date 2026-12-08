@@ -207,12 +207,16 @@ describe('AmountFields', () => {
     )
   })
 
-  it('says how far past a target the amount goes', () => {
+  // Phase 30: protein past its target is met, never over (decision 0067).
+  it.each([
+    [136, 'past'],
+    [130, 'exactly at'],
+  ])('says how far past the kcal target, and protein met, from %i g (%s)', (proteinG) => {
     renderFields({
-      budget: { eaten: { kcal: 1900, proteinG: 136 }, targets: { kcal: 2000, proteinG: 140 } },
+      budget: { eaten: { kcal: 1900, proteinG }, targets: { kcal: 2000, proteinG: 140 } },
     })
     expect(screen.getByRole('status')).toHaveTextContent(
-      text.leftAfter(strings.log.summary.kcalOver('200 kcal'), text.proteinOver('6 g')),
+      text.leftAfter(strings.log.summary.kcalOver('200 kcal'), text.proteinMet),
     )
   })
 

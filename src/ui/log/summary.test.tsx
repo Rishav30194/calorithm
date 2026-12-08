@@ -64,7 +64,39 @@ describe('DaySummary', () => {
       />,
     )
     expect(within(card()).getByText(text.kcalOver('200 kcal'))).toBeInTheDocument()
-    expect(card()).toHaveTextContent(targetText.overBy('12.8 g', '147.6 g'))
+    expect(card()).not.toHaveTextContent(/12\.8 g/)
+    expect(within(card()).getByText(targetText.met)).toBeInTheDocument()
+  })
+
+  // Phase 30: protein is a goal, so at or past its target it's met, never over (decision 0067).
+  it.each([147.6, 160.4])('says target met, with a check, at %f g of 147.6 g', (proteinG) => {
+    render(
+      <DaySummary
+        total={{ ...total, proteinG }}
+        targets={targets}
+        locale="en-GB"
+        view="left"
+        onViewChange={vi.fn()}
+      />,
+    )
+    const met = within(card()).getByText(targetText.met)
+    // The check repeats the words, so it's hidden from screen readers.
+    expect(met.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(card()).not.toHaveTextContent(/left of 147\.6 g/)
+  })
+
+  it('keeps eaten of target in the eaten view past the protein target', () => {
+    render(
+      <DaySummary
+        total={{ ...total, proteinG: 160.4 }}
+        targets={targets}
+        locale="en-GB"
+        view="eaten"
+        onViewChange={vi.fn()}
+      />,
+    )
+    expect(card()).toHaveTextContent(targetText.progress('160.4 g', '147.6 g'))
+    expect(within(card()).queryByText(targetText.met)).toBeNull()
   })
 
   // Phase 30: up to 5% past the target reads as on target (decision 0066).

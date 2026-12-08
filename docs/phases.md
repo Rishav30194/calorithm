@@ -2462,7 +2462,7 @@ Not settled by the review:
 
 **Status:** In progress: PR 1 (color roles, 0.61.0, #145 and #146) and PR 2 (neutral over,
 0.62.0, #147) deployed 2026-12-07, both waiting for the user's iPhone check; PR 3 (protein as
-a goal) next
+a goal, 0.63.0) built
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
@@ -2538,6 +2538,15 @@ contrast.
   would otherwise close it from about 97%, so it looked on target); `meter` draws nothing
   without a positive target; an infinite share fills a bar; and `ProgressBar` takes either
   `share` or `targetShare`, never both.
+
+**PR 3 plan (approved 2026-12-07):** 0.63.0, protein as a goal (decision 0067).
+- `proteinGoal` in `src/domain/targets.ts` replaces `leftOf`: met at or past the target, or
+  not met with what's left, compared at one decimal. No band below the target (the user's
+  choice, 2026-12-07).
+- The day summary's **Left** view reads "Target met" with a check (Lucide's `check`, in the
+  text color, hidden from screen readers) beside **Protein**; the amount sheet reads
+  "Protein target met". The **Eaten** view and the protein bars don't change.
+- `strings.targets.overBy` and `strings.log.amount.proteinOver` go, with no other users.
 
 ## Phase 31 — Shared controls
 

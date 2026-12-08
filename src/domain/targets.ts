@@ -47,16 +47,15 @@ export const targets = (input: TargetInput): Targets => {
   }
 }
 
-// What's left of a target, or how far past it, in the places shown: whole kcal, or protein's
-// one decimal.
-export const leftOf = (
-  eaten: number,
-  target: number,
-  places = 0,
-): { amount: number; over: boolean } => {
-  const scale = 10 ** places
-  const gap = Math.round((target - eaten) * scale) / scale
-  return { amount: Math.abs(gap) + 0, over: gap < 0 }
+export type ProteinGoal = { met: true } | { met: false; left: number }
+
+// Protein is a goal to reach, not a limit: at or past the target it's met, never "over", and
+// there's no band below it (decision 0067). Compared at the one decimal shown, so a day never
+// reads as 0 g left.
+export const proteinGoal = (eaten: number, target: number): ProteinGoal => {
+  const tenths = (value: number) => Math.round(value * 10)
+  const left = tenths(target) - tenths(eaten)
+  return left > 0 ? { met: false, left: left / 10 } : { met: true }
 }
 
 // Up to this share of the target past it, a day's kcal reads as on target (decision 0066):

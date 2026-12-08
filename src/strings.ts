@@ -300,7 +300,8 @@ export const strings = {
       // Under the amount's preview, on a day with targets (phase 26).
       leftAfter: (kcal: string, protein: string) => `After this: ${kcal} · ${protein}`,
       proteinLeft: (amount: string) => `${amount} protein left`,
-      proteinOver: (amount: string) => `${amount} protein over`,
+      // Phase 30: protein at or past its target (decision 0067).
+      proteinMet: 'Protein target met',
       error: 'Enter servings from 0.01 to 1000, or an amount that comes to that.',
       tooLarge: 'That’s more than one entry can hold. Enter less, or log it as two entries.',
       // An entry saved before the app checked the limits, whose one serving is already past them.
@@ -588,7 +589,8 @@ export const strings = {
     eaten: 'Eaten',
     left: 'Left',
     leftOf: (left: string, target: string) => `${left} left of ${target}`,
-    overBy: (over: string, target: string) => `${over} over ${target}`,
+    // Phase 30: protein at or past its target, beside the Protein label (decision 0067).
+    met: 'Target met',
     none: 'Save a weekly check-in to set your daily targets.',
     goToCheckin: 'Go to Check-in',
     trimmed:
