@@ -6,21 +6,21 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-07, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.62.0** (tag `v0.62.0`, #147). Phases 1 to
+Where things stand (2026-12-08, end of session): the app is live at
+`https://rishav30194.github.io/calorithm/` as **0.63.0** (tag `v0.63.0`, #149). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phase 30 is in progress (item 0). The hosted project has
 migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.62.0 (checked 2026-12-07); update them when a phase changes
+`docs/architecture.md` match 0.63.0 (checked 2026-12-08); update them when a phase changes
 what users get. Foods from a barcode scan or a nutrition label log one serving without the
 amount step (decision 0031); the user is fine with that.
 
-0. **Phase 30, PR 3 (protein as a goal, 0.63.0, decision 0067) is built** on
-   `feature/protein-as-a-goal` (plan approved 2026-12-07, no band below the target):
-   protein at or past its target reads "Target met" with a check in the day summary's
-   **Left** view and "Protein target met" in the amount sheet. Next: push and open the PR
-   when the user asks, then the iPhone check. After that, PR 4 (carbs and fat in use), its
-   plan to confirm first. CI is paused (item 2). To check PR 3 on the iPhone: log past the
+0. **Phase 30, PR 3 (protein as a goal, 0.63.0, decision 0067, #149) is deployed**
+   (2026-12-08, tag `v0.63.0`; no band below the target): protein at or past its target
+   reads "Target met" with a check in the day summary's **Left** view and "Protein target
+   met" in the amount sheet. **Next session: phase 30, PR 4 (carbs and fat in use)**, its
+   plan to confirm with the user before coding. CI is paused (item 2). PRs 1 to 3 wait for
+   the user's iPhone check. To check PR 3 on the iPhone: log past the
    protein target, switch to **Left**, and open a food's amount sheet; at large text "Target
    met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07) and
    wait for the user's iPhone check, in both themes:
