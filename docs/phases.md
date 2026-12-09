@@ -2460,11 +2460,9 @@ Not settled by the review:
 
 ## Phase 30 — Color roles and neutral feedback
 
-**Status:** In progress: PR 1 (color roles, 0.61.0, #145 and #146) and PR 2 (neutral over,
-0.62.0, #147) deployed 2026-12-07, and PR 3 (protein as a goal, 0.63.0, #149) deployed
-2026-12-08, and PR 4 (carbs and fat in use, 0.64.0, #151) and PR 5 (dark mode and
-increased contrast, 0.65.0, #153) deployed 2026-12-08, all waiting for the user's iPhone
-check; the scope is all built, so the phase is done once that check passes
+**Status:** Done (2026-12-09). PRs 1 to 5 (0.61.0 to 0.65.0, #145 to #153) deployed
+2026-12-07 and 2026-12-08; the user's iPhone check passed 2026-12-09, on the log, progress,
+check-in, and weight screens in both themes and with Increase Contrast
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
@@ -2495,13 +2493,13 @@ judging.
   - `prefers-contrast: more` overrides, with `theme-color` kept in step (decision 0063).
 
 **Acceptance criteria:**
-- [ ] Red appears only for errors and destructive actions (the user's choice, 2026-12-07,
+- [x] Red appears only for errors and destructive actions (the user's choice, 2026-12-07,
   decision 0066).
-- [ ] Teal appears only on actions, selection, links, and today; a test keeps `--kcal` and
+- [x] Teal appears only on actions, selection, links, and today; a test keeps `--kcal` and
   `--accent` apart.
-- [ ] The protein, carbs, and fat colors pass a color-blindness simulation and keep 3 to 1
+- [x] The protein, carbs, and fat colors pass a color-blindness simulation and keep 3 to 1
   in both themes and with increased contrast.
-- [ ] `npm run check:full` passes, and the user's iPhone check passes on the log, progress,
+- [x] `npm run check:full` passes, and the user's iPhone check passes on the log, progress,
   check-in, and weight screens in both themes.
 
 **Plan:** five PRs, from 0.61.0: color roles (decision 0065), neutral over with the band
