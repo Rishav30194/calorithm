@@ -7,51 +7,34 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.71.0** (tag `v0.71.0`, #166). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.71.1** (tag `v0.71.1`, #167). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 and 31 are done (2026-12-09); phase 32 is in progress
 (item 0).
 
-**Phase 32 (the log screen and moving between days) started 2026-12-09**, its five-PR plan
-approved that day (in `docs/phases.md`; Foods and Recipes will belong to the Settings tab,
-the user's choice). **PR 1 (0.69.0, decision 0074, #163) is deployed** (2026-12-09, tag
-`v0.69.0`), waiting for the user's iPhone check: the day title is "Today ⌄", a button that
-calls `showPicker()` on a hidden date input, and a picked day loads on the browser's
-`change` (never React's `onChange`, which fires as the wheels turn); where `showPicker` is
-missing or throws, a `Sheet` holds the day field and **Show**. A **Today** pill
-(`ButtonLink`'s new `pill` shape) sits beside the day menu on any other day. Open for the
-iPhone check, in the installed app: whether `showPicker()` opens the picker at all (if it
-returns without opening anything, the title is dead and decision 0074 says to switch to an
-input laid over the title), whether iOS fires `change` only on a pick, and where VoiceOver's
-focus lands after the picker closes. **PR 2 (the week strip's dots and rings, 0.70.0,
-decision 0075, #165) is deployed** (2026-12-09, tag `v0.70.0`), waiting for the user's
-iPhone check: a 4-pixel dot under each logged day (an entry of any kcal, or marked
-complete), a ring only on a day with a target, and no ring row before the first check-in. To
-check it on the iPhone: the dot's spacing under the day numbers at 3x, and a week before the
-first check-in. **PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076, #166) is
-deployed** (2026-12-09, tag `v0.71.0`), waiting for the user's iPhone check: each meal's
-**+** is a tonal button on the new `--accent-tint`, its **…** is muted, an empty meal has an
-**Add food** row, and **Day complete** is a switch. Logging from an empty meal's add row
-gives focus back to the meal's **+**, since the row goes once the meal has food. Browser
-tests turn the switch on by tapping its title, since `check()` times out on its hidden
-checkbox. To check it on the iPhone: the tint and the switch in both themes and with
-Increase Contrast, and the switch row at large text. Next after PR 3: PR 4 (Select mode's
-bottom bar, 0.72.0, decision 0077). The hosted project has migrations through
-`20261129020000`, and `min_app_version` is 0.19.0. The README and `docs/architecture.md`
-match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0 change neither); update them when a
-phase changes what users get. Foods from a barcode scan or a nutrition label log one serving
-without the amount step (decision 0031); the user is fine with that. **The iPhone check of
-PR 1 failed on 2026-12-09**: tapping the title opened nothing (`showPicker()` neither opened
-a picker nor threw). The fix (0.71.1, decision 0074 updated) is committed on
-`fix/day-picker-overlay`, on top of the unpushed records of 0.71.0 and of phases 30 and 31
-closing, waiting for the user's approval to push: a transparent date field over the title,
-so a touch reaches the field and iOS opens its own picker; a mouse click, Enter, or Space
-also asks for `showPicker()` for desktop browsers, a touch doesn't, keys that would edit the
-field do nothing, a swipe may start on it, and its focus ring shows for the keyboard only.
-For the iPhone check: the picker opens, a day loads only on a pick, a swipe from the title
-still moves the day, and no ring stays around the title after a tap. The user's other phase
-32 results are still to come; VoiceOver is driven by touch, swipes, and double-tap, not by
-asking Siri (the user asked how).
+**Phase 32 (the log screen and moving between days) is in progress**, its five-PR plan
+approved 2026-12-09 (in `docs/phases.md`; Foods and Recipes will belong to the Settings tab,
+the user's choice). PRs 1 to 3 and the fix for PR 1 are deployed and passed the user's
+iPhone check (2026-12-09): the day title opens the iPhone's date picker through a
+transparent date field over it and a picked day loads at once, with a **Today** pill on
+other days (0.69.0 and 0.71.1, decision 0074; `showPicker()` from a button opened nothing in
+the installed app, so 0.71.1 replaced it); a dot under each logged day and rings only where
+there's a target (0.70.0, decision 0075); and a tonal **+** on meal cards on
+`--accent-tint`, a muted **…**, an empty meal's **Add food** row, and **Day complete** as a
+switch (0.71.0, decision 0076). **Next: PR 4** (Select mode's count and actions in a bar
+fixed above the tab bar, and **Done** in the header in place of the day menu; 0.72.0,
+decision 0077), then PR 5 (**Foods** and **Recipes** to a **Library** group in Settings,
+**Manage foods** in the picker, back to Settings; 0.73.0, decision 0078). Warnings for both:
+browser tests turn a switch on by tapping its title, since `check()` times out on its hidden
+checkbox; the log's date field is `data-swipe-through`, so `useSwipe` lets a swipe start on
+it; and after tapping a week strip day, a browser test waits for the new day's field
+(`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
+checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
+The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
+The README matches 0.71.1 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+since changes it); update them when a phase changes what users get. Foods from a barcode
+scan or a nutrition label log one serving without the amount step (decision 0031); the user
+is fine with that.
 
 0. **Phase 30 (color roles and neutral feedback) is done** (2026-12-09): the user's iPhone
    check of 0.61.0 to 0.65.0 passed, on the log, progress, check-in, and weight screens in
