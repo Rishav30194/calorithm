@@ -9,7 +9,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-12-09): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.71.0** (tag `v0.71.0`, #166). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phase 30 is done (2026-12-09); phases 31 and 32 are in progress
+MacroFactor subscription; phases 30 and 31 are done (2026-12-09); phase 32 is in progress
 (item 0).
 
 **Phase 32 (the log screen and moving between days) started 2026-12-09**, its five-PR plan
@@ -45,31 +45,16 @@ without the amount step (decision 0031); the user is fine with that.
 0. **Phase 30 (color roles and neutral feedback) is done** (2026-12-09): the user's iPhone
    check of 0.61.0 to 0.65.0 passed, on the log, progress, check-in, and weight screens in
    both themes and with Increase Contrast. Teal marks only actions, selection, links, and
-   today, and kcal is a near-ink neutral (decision 0065); no red for food, with a 5% on-target
-   band (0066); protein past its target reads as met (0067); each macro's share of energy on
-   a collapsed line, with carbs and fat recolored (0068); and dark grays on the page's hue
-   with an increased-contrast block per theme (0069). **Phase 31 (shared controls)
-   is in progress**, its four-PR plan approved 2026-12-08 (in `docs/phases.md`): PR 1
-   (`SegmentedControl` as one track, 0.66.0, decision 0070, #155) is deployed (2026-12-08,
-   tag `v0.66.0`), waiting for the user's iPhone check: the segmented choices on the log,
-   Foods, and weight screens and in the amount sheet, also at large text. The amount's unit
-   choice moved under the input (0070 supersedes 0050's placement). **Phase 31, PR 2
-   (`SearchField`, 0.67.0, decision 0071) is deployed** (2026-12-08, tag `v0.67.0`,
-   #157), waiting for the user's iPhone check. A magnifier, the label as placeholder (shown above the field
-   at large text instead), and a 44-pixel **Clear search** button, in the picker, Foods,
-   Recipes, and the ingredient picker. To check it on the iPhone: type in each search,
-   tap the clear button, and check the field at large text in both themes. **Phase 31, PR 3
-   (header **+** and the chevron disclosure, 0.68.0, decision 0072) is deployed**
-   (2026-12-08, tag `v0.68.0`, #159), waiting for the user's iPhone check. To check it on the iPhone: the
-   **+** on Foods and Recipes, and **Sources** in the picker, **How this was worked out** on
-   the check-in, **Show each day** on Progress, and the day summary's share line, each
-   opening and closing with its chevron, in both themes and at large text. **Phase 31, PR 4
-   (`Stepper`, `SwitchRow`, row values, and axe on every kit piece in the unit tests;
-   decision 0073; `axe-core` 4.14.1 as a development dependency) is merged**
-   (2026-12-08, #161; the deploy on `626184e` succeeded with the app still at 0.68.0, since
-   no screen uses the pieces yet). With it, phase 31's scope is all
-   built; mark the phase done after the iPhone check of PRs 1 to 3. **Then phase 32** (the
-   log screen and moving between days), which uses `SwitchRow` for **Day complete**. CI is
+   today, and kcal is a near-ink neutral (decision 0065); no red for food, with a 5%
+   on-target band (0066); protein past its target reads as met (0067); each macro's share of
+   energy on a collapsed line, with carbs and fat recolored (0068); and dark grays on the
+   page's hue with an increased-contrast block per theme (0069). **Phase 31 (shared
+   controls) is done** (2026-12-09): the user's iPhone check of 0.66.0 to 0.68.0 passed, in
+   both themes and at large text. The segmented control is one track with a selected pill
+   (decision 0070), search fields have a magnifier and their own clear button (0071), **Add
+   food** and **Add recipe** are a header **+**, disclosures turn a chevron (0072), and the
+   kit has `Stepper`, `SwitchRow`, and row values, with axe on every kit piece in the unit
+   tests (0073). Phase 32 (the log screen and moving between days) is in progress. CI is
    paused (item 2).
    - **Checking states the gallery lacks:** the screenshot history has no day over its
      target, no day past its protein target, and no check-ins before today. The history's

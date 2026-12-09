@@ -2591,13 +2591,9 @@ contrast.
 
 ## Phase 31 — Shared controls
 
-**Status:** In progress: PR 1 (`SegmentedControl` as one track, 0.66.0, #155) deployed
-2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071,
-#157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 (header **+** and the
-chevron disclosure, 0.68.0, decision 0072, #159) deployed 2026-12-08, waiting for the user's
-iPhone check; PR 4 (`Stepper`, `SwitchRow`, row values, and axe on the kit, decision 0073,
-#161) merged 2026-12-08 with no version bump, so the scope is all built; mark the phase done
-after the user's iPhone check of PRs 1 to 3
+**Status:** Done (2026-12-09). PRs 1 to 3 (0.66.0 to 0.68.0, #155 to #159) deployed
+2026-12-08 and PR 4 (#161) merged the same day with no version bump; the user's iPhone check
+of PRs 1 to 3 passed 2026-12-09, in both themes and at large text
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
@@ -2614,10 +2610,10 @@ after the user's iPhone check of PRs 1 to 3
   `role="switch"`, in a list row), and `ListRow` with a trailing value.
 
 **Acceptance criteria:**
-- [ ] No native disclosure triangle and no visible label above a search field remain.
-- [ ] Each new piece has unit tests for its states, name, and 44-pixel target, and passes
+- [x] No native disclosure triangle and no visible label above a search field remain.
+- [x] Each new piece has unit tests for its states, name, and 44-pixel target, and passes
   axe in both themes.
-- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+- [x] `npm run check:full` passes, and the user's iPhone check passes.
 
 **Plan (approved 2026-12-08):** four PRs, from 0.66.0.
 1. `SegmentedControl` as one track (0.66.0, decision 0070).
