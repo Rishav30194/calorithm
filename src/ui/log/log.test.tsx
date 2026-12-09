@@ -1553,10 +1553,10 @@ describe('LogDay', () => {
       'text-muted',
     )
 
-    // An empty meal's add row opens the same picker, and gets focus back the same way.
-    const row = screen.getByRole('button', { name: text.addFoodTo(text.meals.dinner) })
-    await userEvent.click(row)
-    expect(handlers.onAdd).toHaveBeenLastCalledWith('dinner', row)
+    // An empty meal's add row opens the same picker. Focus goes back to the +, not the row,
+    // since the row goes once the meal has food.
+    await userEvent.click(screen.getByRole('button', { name: text.addFoodTo(text.meals.dinner) }))
+    expect(handlers.onAdd).toHaveBeenLastCalledWith('dinner', add)
 
     // Copy from… sits in the meal's own menu (phase 25).
     expect(screen.queryByRole('button', { name: text.copyFromLabel(text.meals.snacks) })).toBeNull()

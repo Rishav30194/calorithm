@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
 
 type Props = {
   // The button's accessible name; the icon itself is hidden from screen readers.
@@ -12,6 +12,7 @@ type Props = {
   // outlined: the default. tonal: filled with the accent tint and drawn in the accent, for
   // the one action a card leads with, such as a meal's + (decision 0076).
   look?: 'outlined' | 'tonal'
+  ref?: Ref<HTMLButtonElement>
 }
 
 const lookClass = {
@@ -27,10 +28,12 @@ export const IconButton = ({
   disabled = false,
   keepFocus = false,
   look = 'outlined',
+  ref,
 }: Props) => {
   const soft = disabled && keepFocus
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={label}
       onClick={soft ? undefined : onClick}

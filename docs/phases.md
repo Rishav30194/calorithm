@@ -2752,7 +2752,13 @@ the day menu stays teal. An empty meal's "Nothing logged yet." became an **Add f
 "Add food to *meal*", hidden in select mode like the **+**; meals with food have none.
 **Day complete** is the kit's `SwitchRow`. Browser tests turn it on by tapping its title,
 since `check()` times out on the visually hidden checkbox. The phase 25 first-screen fit is
-unaffected, since the first meal in it has food.
+unaffected, since the first meal in it has food; on an empty day Breakfast and Lunch, each with
+its row, still show above the fold at 360 by 780. From the code review: the add row hands the
+picker the meal's **+** (`IconButton` takes a `ref`) to get focus back, since the row goes
+once the meal has food and focus fell to the page; a browser test checks it. The row's
+divider spans the card's content like a list's. The switch row dims while its local write
+runs, as the checkbox's box did; left as is, since the write takes milliseconds and browser
+tests wait on it.
 
 ## Phase 33 — Adding food
 

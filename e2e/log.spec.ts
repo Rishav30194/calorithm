@@ -93,6 +93,25 @@ test('focus moves into the picker and back to the + that opened it (phase 26 cri
   await expect(add).toBeFocused()
 })
 
+// Phase 32: an empty meal's add row goes once the meal has food, so focus comes back to the
+// meal's +, which stays (decision 0076).
+test('logging from an empty meal’s add row puts focus on the meal’s +', async ({ page }) => {
+  await signIn(page)
+  await openDay(page, randomDay())
+  const row = meal(page, 'Snacks').getByRole('button', { name: 'Add food to Snacks' })
+  await row.focus()
+  await page.keyboard.press('Enter')
+  const picker = page.getByRole('dialog', { name: 'Add to Snacks' })
+  await picker.getByRole('button', { name: 'Quick add' }).click()
+  await picker.getByLabel('Name').fill(unique('Chai'))
+  await picker.getByLabel('kcal').fill('90')
+  await picker.getByLabel('Protein (g)').fill('3')
+  await picker.getByRole('button', { name: 'Log', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(row).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add to Snacks' })).toBeFocused()
+})
+
 // Phase 25 criterion, with the target bars showing. "Today" is a fixed past day, since a later
 // moment would make the sign-in session look expired; each project takes its own range of
 // days, so the two never clear each other's.

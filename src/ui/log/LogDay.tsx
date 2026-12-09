@@ -197,6 +197,9 @@ export const LogDay = ({
   // synced from another device replaces it.
   const [complete, setCompleteShown] = useState(day.complete)
   useEffect(() => setCompleteShown(day.complete), [day.complete])
+  // Each meal's +, which gets focus back when the picker closes, also when it was opened from
+  // an empty meal's add row: the row goes once the meal has food.
+  const addButtons = useRef<Partial<Record<Meal, HTMLButtonElement | null>>>({})
   const allEntries = meals.flatMap((meal) => day.byMeal[meal])
   const selecting = selection?.ids ?? null
 
@@ -373,6 +376,9 @@ export const LogDay = ({
                       </MenuButton>
                     </Menu>
                     <IconButton
+                      ref={(button) => {
+                        addButtons.current[meal] = button
+                      }}
                       label={text.addTo(name)}
                       look="tonal"
                       onClick={(event) => onAdd(meal, event.currentTarget)}
@@ -385,13 +391,15 @@ export const LogDay = ({
             />
             {entries.length === 0 && !selecting && (
               // One tap from an empty meal to its picker, where the + alone was easy to miss.
-              <div className="-mx-2 border-t border-divider pt-1">
+              // The divider spans the card's content like a meal's list; the button reaches 8
+              // pixels past it each side, so its text lines up with the entries'.
+              <div className="flex flex-col border-t border-divider pt-1">
                 <Button
                   variant="quiet"
                   tone="accent"
                   aria-label={text.addFoodTo(name)}
-                  onClick={(event) => onAdd(meal, event.currentTarget)}
-                  className="w-full justify-start gap-2"
+                  onClick={(event) => onAdd(meal, addButtons.current[meal] ?? event.currentTarget)}
+                  className="-mx-2 justify-start gap-2"
                 >
                   <PlusIcon />
                   {text.addFood}
