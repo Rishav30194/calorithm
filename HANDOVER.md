@@ -28,8 +28,11 @@ the tab bar that waits at the page's end when it would take over a third of the 
 `feature/library-in-settings` (0.73.0, decision 0078): **Foods** and **Recipes** in a
 **Library** group at the top of Settings, their screens in the Settings tab at their old
 addresses with back to Settings, the day menu down to **Select** and **Copy a day from…**,
-and **Manage foods** at the foot of the picker's list while the plate is empty. It waits for
-the user's push, PR, and merge, then the iPhone check, which completes phase 32. Warnings:
+and **Manage foods** at the foot of the picker's list while the plate is empty.
+`/code-review` ran (answers in the phase notes) and `check:full` passed after `db:reset`
+(2026-12-09). It waits for the user's push, PR, and merge, then the iPhone check, which
+completes phase 32: Settings' Library, back to Settings, and **Manage foods** from the
+picker. Warnings:
 browser tests turn a switch on by tapping its title, since `check()` times out on its hidden
 checkbox; the log's date field is `data-swipe-through`, so `useSwipe` lets a swipe start on
 it; and after tapping a week strip day, a browser test waits for the new day's field
