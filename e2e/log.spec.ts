@@ -525,11 +525,13 @@ test('the week strip shows each day’s kcal and opens a day', async ({ page }) 
   await expect(page).not.toHaveURL(new RegExp(`${day}$`))
   await expect(page.getByRole('region', { name: 'Day total' })).toBeVisible()
 
-  // Phase 32: the title opens the browser's date picker, whose own window a test can't reach,
-  // so the day goes into the input it belongs to, and loads without Show (decision 0074).
-  await page.getByRole('button', { name: /pick a day$/ }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.locator('h2 input[type="date"]').fill(day)
+  // Phase 32: a date field lies over the title (decision 0074). A test can't reach the
+  // browser's own picker window, so the day goes into the field, and loads without Show.
+  const dayPicker = page.getByLabel(/pick a day$/)
+  await expect(dayPicker).toHaveAttribute('type', 'date')
+  // The other day's screen, not the one it replaced: its field holds the other day.
+  await expect(dayPicker).not.toHaveValue(day)
+  await dayPicker.fill(day)
   await expect(page).toHaveURL(new RegExp(`${day}$`))
   await expectDayKcal(page, '850 kcal')
 

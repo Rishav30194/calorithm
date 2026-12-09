@@ -1,7 +1,7 @@
 # 0074. The log's day title opens the date picker, and a Today pill returns from any day
 
 - **Status:** Accepted
-- **Date:** 2026-12-09
+- **Date:** 2026-12-09, updated the same day after the iPhone check (see "Update")
 - **Supersedes:** none
 
 ## Context
@@ -43,3 +43,25 @@ new `pill` shape) sits in the header beside the day menu.
   throwing, the sheet never shows there; revisit with the overlaid input then. If iOS fires a
   change while the wheels turn rather than on a pick, a day would load too early; the
   iPhone check covers that too.
+
+## Update (2026-12-09, 0.71.1)
+
+The iPhone check of 0.69.0 failed: in the installed app, tapping the title opened nothing.
+`showPicker()` returned without opening a picker and without throwing, so the sheet never
+showed either, the case this record's consequences named.
+
+The first alternative replaces the button: a transparent date field lies over the title,
+the size of its row, at body size so the iPhone doesn't zoom on it. A tap reaches the field
+itself, which iOS answers with its own picker. A desktop browser opens its picker only from
+the field's icon, so a tap, Enter, or Space on the field also calls `showPicker()` where it
+exists, and a refusal leaves the field as it is. The heading is plain text again; the field
+is the control, named "*day*, pick a day", and keyboard focus on it draws a ring around the
+title. The fallback sheet and its **Show** step are gone, along with the log screen's
+`picking` state, which kept a swipe from moving the day under the sheet.
+
+The field is remounted for each day (`key`), so the picker starts on the day shown. A day
+loads on the field's `change`, as before. Still unverified until the next iPhone check: that
+the picker opens, that iOS fires `change` only on a pick, and where VoiceOver's focus lands
+after the picker closes. Typing digits into the focused field on a desktop browser edits it,
+and may load a day before the date is finished (unverified); the app is built for phones, so
+this stays.

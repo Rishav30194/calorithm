@@ -1,4 +1,4 @@
-import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 
 import type { Week } from '@/data/checkins'
 import type { LoggedEntry } from '@/data/log'
@@ -16,7 +16,6 @@ import { IconButton, IconLink } from '../kit/IconButton'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../kit/icons'
 import { Menu, MenuButton, MenuLink } from '../kit/Menu'
 import { HeaderAction } from '../kit/ScreenHeader'
-import { Sheet } from '../kit/Sheet'
 import { SwitchRow } from '../kit/SwitchRow'
 import { routeHref } from '../routes'
 import { amountText } from './amount'
@@ -47,8 +46,6 @@ type Props = {
   targetView?: { view: TargetView; onChange: (view: TargetView) => void }
   // Phase 17: entries selected to copy, move, or remove; no Select action when left out.
   selection?: Selection
-  // Told when the fallback day sheet opens or closes, so a swipe can't move the day under it.
-  onPickingChange?: (picking: boolean) => void
 }
 
 export type Selection = {
@@ -142,54 +139,41 @@ export const LogDay = ({
   onCopyDay,
   onOpenEntry,
   onSetComplete,
-  onPickingChange,
   targetView,
   selection,
 }: Props) => {
   const text = strings.log
-  const dayFieldId = useId()
-  // The fallback sheet, where the browser has no date picker to open (decision 0074).
-  const [picking, setPickingState] = useState(false)
-  const setPicking = (open: boolean) => {
-    setPickingState(open)
-    onPickingChange?.(open)
-  }
+  const title = dayTitle(date, today, locale)
   const pickerRef = useRef<HTMLInputElement>(null)
-  // The title, which gets focus back when the sheet closes.
-  const [opener, setOpener] = useState<HTMLElement | null>(null)
   // The browser's change, not React's onChange: React's runs on every input event, and a
-  // picker's value changes as its wheels turn or its arrows move, before a day is picked.
-  useEffect(() => {
+  // picker's value changes as its wheels turn or its arrows move, before a day is picked. It's
+  // attached as the field mounts, not in an effect after paint, so a pick made at once counts.
+  const attachPicker = useCallback(
+    (input: HTMLInputElement | null) => {
+      pickerRef.current = input
+      if (!input) return
+      const onPick = () => goTo(input.value, date, today)
+      input.addEventListener('change', onPick)
+      return () => input.removeEventListener('change', onPick)
+    },
+    [date, today],
+  )
+  // iOS opens its picker for a tap on the field itself; a desktop browser opens it only from
+  // the field's own icon, so a tap, Enter, or Space asks for it. Where showPicker is missing
+  // or refused, the tap stays with the field.
+  const openPicker = () => {
     const input = pickerRef.current
-    if (!input) return
-    const onPick = () => goTo(input.value, date, today)
-    input.addEventListener('change', onPick)
-    return () => input.removeEventListener('change', onPick)
-  }, [date, today])
-  const openPicker = (event: MouseEvent<HTMLButtonElement>) => {
-    const input = pickerRef.current
-    // Typed as always there, but older browsers lack it, and it throws where it isn't allowed.
-    if (input && typeof input.showPicker === 'function') {
-      // Starts on the day shown, whatever an earlier visit to the picker left.
-      input.value = date
-      try {
-        input.showPicker()
-        return
-      } catch {
-        // Falls through to the sheet.
-      }
+    if (!input || typeof input.showPicker !== 'function') return
+    try {
+      input.showPicker()
+    } catch {
+      // The field's own behavior stands.
     }
-    setOpener(event.currentTarget)
-    setPicked(date)
-    setPicking(true)
   }
-  const [picked, setPicked] = useState(date)
-  const pickedValid = isDay(picked) && picked >= EARLIEST_DAY
-  const goToPicked = (event: FormEvent) => {
+  const onPickerKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    if (!pickedValid) return
-    setPicking(false)
-    goTo(picked, date, today)
+    openPicker()
   }
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -256,60 +240,33 @@ export const LogDay = ({
             // Keeps the title centred where there's no earlier day to go to.
             <span aria-hidden="true" className="size-11 shrink-0" />
           )}
-          <h2 className="relative min-w-0 flex-1 text-center text-heading font-semibold wrap-break-word @max-[12rem]:order-first @max-[12rem]:basis-full @max-[12rem]:text-body">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={openPicker}
-              className="min-h-11 max-w-full rounded-control px-2 @max-[12rem]:px-0"
-            >
-              <DayTitleText title={dayTitle(date, today, locale)} />
-              <span className="sr-only">{text.pickDayName}</span>
-            </button>
-            {/* The browser's own date picker opens from here, under the title; the button is
-                what people and screen readers use. */}
+          {/* A date field lies over the title, so a tap reaches the field and the iPhone
+              opens its own picker; showPicker() from a button opened nothing there (decision
+              0074). The heading stays plain text, and the field is the control. */}
+          <div className="relative min-w-0 flex-1 @max-[12rem]:order-first @max-[12rem]:basis-full">
             <input
-              ref={pickerRef}
+              // A new field for each day, so the picker starts on the day shown even after a
+              // pick or the chevrons moved it.
+              key={date}
+              ref={attachPicker}
               type="date"
-              aria-hidden="true"
-              tabIndex={-1}
+              aria-label={`${title}${text.pickDayName}`}
               min={EARLIEST_DAY}
               defaultValue={date}
-              className="pointer-events-none absolute bottom-0 left-1/2 size-px opacity-0"
+              onClick={openPicker}
+              onKeyDown={onPickerKey}
+              className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 text-body"
             />
-          </h2>
+            <h2 className="flex min-h-11 items-center justify-center rounded-control px-2 text-center text-heading font-semibold wrap-break-word peer-focus-visible:outline-2 peer-focus-visible:outline-accent @max-[12rem]:px-0 @max-[12rem]:text-body">
+              <span className="min-w-0">
+                <DayTitleText title={title} />
+              </span>
+            </h2>
+          </div>
           <IconLink href={dayHref(addDays(date, 1), today)} label={text.nextDay}>
             <ChevronRightIcon />
           </IconLink>
         </div>
-
-        {picking && (
-          <Sheet
-            title={text.pickDay}
-            closeLabel={text.closePicker}
-            onClose={() => setPicking(false)}
-            opener={opener}
-          >
-            <form onSubmit={goToPicked} className="flex items-end gap-2">
-              <div className="flex flex-1 flex-col gap-1">
-                <label htmlFor={dayFieldId} className="font-medium">
-                  {text.dayField}
-                </label>
-                <input
-                  id={dayFieldId}
-                  type="date"
-                  min={EARLIEST_DAY}
-                  value={picked}
-                  onChange={(event) => setPicked(event.target.value)}
-                  className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
-                />
-              </div>
-              <Button type="submit" disabled={!pickedValid} variant="primary">
-                {text.show}
-              </Button>
-            </form>
-          </Sheet>
-        )}
 
         {week && (
           <WeekStrip

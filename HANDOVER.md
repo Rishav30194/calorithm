@@ -40,7 +40,14 @@ bottom bar, 0.72.0, decision 0077). The hosted project has migrations through
 `20261129020000`, and `min_app_version` is 0.19.0. The README and `docs/architecture.md`
 match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0 change neither); update them when a
 phase changes what users get. Foods from a barcode scan or a nutrition label log one serving
-without the amount step (decision 0031); the user is fine with that.
+without the amount step (decision 0031); the user is fine with that. **The iPhone check of
+PR 1 failed on 2026-12-09**: tapping the title opened nothing (`showPicker()` neither opened
+a picker nor threw). The fix (0.71.1, decision 0074 updated) is committed on
+`fix/day-picker-overlay`, on top of the unpushed records of 0.71.0 and of phases 30 and 31
+closing, waiting for the user's approval to push: a transparent date field over the title,
+so a tap reaches the field and iOS opens its own picker. The user's other phase 32 results
+are still to come; VoiceOver is driven by touch, swipes, and double-tap, not by asking Siri
+(the user asked how).
 
 0. **Phase 30 (color roles and neutral feedback) is done** (2026-12-09): the user's iPhone
    check of 0.61.0 to 0.65.0 passed, on the log, progress, check-in, and weight screens in

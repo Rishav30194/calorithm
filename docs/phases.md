@@ -2674,7 +2674,9 @@ a local build, not committed, in both themes and at 200 percent text.
 0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check; PR 2
 (the week strip's dots and rings, 0.70.0, decision 0075, #165) deployed 2026-12-09, waiting
 for the user's iPhone check; PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076,
-#166) deployed 2026-12-09, waiting for the user's iPhone check
+#166) deployed 2026-12-09, waiting for the user's iPhone check; a fix for PR 1 (the date
+field over the title, 0.71.1, decision 0074 updated) in review, after the iPhone check found
+the picker didn't open
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2728,6 +2730,18 @@ at 200 percent; the large-text test now opens a Wednesday with **Today** in the 
 Unverified until the iPhone check: that `showPicker()` opens the picker in the installed app
 (the sheet shows only where it's missing or throws), and that iOS fires `change` only on a
 pick.
+
+**PR 1 fix (0.71.1):** the iPhone check of 0.69.0 failed: `showPicker()` from the button opened
+nothing in the installed app and didn't throw, so the sheet never showed. A transparent date
+field now lies over the title (`absolute inset-0`, `text-body` so the iPhone doesn't zoom),
+named "*day*, pick a day", and a tap reaches it, which iOS answers with its own picker. A tap,
+Enter, or Space also calls `showPicker()` for desktop browsers, which open it only from the
+field's icon. The heading is plain text, keyboard focus on the field rings the title
+(`peer-focus-visible`), and the field is remounted per day (`key`). The fallback sheet, its
+strings, and the log screen's `picking` state are gone. The field's `change` listener is
+attached by its ref callback as it mounts, not in an effect after paint; the full check's
+browser run once filled the old day's field as its screen was replaced, so the week strip's
+test now waits for the new day's field first.
 
 **PR 2 notes:** a day is logged on the habit calendars' rule (decision 0037): an entry of any
 kcal, or the day marked complete, so `WeekDay` takes `logged` from `progressDays`. The dot is
