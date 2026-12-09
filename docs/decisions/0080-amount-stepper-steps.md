@@ -22,11 +22,16 @@ unit, since 0.5 means something different in servings, grams, and ounces.
 - **The grid:** a step goes to the next mark on its unit's grid, not the amount plus a step.
   For example, 37 g goes to 40 g with + and to 30 g with −. An amount a float's error from a
   mark counts as on it.
-- **Limits:**
-  - − is off at one step or less, since an amount of nothing isn't an entry.
+- **Limits:** a step lands only on an amount that logs.
+  - − is off at one step or less, since an amount of nothing isn't an entry, and where the
+    amount below would come to under the 0.01 servings an entry stores. That happens in a
+    serving over 2,000 g or ml.
   - + is off where the next amount would pass what an entry holds (`entryFits`, which
-    includes the 1,000-servings limit).
-  - An amount that doesn't read as a number steps up to one step, and not down.
+    includes the 1,000-servings limit and the entry's kcal and gram limits).
+  - From an empty field, + goes to the first mark that logs: one step, or more in a large
+    serving.
+  - Text that doesn't read as an amount, such as three decimals, turns both buttons off
+    until it's fixed, so a tap never replaces what was typed.
 - **Button names:** each button is named for what it changes, such as "10 g more" or "Half a
   serving less" (decision 0073).
 - **Layout:** the stepper's hint ("1 serving is 40 g") sits over the field and its error
@@ -53,3 +58,7 @@ unit, since 0.5 means something different in servings, grams, and ounces.
   reason.
 - A large weight is many taps from a small one (from 100 g to 300 g is 20 taps); typing stays
   the way for big changes.
+- A stepped weight is on the grid only until it's saved. An entry stores servings to two
+  decimals (decision 0050), so 110 g of a 30 g serving is saved as 3.67 servings and reopens
+  as 110.1 g; + then goes to 120 g. Keeping the weight exact would mean storing it, a schema
+  change outside this phase.

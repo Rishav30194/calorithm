@@ -5,7 +5,6 @@ import { entryFits } from '@/domain/limits'
 import type { DailyTargets, Nutrients } from '@/domain/nutrition'
 import { scaleNutrients } from '@/domain/nutrition'
 import {
-  type AmountUnit,
   amountInUnit,
   amountUnitsFor,
   convertAmount,
@@ -13,7 +12,7 @@ import {
   portionInUnit,
   servingsForAmountIn,
 } from '@/domain/portion'
-import { stepDown, stepFor, stepUp } from '@/domain/step'
+import { type StepUnit, stepDown, stepFor, stepUp } from '@/domain/step'
 import { kcalBand, proteinGoal } from '@/domain/targets'
 import { strings } from '@/strings'
 
@@ -43,7 +42,7 @@ export const budgetWithout = (
       }
     : budget
 
-type Unit = 'servings' | AmountUnit
+type Unit = StepUnit
 
 type Props = {
   // One serving's weight; null for a recipe or a piece, which have servings only.
@@ -121,14 +120,21 @@ export const AmountFields = ({
     setUnit(next)
   }
 
-  // Each step lands on the unit's grid (decision 0080). An amount that doesn't read as a
-  // number steps up to one step and not down; + stops where the entry would pass its limit.
+  // Each step lands on the unit's grid (decision 0080), and only on an amount that logs: at
+  // least 0.01 servings, which in a large serving is more than one step, and no more than an
+  // entry holds. An empty field steps up from nothing; text that doesn't read as an amount
+  // stays as typed until it's fixed, so neither button replaces it.
   const step = stepFor(unit)
-  const typed = toNumber(value)
-  const current = Number.isFinite(typed) && typed > 0 ? typed : 0
-  const down = stepDown(current, step)
-  const up = stepUp(current, step)
-  const upServings = servingsIn(show(up), unit)
+  const start = value.trim() === '' ? 0 : toNumber(value)
+  const steppable = Number.isFinite(start)
+  const least = portion && unit !== 'servings' ? amountInUnit(0.01, portion, unit) : 0.01
+  const logs = (amount: number | null): number | null => {
+    if (amount === null) return null
+    const next = servingsIn(show(amount), unit)
+    return next !== null && entryFits(perServing, next) ? amount : null
+  }
+  const down = steppable ? logs(stepDown(start, step)) : null
+  const up = steppable ? logs(stepUp(Math.max(start, least), step)) : null
   const stepText =
     unit === 'servings' ? null : text.weight(formatAmount(step, locale), text.units[unit])
 
@@ -159,9 +165,9 @@ export const AmountFields = ({
           increment={{
             label: stepText ? text.more(stepText) : text.moreServings,
             onClick: () => {
-              if (upServings !== null) type(show(up))
+              if (up !== null) type(show(up))
             },
-            disabled: upServings === null || !entryFits(perServing, upServings),
+            disabled: up === null,
           }}
           hint={hint ?? undefined}
           error={error}

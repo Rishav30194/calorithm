@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Units } from '@/data/profile'
+import type { Nutrients } from '@/domain/nutrition'
 import type { Portion } from '@/domain/portion'
 import { strings } from '@/strings'
 
@@ -20,7 +21,9 @@ const renderFields = ({
   units = 'metric',
   error,
   budget,
+  perServing = oats,
 }: {
+  perServing?: Nutrients
   portion?: Portion | null
   measured?: boolean
   servings?: number
@@ -33,7 +36,7 @@ const renderFields = ({
     <AmountFields
       portion={portion}
       measured={measured}
-      perServing={oats}
+      perServing={perServing}
       initialServings={servings}
       locale="en-US"
       units={units}
@@ -74,24 +77,78 @@ describe('AmountFields', () => {
   })
 
   it('steps oz and fl oz by halves', async () => {
-    const { choose } = renderFields({ units: 'imperial' })
-    expect(screen.getByLabelText(text.amount('oz'))).toBeInTheDocument()
+    renderFields({ units: 'imperial' })
+    // 2 servings of 40 g: 80 g, 2.82 oz.
+    const oz = screen.getByLabelText(text.amount('oz'))
+    expect(oz).toHaveValue('2.82')
     await userEvent.click(screen.getByRole('button', { name: text.more('0.5 oz') }))
-    await choose('g')
-    expect(screen.getByRole('button', { name: text.more('10 g') })).toBeInTheDocument()
+    expect(oz).toHaveValue('3')
+    await userEvent.click(screen.getByRole('button', { name: text.less('0.5 oz') }))
+    expect(oz).toHaveValue('2.5')
   })
 
-  it('stops − at one step, and + where the entry would pass its limit', async () => {
-    renderFields({ portion: null, measured: false, servings: 0.5 })
+  it('steps fl oz by halves for a drink', async () => {
+    renderFields({ units: 'imperial', portion: { amount: 250, unit: 'ml' } })
+    // 2 servings of 250 ml: 500 ml, 16.91 fl oz.
+    const flOz = screen.getByLabelText(text.amount('fl oz'))
+    await userEvent.click(screen.getByRole('button', { name: text.more('0.5 fl oz') }))
+    expect(flOz).toHaveValue('17')
+  })
+
+  it('stops − at one step, and + at the 1,000 servings an entry holds', async () => {
+    // Light enough that 1,000 servings stays inside the entry's kcal and gram limits.
+    const light = { kcal: 50, proteinG: 1, carbsG: null, fatG: null }
+    renderFields({ portion: null, measured: false, servings: 0.5, perServing: light })
     const less = screen.getByRole('button', { name: text.lessServings })
     expect(less).toHaveAttribute('aria-disabled', 'true')
     const field = screen.getByLabelText(text.servings)
     await userEvent.clear(field)
-    // 1000 servings is the most an entry holds.
     await userEvent.type(field, '999.7')
     const more = screen.getByRole('button', { name: text.moreServings })
+    expect(more).not.toHaveAttribute('aria-disabled')
+    await userEvent.click(more)
+    expect(field).toHaveValue('1000')
     expect(more).toHaveAttribute('aria-disabled', 'true')
     expect(less).not.toHaveAttribute('aria-disabled')
+  })
+
+  it('stops + where the entry’s kcal would pass its limit', async () => {
+    // 150 kcal a serving: 666.5 servings is 99,975 kcal, and 667 is past 100,000.
+    renderFields({ portion: null, measured: false, servings: 666.5 })
+    expect(screen.getByRole('button', { name: text.moreServings })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+  })
+
+  // Review: in a serving over 2,000 ml, 10 ml is under the 0.01 servings an entry stores.
+  it('steps only to amounts that log, in a large serving', async () => {
+    renderFields({ portion: { amount: 2500, unit: 'ml' }, servings: 0.01 })
+    const field = screen.getByLabelText(text.amount('ml'))
+    expect(field).toHaveValue('25')
+    const less = screen.getByRole('button', { name: text.less('10 ml') })
+    await userEvent.click(less)
+    // 20 ml is 0.008 servings, stored as 0.01; 10 ml would be stored as none.
+    expect(field).toHaveValue('20')
+    expect(less).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.clear(field)
+    await userEvent.click(screen.getByRole('button', { name: text.more('10 ml') }))
+    expect(field).toHaveValue('30')
+  })
+
+  it('leaves text that doesn’t read as an amount for you to fix', async () => {
+    renderFields()
+    const field = screen.getByLabelText(text.amount('g'))
+    await userEvent.clear(field)
+    await userEvent.type(field, '150.555')
+    expect(screen.getByRole('button', { name: text.more('10 g') })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: text.less('10 g') })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
   })
 
   it('starts + at one step from an amount that doesn’t read as a number', async () => {

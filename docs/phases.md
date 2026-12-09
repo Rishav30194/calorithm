@@ -2870,7 +2870,14 @@ gains `autoFocus`, with the same justified Biome suppression as `TextField`. The
 over the field and the error under it, before the unit choice; the layout unit test now
 checks that order. A browser test steps a weighed food by 10 g in the picker and the entry
 dialog, with axe in the amount step. The gallery's amount, entry, and large-text shots show
-the stepper; at 200% text its − and + sit on a row under the field (decision 0061).
+the stepper; at 200% text its − and + sit on a row under the field (decision 0061). From
+`/code-review`: in a serving over 2,000 g or ml, − could step to an amount under the 0.01
+servings an entry stores, and + couldn't start from an empty field. Both now check the amount
+logs, and + starts from the least amount that does (`amountInUnit(0.01, …)`). Text that
+doesn't read as an amount turns both off rather than being replaced. The tests check the
+1,000-servings limit with nutrients light enough that kcal isn't what stops it, and check
+the oz and fl oz values. Recorded in decision 0080 and left as it was: a stepped weight
+reopens rounded through two-decimal servings (decision 0050).
 
 ## Phase 34 — Weight
 
