@@ -2463,7 +2463,7 @@ Not settled by the review:
 **Status:** In progress: PR 1 (color roles, 0.61.0, #145 and #146) and PR 2 (neutral over,
 0.62.0, #147) deployed 2026-12-07, and PR 3 (protein as a goal, 0.63.0, #149) deployed
 2026-12-08, and PR 4 (carbs and fat in use, 0.64.0, #151) deployed 2026-12-08, all waiting
-for the user's iPhone check; PR 5 (dark mode and increased contrast) next
+for the user's iPhone check; PR 5 (dark mode and increased contrast, 0.65.0) built
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
@@ -2573,6 +2573,20 @@ contrast.
   (2026-12-08): the share line opens the bar and grams, and its 44-pixel target reaches
   into the card's gaps (`-my-3`), so the card keeps its height. The kit's `Disclosure` takes
   content as its summary and a `caption` size.
+
+**PR 5 plan (approved 2026-12-08):** 0.65.0, dark mode and increased contrast (decision 0069).
+- Dark grays take the page's hue (about 220 in OKLCH) at their old lightness, and the dark
+  fills share a chroma of about 0.12 to 0.13; carbs, protein, and fat still run dark to
+  light. Light is unchanged apart from the track.
+- A `--track` token for the empty part of bars and rings (`ProgressBar`, the week strip's
+  ring), since protein reached under 3 to 1 on `border`. Every fill on a track (kcal,
+  protein, and the text color past a target) is checked against it.
+- One `prefers-contrast: more` block per theme, never changing the page, surface, or raised
+  colors, so the `theme-color` tags stay right. There, text reaches 7 to 1, graphics and
+  control edges 4.5 to 1, outlines and dividers 3 to 1 (the user's choice, 2026-12-08).
+- `src/ui/theme.node.test.ts` runs every check on the four token sets and fails on a track
+  in `border`; `e2e/contrast.spec.ts` emulates increased contrast in both themes and runs
+  axe on the log, progress, check-in, and weight screens.
 
 ## Phase 31 — Shared controls
 

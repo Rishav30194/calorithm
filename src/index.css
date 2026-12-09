@@ -2,18 +2,22 @@
 
 /* Theme tokens. Components use the Tailwind names (bg-bg, text-muted) and never fixed colors.
    src/ui/theme.node.test.ts checks every text color at 4.5:1 and every control edge and
-   meaningful graphic at 3:1, on bg, surface, and raised, in both themes, and kcal at 3:1 on
-   the bar track (border).
+   meaningful graphic at 3:1, on bg, surface, and raised, in both themes, and every fill
+   drawn on a track at 3:1 on it. With increased contrast, text reaches 7:1, graphics 4.5:1,
+   and border and divider 3:1 (decision 0069).
    raised: dialogs, which sit above the page; lighter than surface in dark, where
    shadows don't show.
    border: outlines of containers such as dialogs and cards, which need no minimum.
    control: edges of buttons, inputs, and toggles (WCAG 1.4.11, 3:1).
    divider: lines between rows and around bars, which only separate.
+   track: the empty part of a bar or ring, which the fills drawn on it reach 3:1 against.
    accent: actions, selection, links, and today only; never data (decision 0065).
    kcal, protein, carbs, fat: each nutrient's color in bars, rings, and labels. kcal is a
    near-ink neutral, so it never reads as an action. Carbs, protein, and fat run dark to
    light in both themes, so the split bar's segments differ without full color vision; carbs
-   and fat are graphics only (decision 0068). */
+   and fat are graphics only (decision 0068).
+   Dark: grays take the page's blue-green hue, and the fills share a softer saturation
+   (decision 0069). */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
@@ -24,6 +28,7 @@
   --border: #a1a1aa;
   --control: #71717a;
   --divider: #e4e4e7;
+  --track: #b4b4bb;
   --accent: #0f766e;
   --accent-text: #ffffff;
   --danger: #b91c1c;
@@ -38,18 +43,55 @@
     --bg: #0b0f10;
     --surface: #161b1d;
     --raised: #1c2326;
-    --text: #f4f4f5;
-    --muted: #a1a1aa;
-    --border: #52525b;
-    --control: #71717a;
-    --divider: #27272a;
-    --accent: #2dd4bf;
+    --text: #f1f5f6;
+    --muted: #9aa4a7;
+    --border: #4b5558;
+    --control: #6c777a;
+    --divider: #242a2c;
+    --track: #41494c;
+    --accent: #49d2bf;
     --accent-text: #042f2e;
-    --danger: #f87171;
-    --kcal: #d4d4d8;
-    --protein: #a78bfa;
-    --carbs: #2563eb;
-    --fat: #fcd34d;
+    --danger: #eb817f;
+    --kcal: #d0d5d7;
+    --protein: #a994ee;
+    --carbs: #567ecd;
+    --fat: #f0d273;
+  }
+}
+
+/* Increased contrast (the iPhone's Increase Contrast setting): stronger text, lines, and
+   fills, on the same page colors, so the theme-color tags stay right (decision 0069). */
+@media (prefers-color-scheme: light) and (prefers-contrast: more) {
+  :root {
+    --text: #09090b;
+    --muted: #3f3f46;
+    --border: #71717a;
+    --control: #52525b;
+    --divider: #8a8a93;
+    --track: #c4c4c9;
+    --accent: #134e4a;
+    --danger: #991b1b;
+    --kcal: #27272a;
+    --protein: #5b21b6;
+    --carbs: #132764;
+    --fat: #9a6418;
+  }
+}
+
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+  :root {
+    --text: #ffffff;
+    --muted: #c4cccf;
+    --border: #8b9497;
+    --control: #97a0a4;
+    --divider: #677073;
+    --track: #3b4346;
+    --accent: #63e7d4;
+    --danger: #fda19e;
+    --kcal: #e5e8ea;
+    --protein: #c1b0fe;
+    --carbs: #7197e2;
+    --fat: #ffe38d;
   }
 }
 
@@ -62,6 +104,7 @@
   --color-border: var(--border);
   --color-control: var(--control);
   --color-divider: var(--divider);
+  --color-track: var(--track);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-danger: var(--danger);

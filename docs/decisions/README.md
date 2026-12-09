@@ -88,3 +88,4 @@ change a decision, write a new record that supersedes the old one.
 | [0066](0066-neutral-over-with-a-band.md) | Past the kcal target: no red, a band up to 5% over, and a meter that runs to the amount eaten | Accepted |
 | [0067](0067-protein-as-a-goal.md) | Protein is a goal: met at or past its target, with no band below | Accepted |
 | [0068](0068-energy-split-and-macro-colors.md) | The day's energy split by macro, with carbs and fat recolored to stay apart without full color vision | Accepted |
+| [0069](0069-dark-palette-and-increased-contrast.md) | A softer dark palette on the page's hue, a track token, and colors for increased contrast | Accepted |

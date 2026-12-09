@@ -13,15 +13,24 @@ const tokensIn = (block: string): Record<string, string> =>
     [...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1], m[2]]),
   )
 
-const blockAfter = (marker: string): string => {
+const blockAfter = (marker: string): Record<string, string> => {
   const start = css.indexOf(marker)
   if (start < 0) throw new Error(`src/index.css has no ${marker}`)
   const open = css.indexOf('{', css.indexOf(':root', start))
-  return css.slice(open, css.indexOf('}', open))
+  return tokensIn(css.slice(open, css.indexOf('}', open)))
 }
 
 const light = tokensIn(css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {'))))
-const dark = tokensIn(blockAfter('@media (prefers-color-scheme: dark)'))
+const dark = blockAfter('@media (prefers-color-scheme: dark) {')
+// Increased contrast (decision 0069) overrides some tokens of each theme.
+const lightMoreBlock = blockAfter(
+  '@media (prefers-color-scheme: light) and (prefers-contrast: more) {',
+)
+const darkMoreBlock = blockAfter(
+  '@media (prefers-color-scheme: dark) and (prefers-contrast: more) {',
+)
+const lightMore = { ...light, ...lightMoreBlock }
+const darkMore = { ...dark, ...darkMoreBlock }
 
 // WCAG 2.2 relative luminance and contrast ratio.
 const luminance = (hex: string): number => {
@@ -38,9 +47,17 @@ const contrast = (a: string, b: string): number => {
 
 // Text: 4.5 to 1 (WCAG 1.4.3). Control edges and meaningful graphics such as bars and
 // rings: 3 to 1 (WCAG 1.4.11). Each is checked on both surfaces a screen puts it on. Carbs
-// and fat are drawn only, never text, so they're held to 3 to 1 (decision 0068).
+// and fat are drawn only, never text, so they're held to graphics' minimum (decision 0068).
+// With increased contrast, text reaches 7 to 1 (WCAG 1.4.6), graphics 4.5 to 1, and the
+// lines that separate (outlines and dividers) 3 to 1 (decision 0069).
 const textTokens = ['text', 'muted', 'accent', 'danger', 'kcal', 'protein']
 const graphicTokens = ['control', 'accent', 'danger', 'kcal', 'protein', 'carbs', 'fat']
+const lineTokens = ['border', 'divider']
+// Fills drawn on a bar's or ring's track: the amount eaten, and the part past the target.
+const trackFills = ['kcal', 'protein', 'text']
+type Minimums = { text: number; graphic: number; line: number }
+const normal: Minimums = { text: 4.5, graphic: 3, line: 1 }
+const more: Minimums = { text: 7, graphic: 4.5, line: 3 }
 // raised: dialogs, which sit above the page.
 const surfaces = ['bg', 'surface', 'raised']
 
@@ -111,9 +128,11 @@ const macroPairs = [
 ] as const
 
 describe.each([
-  ['light', light],
-  ['dark', dark],
-])('the %s theme', (_, tokens) => {
+  ['light', light, normal],
+  ['dark', dark, normal],
+  ['light increased-contrast', lightMore, more],
+  ['dark increased-contrast', darkMore, more],
+] as const)('the %s theme', (_, tokens, minimum) => {
   const value = (name: string): string => {
     const hex = tokens[name]
     if (hex === undefined) throw new Error(`no --${name} token`)
@@ -121,25 +140,32 @@ describe.each([
   }
 
   it.each(textTokens.flatMap((text) => surfaces.map((surface) => [text, surface])))(
-    '%s text on %s reaches 4.5 to 1',
+    '%s text on %s reaches the text minimum',
     (text, surface) => {
-      expect(contrast(value(text), value(surface))).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(value(text), value(surface))).toBeGreaterThanOrEqual(minimum.text)
     },
   )
 
   it.each(graphicTokens.flatMap((graphic) => surfaces.map((surface) => [graphic, surface])))(
-    '%s graphics on %s reach 3 to 1',
+    '%s graphics on %s reach the graphics minimum',
     (graphic, surface) => {
-      expect(contrast(value(graphic), value(surface))).toBeGreaterThanOrEqual(3)
+      expect(contrast(value(graphic), value(surface))).toBeGreaterThanOrEqual(minimum.graphic)
     },
   )
 
-  it('text on the accent reaches 4.5 to 1', () => {
-    expect(contrast(value('accent-text'), value('accent'))).toBeGreaterThanOrEqual(4.5)
+  it.each(lineTokens.flatMap((line) => surfaces.map((surface) => [line, surface])))(
+    '%s lines on %s reach the lines minimum',
+    (line, surface) => {
+      expect(contrast(value(line), value(surface))).toBeGreaterThanOrEqual(minimum.line)
+    },
+  )
+
+  it('text on the accent reaches the text minimum', () => {
+    expect(contrast(value('accent-text'), value('accent'))).toBeGreaterThanOrEqual(minimum.text)
   })
 
-  it('text on the danger color reaches 4.5 to 1', () => {
-    expect(contrast(value('accent-text'), value('danger'))).toBeGreaterThanOrEqual(4.5)
+  it('text on the danger color reaches the text minimum', () => {
+    expect(contrast(value('accent-text'), value('danger'))).toBeGreaterThanOrEqual(minimum.text)
   })
 
   // Teal means actions, selection, links, and today; kcal is data (decision 0065).
@@ -156,9 +182,23 @@ describe.each([
     },
   )
 
-  // The bars' and rings' track is the border color.
-  it('kcal graphics on the track reach 3 to 1', () => {
-    expect(contrast(value('kcal'), value('border'))).toBeGreaterThanOrEqual(3)
+  // Bars and rings draw their empty part in the track color (decision 0069).
+  it.each(trackFills)('%s on the track reaches the graphics minimum', (fill) => {
+    expect(contrast(value(fill), value('track'))).toBeGreaterThanOrEqual(minimum.graphic)
+  })
+})
+
+// The page colors stay the same with increased contrast, so the theme-color tags, the first
+// frame, and the manifest (decision 0063) need no variant for it (decision 0069).
+describe('increased contrast', () => {
+  it.each([
+    ['light', lightMoreBlock],
+    ['dark', darkMoreBlock],
+  ])('changes the %s theme’s colors but not its page colors', (_, block) => {
+    expect(Object.keys(block).length).toBeGreaterThan(0)
+    expect(Object.keys(block).filter((name) => ['bg', 'surface', 'raised'].includes(name))).toEqual(
+      [],
+    )
   })
 })
 
@@ -221,6 +261,9 @@ const forbidden: [string, RegExp][] = [
     'carbs or fat as text',
     /\btext-(carbs|fat)(?![-\w])|<text\b[^>]*\bfill-(carbs|fat)\b|\(--(carbs|fat)\)|var\(--(carbs|fat)\)/,
   ],
+  // Bars and rings draw their empty part in the track color, which every fill on it reaches
+  // the graphics minimum against; the outline color is too close to protein (decision 0069).
+  ['a track in the outline color', /\bbg-border\b|strokeWidth="4"[^>]*\bstroke-border\b/],
   ['a font size outside the type scale', /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[\d/],
   // rounded-full (pills and circles) and rounded-sm (a legend swatch) stay; the rest use
   // the control and card radii.
