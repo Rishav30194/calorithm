@@ -2809,8 +2809,9 @@ carried to Foods (both in decision 0078's consequences, left for the iPhone chec
 
 ## Phase 33 — Adding food
 
-**Status:** In progress. PR 1 (the picker's title switches the meal, 0.74.0, decision 0079)
-built 2026-12-09.
+**Status:** In progress. PR 1 (the picker's title switches the meal, 0.74.0, decision 0079,
+#172) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (a stepper on the
+amount, 0.75.0, decision 0080) built 2026-12-09.
 
 **Goal:** fewer steps from opening the picker to a logged amount.
 
@@ -2822,8 +2823,10 @@ built 2026-12-09.
   hint, not part of the label.
 
 **Acceptance criteria:**
-- [ ] The meal can change without leaving the picker.
-- [ ] An amount can change in steps without the keyboard.
+- [x] The meal can change without leaving the picker (PR 1, checked on the user's iPhone
+  2026-12-09).
+- [ ] An amount can change in steps without the keyboard (PR 2, built; the user's iPhone check
+  is next).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
 
 **Plan (approved 2026-12-09):** three PRs, one after another, from 0.73.0.
@@ -2857,6 +2860,24 @@ panels, since `layoutProblems` leaves fixed layers out. The sheet's close reques
 back) closes an open menu inside it first, through a click on the menu's layer. A text menu
 is named by its text, with no `aria-label`, and `Menu`'s props make `label` and `tone` belong
 to the … button only.
+
+**PR 2 notes:** `src/domain/step.ts` (test first, with fast-check properties) gives the step
+for a unit and the marks above and below an amount on its grid; a float's error of 1e-9 of a
+step from a mark counts as on it, so 60 g shown from 1.5 servings steps to 70 g. `AmountFields`
+works out − and + from the typed text: − is off when `stepDown` gives null, + when the next
+amount's servings don't parse (past 1,000) or `entryFits` refuses them. The kit's `Stepper`
+gains `autoFocus`, with the same justified Biome suppression as `TextField`. The hint moves
+over the field and the error under it, before the unit choice; the layout unit test now
+checks that order. A browser test steps a weighed food by 10 g in the picker and the entry
+dialog, with axe in the amount step. The gallery's amount, entry, and large-text shots show
+the stepper; at 200% text its − and + sit on a row under the field (decision 0061). From
+`/code-review`: in a serving over 2,000 g or ml, − could step to an amount under the 0.01
+servings an entry stores, and + couldn't start from an empty field. Both now check the amount
+logs, and + starts from the least amount that does (`amountInUnit(0.01, …)`). Text that
+doesn't read as an amount turns both off rather than being replaced. The tests check the
+1,000-servings limit with nutrients light enough that kcal isn't what stops it, and check
+the oz and fl oz values. Recorded in decision 0080 and left as it was: a stepped weight
+reopens rounded through two-decimal servings (decision 0050).
 
 ## Phase 34 — Weight
 

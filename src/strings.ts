@@ -310,6 +310,11 @@ export const strings = {
       // One serving's weight, beside the servings field.
       perServing: (amount: string) => `1 serving is ${amount}`,
       weight: (amount: string, unit: string) => `${amount} ${unit}`,
+      // Phase 33: the stepper's − and + (decision 0080), named for what they change.
+      lessServings: 'Half a serving less',
+      moreServings: 'Half a serving more',
+      less: (step: string) => `${step} less`,
+      more: (step: string) => `${step} more`,
       // Under the amount's preview, on a day with targets (phase 26).
       leftAfter: (kcal: string, protein: string) => `After this: ${kcal} · ${protein}`,
       proteinLeft: (amount: string) => `${amount} protein left`,

@@ -11,14 +11,16 @@ Where things stand (2026-12-09): the app is live at
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 to 32 are done (2026-12-09). **Phase 33 (adding food) is
 in progress**, plan approved 2026-12-09 (three PRs, in `docs/phases.md`). PR 1 (the picker's
-title is a menu that switches the meal, 0.74.0, decision 0079) is built on
-`feature/phase-33-meal-switch`. `/code-review` ran: its fixes (menu panels kept on the screen
-at large text, which also fixes the day and meal menus; Android's back closes an open menu
-before the sheet; a text menu named by its text) are committed, and one nit (a menu opened
-during the sheet's entrance lands off by up to 1.5rem) is left and explained in decision
-0079. `db:reset` and `check:full` passed (229 browser tests, first load 198.3 kB of 250 kB). Next for it: push and the PR when the user asks, and the user's
-iPhone check (including the title at large text, which now wraps to two or three lines). Then PR 2 (a stepper on the amount, 0.75.0,
-decision 0080, domain step logic test first) and PR 3 (quick add's paired fields, 0.76.0).
+title is a menu that switches the meal, 0.74.0, decision 0079, #172) is deployed and passed
+the user's iPhone check (2026-12-09). PR 2 (a stepper on the amount, 0.75.0, decision 0080)
+is built on `feature/phase-33-amount-stepper`: steps of 0.5 servings, 10 g or ml, and 0.5 oz
+or fl oz on each unit's grid, from `src/domain/step.ts`, in the amount step, the plate's
+amount, and the entry dialog. `/code-review` ran and its fixes are committed (steps only to
+amounts that log, also in servings over 2,000 g; text that doesn't read as an amount turns
+both buttons off); the rounding of a stepped weight through two-decimal servings is left and
+recorded in decision 0080. `db:reset` and `check:full` passed (231 browser tests, first load 198.3 kB). Next for it: push and the PR when the
+user asks, and the user's iPhone check (steppers with the keyboard open,
+which may cover the preview). Then PR 3 (quick add's paired fields, 0.76.0).
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
 and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to

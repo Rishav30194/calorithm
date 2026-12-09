@@ -20,13 +20,24 @@ type Props = {
   increment: Step
   hint?: string | undefined
   error?: string | undefined
+  // Focus on the field when it first shows, such as the picker's amount step.
+  autoFocus?: boolean
 }
 
 // A decimal field between − and + buttons, laid out as TextField is: label, hint, the row,
 // error (decision 0073). Each step changes the field's value; screen readers hear it on the
 // field, not on every tap. At large text, where the field would be too narrow for its value,
 // it takes a row of its own with − and + under it (decision 0061).
-export const Stepper = ({ label, value, onChange, decrement, increment, hint, error }: Props) => {
+export const Stepper = ({
+  label,
+  value,
+  onChange,
+  decrement,
+  increment,
+  hint,
+  error,
+  autoFocus = false,
+}: Props) => {
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
@@ -55,6 +66,8 @@ export const Stepper = ({ label, value, onChange, decrement, increment, hint, er
           type="text"
           inputMode="decimal"
           value={value}
+          // biome-ignore lint/a11y/noAutofocus: only a field in a dialog the user just opened, such as the picker's amount
+          autoFocus={autoFocus}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}

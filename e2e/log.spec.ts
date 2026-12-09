@@ -229,6 +229,46 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
   await expect(meal(page, 'Lunch')).toContainText('150 g, 248 kcal')
 })
 
+// Phase 33 criterion (decision 0080): an amount changes in steps without the keyboard.
+test('an amount steps by 10 g in the picker and the entry dialog', async ({ page }) => {
+  const rice = unique('Rice')
+  await signIn(page)
+  await page.goto('./#/log/foods/new')
+  await page.getByLabel('Name').fill(rice)
+  await page.getByLabel('Serving size').fill('100')
+  await page.getByLabel('Serving unit').fill('g')
+  await page.getByLabel('kcal', { exact: true }).fill('130')
+  await page.getByLabel('Protein (g)').fill('2.7')
+  await page.getByLabel('Carbs (g)').fill('28')
+  await page.getByLabel('Fat (g)').fill('0.3')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
+  await openDay(page, randomDay())
+
+  await page.getByRole('button', { name: 'Add to Dinner' }).click()
+  const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
+  await picker.getByLabel('Search foods and recipes').fill(rice)
+  await picker.getByRole('button', { name: new RegExp(`^${rice}`) }).click()
+  const amount = picker.getByLabel('Amount (g)')
+  await expect(amount).toHaveValue('100')
+  await picker.getByRole('button', { name: '10 g more' }).click()
+  await picker.getByRole('button', { name: '10 g more' }).click()
+  await expect(amount).toHaveValue('120')
+  await expect(picker.getByRole('status')).toContainText('156 kcal')
+  await expectNoAxeViolations(page)
+  await picker.getByRole('button', { name: 'Log', exact: true }).click()
+  await expect(meal(page, 'Dinner')).toContainText('120 g, 156 kcal')
+
+  await meal(page, 'Dinner')
+    .getByRole('button', { name: new RegExp(`^${rice}`) })
+    .click()
+  const entry = page.getByRole('dialog', { name: rice })
+  await entry.getByRole('button', { name: '10 g less' }).click()
+  await expect(entry.getByLabel('Amount (g)')).toHaveValue('110')
+  await entry.getByRole('button', { name: 'Save' }).click()
+  await expect(meal(page, 'Dinner')).toContainText('110 g, 143 kcal')
+})
+
 test('yesterday’s food is re-logged in one tap, and editing the food leaves the past alone (phase 3 criterion)', async ({
   page,
 }) => {

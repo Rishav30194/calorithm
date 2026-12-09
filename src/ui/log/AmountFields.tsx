@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import type { Units } from '@/data/profile'
 import { formatAmount, formatKcal, formatProtein } from '@/domain/format'
+import { entryFits } from '@/domain/limits'
 import type { DailyTargets, Nutrients } from '@/domain/nutrition'
 import { scaleNutrients } from '@/domain/nutrition'
 import {
-  type AmountUnit,
   amountInUnit,
   amountUnitsFor,
   convertAmount,
@@ -12,12 +12,13 @@ import {
   portionInUnit,
   servingsForAmountIn,
 } from '@/domain/portion'
+import { type StepUnit, stepDown, stepFor, stepUp } from '@/domain/step'
 import { kcalBand, proteinGoal } from '@/domain/targets'
 import { strings } from '@/strings'
 
 import { editableNumber, toNumber } from '../food/forms'
 import { SegmentedControl } from '../kit/SegmentedControl'
-import { TextField } from '../kit/TextField'
+import { Stepper } from '../kit/Stepper'
 import { carbsAndFatText, kcalBandText } from '../macros'
 import { parseServings } from './parse'
 
@@ -41,7 +42,7 @@ export const budgetWithout = (
       }
     : budget
 
-type Unit = 'servings' | AmountUnit
+type Unit = StepUnit
 
 type Props = {
   // One serving's weight; null for a recipe or a piece, which have servings only.
@@ -60,8 +61,8 @@ type Props = {
   onChange: (servings: number | null) => void
 }
 
-// One amount field, with the unit chosen beside it (decision 0050), and a preview of what the
-// entry comes to.
+// One amount field between − and + (decision 0080), with the unit chosen under it (decision
+// 0050), and a preview of what the entry comes to.
 export const AmountFields = ({
   portion,
   measured,
@@ -86,8 +87,6 @@ export const AmountFields = ({
   )
   const [servings, setServings] = useState<number | null>(initialServings)
   const name = useId()
-  const hintId = useId()
-  const errorId = useId()
 
   // Servings as typed, or the servings an amount comes to, rounded as servings are stored.
   const servingsIn = (typed: string, from: Unit): number | null => {
@@ -121,6 +120,24 @@ export const AmountFields = ({
     setUnit(next)
   }
 
+  // Each step lands on the unit's grid (decision 0080), and only on an amount that logs: at
+  // least 0.01 servings, which in a large serving is more than one step, and no more than an
+  // entry holds. An empty field steps up from nothing; text that doesn't read as an amount
+  // stays as typed until it's fixed, so neither button replaces it.
+  const step = stepFor(unit)
+  const start = value.trim() === '' ? 0 : toNumber(value)
+  const steppable = Number.isFinite(start)
+  const least = portion && unit !== 'servings' ? amountInUnit(0.01, portion, unit) : 0.01
+  const logs = (amount: number | null): number | null => {
+    if (amount === null) return null
+    const next = servingsIn(show(amount), unit)
+    return next !== null && entryFits(perServing, next) ? amount : null
+  }
+  const down = steppable ? logs(stepDown(start, step)) : null
+  const up = steppable ? logs(stepUp(Math.max(start, least), step)) : null
+  const stepText =
+    unit === 'servings' ? null : text.weight(formatAmount(step, locale), text.units[unit])
+
   const hintUnit = unit === 'servings' ? preferred : unit
   const hint =
     portion && hintUnit
@@ -131,22 +148,33 @@ export const AmountFields = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* The unit choice has a row of its own under the input, so its segments keep equal
-          widths (decision 0070); the error and hint go under both. */}
+      {/* The unit choice has a row of its own under the stepper, so its segments keep equal
+          widths (decision 0070). */}
       <div className="flex flex-col gap-2">
-        <div>
-          <TextField
-            label={unit === 'servings' ? text.servings : text.amount(text.units[unit])}
-            value={value}
-            onChange={type}
-            inputMode="decimal"
-            invalid={error !== undefined}
-            describedBy={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ')}
-            // Only with an amount to type: a recipe's entry opened to remove it shouldn't bring
-            // up the phone's keyboard.
-            autoFocus={portion !== null}
-          />
-        </div>
+        <Stepper
+          label={unit === 'servings' ? text.servings : text.amount(text.units[unit])}
+          value={value}
+          onChange={type}
+          decrement={{
+            label: stepText ? text.less(stepText) : text.lessServings,
+            onClick: () => {
+              if (down !== null) type(show(down))
+            },
+            disabled: down === null,
+          }}
+          increment={{
+            label: stepText ? text.more(stepText) : text.moreServings,
+            onClick: () => {
+              if (up !== null) type(show(up))
+            },
+            disabled: up === null,
+          }}
+          hint={hint ?? undefined}
+          error={error}
+          // Only with an amount to type: a recipe's entry opened to remove it shouldn't bring
+          // up the phone's keyboard.
+          autoFocus={portion !== null}
+        />
         {weights && (
           <SegmentedControl
             legend={text.unit}
@@ -160,16 +188,6 @@ export const AmountFields = ({
           />
         )}
       </div>
-      {error && (
-        <p id={errorId} className="text-caption text-danger">
-          {error}
-        </p>
-      )}
-      {hint && (
-        <p id={hintId} className="text-caption text-muted">
-          {hint}
-        </p>
-      )}
       {servings !== null && (
         <Preview
           nutrients={scaleNutrients(perServing, servings)}
