@@ -4,10 +4,12 @@ import type { SignOutControls } from '@/data/DataProvider'
 import { strings } from '@/strings'
 
 import { DeleteAccountDialog } from './DeleteAccountDialog'
-import { Button, ButtonLink } from './kit/Button'
+import { Button } from './kit/Button'
+import { IconLink } from './kit/IconButton'
 import {
   CalendarCheckIcon,
   ChartLineIcon,
+  PlusIcon,
   SettingsIcon,
   UtensilsIcon,
   WeightIcon,
@@ -161,13 +163,12 @@ const headerFor = (
           label: strings.foods.back,
         },
         action: (
-          <ButtonLink
+          <IconLink
             href={routeHref({ tab: 'log', screen: 'food', id: null })}
-            variant="primary"
-            compact
+            label={strings.foods.add}
           >
-            {strings.foods.add}
-          </ButtonLink>
+            <PlusIcon />
+          </IconLink>
         ),
       }
     case 'recipes':
@@ -178,13 +179,12 @@ const headerFor = (
           label: strings.recipes.back,
         },
         action: (
-          <ButtonLink
+          <IconLink
             href={routeHref({ tab: 'log', screen: 'recipe', id: null })}
-            variant="primary"
-            compact
+            label={strings.recipes.add}
           >
-            {strings.recipes.add}
-          </ButtonLink>
+            <PlusIcon />
+          </IconLink>
         ),
       }
     case 'food': {

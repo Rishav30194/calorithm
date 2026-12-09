@@ -23,16 +23,10 @@ import { strings } from '@/strings'
 
 import { Button, TileButton } from '../kit/Button'
 import { Card } from '../kit/Card'
+import { Disclosure } from '../kit/Disclosure'
 import { EmptyState } from '../kit/EmptyState'
 import { IconButton } from '../kit/IconButton'
-import {
-  ChevronRightIcon,
-  ClipboardPasteIcon,
-  KeyboardIcon,
-  PlusIcon,
-  ScanBarcodeIcon,
-  ZapIcon,
-} from '../kit/icons'
+import { ClipboardPasteIcon, KeyboardIcon, PlusIcon, ScanBarcodeIcon, ZapIcon } from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
 import { SearchField } from '../kit/SearchField'
 import { Sheet, SheetBack } from '../kit/Sheet'
@@ -139,15 +133,9 @@ const PickList = ({
 // The Open Government Licence allows "including or linking to" CoFID's attribution statement
 // (phase 26), so it sits one tap away wherever built-in values show.
 const SourcesNote = () => (
-  <details className="group text-small text-muted">
-    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-accent [&::-webkit-details-marker]:hidden">
-      <span className="group-open:rotate-90 motion-safe:transition-transform">
-        <ChevronRightIcon />
-      </span>
-      {strings.log.picker.sources}
-    </summary>
-    <p>{strings.log.picker.builtInSource}</p>
-  </details>
+  <Disclosure size="caption" summary={strings.log.picker.sources}>
+    <p className="text-small text-muted">{strings.log.picker.builtInSource}</p>
+  </Disclosure>
 )
 
 // Opened from a meal's Add button: one more tap on any row logs it, so a saved food takes two

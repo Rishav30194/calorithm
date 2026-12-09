@@ -2595,7 +2595,8 @@ contrast.
 
 **Status:** In progress: PR 1 (`SegmentedControl` as one track, 0.66.0, #155) deployed
 2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071,
-#157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 next
+#157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 (header **+** and the
+chevron disclosure, 0.68.0, decision 0072) built
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
@@ -2647,6 +2648,14 @@ text (the field under 16rem) the placeholder was cut to "Search fc", so there th
 above the field and the placeholder goes transparent. `TextField` no longer takes
 `type="search"`, and the theme test fails on `type="search"` outside the kit. The picker's
 axe test now clears its search with the button.
+
+**PR 3 notes:** **Add food** and **Add recipe** are a **+** `IconLink`, so Foods keeps a
+one-row header at 200 percent text. The kit's `Disclosure` hides the native marker and draws
+a leading chevron that turns down when open (`group/disclosure`, named so an open dialog
+around it can't turn it). The picker's **Sources** note moved onto it at caption size, muted
+instead of teal. A theme test fails on `<details` or `<summary` outside the kit. The progress
+test that counted every `<path>` to prove no chart lines now counts only the chart's, since
+the chevron is a path too.
 
 ## Phase 32 — The log screen and moving between days
 
