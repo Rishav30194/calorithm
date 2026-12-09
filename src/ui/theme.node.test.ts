@@ -325,6 +325,9 @@ const kitOnly: [string, RegExp][] = [
   // A search field is the kit's SearchField, with its magnifier and clear button (decision
   // 0071), never a plain text field.
   ['a hand-written search field', /\btype="search"/],
+  // A disclosure is the kit's Disclosure, with its chevron in place of the native triangle
+  // (decision 0072).
+  ['a hand-written disclosure', /<(details|summary)\b/],
 ]
 
 describe('controls outside src/ui/kit', () => {

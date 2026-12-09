@@ -2595,7 +2595,8 @@ contrast.
 
 **Status:** In progress: PR 1 (`SegmentedControl` as one track, 0.66.0, #155) deployed
 2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071,
-#157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 next
+#157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 (header **+** and the
+chevron disclosure, 0.68.0, decision 0072) built
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
@@ -2605,7 +2606,7 @@ contrast.
   and the amount's unit choice, and still wraps at large text (decision 0061).
 - **`SearchField`:** a magnifier icon, a placeholder, a clear button, and a label for screen
   readers. It's used in the picker, Foods, Recipes, and the ingredient picker.
-- **Header actions:** **Add food** and **Add recipe** become a named **+** `IconButton`.
+- **Header actions:** **Add food** and **Add recipe** become a named **+** `IconLink`, since they open a screen.
 - **Disclosures:** **How this was worked out** and **Show each day** use the kit
   `Disclosure`.
 - **New pieces:** `Stepper` (−/+ beside a field), `Switch` (a checkbox with
@@ -2647,6 +2648,14 @@ text (the field under 16rem) the placeholder was cut to "Search fc", so there th
 above the field and the placeholder goes transparent. `TextField` no longer takes
 `type="search"`, and the theme test fails on `type="search"` outside the kit. The picker's
 axe test now clears its search with the button.
+
+**PR 3 notes:** **Add food** and **Add recipe** are a **+** `IconLink`, so Foods keeps a
+one-row header at 200 percent text. The kit's `Disclosure` hides the native marker and draws
+a leading chevron that turns down when open, tied to its own `<details>`, so a disclosure
+inside an open one doesn't turn with it; the picker's browser test checks the turn. The picker's **Sources** note moved onto it at caption size, muted
+instead of teal. A theme test fails on `<details` or `<summary` outside the kit. The progress
+test that counted every `<path>` to prove no chart lines now counts only the chart's, since
+the chevron is a path too.
 
 ## Phase 32 — The log screen and moving between days
 

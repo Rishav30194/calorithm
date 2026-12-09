@@ -385,7 +385,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Built-in results with their sources shown (phase 26).
       await dinner.getByLabel('Search foods and recipes').fill('roti')
       const builtIn = dinner.getByRole('region', { name: 'Built-in foods' })
+      // The chevron turns when its own disclosure opens (decision 0072).
+      const chevron = builtIn.locator('summary', { hasText: 'Sources' }).locator('svg')
+      const turn = () =>
+        chevron.evaluate((icon) => getComputedStyle(icon.parentElement ?? icon).rotate)
+      await expect.poll(turn).toBe('none')
       await builtIn.getByText('Sources').click()
+      await expect.poll(turn).toBe('90deg')
       await expect(builtIn.getByText(/Open Government Licence v3\.0/)).toBeVisible()
       await expectNoAxeViolations(page)
       // The plate, and the question before closing with it (phase 15).

@@ -8,7 +8,7 @@ type Props = {
   title: string
   // Inner screens only: where back goes, and its name for screen readers.
   back?: { href: string; label: string }
-  // One action for the screen, such as a ButtonLink to add a food.
+  // One action for the screen, such as Add food's + IconLink (decision 0072).
   action?: ReactNode
 }
 

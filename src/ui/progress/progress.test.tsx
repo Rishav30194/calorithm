@@ -144,7 +144,9 @@ describe('IntakeView', () => {
       />,
     )
     expect(screen.getByText(text.noLinesYet)).toBeInTheDocument()
-    expect(container.querySelectorAll('path')).toHaveLength(0)
+    // The chart's lines; the disclosure's chevron is a path too, outside the chart.
+    expect(container.querySelectorAll('svg[role="presentation"] path')).toHaveLength(0)
+    expect(container.querySelector('svg[role="presentation"]')).not.toBeNull()
   })
 
   // Hand-computed: 1800 against a 2500 maintenance on the one day with a check-in.

@@ -372,6 +372,21 @@ describe('Disclosure', () => {
     expect(summary).toHaveClass('text-caption', 'text-muted', 'min-h-11')
     expect(summary).not.toHaveClass('font-medium')
   })
+
+  // Phase 31: a chevron in place of the native triangle (decision 0072).
+  it('draws a chevron that turns when open, in place of the native triangle', () => {
+    render(
+      <Disclosure summary="Sources">
+        <p>Detail</p>
+      </Disclosure>,
+    )
+    const summary = screen.getByText('Sources').closest('summary')
+    expect(summary).toHaveClass('list-none', '[&::-webkit-details-marker]:hidden')
+    const chevron = summary?.querySelector('svg')
+    expect(chevron).toHaveAttribute('aria-hidden', 'true')
+    expect(chevron?.parentElement).toHaveClass('[details[open]>summary>&]:rotate-90')
+    expect(summary).toHaveAccessibleName('Sources')
+  })
 })
 
 describe('CardHeader', () => {
@@ -816,10 +831,16 @@ describe('ScreenHeader', () => {
     render(
       <ScreenHeader
         title="Foods"
-        action={<ButtonLink href="#/log/foods/new">Add food</ButtonLink>}
+        action={
+          <IconLink href="#/log/foods/new" label="Add food">
+            <PlusIcon />
+          </IconLink>
+        }
       />,
     )
-    expect(screen.getByRole('link', { name: 'Add food' })).toBeInTheDocument()
+    const add = screen.getByRole('link', { name: 'Add food' })
+    hasTarget(add)
+    expect(add.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 })
 

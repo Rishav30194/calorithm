@@ -91,3 +91,4 @@ change a decision, write a new record that supersedes the old one.
 | [0069](0069-dark-palette-and-increased-contrast.md) | A softer dark palette on the page's hue, a track token, and colors for increased contrast | Accepted |
 | [0070](0070-segmented-control-as-one-track.md) | The segmented control as one track with equal segments and a selected pill | Accepted |
 | [0071](0071-search-field.md) | A search field with a magnifier, a placeholder for its label, and its own clear button | Accepted |
+| [0072](0072-header-plus-and-chevron-disclosure.md) | Add as a header plus, and disclosures with a chevron | Accepted |
