@@ -2117,6 +2117,55 @@ describe('LogDay selection', () => {
     expect(screen.queryByRole('region', { name: text.selection })).toBeNull()
   })
 
+  // From the code review: an action that ends selecting leaves the page where it is; only
+  // Done hands focus back to the header's menu, which would scroll a long day to its top.
+  it('keeps focus off the header when an action ends selecting', () => {
+    const state = selection(new Set(['e1']))
+    const view = (ids: ReadonlySet<string> | null) => (
+      <LogDay
+        date="2026-11-21"
+        today="2026-11-21"
+        day={day}
+        locale="en-GB"
+        units="metric"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+        selection={{ ...state, ids }}
+      />
+    )
+    const { rerender } = render(view(new Set(['e1'])))
+    rerender(view(null))
+    expect(screen.getByRole('button', { name: text.dayMenu })).not.toHaveFocus()
+  })
+
+  it('keeps saying an entry changed elsewhere after the count drops', async () => {
+    const user = userEvent.setup()
+    const state = { ...selection(new Set(['e1', 'e2'])), onRemove: vi.fn(async () => false) }
+    const view = (ids: ReadonlySet<string>) => (
+      <LogDay
+        date="2026-11-21"
+        today="2026-11-21"
+        day={day}
+        locale="en-GB"
+        units="metric"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+        selection={{ ...state, ids }}
+      />
+    )
+    const { rerender } = render(view(new Set(['e1', 'e2'])))
+    await user.click(screen.getByRole('button', { name: text.remove }))
+    await user.click(screen.getByRole('button', { name: text.remove }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.selectionChanged)
+    // The sync that removed one of them drops it from the selection.
+    rerender(view(new Set(['e1'])))
+    expect(screen.getByRole('alert')).toHaveTextContent(text.selectionChanged)
+  })
+
   it('turns entries into checkboxes, with the actions off until one is ticked', async () => {
     const state = selection(new Set())
     renderSelecting(state)

@@ -213,15 +213,19 @@ export const LogDay = ({
   const allEntries = meals.flatMap((meal) => day.byMeal[meal])
   const selecting = selection?.ids ?? null
   // Done takes the day menu's place in the header, so focus follows between them: the menu's
-  // Select and Done each leave the page with nothing focused.
+  // Select and Done each leave the page with nothing focused. An action that ends selecting
+  // leaves focus alone, since the menu's focus would scroll a long day to its top.
   const dayMenu = useRef<HTMLButtonElement>(null)
   const doneButton = useRef<HTMLButtonElement>(null)
+  const doneTapped = useRef(false)
   const isSelecting = selecting !== null
   const wasSelecting = useRef(isSelecting)
   useEffect(() => {
     if (isSelecting === wasSelecting.current) return
     wasSelecting.current = isSelecting
-    ;(isSelecting ? doneButton : dayMenu).current?.focus()
+    if (isSelecting) doneButton.current?.focus()
+    else if (doneTapped.current) dayMenu.current?.focus()
+    doneTapped.current = false
   }, [isSelecting])
 
   const setComplete = async (value: boolean) => {
@@ -244,9 +248,17 @@ export const LogDay = ({
     <div className="flex flex-col gap-3">
       <HeaderAction>
         {selection && selecting ? (
-          // Alone while selecting (decision 0077): Today and the menu's choices would leave
-          // the selection behind.
-          <Button ref={doneButton} onClick={selection.onDone} variant="quiet" tone="accent">
+          // Alone while selecting (decision 0077), in the header's one slot. Moving to
+          // another day still ends selecting, as it did before.
+          <Button
+            ref={doneButton}
+            onClick={() => {
+              doneTapped.current = true
+              selection.onDone()
+            }}
+            variant="quiet"
+            tone="accent"
+          >
             {text.selectDone}
           </Button>
         ) : (

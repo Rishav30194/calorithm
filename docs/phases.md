@@ -2779,10 +2779,13 @@ third of the window (a `ResizeObserver`): at 200% text it took about 90% of a 36
 screen, so there it waits at the page's end, as in both browser projects. Its actions sit two
 by two. **Make a recipe** is no longer disabled for a quick add or a recipe: a tap says why in
 the bar (the user's choice), since the note that used to appear on the first such tick grew the
-bar over the row just ticked, which failed the new browser test now and then. A message clears
-once the selection changes. **Done** replaces **Today** and **Day options** in the header;
-focus moves to **Done** on **Select** and back to **Day options** on **Done** (`Menu` takes a
-`ref`). The browser test ticks one entry in each meal, checking the bar stays in view and
+bar over the row just ticked, which failed the new browser test now and then. The note goes
+once only foods are ticked; Remove's errors stay until the next try. **Done** replaces
+**Today** and **Day options** in the header; focus moves to **Done** on **Select** and back to
+**Day options** on **Done** (`Menu` takes a `ref`). From the code review: an action that ends
+selecting leaves focus alone, since focusing the header scrolled a long day to its top; a
+note tied to the count hid Remove's "changed on another device" as the count dropped; and the
+chevrons and week strip still end selecting by leaving the day, as before. The browser test ticks one entry in each meal, checking the bar stays in view and
 `check()` finds each box uncovered, then scrolls to the end and checks the last card sits
 above the bar; a row's lower edge can still pass under the bar, as under the tab bar. The
 gallery gains `log-select-text-200`. Left as before: selecting that ends through a dialog

@@ -34,12 +34,15 @@ export const SelectionBar = ({
   const text = strings.log
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  // A message about the last action, and the selection it was about: once the selection
-  // changes it no longer applies.
-  const [said, setSaid] = useState<{ text: string; about: string } | null>(null)
-  const about = `${count}:${allFoods}`
-  const problem = said?.about === about ? said.text : null
-  const setProblem = (text: string | null) => setSaid(text === null ? null : { text, about })
+  const [problem, setProblem] = useState<string | null>(null)
+  // Make a recipe was tapped with a quick add or a recipe ticked. Once only foods are ticked
+  // the note goes, and it doesn't come back on a later tick, which would grow the bar.
+  const [askedRecipe, setAskedRecipe] = useState(false)
+  const [wasAllFoods, setWasAllFoods] = useState(allFoods)
+  if (allFoods !== wasAllFoods) {
+    setWasAllFoods(allFoods)
+    setAskedRecipe(false)
+  }
   const shown = new Intl.NumberFormat(locale).format(count)
   const none = count === 0
   // It sticks only while it takes at most a third of the window: at large text, or a phone
@@ -106,12 +109,17 @@ export const SelectionBar = ({
           </Button>
           <Button
             disabled={none}
-            onClick={() => (allFoods ? onMakeRecipe() : setProblem(text.makeRecipeFoodsOnly))}
+            onClick={() => (allFoods ? onMakeRecipe() : setAskedRecipe(true))}
             compact
           >
             {text.makeRecipe}
           </Button>
         </div>
+      )}
+      {askedRecipe && !allFoods && (
+        <p role="alert" className="text-danger">
+          {text.makeRecipeFoodsOnly}
+        </p>
       )}
       {problem && (
         <p role="alert" className="text-danger">

@@ -29,12 +29,15 @@ pixels upward, over the row just ticked.
   **Remove**, and **Make a recipe** two by two; four in a row don't fit at 360 pixels.
 - **Make a recipe** stays enabled while any entry is ticked; with a quick add or a recipe
   among them, a tap shows "Only foods can go in a recipe…" in the bar instead of opening the
-  dialog (the user's choice). Ticking never changes the bar's height. A message clears once
-  the selection changes.
-- **Done** replaces the header's **Today** pill and **Day options** while selecting: both
-  would leave the day with the selection behind. Starting **Select** moves focus to **Done**,
+  dialog (the user's choice). Ticking never changes the bar's height: the note goes once
+  only foods are ticked and doesn't return on a later tick. Remove's errors stay until the
+  next try, as before.
+- **Done** replaces the header's **Today** pill and **Day options** while selecting, in the
+  header's one slot. The chevrons, the date field, and the week strip still move to another
+  day, which ends selecting, as before 0.72.0. Starting **Select** moves focus to **Done**,
   and **Done** moves it back to **Day options**, since the control focus was on goes away
-  each time. The kit's `Menu` takes a `ref` to its button for this.
+  each time. An action that ends selecting leaves focus alone: moving it to the header would
+  scroll a long day to its top. The kit's `Menu` takes a `ref` to its button for this.
 
 ## Alternatives
 
