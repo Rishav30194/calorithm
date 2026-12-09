@@ -15,8 +15,11 @@ title is a menu that switches the meal, 0.74.0, decision 0079, #172) is deployed
 the user's iPhone check (2026-12-09). PR 2 (a stepper on the amount, 0.75.0, decision 0080)
 is built on `feature/phase-33-amount-stepper`: steps of 0.5 servings, 10 g or ml, and 0.5 oz
 or fl oz on each unit's grid, from `src/domain/step.ts`, in the amount step, the plate's
-amount, and the entry dialog. Next for it: `/code-review`, `db:reset` and `check:full`, push
-and the PR when the user asks, and the user's iPhone check (steppers with the keyboard open,
+amount, and the entry dialog. `/code-review` ran and its fixes are committed (steps only to
+amounts that log, also in servings over 2,000 g; text that doesn't read as an amount turns
+both buttons off); the rounding of a stepped weight through two-decimal servings is left and
+recorded in decision 0080. `db:reset` and `check:full` passed (231 browser tests, first load 198.3 kB). Next for it: push and the PR when the
+user asks, and the user's iPhone check (steppers with the keyboard open,
 which may cover the preview). Then PR 3 (quick add's paired fields, 0.76.0).
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
