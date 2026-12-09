@@ -102,6 +102,19 @@ describe('ButtonLink', () => {
     expect(link).toHaveAttribute('href', '#/log/foods')
     hasTarget(link)
   })
+
+  // Phase 32: the log's Today (decision 0074).
+  it('draws a pill fully rounded and keeps its 44-pixel target', () => {
+    render(
+      <ButtonLink href="#/log" pill compact tone="accent">
+        Today
+      </ButtonLink>,
+    )
+    const link = screen.getByRole('link', { name: 'Today' })
+    expect(link).toHaveClass('rounded-full')
+    expect(link).not.toHaveClass('rounded-control')
+    hasTarget(link)
+  })
 })
 
 describe('IconButton', () => {

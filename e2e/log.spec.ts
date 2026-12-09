@@ -499,11 +499,18 @@ test('the week strip shows each day’s kcal and opens a day', async ({ page }) 
   await expect(page).not.toHaveURL(new RegExp(`${day}$`))
   await expect(page.getByRole('region', { name: 'Day total' })).toBeVisible()
 
+  // Phase 32: the title opens the browser's date picker, whose own window a test can't reach,
+  // so the day goes into the input it belongs to, and loads without Show (decision 0074).
   await page.getByRole('button', { name: /pick a day$/ }).click()
-  await page.getByLabel('Day to show').fill(day)
-  await page.getByRole('button', { name: 'Show', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.locator('h2 input[type="date"]').fill(day)
   await expect(page).toHaveURL(new RegExp(`${day}$`))
   await expectDayKcal(page, '850 kcal')
+
+  // Today is one tap from any other day.
+  await page.getByRole('link', { name: 'Today', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Today', level: 2 })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Today', exact: true })).toHaveCount(0)
 })
 
 const quickAdd = async (page: Page, mealName: string, name: string, kcal: string) => {

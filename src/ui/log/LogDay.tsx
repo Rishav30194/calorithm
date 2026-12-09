@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
 
 import type { WeekDay } from '@/data/checkins'
 import type { LoggedEntry } from '@/data/log'
@@ -10,12 +10,13 @@ import { formatKcal, formatProtein } from '@/domain/format'
 import { type Meal, meals, missingCarbsOrFat } from '@/domain/nutrition'
 import { strings } from '@/strings'
 
-import { Button } from '../kit/Button'
+import { Button, ButtonLink } from '../kit/Button'
 import { Card, CardHeader } from '../kit/Card'
 import { IconButton, IconLink } from '../kit/IconButton'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../kit/icons'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../kit/icons'
 import { Menu, MenuButton, MenuLink } from '../kit/Menu'
 import { HeaderAction } from '../kit/ScreenHeader'
+import { Sheet } from '../kit/Sheet'
 import { routeHref } from '../routes'
 import { amountText } from './amount'
 import { DaySummary, type ShownTargets } from './DaySummary'
@@ -45,7 +46,7 @@ type Props = {
   targetView?: { view: TargetView; onChange: (view: TargetView) => void }
   // Phase 17: entries selected to copy, move, or remove; no Select action when left out.
   selection?: Selection
-  // Told when the day field opens or closes, so a swipe can't move the day under it.
+  // Told when the fallback day sheet opens or closes, so a swipe can't move the day under it.
   onPickingChange?: (picking: boolean) => void
 }
 
@@ -101,6 +102,23 @@ export const dayTitle = (date: string, today: string, locale: string): string =>
   )
 }
 
+// The day's name with its chevron after the last word, so the chevron never wraps onto a line
+// of its own.
+const DayTitleText = ({ title }: { title: string }) => {
+  const cut = title.lastIndexOf(' ') + 1
+  return (
+    <>
+      {title.slice(0, cut)}
+      <span className="whitespace-nowrap">
+        {title.slice(cut)}
+        <span className="ml-1 inline-block align-middle text-muted">
+          <ChevronDownIcon />
+        </span>
+      </span>
+    </>
+  )
+}
+
 export const dayHref = (date: string, today: string) =>
   routeHref({ tab: 'log', screen: 'log', date: date === today ? null : date })
 
@@ -124,10 +142,33 @@ export const LogDay = ({
   const text = strings.log
   const completeId = useId()
   const dayFieldId = useId()
+  // The fallback sheet, where the browser has no date picker to open (decision 0074).
   const [picking, setPickingState] = useState(false)
   const setPicking = (open: boolean) => {
     setPickingState(open)
     onPickingChange?.(open)
+  }
+  const pickerRef = useRef<HTMLInputElement>(null)
+  // The title, which gets focus back when the sheet closes.
+  const [opener, setOpener] = useState<HTMLElement | null>(null)
+  const goTo = (day: string) => {
+    if (!isDay(day) || day < EARLIEST_DAY || day === date) return
+    window.location.assign(dayHref(day, today))
+  }
+  const openPicker = (event: MouseEvent<HTMLButtonElement>) => {
+    const input = pickerRef.current
+    // Typed as always there, but older browsers lack it, and it throws where it isn't allowed.
+    if (input && typeof input.showPicker === 'function') {
+      try {
+        input.showPicker()
+        return
+      } catch {
+        // Falls through to the sheet.
+      }
+    }
+    setOpener(event.currentTarget)
+    setPicked(date)
+    setPicking(true)
   }
   const [picked, setPicked] = useState(date)
   const pickedValid = isDay(picked) && picked >= EARLIEST_DAY
@@ -135,7 +176,7 @@ export const LogDay = ({
     event.preventDefault()
     if (!pickedValid) return
     setPicking(false)
-    window.location.assign(dayHref(picked, today))
+    goTo(picked)
   }
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -165,24 +206,32 @@ export const LogDay = ({
     // 780 pixels (phase 25).
     <div className="flex flex-col gap-3">
       <HeaderAction>
-        <Menu label={text.dayMenu}>
-          {selection && selection.ids === null && allEntries.length > 0 && (
-            <MenuButton onClick={selection.onStart}>{text.select}</MenuButton>
+        <div className="flex items-center gap-1">
+          {date !== today && (
+            <ButtonLink href={dayHref(today, today)} pill compact tone="accent">
+              {text.today}
+            </ButtonLink>
           )}
-          {onCopyDay && !selecting && <MenuButton onClick={onCopyDay}>{text.copyDay}</MenuButton>}
-          <MenuLink href={routeHref({ tab: 'log', screen: 'foods' })}>
-            {strings.logLinks.foods}
-          </MenuLink>
-          <MenuLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
-            {strings.logLinks.recipes}
-          </MenuLink>
-        </Menu>
+          <Menu label={text.dayMenu}>
+            {selection && selection.ids === null && allEntries.length > 0 && (
+              <MenuButton onClick={selection.onStart}>{text.select}</MenuButton>
+            )}
+            {onCopyDay && !selecting && <MenuButton onClick={onCopyDay}>{text.copyDay}</MenuButton>}
+            <MenuLink href={routeHref({ tab: 'log', screen: 'foods' })}>
+              {strings.logLinks.foods}
+            </MenuLink>
+            <MenuLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
+              {strings.logLinks.recipes}
+            </MenuLink>
+          </Menu>
+        </div>
       </HeaderAction>
 
       <div className="flex flex-col gap-1">
-        {/* At very large text the day's name drops to body size between the chevrons
-            (decision 0061). */}
-        <div className="@container flex items-center justify-between gap-2">
+        {/* At very large text the day's name drops to body size (decision 0061) and takes a
+            row of its own above the chevrons, since "Wednesday," is wider than the room
+            between them; a word wider still breaks rather than run under a chevron. */}
+        <div className="@container flex flex-wrap items-center justify-between gap-2">
           {date > EARLIEST_DAY ? (
             <IconLink href={dayHref(addDays(date, -1), today)} label={text.previousDay}>
               <ChevronLeftIcon />
@@ -191,16 +240,27 @@ export const LogDay = ({
             // Keeps the title centred where there's no earlier day to go to.
             <span aria-hidden="true" className="size-11 shrink-0" />
           )}
-          <h2 className="min-w-0 text-center text-heading font-semibold @max-[12rem]:text-body">
+          <h2 className="relative min-w-0 flex-1 text-center text-heading font-semibold wrap-break-word @max-[12rem]:order-first @max-[12rem]:basis-full @max-[12rem]:text-body">
             <button
               type="button"
-              aria-expanded={picking}
-              onClick={() => setPicking(!picking)}
-              className="min-h-11 rounded-control px-2 underline decoration-dotted underline-offset-4 @max-[12rem]:px-0"
+              onClick={openPicker}
+              className="min-h-11 max-w-full rounded-control px-2 @max-[12rem]:px-0"
             >
-              {dayTitle(date, today, locale)}
+              <DayTitleText title={dayTitle(date, today, locale)} />
               <span className="sr-only">{text.pickDayName}</span>
             </button>
+            {/* The browser's own date picker opens from here, under the title; the button is
+                what people and screen readers use. */}
+            <input
+              ref={pickerRef}
+              type="date"
+              aria-hidden="true"
+              tabIndex={-1}
+              min={EARLIEST_DAY}
+              value={date}
+              onChange={(event) => goTo(event.target.value)}
+              className="pointer-events-none absolute bottom-0 left-1/2 size-px opacity-0"
+            />
           </h2>
           <IconLink href={dayHref(addDays(date, 1), today)} label={text.nextDay}>
             <ChevronRightIcon />
@@ -208,24 +268,31 @@ export const LogDay = ({
         </div>
 
         {picking && (
-          <form onSubmit={goToPicked} className="flex items-end gap-2">
-            <div className="flex flex-1 flex-col gap-1">
-              <label htmlFor={dayFieldId} className="font-medium">
-                {text.dayField}
-              </label>
-              <input
-                id={dayFieldId}
-                type="date"
-                min={EARLIEST_DAY}
-                value={picked}
-                onChange={(event) => setPicked(event.target.value)}
-                className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
-              />
-            </div>
-            <Button type="submit" disabled={!pickedValid} variant="primary">
-              {text.show}
-            </Button>
-          </form>
+          <Sheet
+            title={text.pickDay}
+            closeLabel={text.closePicker}
+            onClose={() => setPicking(false)}
+            opener={opener}
+          >
+            <form onSubmit={goToPicked} className="flex items-end gap-2">
+              <div className="flex flex-1 flex-col gap-1">
+                <label htmlFor={dayFieldId} className="font-medium">
+                  {text.dayField}
+                </label>
+                <input
+                  id={dayFieldId}
+                  type="date"
+                  min={EARLIEST_DAY}
+                  value={picked}
+                  onChange={(event) => setPicked(event.target.value)}
+                  className="min-h-11 rounded-control border border-control bg-bg px-3 text-body"
+                />
+              </div>
+              <Button type="submit" disabled={!pickedValid} variant="primary">
+                {text.show}
+              </Button>
+            </form>
+          </Sheet>
         )}
 
         {week && (

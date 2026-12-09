@@ -12,6 +12,9 @@ type Look = {
   tone?: ButtonTone
   // Narrower padding, for buttons set in a grid or beside a field.
   compact?: boolean
+  // Fully rounded, for a small action set apart from a screen's buttons, such as the log's
+  // Today (decision 0074).
+  pill?: boolean
 }
 
 const variantClass: Record<ButtonVariant, string> = {
@@ -35,11 +38,12 @@ const paddingOf = (variant: ButtonVariant, compact: boolean): string => {
 // The classes for a button's look, at least 44 pixels tall; `extra` adds layout only, such
 // as flex-1 or self-start.
 export const buttonClass = (
-  { variant = 'secondary', tone = 'default', compact = false }: Look,
+  { variant = 'secondary', tone = 'default', compact = false, pill = false }: Look,
   extra?: string,
 ): string =>
   [
-    'inline-flex min-h-11 items-center justify-center rounded-control disabled:opacity-60',
+    'inline-flex min-h-11 items-center justify-center disabled:opacity-60',
+    pill ? 'rounded-full' : 'rounded-control',
     paddingOf(variant, compact),
     variantClass[variant],
     variant === 'primary' || variant === 'danger' ? '' : toneClass[tone],
@@ -54,6 +58,7 @@ export const Button = ({
   variant,
   tone,
   compact,
+  pill,
   className,
   type = 'button',
   ...props
@@ -66,6 +71,7 @@ export const Button = ({
         ...(variant && { variant }),
         ...(tone && { tone }),
         ...(compact !== undefined && { compact }),
+        ...(pill !== undefined && { pill }),
       },
       className,
     )}
@@ -75,7 +81,14 @@ export const Button = ({
 type ButtonLinkProps = Look & ComponentProps<'a'> & { href: string }
 
 // A link that goes somewhere, drawn as a button.
-export const ButtonLink = ({ variant, tone, compact, className, ...props }: ButtonLinkProps) => (
+export const ButtonLink = ({
+  variant,
+  tone,
+  compact,
+  pill,
+  className,
+  ...props
+}: ButtonLinkProps) => (
   <a
     {...props}
     className={buttonClass(
@@ -83,6 +96,7 @@ export const ButtonLink = ({ variant, tone, compact, className, ...props }: Butt
         ...(variant && { variant }),
         ...(tone && { tone }),
         ...(compact !== undefined && { compact }),
+        ...(pill !== undefined && { pill }),
       },
       className,
     )}

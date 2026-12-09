@@ -46,6 +46,9 @@ const pieces: [string, () => ReactNode][] = [
         </Button>
         <Button variant="danger">Remove</Button>
         <ButtonLink href="#/log/foods/new">Add food</ButtonLink>
+        <ButtonLink href="#/log" pill compact tone="accent">
+          Today
+        </ButtonLink>
         <TileButton label="Quick add" caption="Quick add" icon={<ZapIcon />} onClick={noop} />
       </>
     ),
