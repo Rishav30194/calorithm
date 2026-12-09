@@ -43,19 +43,23 @@ step (decision 0063). Measured in OKLCH before this change:
   | `fat` | `#fcd34d` | `#f0d273` |
 
 - **A `--track` token** (`#b4b4bb` light, `#41494c` dark) for the empty part of a bar or
-  ring, which `ProgressBar` and the week strip's ring use. Every fill drawn on a track
-  (kcal, protein, and the text color past a target) reaches 3 to 1 on it. Chart gridlines
-  and outlines keep `border`.
+  ring, which `ProgressBar`, the week strip's ring, and the check-in's goal line use (the
+  goal line was on `divider`). Every fill drawn on a track (kcal, protein, the text color
+  past a target, and the goal line's `muted`) reaches 3 to 1 on it. Chart gridlines and
+  outlines keep `border`, and skeletons keep `divider`.
 - **Increased contrast:** one `@media (prefers-color-scheme: …) and (prefers-contrast: more)`
-  block per theme overrides the inks, lines, and fills, never the page, surface, or raised
-  colors. There, text reaches 7 to 1 (WCAG 1.4.6), graphics and control edges 4.5 to 1,
-  outlines and dividers 3 to 1, and fills on a track 4.5 to 1 (the user's choice,
-  2026-12-08). The macro colors keep at least 8 apart under each deficiency.
+  block per theme overrides the inks, lines, and fills, never the page, surface, raised, or
+  track colors, so bars don't fade against the card. There, text reaches 7 to 1 (WCAG
+  1.4.6), graphics and control edges 4.5 to 1, outlines and dividers 3 to 1, and fills on
+  the track 4.5 to 1 (the user's choice, 2026-12-08). The macro colors keep at least 8
+  apart under each deficiency; light protein darkens to `#5320a8` to reach 4.5 to 1 on the
+  track.
 - **Theme color:** since the page colors don't change, the two `theme-color` tags, the first
   frame, and the manifest need no variant.
 - **Checks:** `src/ui/theme.node.test.ts` runs every contrast and color-blindness check on
   four token sets (light, dark, and each with increased contrast), fails if an
-  increased-contrast block sets a page color, and fails on a track drawn in `border`.
+  increased-contrast block sets a page color or the track, fails on a bar track in `border`
+  or `divider`, and allows `stroke-border` only in the two charts' gridlines.
   `e2e/contrast.spec.ts` emulates increased contrast in both themes, checks that a token
   changes and the page color doesn't, and runs axe on the log, progress, check-in, and
   weight screens.
@@ -74,6 +78,9 @@ step (decision 0063). Measured in OKLCH before this change:
 
 - Dark mode reads as one tint, and the bright teal and blue no longer stand out from the
   other fills.
+- Skeletons draw in `divider`, so with increased contrast they're mid-gray blocks rather
+  than faint ones (3.4 to 1 on white in light). They show only while a screen loads; kept,
+  since a stronger placeholder matches what the setting asks for.
 - A new color token needs a value in four places: light, dark, and both increased-contrast
   blocks where it should strengthen. The test names the set and pair that fall short.
 - What iOS draws with **Increase Contrast** is unverified until the user's iPhone check;

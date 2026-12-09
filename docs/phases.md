@@ -2579,10 +2579,12 @@ contrast.
   fills share a chroma of about 0.12 to 0.13; carbs, protein, and fat still run dark to
   light. Light is unchanged apart from the track.
 - A `--track` token for the empty part of bars and rings (`ProgressBar`, the week strip's
-  ring), since protein reached under 3 to 1 on `border`. Every fill on a track (kcal,
-  protein, and the text color past a target) is checked against it.
-- One `prefers-contrast: more` block per theme, never changing the page, surface, or raised
-  colors, so the `theme-color` tags stay right. There, text reaches 7 to 1, graphics and
+  ring, and from the code review the goal line, which was on `divider`), since protein
+  reached under 3 to 1 on `border`. Every fill on a track (kcal, protein, the text color
+  past a target, and `muted`) is checked against it.
+- One `prefers-contrast: more` block per theme, never changing the page, surface, raised,
+  or track colors (from the code review: a changed track faded against the card), so the
+  `theme-color` tags stay right. There, text reaches 7 to 1, graphics and
   control edges 4.5 to 1, outlines and dividers 3 to 1 (the user's choice, 2026-12-08).
 - `src/ui/theme.node.test.ts` runs every check on the four token sets and fails on a track
   in `border`; `e2e/contrast.spec.ts` emulates increased contrast in both themes and runs

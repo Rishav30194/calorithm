@@ -60,7 +60,8 @@
 }
 
 /* Increased contrast (the iPhone's Increase Contrast setting): stronger text, lines, and
-   fills, on the same page colors, so the theme-color tags stay right (decision 0069). */
+   fills, on the same page colors, so the theme-color tags stay right, and on the same track,
+   so bars don't fade against the card (decision 0069). */
 @media (prefers-color-scheme: light) and (prefers-contrast: more) {
   :root {
     --text: #09090b;
@@ -68,11 +69,10 @@
     --border: #71717a;
     --control: #52525b;
     --divider: #8a8a93;
-    --track: #c4c4c9;
     --accent: #134e4a;
     --danger: #991b1b;
     --kcal: #27272a;
-    --protein: #5b21b6;
+    --protein: #5320a8;
     --carbs: #132764;
     --fat: #9a6418;
   }
@@ -85,7 +85,6 @@
     --border: #8b9497;
     --control: #97a0a4;
     --divider: #677073;
-    --track: #3b4346;
     --accent: #63e7d4;
     --danger: #fda19e;
     --kcal: #e5e8ea;

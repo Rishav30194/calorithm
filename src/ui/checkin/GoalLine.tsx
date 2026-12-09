@@ -55,7 +55,7 @@ export const GoalLine = ({ mode, startKg, targetKg, trendKg, unit, locale }: Pro
     return (
       <div aria-hidden="true" className="flex flex-col gap-1 text-caption">
         <Above share={share}>{trend}</Above>
-        <div className="relative h-2 rounded-full bg-divider">
+        <div className="relative h-2 rounded-full bg-track">
           <div
             className="absolute inset-y-0 left-0 rounded-full bg-muted"
             style={{ width: percent(share) }}
@@ -75,7 +75,7 @@ export const GoalLine = ({ mode, startKg, targetKg, trendKg, unit, locale }: Pro
   return (
     <div aria-hidden="true" className="flex flex-col gap-1 text-caption">
       <Above share={share}>{trend}</Above>
-      <div className="relative h-2 rounded-full bg-divider">
+      <div className="relative h-2 rounded-full bg-track">
         <div
           className="absolute inset-y-0 rounded-full bg-muted"
           style={{ left: percent(BAND_FROM), right: percent(1 - BAND_TO) }}

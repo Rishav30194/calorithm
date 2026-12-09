@@ -53,8 +53,9 @@ const contrast = (a: string, b: string): number => {
 const textTokens = ['text', 'muted', 'accent', 'danger', 'kcal', 'protein']
 const graphicTokens = ['control', 'accent', 'danger', 'kcal', 'protein', 'carbs', 'fat']
 const lineTokens = ['border', 'divider']
-// Fills drawn on a bar's or ring's track: the amount eaten, and the part past the target.
-const trackFills = ['kcal', 'protein', 'text']
+// Fills drawn on a bar's or ring's track: the amount eaten, the part past the target, and
+// the goal line's progress.
+const trackFills = ['kcal', 'protein', 'text', 'muted']
 type Minimums = { text: number; graphic: number; line: number }
 const normal: Minimums = { text: 4.5, graphic: 3, line: 1 }
 const more: Minimums = { text: 7, graphic: 4.5, line: 3 }
@@ -194,11 +195,12 @@ describe('increased contrast', () => {
   it.each([
     ['light', lightMoreBlock],
     ['dark', darkMoreBlock],
-  ])('changes the %s theme’s colors but not its page colors', (_, block) => {
+  ])('changes the %s theme’s colors but not its page colors or track', (_, block) => {
     expect(Object.keys(block).length).toBeGreaterThan(0)
-    expect(Object.keys(block).filter((name) => ['bg', 'surface', 'raised'].includes(name))).toEqual(
-      [],
-    )
+    // A lighter or darker track would fade the bars' empty part against the card.
+    expect(
+      Object.keys(block).filter((name) => ['bg', 'surface', 'raised', 'track'].includes(name)),
+    ).toEqual([])
   })
 })
 
@@ -261,9 +263,9 @@ const forbidden: [string, RegExp][] = [
     'carbs or fat as text',
     /\btext-(carbs|fat)(?![-\w])|<text\b[^>]*\bfill-(carbs|fat)\b|\(--(carbs|fat)\)|var\(--(carbs|fat)\)/,
   ],
-  // Bars and rings draw their empty part in the track color, which every fill on it reaches
-  // the graphics minimum against; the outline color is too close to protein (decision 0069).
-  ['a track in the outline color', /\bbg-border\b|strokeWidth="4"[^>]*\bstroke-border\b/],
+  // Bars draw their empty part in the track color, which every fill on it reaches the
+  // graphics minimum against; the outline and divider colors are too close (decision 0069).
+  ['a bar track in the outline or divider color', /\bbg-border\b|\brounded-full bg-divider\b/],
   ['a font size outside the type scale', /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[\d/],
   // rounded-full (pills and circles) and rounded-sm (a legend swatch) stay; the rest use
   // the control and card radii.
@@ -285,6 +287,20 @@ describe('class names in src/ui', () => {
       text.split('\n').flatMap((line, i) => (pattern.test(line) ? [`${path}:${i + 1}`] : [])),
     )
     expect(hits).toEqual([])
+  })
+})
+
+// Rings draw their empty part in the track color too; stroke-border is left to the charts'
+// gridlines, which only separate (decision 0069).
+describe('stroke-border in src/ui', () => {
+  const gridlines = [
+    join('src', 'ui', 'progress', 'IntakeBars.tsx'),
+    join('src', 'ui', 'weight', 'WeightChart.tsx'),
+  ]
+
+  it('appears only in the charts’ gridlines', () => {
+    const users = sources.filter(([, text]) => /\bstroke-border\b/.test(text)).map(([path]) => path)
+    expect(users.sort()).toEqual(gridlines.sort())
   })
 })
 
