@@ -165,15 +165,18 @@ describe('AmountFields', () => {
     expect(screen.getByLabelText(text.servings)).not.toHaveFocus()
   })
 
-  it('shows the error under the row, with the unit choice level with the input', () => {
+  // Decision 0070: the unit choice's equal segments need a row of their own.
+  it('puts the unit choice under the input, and the error under both', () => {
     renderFields({ error: text.error })
     const field = screen.getByLabelText(text.amount('g'))
     expect(field).toHaveAttribute('aria-invalid', 'true')
+    const units = screen.getByRole('group', { name: text.unit })
     const error = screen.getByText(text.error)
-    const row = field.closest('.flex.items-end')
-    expect(row).not.toBeNull()
-    expect(row?.contains(error)).toBe(false)
-    expect(row?.contains(screen.getByRole('group', { name: text.unit }))).toBe(true)
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(field, units)).toBe(true)
+    expect(follows(units, error)).toBe(true)
+    expect(units.contains(field)).toBe(false)
   })
 
   it('shows an error on the field', () => {

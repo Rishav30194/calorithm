@@ -2593,7 +2593,7 @@ contrast.
 
 ## Phase 31 — Shared controls
 
-**Status:** Not started
+**Status:** In progress: PR 1 (`SegmentedControl` as one track, 0.66.0) built
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
@@ -2614,6 +2614,29 @@ contrast.
 - [ ] Each new piece has unit tests for its states, name, and 44-pixel target, and passes
   axe in both themes.
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+**Plan (approved 2026-12-08):** four PRs, from 0.66.0.
+1. `SegmentedControl` as one track (0.66.0, decision 0070).
+2. `SearchField` in the picker, Foods, Recipes, and the ingredient picker (0.67.0, decision
+   0071).
+3. **Add food** and **Add recipe** as a **+** `IconLink` (they open a screen), and the kit's
+   `Disclosure` with a chevron in place of the native triangle, which the picker's sources
+   note moves onto (0.68.0). A test allows `<details>` only in the kit.
+4. `Stepper` (the screen works out each step), `SwitchRow`, and a trailing value on
+   `ListRow` and `LinkRow`, with no version bump since no screen uses them yet. `axe-core`
+   4.14.0 joins as a development dependency to run axe on every kit piece in the unit tests
+   (the user's choice, 2026-12-08); contrast in both themes stays with the token tests,
+   since jsdom can't measure color.
+
+**PR 1 notes:** one outlined track with 2 pixels of padding; only the selected segment is
+filled, as a pill (`--radius-segment`). Segments grow from `basis-0` with their text at least
+`min-w-16`, so they're equal and wrap only once they don't fit; a `basis-20` made Chrome size
+the track from the text and wrap **Eaten** and **Left** at normal text. From the code review:
+the segments have no fixed `min-w-11` (it overrode the text's width, so they squeezed instead
+of wrapping), the fieldset keeps its own minimum, and the large-text test fails when a
+segment's text spills out of it. `layout` replaces the
+track's layout for the weight ranges' grid, and `className` only places the control. The
+amount's unit choice moved under the input, since three equal segments wrapped beside it.
 
 ## Phase 32 — The log screen and moving between days
 

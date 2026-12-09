@@ -96,8 +96,12 @@ const layoutProblems = (page: Page): Promise<string[]> =>
         const rect = element.getBoundingClientRect()
         if (rect.left < left || rect.right > right)
           problems.push(`${name(element)} crosses the edge`)
-        // A table cell's content can spill into the next cell without reaching the edge.
-        if (element.matches('td, th') && element.scrollWidth > element.clientWidth + 1)
+        // A table cell's content can spill into the next cell without reaching the edge, as
+        // can a segment's text into the next segment (decision 0070).
+        if (
+          element.matches('td, th, fieldset label') &&
+          element.scrollWidth > element.clientWidth + 1
+        )
           problems.push(`${name(element)} spills out of its cell`)
       }
       const controls = elements.filter(

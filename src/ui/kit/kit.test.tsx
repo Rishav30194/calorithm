@@ -552,6 +552,105 @@ describe('SegmentedControl', () => {
     if (!label) throw new Error('no label')
     hasTarget(label)
   })
+
+  // Phase 31 (decision 0070): one outlined track with equal segments and a selected pill.
+  // jsdom lays nothing out, so the layout is checked through its classes.
+  const segments = () =>
+    screen.getAllByRole('radio').map((radio) => {
+      const label = radio.closest('label')
+      if (!label) throw new Error('no label')
+      return label
+    })
+
+  it('draws the options as segments of one outlined track', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    const [first, second] = segments()
+    const track = first?.parentElement
+    expect(track).toBe(second?.parentElement)
+    expect(track?.className).toMatch(/\bborder-control\b/)
+    expect(track?.className).toMatch(/\brounded-control\b/)
+    // The segments have no edges of their own.
+    for (const segment of segments()) expect(segment.className).not.toMatch(/\bborder\b/)
+  })
+
+  it('fills only the selected segment, as a pill', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="left"
+        onChange={() => {}}
+      />,
+    )
+    const [eaten, left] = segments()
+    expect(left?.className).toMatch(/\bbg-accent\b/)
+    expect(left?.className).toMatch(/\brounded-segment\b/)
+    expect(eaten?.className).not.toMatch(/\bbg-accent\b/)
+  })
+
+  it('gives the segments equal shares that wrap at large text', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    const [first] = segments()
+    expect(first?.parentElement?.className).toMatch(/\bflex-wrap\b/)
+    for (const segment of segments()) {
+      expect(segment.className).toMatch(/\bgrow\b/)
+      expect(segment.className).toMatch(/\bbasis-0\b/)
+      expect(segment.querySelector('span.min-w-16')).not.toBeNull()
+      // A fixed minimum would replace the text's width as the segment's least width, so the
+      // segments would squeeze under their text instead of wrapping.
+      expect(segment.className).not.toMatch(/\bmin-w-/)
+    }
+  })
+
+  it('takes a grid for the track instead, for many options', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+        layout="grid grid-cols-2"
+      />,
+    )
+    const [first] = segments()
+    expect(first?.parentElement?.className).toMatch(/\bgrid grid-cols-2\b/)
+    expect(first?.className).not.toMatch(/\bbasis-0\b/)
+    expect(first?.className).toMatch(/\bmin-w-11\b/)
+  })
+
+  it('treats an empty layout as none', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+        layout=""
+      />,
+    )
+    const [first] = segments()
+    expect(first?.parentElement?.className).toMatch(/\bflex flex-wrap\b/)
+    expect(first?.className).toMatch(/\bbasis-0\b/)
+  })
 })
 
 // Phase 30: each macro's share of energy in one bar (decision 0068).

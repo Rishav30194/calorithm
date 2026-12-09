@@ -1,6 +1,7 @@
 # 0050. One amount field with a unit choice
 
-- **Status:** Accepted
+- **Status:** Accepted; the unit choice's place beside the field superseded by
+  [0070](0070-segmented-control-as-one-track.md), which puts it under the field
 - **Date:** 2026-12-04
 - **Supersedes:** none
 

@@ -32,8 +32,13 @@ amount step (decision 0031); the user is fine with that.
    iPhone: both themes with **Settings > Accessibility > Display & Text Size > Increase
    Contrast** on and off, on the log, progress, check-in, and weight screens; a loading
    skeleton is mid-gray with it on, by choice. With PR 5, phase 30's scope is all built;
-   mark the phase done after the iPhone check of PRs 1 to 5. **Next session: phase 31
-   (shared controls)**, its plan to confirm with the user before coding. PRs 1 to 4 wait for the user's iPhone check (for
+   mark the phase done after the iPhone check of PRs 1 to 5. **Phase 31 (shared controls)
+   is in progress**, its four-PR plan approved 2026-12-08 (in `docs/phases.md`): PR 1
+   (`SegmentedControl` as one track, 0.66.0, decision 0070) is built on
+   `feature/segmented-control-track`, committed and code-reviewed, not yet pushed. The
+   amount's unit choice moved under the input (0070 supersedes 0050's placement). Next: the
+   user's go-ahead to push, open, and merge PR 1, then PR 2 (`SearchField`, 0.67.0). PR 4
+   adds `axe-core` 4.14.0 as a development dependency (approved). PRs 1 to 4 wait for the user's iPhone check (for
    PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
    before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past
    the protein target, switch to **Left**, and open a food's amount sheet; at large text
@@ -229,7 +234,8 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 - The day summary's share line (decision 0068) sits in a `-my-3` wrapper that cancels the
   card's `gap-3`, so its 44-pixel target keeps the old carbs and fat line's height. Change the
   card's gap, or the kit `Disclosure`'s `min-h-11` or `py-2.5`, and `e2e/log.spec.ts`'s
-  first-screen fit test (phase 25) can fail; it had 10 pixels to spare before PR 4.
+  first-screen fit test (phase 25) can fail; it had 10 pixels to spare before PR 4, and
+  phase 31's segmented track (0.66.0) took about 6 of them.
 - `npm run screenshots` writes its history by the database's UTC date, so runs either side of
   UTC midnight differ in data on the check-in, weight, progress, and log screens; compare
   before and after on the same UTC day.

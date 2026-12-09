@@ -152,7 +152,7 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
   await picker.getByRole('button', { name: new RegExp(`^${chicken}`) }).click()
   await picker.getByLabel('Amount (g)').fill('70')
   await expect(picker.getByRole('status')).toContainText('116 kcal · 21.7 g protein')
-  // One field, its unit chosen beside it (phase 26): the same amount in servings. The label
+  // One field, its unit chosen under it (decision 0070): the same amount in servings. The label
   // is tapped, as a person does; the radio under it is visually hidden.
   await picker
     .getByRole('group', { name: 'Unit' })

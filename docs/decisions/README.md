@@ -69,7 +69,7 @@ change a decision, write a new record that supersedes the old one.
 | [0047](0047-toasts-confirm-errors-stay-inline.md) | Toasts confirm; errors stay inline; no undo | Accepted |
 | [0048](0048-day-menu-is-a-disclosure.md) | The day menu is a disclosure in the header | Accepted |
 | [0049](0049-sheet-is-a-modal-dialog.md) | The sheet is a modal dialog | Accepted |
-| [0050](0050-one-amount-field-with-a-unit-choice.md) | One amount field with a unit choice | Accepted |
+| [0050](0050-one-amount-field-with-a-unit-choice.md) | One amount field with a unit choice | Accepted; the unit choice's place superseded by 0070 |
 | [0051](0051-asking-before-leaving-a-changed-form.md) | Asking before leaving a changed form | Accepted |
 | [0052](0052-settings-as-sections.md) | Settings as sections, each saving its own fields | Accepted |
 | [0053](0053-active-or-archived-and-shorter-list-rows.md) | Active or archived, and shorter list rows | Accepted |
@@ -89,3 +89,4 @@ change a decision, write a new record that supersedes the old one.
 | [0067](0067-protein-as-a-goal.md) | Protein is a goal: met at or past its target, with no band below | Accepted |
 | [0068](0068-energy-split-and-macro-colors.md) | The day's energy split by macro, with carbs and fat recolored to stay apart without full color vision | Accepted |
 | [0069](0069-dark-palette-and-increased-contrast.md) | A softer dark palette on the page's hue, a track token, and colors for increased contrast | Accepted |
+| [0070](0070-segmented-control-as-one-track.md) | The segmented control as one track with equal segments and a selected pill | Accepted |
