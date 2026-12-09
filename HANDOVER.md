@@ -297,6 +297,10 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   passed each time). Local runs now keep a trace of every failure in `test-results/`
   (`playwright.config.ts`); when one recurs, open it with `npx playwright show-trace` and fix
   the cause from it, without weakening what the test asserts. Notes on each follow.
+- `e2e/checkin.spec.ts` "saves targets that the log screen then shows" failed once in a full
+  run (2026-12-08, desktop, at UTC midnight): after the weigh-in the page stayed on Weight,
+  so `markComplete` never found the log day's checkbox. It passed 3 of 3 on its own; the
+  trace was lost to the reruns, so keep it next time.
 - `e2e/weight.spec.ts` "switch without changing stored values" failed once in a full local
   run (2026-11-22) and passed on its own and in later full runs.
 - `e2e/log.spec.ts` "a day is marked complete and stays so after a reload" failed once in a
