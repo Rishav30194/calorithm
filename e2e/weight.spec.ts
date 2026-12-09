@@ -204,13 +204,24 @@ test('weighing in starts from the first screen without scrolling', async ({ page
   await expect(plus(page)).toBeInViewport()
 
   // The card opens the sheet with the weight ready to type; Close saves nothing, and focus
-  // goes back to the card's button.
+  // goes to the header's +, which stays when a save takes the card away.
   await cardButton.click()
   await expect(sheetOf(page).getByLabel('Weight (kg)')).toBeFocused()
   await sheetOf(page).getByLabel('Weight (kg)').fill('80')
+
+  // Browser back can still leave the screen, so a typed weight asks first.
+  await page.evaluate(() => {
+    window.location.hash = '#/log'
+  })
+  await page
+    .getByRole('dialog', { name: 'Leave without saving?' })
+    .getByRole('button', { name: 'Keep editing' })
+    .click()
+  await expect(sheetOf(page).getByLabel('Weight (kg)')).toHaveValue('80')
+
   await sheetOf(page).getByRole('button', { name: 'Close' }).click()
   await expect(sheetOf(page)).toHaveCount(0)
-  await expect(cardButton).toBeFocused()
+  await expect(plus(page)).toBeFocused()
   // Only today's row: the other project's test can list its own weigh-in meanwhile.
   await expect(await row(page, today)).toHaveCount(0)
 

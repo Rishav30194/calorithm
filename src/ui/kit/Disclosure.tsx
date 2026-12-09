@@ -31,3 +31,32 @@ export const Disclosure = ({ summary, size = 'body', children }: Props) => (
     {children}
   </details>
 )
+
+type RowProps = {
+  label: string
+  // The current choice, such as the day; read after the label in the row's name.
+  value: string
+  open: boolean
+  // The id of what the row opens, which the owner shows while open.
+  controls: string
+  onToggle: () => void
+}
+
+// A row that opens something its owner keeps, such as the weigh-in's day field, which must stay
+// open while it holds an error (decision 0081). The label, the value, and a chevron that turns
+// down while open, as the disclosure's (decision 0072). Its name is its text, such as
+// "Day Today"; the space keeps the two apart in it.
+export const DisclosureRow = ({ label, value, open, controls, onToggle }: RowProps) => (
+  <button
+    type="button"
+    aria-expanded={open}
+    aria-controls={open ? controls : undefined}
+    onClick={onToggle}
+    className="flex min-h-11 items-center gap-2 border-y border-divider py-2 text-left"
+  >
+    <span className="flex-1 font-medium">{label}</span> <span className="text-muted">{value}</span>
+    <span className={open ? 'rotate-90 text-muted' : 'text-muted'}>
+      <ChevronRightIcon />
+    </span>
+  </button>
+)

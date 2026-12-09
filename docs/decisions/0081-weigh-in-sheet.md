@@ -20,16 +20,19 @@ own action in the header (decision 0048), and the picker shows how a flow sits i
   goes away once today has a weigh-in, so the trend stays first on most days.
 - **The sheet:** the kit's `Sheet`, titled **Weigh in**. It holds the weight field, focused
   as it opens with the decimal keypad, then a **Day** row showing **Today** or the picked day.
-  The row's chevron turns down while the day field under it is open. Then come the note that
-  a save replaces the day's weigh-in, and **Save**. A save closes the sheet, shows **Saved.**,
-  and opens the saved day's month, as before. A failed save keeps the sheet open with the
-  weight.
+  The row is the kit's `DisclosureRow`, whose chevron turns down while the day field under it
+  is open. Then come the note that a save replaces the day's weigh-in, and **Save**. A save
+  closes the sheet, shows **Saved.**, and opens the saved day's month, as before. A failed
+  save keeps the sheet open with the weight. **Close** and Escape wait while a save runs, so
+  its result always reaches the sheet.
+- **Focus:** the sheet's `Sheet` returns focus to the header's **+**, also when the card opened
+  it, since a save takes the card away.
 - **Save under the fields:** **Save** is part of the form, not in the sheet's footer. The
   iPhone's decimal keypad has no return key and covers the bottom of the screen, so a footer
   button would sit under it.
-- **No leave check:** **Close** and Escape discard a typed weight without asking. The modal
-  sheet covers the tab bar, so the form's leave check (decision 0052) had nothing left to
-  guard, and one number is quick to type again.
+- **Leaving:** **Close** and Escape discard a typed weight without asking, since one number is
+  quick to type again. Browser back can still leave the screen while the sheet is open, so the
+  leave check (decision 0051) still asks before a typed weight is lost that way.
 - **The header slot:** the shell gives the weight screen the header slot the log has, and
   the kit's `IconButton` gains a `plain` look (the accent alone, as the header's `IconLink`)
   for a header action that opens a sheet rather than a page.
@@ -49,7 +52,6 @@ own action in the header (decision 0048), and the picker shows how a flow sits i
 
 - Weighing in is one tap from the first screen, on every phone size: the browser test checks
   that the card and the + are in the viewport on the phone project.
-- The weight screen no longer has a form on the page, so nothing there asks before leaving.
 - Browser tests and the screenshot script weigh in through the sheet
   (`weighInThroughSheet` in `e2e/helpers.ts`).
 - Revisit if the user wants the card on days already weighed in, for example to show

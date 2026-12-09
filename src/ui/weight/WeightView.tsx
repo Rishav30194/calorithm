@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 
 import type { SetWeighInResult } from '@/data/weights'
 import { addDays } from '@/domain/dates'
@@ -171,6 +171,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
   const [editing, setEditing] = useState<WeighIn | null>(null)
   // The weigh-in sheet, with the button that opened it, which gets focus back; null when shut.
   const [weighingFrom, setWeighingFrom] = useState<{ opener: HTMLElement } | null>(null)
+  const plus = useRef<HTMLButtonElement>(null)
   const [range, setRange] = useState<WeightRange>(DEFAULT_RANGE)
   // Months opened or closed by hand; any other month is open only if it's the latest.
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map())
@@ -201,6 +202,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
     <div className="flex flex-col gap-6">
       <HeaderAction>
         <IconButton
+          ref={plus}
           look="plain"
           label={text.add}
           onClick={(event) => setWeighingFrom({ opener: event.currentTarget })}
@@ -220,7 +222,10 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
               <Button
                 variant="primary"
                 compact
-                onClick={(event) => setWeighingFrom({ opener: event.currentTarget })}
+                // A save takes the card away, so focus goes back to the header's + instead.
+                onClick={(event) =>
+                  setWeighingFrom({ opener: plus.current ?? event.currentTarget })
+                }
               >
                 {text.add}
               </Button>

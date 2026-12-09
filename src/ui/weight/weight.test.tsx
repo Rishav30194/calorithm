@@ -1,4 +1,4 @@
-import { fireEvent, render as renderBare, screen, within } from '@testing-library/react'
+import { act, fireEvent, render as renderBare, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -450,6 +450,39 @@ describe('WeightView', () => {
     rerender(view(week))
     expect(screen.queryByRole('heading', { name: text.todayCard.title })).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: text.add })).toHaveLength(1)
+  })
+
+  it('gives focus to the + after a save from the today card, which the save takes away', async () => {
+    const onSave = vi.fn(async (w: WeighIn) => saved(w))
+    const { rerender } = render(view([], {}, onSave))
+    const [plus, cardButton] = screen.getAllByRole('button', { name: text.add })
+    if (!plus || !cardButton) throw new Error('no Weigh in buttons')
+    await userEvent.click(cardButton)
+    await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
+    await userEvent.click(screen.getByRole('button', { name: text.save }))
+    rerender(view([{ date: today, kg: 80 }], {}, onSave))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(plus).toHaveFocus()
+  })
+
+  it('waits for a save to finish before Close closes the sheet', async () => {
+    let finish: (result: SetWeighInResult) => void = () => {}
+    const onSave = vi.fn(
+      () =>
+        new Promise<SetWeighInResult>((resolve) => {
+          finish = resolve
+        }),
+    )
+    renderView(week, { onSave })
+    await openSheet()
+    await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
+    await userEvent.click(screen.getByRole('button', { name: text.save }))
+    await userEvent.click(screen.getByRole('button', { name: text.close }))
+    expect(screen.getByRole('dialog', { name: text.add })).toBeInTheDocument()
+
+    await act(async () => finish(saved({ date: today, kg: 80 })))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(text.saved)
   })
 
   it('closes without saving from Close', async () => {

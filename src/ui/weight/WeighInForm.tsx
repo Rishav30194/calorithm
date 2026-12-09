@@ -7,10 +7,11 @@ import type { WeighIn } from '@/domain/trend'
 import { WEIGHT_KG_MAX, WEIGHT_KG_MIN, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
-import { ChevronRightIcon } from '../kit/icons'
+import { DisclosureRow } from '../kit/Disclosure'
 import { Sheet } from '../kit/Sheet'
 import { TextField } from '../kit/TextField'
 import { useToast } from '../kit/Toast'
+import { useLeaveGuard } from '../leaveGuard'
 import { formatDay } from './days'
 import { parseWeighInForm, type WeighInErrors } from './parse'
 
@@ -55,6 +56,8 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const toast = useToast()
+  // The sheet covers the tab bar, but browser back can still leave the screen.
+  const { guardSave } = useLeaveGuard(weight.trim() !== '')
   const replaces = savedDays.has(day)
   let dayLabel: string = text.day
   if (day === today) dayLabel = text.today
@@ -93,9 +96,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
     setErrors({})
     setBusy(true)
     setFailed(false)
-    const ok = await onSave(parsed.weighIn)
-      .then((result) => result.ok)
-      .catch(() => false)
+    const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok).catch(() => false)
     setBusy(false)
     if (!ok) {
       setFailed(true)
@@ -106,7 +107,16 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
   }
 
   return (
-    <Sheet title={text.add} closeLabel={text.close} onClose={onClose} opener={opener}>
+    // Close and Escape wait for a save to finish, so its result reaches this sheet: a late save
+    // would otherwise close a sheet opened again, or fail without a word.
+    <Sheet
+      title={text.add}
+      closeLabel={text.close}
+      onClose={() => {
+        if (!busy) onClose()
+      }}
+      opener={opener}
+    >
       <form
         ref={form}
         onSubmit={(event) => void submit(event)}
@@ -124,26 +134,17 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
           error={errors.weight ? weightRangeError(unit, locale) : undefined}
           describedBy={replaces ? replacesId : undefined}
         />
-        {/* The day as a row with its value and a chevron that turns down while its field is
-            open, as the kit's disclosures do (decision 0072). Its name is its text, such as
-            "Day Today"; the space keeps the two apart in it. */}
-        <button
-          type="button"
-          aria-expanded={dayOpen}
-          aria-controls={dayOpen ? dayPanelId : undefined}
-          onClick={() => {
+        <DisclosureRow
+          label={text.day}
+          value={dayLabel}
+          open={dayOpen}
+          controls={dayPanelId}
+          onToggle={() => {
             // A closed field hides its error, which would otherwise come back on reopening.
             if (dayOpen) clearDayError()
             setDayOpen(!dayOpen)
           }}
-          className="flex min-h-11 items-center gap-2 border-y border-divider py-2 text-left"
-        >
-          <span className="flex-1 font-medium">{text.day}</span>{' '}
-          <span className="text-muted">{dayLabel}</span>
-          <span className={dayOpen ? 'rotate-90 text-muted' : 'text-muted'}>
-            <ChevronRightIcon />
-          </span>
-        </button>
+        />
         {dayOpen && (
           <div id={dayPanelId} ref={dayPanel}>
             <TextField
