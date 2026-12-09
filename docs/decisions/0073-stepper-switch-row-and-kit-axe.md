@@ -17,7 +17,8 @@ browser tests, on whole screens, so a kit piece was checked only once a screen u
 - **`Stepper`:** a label, then − field + in one row, with the hint and error as in
   `TextField`. The field is a decimal input; − and + are 44-pixel `IconButton`s named by the
   screen. The screen works out each step and says when a button is at its end, so the kit
-  holds no arithmetic. No live region repeats the value after each tap. At large text (under
+  holds no arithmetic. A button at its end is `aria-disabled` and ignores taps but keeps
+  focus (`keepFocus`), since a disabled button would drop the keyboard's focus to the page. No live region repeats the value after each tap. At large text (under
   16rem wide), the field takes its own row with − and + under it (decision 0061).
 - **`SwitchRow`:** a `<label>` row at least 56 pixels tall, with a title, an optional detail,
   and a switch at its end; a tap anywhere on the row toggles it. The switch is a real
@@ -26,9 +27,10 @@ browser tests, on whole screens, so a kit piece was checked only once a screen u
   A drawn track beside it shows the state and focus: on is a teal track with the knob on the
   right; off is an outlined track (`border-control`) with a muted knob on the left.
 - **Row values:** `ListRow` and `LinkRow` take a `value`, in muted text at the row's end
-  (before `LinkRow`'s chevron), and read as part of the row's name.
+  (before `LinkRow`'s chevron), at most half the row, and read last in the row's name.
 - **Axe in the unit tests:** `axe-core` 4.14.1 is a development dependency, the version
-  `@axe-core/playwright` already installed, so there's one copy. `src/test/axe.ts` runs the
+  `@axe-core/playwright` already installed, so there's one copy (the user's choice,
+  2026-12-08, over the 4.14.0 first planned). `src/test/axe.ts` runs the
   same WCAG tags as the browser tests, with color contrast off, since jsdom computes no colors.
   `src/ui/kit/axe.test.tsx` runs it on every kit piece in its main states, and checks that it
   fails on an unnamed button.

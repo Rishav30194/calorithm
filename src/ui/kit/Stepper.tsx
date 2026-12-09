@@ -46,6 +46,7 @@ export const Stepper = ({ label, value, onChange, decrement, increment, hint, er
           label={decrement.label}
           onClick={() => decrement.onClick()}
           disabled={decrement.disabled ?? false}
+          keepFocus
         >
           <MinusIcon />
         </IconButton>
@@ -65,6 +66,7 @@ export const Stepper = ({ label, value, onChange, decrement, increment, hint, er
             label={increment.label}
             onClick={() => increment.onClick()}
             disabled={increment.disabled ?? false}
+            keepFocus
           >
             <PlusIcon />
           </IconButton>

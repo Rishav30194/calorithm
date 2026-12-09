@@ -118,6 +118,23 @@ describe('IconButton', () => {
     await userEvent.click(button)
     expect(onClick).toHaveBeenCalledOnce()
   })
+
+  // Phase 31: off but focusable, for a stepper's button at its end (decision 0073).
+  it('stays focusable when disabled with keepFocus, and ignores taps', async () => {
+    const onClick = vi.fn()
+    render(
+      <IconButton label="Fewer servings" onClick={onClick} disabled keepFocus>
+        <PlusIcon />
+      </IconButton>,
+    )
+    const button = screen.getByRole('button', { name: 'Fewer servings' })
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    button.focus()
+    expect(button).toHaveFocus()
+    await userEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+  })
 })
 
 describe('IconLink', () => {
@@ -630,12 +647,29 @@ describe('Stepper', () => {
     const more = screen.getByRole('button', { name: 'More servings' })
     await userEvent.click(fewer)
     expect(field).toHaveValue('0')
-    expect(fewer).toBeDisabled()
+    // At its end a button is off but keeps focus, and a tap does nothing.
+    expect(fewer).toHaveAttribute('aria-disabled', 'true')
+    expect(fewer).toHaveFocus()
+    await userEvent.click(fewer)
+    expect(field).toHaveValue('0')
     await userEvent.click(more)
     await userEvent.click(more)
     await userEvent.click(more)
     expect(field).toHaveValue('3')
-    expect(more).toBeDisabled()
+    expect(more).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(more)
+    expect(field).toHaveValue('3')
+  })
+
+  it('keeps the keyboard on a step button as it reaches its end', async () => {
+    const user = userEvent.setup()
+    render(<Steps start="1" />)
+    const fewer = screen.getByRole('button', { name: 'Fewer servings' })
+    fewer.focus()
+    await user.keyboard(' ')
+    expect(screen.getByRole('textbox', { name: 'Servings' })).toHaveValue('0')
+    expect(fewer).toHaveFocus()
+    expect(fewer).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('reports what is typed', async () => {

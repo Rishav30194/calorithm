@@ -2661,7 +2661,9 @@ the chevron is a path too.
 
 **PR 4 notes:** `Stepper` puts − and + (`IconButton`s named by the screen) either side of a
 decimal field, and at large text (under 16rem) the field takes its own row, since at 200
-percent text it was cut to about 88 pixels. `SwitchRow` is a `<label>` row around a hidden
+percent text it was cut to about 88 pixels. From the code review: a step button at its end
+is `aria-disabled` and keeps focus (`IconButton`'s `keepFocus`), since a disabled button
+dropped a keyboard user's focus to the page, and a row's value takes at most half the row. `SwitchRow` is a `<label>` row around a hidden
 checkbox with `role="switch"`, named by its title through `aria-labelledby`: its first test
 found the label around the row adding the detail to the name. Biome's `useAriaPropsForRole`
 asks for `aria-checked` on the switch; a native checkbox supplies it, so the rule is ignored

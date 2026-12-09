@@ -5,7 +5,7 @@ import { ChevronRightIcon } from './icons'
 type Props = {
   title: string
   detail?: ReactNode
-  // A short value at the row's end, such as the current choice; read with the title.
+  // A short value at the row's end, such as the current choice; read last in the row's name.
   value?: ReactNode
   onClick: () => void
   // A control beside the row, such as an add button; kept outside the row's own button.
@@ -27,11 +27,12 @@ export const ListRow = ({ title, detail, value, onClick, trailing, disabled = fa
         <span className="font-medium">{title}</span>
         {detail !== undefined && <span className="text-caption text-muted">{detail}</span>}
       </span>
-      {/* The space keeps the title and value apart in the button's name. */}
+      {/* The space keeps the title and value apart in the button's name. The value takes at
+          most half the row, so it can't squeeze the title. */}
       {value !== undefined && (
         <>
           {' '}
-          <span className="shrink-0 text-muted">{value}</span>
+          <span className="max-w-1/2 text-right text-muted wrap-anywhere">{value}</span>
         </>
       )}
     </button>
@@ -52,7 +53,7 @@ export const LinkRow = ({
 }: {
   title: string
   detail?: ReactNode
-  // A short value before the chevron, such as the current choice; read with the title.
+  // A short value before the chevron, such as the current choice; read last in the link's name.
   value?: ReactNode
   href: string
   oneLine?: boolean
@@ -71,11 +72,11 @@ export const LinkRow = ({
           </span>
         )}
       </span>
-      {/* The space keeps the title and value apart in the link's name. */}
+      {/* The space keeps the title and value apart in the link's name; at most half the row. */}
       {value !== undefined && (
         <>
           {' '}
-          <span className="shrink-0 text-muted">{value}</span>
+          <span className="max-w-1/2 text-right text-muted wrap-anywhere">{value}</span>
         </>
       )}
       <span className="text-muted">

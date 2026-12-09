@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { expectNoAxeViolations } from '@/test/axe'
 
@@ -252,6 +252,10 @@ const ShowToast = () => {
 }
 
 describe('axe on the kit', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   // The helper fails on a real violation, so a pass below means something.
   it('fails on a button with no name', async () => {
     const { container } = render(
@@ -304,11 +308,17 @@ describe('axe on the kit', () => {
     act(() => {
       vi.advanceTimersByTime(SKELETON_DELAY_MS)
     })
+    // axe waits on real timers.
     vi.useRealTimers()
     await expectNoAxeViolations(container)
   })
 
   describe('in an open sheet', () => {
+    const { showModal, close } = HTMLDialogElement.prototype
+    afterAll(() => {
+      HTMLDialogElement.prototype.showModal = showModal
+      HTMLDialogElement.prototype.close = close
+    })
     beforeAll(() => {
       HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
         this.open = true
