@@ -47,10 +47,14 @@ amount step (decision 0031); the user is fine with that.
    (2026-12-08, tag `v0.68.0`, #159), waiting for the user's iPhone check. To check it on the iPhone: the
    **+** on Foods and Recipes, and **Sources** in the picker, **How this was worked out** on
    the check-in, **Show each day** on Progress, and the day summary's share line, each
-   opening and closing with its chevron, in both themes and at large text. **Next session:
-   phase 31, PR 4** (the new pieces; `axe-core` 4.14.0 as a
-   development dependency, approved). PRs 1 to 4 wait for the user's iPhone check (for
-   PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
+   opening and closing with its chevron, in both themes and at large text. **Phase 31, PR 4
+   (`Stepper`, `SwitchRow`, row values, and axe on every kit piece in the unit tests;
+   decision 0073; `axe-core` 4.14.1 as a development dependency) is built** on
+   `feature/stepper-switch-row-values`, waiting for the user's approval to push and open the
+   PR; no version bump, since no screen uses the pieces yet. With it, phase 31's scope is all
+   built; mark the phase done after the iPhone check of PRs 1 to 3. **Next: phase 32** (the
+   log screen and moving between days), which uses `SwitchRow` for **Day complete**. Phase 30's PRs 1 to 4 wait for the user's iPhone check (for
+   its PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
    before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past
    the protein target, switch to **Left**, and open a food's amount sheet; at large text
    "Target met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07)

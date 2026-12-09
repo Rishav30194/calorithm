@@ -2597,7 +2597,8 @@ contrast.
 2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071,
 #157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 (header **+** and the
 chevron disclosure, 0.68.0, decision 0072, #159) deployed 2026-12-08, waiting for the user's
-iPhone check; PR 4 next
+iPhone check; PR 4 (`Stepper`, `SwitchRow`, row values, and axe on the kit, decision 0073)
+built, so the scope is all built
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
@@ -2657,6 +2658,18 @@ inside an open one doesn't turn with it; the picker's browser test checks the tu
 instead of teal. A theme test fails on `<details` or `<summary` outside the kit. The progress
 test that counted every `<path>` to prove no chart lines now counts only the chart's, since
 the chevron is a path too.
+
+**PR 4 notes:** `Stepper` puts − and + (`IconButton`s named by the screen) either side of a
+decimal field, and at large text (under 16rem) the field takes its own row, since at 200
+percent text it was cut to about 88 pixels. `SwitchRow` is a `<label>` row around a hidden
+checkbox with `role="switch"`, named by its title through `aria-labelledby`: its first test
+found the label around the row adding the detail to the name. Biome's `useAriaPropsForRole`
+asks for `aria-checked` on the switch; a native checkbox supplies it, so the rule is ignored
+there with that reason. `ListRow` and `LinkRow` take a `value`. `axe-core` 4.14.1 (the copy
+`@axe-core/playwright` already installed) runs on every kit piece in
+`src/ui/kit/axe.test.tsx` and found no violations in the existing pieces. No screen uses the
+new pieces yet, so there's no version bump; they were checked by mounting them on Settings in
+a local build, not committed, in both themes and at 200 percent text.
 
 ## Phase 32 — The log screen and moving between days
 
