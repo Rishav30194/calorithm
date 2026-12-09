@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
 
 type Props = {
   // The button's accessible name; the icon itself is hidden from screen readers.
@@ -9,25 +9,37 @@ type Props = {
   // Disabled but still focusable, for a button that turns off as it's used, such as a
   // stepper's − at its end: a disabled button would drop the keyboard's focus to the page.
   keepFocus?: boolean
+  // outlined: the default. tonal: filled with the accent tint and drawn in the accent, for
+  // the one action a card leads with, such as a meal's + (decision 0076).
+  look?: 'outlined' | 'tonal'
+  ref?: Ref<HTMLButtonElement>
 }
 
-// A round, outlined, 44-pixel button holding one icon.
+const lookClass = {
+  outlined: 'border border-control',
+  tonal: 'bg-accent-tint text-accent',
+} as const
+
+// A round 44-pixel button holding one icon.
 export const IconButton = ({
   label,
   onClick,
   children,
   disabled = false,
   keepFocus = false,
+  look = 'outlined',
+  ref,
 }: Props) => {
   const soft = disabled && keepFocus
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={label}
       onClick={soft ? undefined : onClick}
       disabled={disabled && !keepFocus}
       aria-disabled={soft ? true : undefined}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full border border-control disabled:opacity-60 aria-disabled:opacity-60"
+      className={`flex size-11 shrink-0 items-center justify-center rounded-full ${lookClass[look]} disabled:opacity-60 aria-disabled:opacity-60`}
     >
       {children}
     </button>

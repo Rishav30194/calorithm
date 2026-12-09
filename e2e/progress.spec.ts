@@ -144,7 +144,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
       await page.goto('./#/log')
-      await page.getByRole('checkbox', { name: /^I logged everything/ }).check()
+      // A switch since phase 32, its checkbox visually hidden: a tap on its title turns it on,
+      // and it's enabled again once stored.
+      const completeSwitch = page.getByRole('switch', { name: /^I logged everything/ })
+      await page.getByText('I logged everything I ate this day', { exact: true }).click()
+      await expect(completeSwitch).toBeChecked()
+      await expect(completeSwitch).toBeEnabled()
       await page.goto('./#/progress')
 
       await expect(weighIns).toContainText('1 of 7 this week · 1 of the last 30 days')

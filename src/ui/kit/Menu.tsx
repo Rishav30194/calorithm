@@ -19,6 +19,9 @@ type Props = {
   label: string
   // MenuButton and MenuLink choices.
   children: ReactNode
+  // accent: the default, as a screen's own menu. neutral: muted, beside a card's tonal action
+  // such as a meal's +, so that action is the one in teal (decision 0076).
+  tone?: 'accent' | 'neutral'
 }
 
 type Place = { top: number; right: number } | { bottom: number; right: number }
@@ -41,7 +44,7 @@ const placeBy = (button: HTMLElement | null, panelHeight: number): Place | null 
 // not an ARIA menu: the choices are ordinary buttons and links reached with Tab, so no
 // arrow-key handling is promised. Escape, a tap outside, focus leaving, its own button, or a
 // choice closes it; Escape and a choice put focus back on the button.
-export const Menu = ({ label, children }: Props) => {
+export const Menu = ({ label, children, tone = 'accent' }: Props) => {
   // Where the panel sits in the viewport, measured from the button when it opens; null while
   // closed.
   const [place, setPlace] = useState<Place | null>(null)
@@ -115,7 +118,8 @@ export const Menu = ({ label, children }: Props) => {
         // Above the layer only while open: closed, it would also sit above the bottom
         // navigation as the page scrolls under it.
         className={[
-          'flex size-11 shrink-0 items-center justify-center rounded-control text-accent',
+          'flex size-11 shrink-0 items-center justify-center rounded-control',
+          tone === 'accent' ? 'text-accent' : 'text-muted',
           open && 'relative z-20',
         ]
           .filter(Boolean)

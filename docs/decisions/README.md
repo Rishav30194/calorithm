@@ -95,3 +95,4 @@ change a decision, write a new record that supersedes the old one.
 | [0073](0073-stepper-switch-row-and-kit-axe.md) | A stepper, a switch row, row values, and axe on the kit in the unit tests | Accepted |
 | [0074](0074-day-title-opens-the-date-picker.md) | The log's day title opens the date picker, and a Today pill returns from any day | Accepted |
 | [0075](0075-week-strip-dots-and-rings.md) | The week strip: a dot under each logged day, and a ring only where there's a target | Accepted |
+| [0076](0076-meal-cards-tonal-add-and-day-complete-switch.md) | Meal cards lead with a tonal +, and Day complete is a switch | Accepted |
