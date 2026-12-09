@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
 import { Choice, ChoiceGroup } from './ChoiceGroup'
-import { Disclosure } from './Disclosure'
+import { Disclosure, DisclosureRow } from './Disclosure'
 import { EmptyState } from './EmptyState'
 import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
@@ -514,6 +514,26 @@ describe('Card', () => {
       </Card>,
     )
     expect(screen.getByRole('complementary', { name: 'Your data' })).toHaveClass('bg-surface')
+  })
+})
+
+// Phase 34 (decision 0081): a row whose owner keeps what it opens, such as the weigh-in's day.
+describe('DisclosureRow', () => {
+  it('is named by its label and value, and says whether it is open', async () => {
+    const onToggle = vi.fn()
+    const { rerender } = render(
+      <DisclosureRow label="Day" value="Today" open={false} controls="day" onToggle={onToggle} />,
+    )
+    const row = screen.getByRole('button', { name: 'Day Today' })
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+    expect(row).not.toHaveAttribute('aria-controls')
+    expect(row).toHaveClass('min-h-11')
+    await userEvent.setup().click(row)
+    expect(onToggle).toHaveBeenCalledOnce()
+
+    rerender(<DisclosureRow label="Day" value="Today" open controls="day" onToggle={onToggle} />)
+    expect(row).toHaveAttribute('aria-expanded', 'true')
+    expect(row).toHaveAttribute('aria-controls', 'day')
   })
 })
 

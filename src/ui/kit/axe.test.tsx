@@ -8,7 +8,7 @@ import { expectNoAxeViolations } from '@/test/axe'
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
 import { Choice, ChoiceGroup } from './ChoiceGroup'
-import { Disclosure } from './Disclosure'
+import { Disclosure, DisclosureRow } from './Disclosure'
 import { EmptyState } from './EmptyState'
 import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
@@ -63,6 +63,9 @@ const pieces: [string, () => ReactNode][] = [
         <IconButton label="Add to Dinner" onClick={noop} look="tonal">
           <PlusIcon />
         </IconButton>
+        <IconButton label="Weigh in" onClick={noop} look="plain">
+          <PlusIcon />
+        </IconButton>
         <IconLink href="#/log/foods/new" label="Add food">
           <PlusIcon />
         </IconLink>
@@ -104,6 +107,10 @@ const pieces: [string, () => ReactNode][] = [
         <p>Detail</p>
       </Disclosure>
     ),
+  ],
+  [
+    'a disclosure row',
+    () => <DisclosureRow label="Day" value="Today" open={false} controls="day" onToggle={noop} />,
   ],
   ['an empty state', () => <EmptyState message="Nothing logged yet." />],
   [

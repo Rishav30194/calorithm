@@ -479,10 +479,14 @@ export const strings = {
 
   weight: {
     add: 'Weigh in',
+    close: 'Close',
+    // Phase 34: at the top of the screen while today has no weigh-in.
+    todayCard: {
+      title: 'Today’s weigh-in',
+      detail: 'Not weighed in yet today.',
+    },
     day: 'Day',
     today: 'Today',
-    // The day button shows only the day; its name says what it sets.
-    dayButton: (day: string) => `Day: ${day}`,
     weight: (unit: string) => `Weight (${unit})`,
     save: 'Save',
     saved: 'Saved.',

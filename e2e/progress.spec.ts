@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { clearDaysOf } from './database'
-import { expectNoAxeViolations, seedUser, signIn } from './helpers'
+import { expectNoAxeViolations, seedUser, signIn, weighInThroughSheet } from './helpers'
 
 // The local database keeps rows between runs, and the phone and desktop projects share the
 // seed user. Each test gets its own past Wednesday, apart for each project, and clears the 35
@@ -137,12 +137,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(weighIns.getByRole('cell')).toHaveCount(35)
 
       await page.goto('./#/weight')
-      // The day field opens from the day button beside Save.
-      await page.getByRole('button', { name: /^Day: / }).click()
-      await page.getByLabel('Day', { exact: true }).fill(today)
-      await page.getByLabel(/^Weight \((kg|lb)\)$/).fill('80')
-      await page.getByRole('button', { name: 'Save' }).click()
-      await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
+      await weighInThroughSheet(page, today, '80')
       await page.goto('./#/log')
       // A switch since phase 32, its checkbox visually hidden: a tap on its title turns it on,
       // and it's enabled again once stored.

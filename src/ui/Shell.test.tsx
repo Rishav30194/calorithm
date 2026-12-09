@@ -275,6 +275,25 @@ describe('Shell header', () => {
     ).toBeInTheDocument()
   })
 
+  // Phase 34 (decision 0081): the weight screen's + opens its own sheet.
+  it('gives the weight screen a header slot', () => {
+    window.location.hash = '#/weight'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        weightScreen={
+          <HeaderAction>
+            <button type="button">Weigh in</button>
+          </HeaderAction>
+        }
+      />,
+    )
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Weigh in' }),
+    ).toBeInTheDocument()
+  })
+
   // Phase 32 (decision 0078): the food screens belong to Settings.
   it.each(['#/log/foods', '#/log/recipes/new'])(
     'marks Settings as the current tab at %s',

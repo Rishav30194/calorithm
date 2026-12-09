@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { checkinUser, expectNoAxeViolations, signInAs } from './helpers'
+import { checkinUser, expectNoAxeViolations, signInAs, weighInThroughSheet } from './helpers'
 
 // Check-ins can't be deleted, and the local database keeps them between runs, so each test
 // moves the clock 7 days past the latest stored check-in: a check-in is then always due.
@@ -81,12 +81,7 @@ const fillProfile = async (page: Page) => {
 
 const weighIn = async (page: Page, day: string) => {
   await page.goto('./#/weight')
-  // The day field opens from the day button beside Save.
-  await page.getByRole('button', { name: /^Day: / }).click()
-  await page.getByLabel('Day', { exact: true }).fill(day)
-  await page.getByLabel('Weight (kg)').fill('80')
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
+  await weighInThroughSheet(page, day, '80')
 }
 
 const markComplete = async (page: Page, day: string) => {

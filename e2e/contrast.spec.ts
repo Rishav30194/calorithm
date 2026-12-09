@@ -24,7 +24,7 @@ const screens = [
   ['./#/log', 'Today', undefined],
   ['./#/progress', 'This week', 2],
   ['./#/checkin', 'Weekly check-in', undefined],
-  ['./#/weight', 'Weigh in', 2],
+  ['./#/weight', 'Weight', 1],
 ] as const
 
 for (const colorScheme of ['light', 'dark'] as const) {

@@ -10,14 +10,16 @@ type Props = {
   // stepper's − at its end: a disabled button would drop the keyboard's focus to the page.
   keepFocus?: boolean
   // outlined: the default. tonal: filled with the accent tint and drawn in the accent, for
-  // the one action a card leads with, such as a meal's + (decision 0076).
-  look?: 'outlined' | 'tonal'
+  // the one action a card leads with, such as a meal's + (decision 0076). plain: the accent
+  // alone, as the header's IconLink, for a screen's header action that opens a sheet.
+  look?: 'outlined' | 'tonal' | 'plain'
   ref?: Ref<HTMLButtonElement>
 }
 
 const lookClass = {
   outlined: 'border border-control',
   tonal: 'bg-accent-tint text-accent',
+  plain: 'text-accent',
 } as const
 
 // A round 44-pixel button holding one icon.

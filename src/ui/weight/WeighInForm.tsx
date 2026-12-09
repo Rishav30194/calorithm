@@ -7,6 +7,8 @@ import type { WeighIn } from '@/domain/trend'
 import { WEIGHT_KG_MAX, WEIGHT_KG_MIN, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 import { Button } from '../kit/Button'
+import { DisclosureRow } from '../kit/Disclosure'
+import { Sheet } from '../kit/Sheet'
 import { TextField } from '../kit/TextField'
 import { useToast } from '../kit/Toast'
 import { useLeaveGuard } from '../leaveGuard'
@@ -20,6 +22,10 @@ type Props = {
   // Days that already have a weigh-in, so the form can say a save replaces it.
   savedDays: ReadonlySet<string>
   onSave: (weighIn: WeighIn) => Promise<SetWeighInResult>
+  // After a save, and from Close or Escape.
+  onClose: () => void
+  // The button that opened the sheet, which gets focus back.
+  opener: HTMLElement | null
 }
 
 export const weightRangeError = (unit: WeightUnit, locale: string): string =>
@@ -30,26 +36,29 @@ export const weightRangeError = (unit: WeightUnit, locale: string): string =>
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-// One row: the weight, the day (today unless changed, its field one tap away), and Save
-// (phase 27, decision 0054).
-export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) => {
+// The weigh-in as a sheet (phase 34, decision 0081): the weight, the day (today unless
+// changed, its field one tap away), and Save, which closes it. Save sits right under the
+// fields, not in the sheet's footer, since the iPhone's decimal keypad has no return key and
+// covers the bottom of the screen.
+export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, opener }: Props) => {
   const text = strings.weight
   const id = useId()
   const dayPanelId = `${id}-day`
   const replacesId = `${id}-replaces`
-  const weightErrorId = `${id}-weight-error`
   // Null until a day is picked, so the field follows today across midnight.
   const [picked, setPicked] = useState<string | null>(null)
   const day = picked ?? today
   const [dayOpen, setDayOpen] = useState(false)
   const dayPanel = useRef<HTMLDivElement>(null)
+  const form = useRef<HTMLFormElement>(null)
   const [weight, setWeight] = useState('')
   const [errors, setErrors] = useState<WeighInErrors>({})
-  const [status, setStatus] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const toast = useToast()
+  // The sheet covers the tab bar, but browser back can still leave the screen.
   const { guardSave } = useLeaveGuard(weight.trim() !== '')
-  // Right after a save the day is in savedDays, but the hint is about the next save.
-  const replaces = savedDays.has(day) && status !== 'saved'
+  const replaces = savedDays.has(day)
   let dayLabel: string = text.day
   if (day === today) dayLabel = text.today
   else if (DAY.test(day)) dayLabel = formatDay(day, locale)
@@ -63,8 +72,14 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
     setErrors({})
   }, [unit])
 
-  // The field opens below the row, where the tab bar can cover it, so it scrolls into view
-  // above the bar (its scroll margin). jsdom has no scrollIntoView.
+  // The weight field takes focus as the sheet opens. The sheet opens its dialog in its own
+  // effect, which runs before this one; React's autoFocus runs earlier still, while the dialog
+  // is shut, and a shut dialog's fields can't take focus.
+  useEffect(() => {
+    form.current?.querySelector('input')?.focus()
+  }, [])
+
+  // The keypad can cover the field as it opens; jsdom has no scrollIntoView.
   useEffect(() => {
     if (dayOpen) dayPanel.current?.scrollIntoView?.({ block: 'nearest' })
   }, [dayOpen])
@@ -76,80 +91,62 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
       setErrors(parsed.errors)
       // A day error shows in the day field, so it opens.
       if (parsed.errors.day) setDayOpen(true)
-      setStatus('idle')
       return
     }
     setErrors({})
-    setStatus('busy')
-    try {
-      const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok, {
-        staysShown: true,
-      })
-      setStatus(ok ? 'saved' : 'failed')
-      if (ok) {
-        toast.show(text.saved)
-        setWeight('')
-      }
-    } catch {
-      setStatus('failed')
+    setBusy(true)
+    setFailed(false)
+    const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok).catch(() => false)
+    setBusy(false)
+    if (!ok) {
+      setFailed(true)
+      return
     }
+    toast.show(text.saved)
+    onClose()
   }
 
-  const weightDescribedBy = [replaces ? replacesId : null, errors.weight ? weightErrorId : null]
-    .filter(Boolean)
-    .join(' ')
-
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-2">
-      <h2 id={`${id}-title`} className="text-heading font-semibold">
-        {text.add}
-      </h2>
-      <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-2">
-        {/* The weight field's label, hint, input, and error rows, with the buttons beside its
-            input. Its error shows under the whole row instead, where it has room. Below 16rem,
-            at large text, the input takes the whole width and the buttons share the next row
-            (decision 0062). */}
-        <div className="@container">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1 @max-[16rem]:grid-cols-2 @max-[16rem]:[&>:first-child]:col-span-2">
-            <TextField
-              inRow
-              label={text.weight(unit)}
-              value={weight}
-              onChange={(value) => {
-                setWeight(value)
-                setStatus('idle')
-              }}
-              inputMode="decimal"
-              invalid={errors.weight === true}
-              describedBy={weightDescribedBy || undefined}
-            />
-            <Button
-              compact
-              aria-label={text.dayButton(dayLabel)}
-              aria-expanded={dayOpen}
-              aria-controls={dayOpen ? dayPanelId : undefined}
-              onClick={() => {
-                // A closed field hides its error, which would otherwise come back on reopening.
-                if (dayOpen) clearDayError()
-                setDayOpen(!dayOpen)
-              }}
-              className="col-start-2 row-start-3 @max-[16rem]:col-start-1 @max-[16rem]:row-start-5"
-            >
-              {dayLabel}
-            </Button>
-            <Button
-              type="submit"
-              compact
-              disabled={status === 'busy'}
-              variant="primary"
-              className="col-start-3 row-start-3 @max-[16rem]:col-start-2 @max-[16rem]:row-start-5"
-            >
-              {text.save}
-            </Button>
-          </div>
-        </div>
+    // Close and Escape wait for a save to finish, so its result reaches this sheet: a late save
+    // would otherwise close a sheet opened again, or fail without a word.
+    <Sheet
+      title={text.add}
+      closeLabel={text.close}
+      onClose={() => {
+        if (!busy) onClose()
+      }}
+      opener={opener}
+    >
+      <form
+        ref={form}
+        onSubmit={(event) => void submit(event)}
+        noValidate
+        className="flex flex-col gap-3"
+      >
+        <TextField
+          label={text.weight(unit)}
+          value={weight}
+          onChange={(value) => {
+            setWeight(value)
+            setFailed(false)
+          }}
+          inputMode="decimal"
+          error={errors.weight ? weightRangeError(unit, locale) : undefined}
+          describedBy={replaces ? replacesId : undefined}
+        />
+        <DisclosureRow
+          label={text.day}
+          value={dayLabel}
+          open={dayOpen}
+          controls={dayPanelId}
+          onToggle={() => {
+            // A closed field hides its error, which would otherwise come back on reopening.
+            if (dayOpen) clearDayError()
+            setDayOpen(!dayOpen)
+          }}
+        />
         {dayOpen && (
-          <div id={dayPanelId} ref={dayPanel} className="scroll-mb-24">
+          <div id={dayPanelId} ref={dayPanel}>
             <TextField
               label={text.day}
               type="date"
@@ -159,7 +156,6 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
               onChange={(value) => {
                 setPicked(value)
                 clearDayError()
-                setStatus('idle')
               }}
               error={errors.day ? text.errors.day : undefined}
               describedBy={replaces ? replacesId : undefined}
@@ -171,17 +167,15 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave }: Props) =
             {text.replaces}
           </p>
         )}
-        {errors.weight && (
-          <p id={weightErrorId} className="text-caption text-danger">
-            {weightRangeError(unit, locale)}
-          </p>
-        )}
-        {status === 'failed' && (
+        {failed && (
           <p role="alert" className="text-danger">
             {text.failed}
           </p>
         )}
+        <Button type="submit" disabled={busy} variant="primary">
+          {text.save}
+        </Button>
       </form>
-    </section>
+    </Sheet>
   )
 }

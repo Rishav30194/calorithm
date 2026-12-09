@@ -2809,11 +2809,8 @@ carried to Foods (both in decision 0078's consequences, left for the iPhone chec
 
 ## Phase 33 — Adding food
 
-**Status:** In progress. PR 1 (the picker's title switches the meal, 0.74.0, decision 0079,
-#172) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (a stepper on the
-amount, 0.75.0, decision 0080, #173) deployed 2026-12-09 and passed the user's iPhone check
-that day. PR 3 (quick add's paired fields, 0.76.0, #175) deployed 2026-12-09; the user's iPhone
-check is next.
+**Status:** Done (2026-12-09): deployed in 0.74.0 to 0.76.0 (#172, #173, and #175), and each
+PR passed the user's iPhone check that day. Decisions 0079 and 0080.
 
 **Goal:** fewer steps from opening the picker to a logged amount.
 
@@ -2829,7 +2826,7 @@ check is next.
   2026-12-09).
 - [x] An amount can change in steps without the keyboard (PR 2, checked on the user's iPhone
   2026-12-09).
-- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+- [x] `npm run check:full` passes, and the user's iPhone check passes (0.76.0, 2026-12-09).
 
 **Plan (approved 2026-12-09):** three PRs, one after another, from 0.73.0.
 1. **The picker's title switches the meal** (0.74.0, decision 0079): the kit's `Menu` as the
@@ -2894,7 +2891,8 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 
 ## Phase 34 — Weight
 
-**Status:** Not started
+**Status:** In progress. Plan approved 2026-12-09. PR 1 (the weigh-in sheet, 0.77.0, decision
+0081) built 2026-12-09; its PR and the user's iPhone check are next.
 
 **Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
 
@@ -2907,8 +2905,46 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 - **Weigh-ins by month:** list rows with a chevron, in place of underlined dates.
 
 **Acceptance criteria:**
-- [ ] Weighing in starts from the first screen without scrolling.
+- [ ] Weighing in starts from the first screen without scrolling (PR 1; the browser test
+  passes on both projects, the user's iPhone check is next).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+**Plan (approved 2026-12-09):** three PRs, one after another, from 0.76.0. The scope's range
+item was already met: the ranges have used the one-track `SegmentedControl` since phase 31.
+1. **The weigh-in sheet** (0.77.0, decision 0081): a header **+** and a "Today's weigh-in"
+   card while today has none open a kit `Sheet` with the weight, a day row, and **Save**; the
+   inline form leaves the page.
+2. **Weigh-ins as list rows, and editing in the same sheet** (0.78.0, decision 0082): each
+   month's table becomes rows (day, weight, trend, chevron); a row opens the sheet in edit
+   mode with **Remove**, and the edit dialog (`EditWeighIn`, on `Modal`) is deleted. Approved
+   by the user as an addition to the written scope.
+3. **The chart's readout on one line** (0.79.0, no decision record): "Wed, Dec 9 · 77 kg ·
+   trend 77.8 kg" on screen, the full sentence for screen readers; a browser test checks one
+   line at 360 pixels in kg and lb, dropping the weekday if lb doesn't fit.
+
+**PR 1 notes:** the shell gives the weight route the header slot the log has, and
+`WeightView` puts an `IconButton` with the new `plain` look (the accent alone, like
+`IconLink`) in it through `HeaderAction`. The card is a kit `Card` with a `CardHeader` and a
+primary **Weigh in**; the + and the card's button share that name, so unit tests take the
+first (the +) and browser tests look in the `banner`. `WeighInForm` now renders the `Sheet`:
+the weight field, the kit's new `DisclosureRow` for the day (named by its text, "Day Today",
+since axe's label-content-name-mismatch refused an `aria-label` of "Day: Today"), the
+replaces note, the failed alert, and **Save** right under them, not in the footer, since the
+iPhone's decimal keypad has no return key and covers the bottom. React's `autoFocus` runs
+while the sheet's dialog is still shut, so the form focuses its field in its own effect, which
+runs after the `Sheet`'s `showModal`. From `/code-review`: a save from the card took the card,
+the sheet's opener, away, leaving focus on the page, so the card passes the + as the opener;
+a save still running when **Close** was tapped could close a sheet opened again or fail
+silently, so **Close** and Escape wait while it runs; and the leave check stays, since browser
+back can still leave the screen under the sheet. Tests: unit tests for the card, both ways in,
+the + getting focus after a save from the card, **Close** waiting for a save, and **Close**
+discarding; `DisclosureRow` in the kit and axe tests; a shell test for the weight slot; a
+browser test that the card and + are in the viewport on the phone (the criterion), with focus,
+the leave check, and Close; axe on the sheet with an error; the sheet in `e2e/text-size.spec.ts`'s
+every-size sweep with its day field open. `weighInThroughSheet` in `e2e/helpers.ts` replaces
+each spec's inline weigh-in. The gallery gains `weight-sheet` and `weight-sheet-text-200`;
+`weight-day` and `weight-saved-toast` go through the sheet. The gallery's history has today's
+weigh-in, so no shot shows the card.
 
 ## Phase 35 — Plan, the guided check-in, and Progress
 
