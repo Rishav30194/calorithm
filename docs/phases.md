@@ -2677,7 +2677,7 @@ a local build, not committed, in both themes and at 200 percent text.
 ## Phase 32 — The log screen and moving between days
 
 **Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
-0.69.0, decision 0074, #163) in review
+0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
