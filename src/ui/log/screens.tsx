@@ -46,7 +46,7 @@ type Dialog =
 
 const Picker = ({
   date,
-  meal,
+  meal: opened,
   opener,
   budget,
   locale,
@@ -62,6 +62,8 @@ const Picker = ({
   units: Units
   onClose: () => void
 }) => {
+  // The meal opened from, until the title's menu switches it (phase 33).
+  const [meal, setMeal] = useState(opened)
   // Recent and most used are relative to the day being logged, not the device's date.
   const picks = useQuickPicks(date)
   const foods = useFoods()
@@ -74,6 +76,7 @@ const Picker = ({
   return (
     <LogPicker
       meal={meal}
+      onMealChange={setMeal}
       opener={opener}
       budget={budget}
       picks={picks}

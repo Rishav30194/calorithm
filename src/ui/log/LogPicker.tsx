@@ -11,6 +11,7 @@ import { entryFits } from '@/domain/limits'
 import {
   ingredientServings,
   type Meal,
+  meals,
   type Nutrients,
   type QuickPick,
   type Source,
@@ -28,6 +29,7 @@ import { EmptyState } from '../kit/EmptyState'
 import { IconButton } from '../kit/IconButton'
 import { ClipboardPasteIcon, KeyboardIcon, PlusIcon, ScanBarcodeIcon, ZapIcon } from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
+import { MenuButton } from '../kit/Menu'
 import { SearchField } from '../kit/SearchField'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { Skeleton } from '../kit/Skeleton'
@@ -40,6 +42,9 @@ import { QuickAddPanel } from './QuickAddPanel'
 
 type Props = {
   meal: Meal
+  // From the title's menu: the sheet stays open and its search, plate, and panel stay as they
+  // are (phase 33, decision 0079).
+  onMealChange: (meal: Meal) => void
   // The meal's + that opened the picker, which gets focus back when it closes.
   opener?: HTMLElement | undefined
   // Today's targets and what's eaten, for the amount step's preview; null on other days.
@@ -144,6 +149,7 @@ const SourcesNote = () => (
 // (decision 0031).
 export const LogPicker = ({
   meal,
+  onMealChange,
   opener,
   budget,
   picks,
@@ -544,6 +550,14 @@ export const LogPicker = ({
   return (
     <Sheet
       title={strings.log.addTo(strings.log.meals[meal])}
+      titleMenu={{
+        hint: text.changeMeal,
+        choices: meals.map((choice) => (
+          <MenuButton key={choice} current={choice === meal} onClick={() => onMealChange(choice)}>
+            {strings.log.meals[choice]}
+          </MenuButton>
+        )),
+      }}
       closeLabel={text.close}
       onClose={close}
       opener={opener}

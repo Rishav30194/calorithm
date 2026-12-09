@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode, useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -250,6 +250,64 @@ describe('Menu', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
     expect(trigger).toHaveFocus()
+  })
+
+  // Phase 33: the picker's title is a menu of meals (decision 0079).
+  it('can show its text and a chevron, described by a hint, its panel from its left edge', async () => {
+    render(
+      <Menu label="Add to Dinner" text="Add to Dinner" hint="Change meal" align="start">
+        <MenuButton onClick={vi.fn()}>Lunch</MenuButton>
+      </Menu>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Add to Dinner' })
+    hasTarget(trigger)
+    expect(trigger).toHaveTextContent('Add to Dinner')
+    expect(trigger).toHaveAccessibleDescription('Change meal')
+    expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 10, 160, 44))
+    await userEvent.click(trigger)
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    expect(panel).toHaveStyle({ top: '58px', left: '16px' })
+    expect(panel?.style.right).toBe('')
+  })
+
+  it('can place its button in a wrapper, such as a heading, with the panel outside it', async () => {
+    render(
+      <Menu label="Add to Dinner" text="Add to Dinner" wrap={(button) => <h2>{button}</h2>}>
+        <MenuButton onClick={vi.fn()}>Lunch</MenuButton>
+      </Menu>,
+    )
+    const heading = screen.getByRole('heading', { level: 2, name: 'Add to Dinner' })
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Dinner' }))
+    expect(heading).not.toContainElement(screen.getByRole('button', { name: 'Lunch' }))
+  })
+
+  it('marks the current choice', async () => {
+    render(
+      <Menu label="Add to Dinner">
+        <MenuButton onClick={vi.fn()}>Lunch</MenuButton>
+        <MenuButton onClick={vi.fn()} current>
+          Dinner
+        </MenuButton>
+      </Menu>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Dinner' }))
+    const dinner = screen.getByRole('button', { name: 'Dinner' })
+    expect(dinner).toHaveAttribute('aria-current', 'true')
+    expect(dinner.querySelector('svg')).not.toBeNull()
+    const lunch = screen.getByRole('button', { name: 'Lunch' })
+    expect(lunch).not.toHaveAttribute('aria-current')
+    expect(lunch.querySelector('svg')).toBeNull()
+  })
+
+  // Inside a sheet, Escape would also be the dialog's close request; cancelling the keydown
+  // keeps the sheet open, so Escape only closes the menu.
+  it('cancels the Escape that closes it, and no other', async () => {
+    const { trigger } = setup()
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(true)
+    await userEvent.click(trigger)
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('names a choice more fully where its text alone is ambiguous', async () => {
@@ -1313,6 +1371,39 @@ describe('Sheet', () => {
     expect(screen.getByRole('heading', { name: 'Add to Lunch' })).not.toHaveFocus()
     rerender(sheet('list', <p>No button</p>))
     expect(screen.getByRole('heading', { name: 'Add to Lunch' })).toHaveFocus()
+  })
+
+  // Phase 33: the picker's title switches the meal (decision 0079).
+  it('can make its title a menu, still naming the dialog and its heading', async () => {
+    const onLunch = vi.fn()
+    render(
+      <Sheet
+        title="Add to Dinner"
+        closeLabel="Close"
+        onClose={() => {}}
+        titleMenu={{
+          hint: 'Change meal',
+          choices: (
+            <>
+              <MenuButton onClick={onLunch}>Lunch</MenuButton>
+              <MenuButton onClick={() => {}} current>
+                Dinner
+              </MenuButton>
+            </>
+          ),
+        }}
+      >
+        <p>Body</p>
+      </Sheet>,
+    )
+    expect(screen.getByRole('dialog', { name: 'Add to Dinner' })).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 2, name: 'Add to Dinner' })
+    const trigger = within(heading).getByRole('button', { name: 'Add to Dinner' })
+    expect(trigger).toHaveAccessibleDescription('Change meal')
+    await userEvent.click(trigger)
+    await userEvent.click(screen.getByRole('button', { name: 'Lunch' }))
+    expect(onLunch).toHaveBeenCalledOnce()
+    expect(trigger).toHaveFocus()
   })
 
   it('is hidden while closed, as a dialog is', () => {

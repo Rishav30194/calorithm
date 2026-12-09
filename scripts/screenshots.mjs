@@ -160,6 +160,16 @@ const run = async (browser, scheme) => {
   }
 
   await shot('log-picker', () => pickerFor('Dinner'), false)
+  // Phase 33: the title's menu of meals (decision 0079).
+  await shot(
+    'log-picker-meals',
+    async () => {
+      await pickerFor('Dinner')
+      await page.getByRole('dialog').getByRole('heading', { level: 2 }).getByRole('button').click()
+      await page.getByRole('button', { name: 'Lunch', exact: true }).waitFor()
+    },
+    false,
+  )
   await shot(
     'log-picker-search',
     async () => {

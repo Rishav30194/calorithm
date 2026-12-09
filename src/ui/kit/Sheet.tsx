@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom'
 
 import { Button } from './Button'
 import { ChevronLeftIcon } from './icons'
+import { Menu } from './Menu'
 
 type Props = {
   // The sheet's name and heading.
@@ -28,6 +29,9 @@ type Props = {
   // Names the view the sheet shows, such as the picker's list or its plate. When it changes
   // and the focused control went with the old view, focus moves to the title, not the page.
   view?: string | undefined
+  // Makes the title a menu button, such as the picker's "Add to Dinner" switching the meal
+  // (decision 0079): the hint says what it does, and the choices are MenuButtons.
+  titleMenu?: { hint: string; choices: ReactNode } | undefined
 }
 
 // Undefined outside a sheet; null until the header's back slot is on the page.
@@ -35,7 +39,16 @@ const BackSlot = createContext<HTMLElement | null | undefined>(undefined)
 
 // A modal <dialog> (decision 0049): full height on phones, a centred panel on wider screens.
 // Focus stays inside it, Escape closes it, and focus goes back to what opened it.
-export const Sheet = ({ title, closeLabel, onClose, children, footer, opener, view }: Props) => {
+export const Sheet = ({
+  title,
+  closeLabel,
+  onClose,
+  children,
+  footer,
+  opener,
+  view,
+  titleMenu,
+}: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [backSlot, setBackSlot] = useState<HTMLElement | null>(null)
@@ -89,14 +102,37 @@ export const Sheet = ({ title, closeLabel, onClose, children, footer, opener, vi
     >
       <div className="flex min-h-11 shrink-0 items-center gap-1 border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2">
         <div ref={setBackSlot} className="-ml-3 flex empty:hidden" />
-        <h2
-          ref={titleRef}
-          id={titleId}
-          tabIndex={-1}
-          className="min-w-0 flex-1 truncate text-heading font-semibold"
-        >
-          {title}
-        </h2>
+        {titleMenu ? (
+          <div className="min-w-0 flex-1">
+            <Menu
+              label={title}
+              text={title}
+              hint={titleMenu.hint}
+              align="start"
+              wrap={(button) => (
+                <h2
+                  ref={titleRef}
+                  id={titleId}
+                  tabIndex={-1}
+                  className="flex min-w-0 text-heading font-semibold"
+                >
+                  {button}
+                </h2>
+              )}
+            >
+              {titleMenu.choices}
+            </Menu>
+          </div>
+        ) : (
+          <h2
+            ref={titleRef}
+            id={titleId}
+            tabIndex={-1}
+            className="min-w-0 flex-1 truncate text-heading font-semibold"
+          >
+            {title}
+          </h2>
+        )}
         <Button onClick={onClose} variant="quiet" className="-mr-2">
           {closeLabel}
         </Button>
