@@ -13,23 +13,15 @@ MacroFactor subscription; phases 30 to 32 are done (2026-12-09). **Phase 33 (add
 in progress**, plan approved 2026-12-09 (three PRs, in `docs/phases.md`):
 - **PR 1** (the picker's title is a menu that switches the meal, 0.74.0, decision 0079,
   #172) is deployed and passed the user's iPhone check (2026-12-09).
-- **PR 2** (a stepper on the amount, 0.75.0, decision 0080, #173) is deployed (2026-12-09)
-  and waits for the user's iPhone check: steps of 0.5 servings, 10 g or ml, and 0.5 oz or
-  fl oz on each unit's grid (`src/domain/step.ts`), in the amount step, the plate's amount,
-  and the entry dialog. Ask whether the keyboard, which still opens with the amount step,
-  covers the preview or keeps the steppers from being used. When it passes, tick the
-  phase's second criterion in `docs/phases.md`.
-- **Next: PR 3** (quick add's paired fields, 0.76.0, no decision record), which the user
-  starts in the next session. Scope, as approved: in `src/ui/log/QuickAddPanel.tsx`, kcal
-  with protein and carbs with fat, each pair in the kit's `FieldRow` (in
-  `src/ui/kit/TextField.tsx`; pass each `TextField` `inRow`), stacking at large text. In
-  `src/strings.ts`, `log.quickAdd.carbs` and `.fat` become "Carbs (g)" and "Fat (g)", with
-  "Optional" as their `hint`. Tests: no unit or browser test reads quick add's carbs or fat
-  labels today ("LogPicker quick add" in `src/ui/log/log.test.tsx` only expects them null), so
-  add one for the two pairs, the hint, and logging with carbs and fat filled. Take screenshots before and
-  after (`log-picker-quick-add`, also at 200% text), run `/code-review`, `db:reset`, and
-  `check:full`, then bump to 0.76.0. Once PR 3 passes the user's iPhone check, phase 33 is
-  done; phase 34 (weight) is next, starting with a plan for approval.
+- **PR 2** (a stepper on the amount, 0.75.0, decision 0080, #173) is deployed and passed
+  the user's iPhone check (2026-12-09); the phase's second criterion is ticked.
+- **PR 3** (quick add's paired fields, 0.76.0, no decision record) is built on
+  `feature/quick-add-paired-fields` (2026-12-09): kcal with protein and carbs with fat in
+  the kit's `FieldRow`, "Optional" as the hint of carbs and fat, the form's gap at `gap-4`,
+  and a 200% text shot in the gallery. `/code-review` and `check:full` ran; notes in
+  `docs/phases.md`. **Next:** push, open the PR, and merge when the user asks, then the
+  user's iPhone check of 0.76.0. Once it passes, tick the phase's last criterion and mark
+  phase 33 done; phase 34 (weight) is next, starting with a plan for approval.
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
 and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to

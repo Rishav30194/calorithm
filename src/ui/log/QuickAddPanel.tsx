@@ -44,7 +44,7 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
+    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
       <SheetBack label={strings.log.label.back} onBack={onBack} />
       <h3 className="font-semibold">{text.title}</h3>
       <p className="text-caption text-muted">{text.hint}</p>

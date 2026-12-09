@@ -2811,8 +2811,9 @@ carried to Foods (both in decision 0078's consequences, left for the iPhone chec
 
 **Status:** In progress. PR 1 (the picker's title switches the meal, 0.74.0, decision 0079,
 #172) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (a stepper on the
-amount, 0.75.0, decision 0080, #173) deployed 2026-12-09; the user's iPhone check is next.
-PR 3 (quick add's paired fields, 0.76.0) not started.
+amount, 0.75.0, decision 0080, #173) deployed 2026-12-09 and passed the user's iPhone check
+that day. PR 3 (quick add's paired fields, 0.76.0) built 2026-12-09; its PR and the user's
+iPhone check are next.
 
 **Goal:** fewer steps from opening the picker to a logged amount.
 
@@ -2826,8 +2827,8 @@ PR 3 (quick add's paired fields, 0.76.0) not started.
 **Acceptance criteria:**
 - [x] The meal can change without leaving the picker (PR 1, checked on the user's iPhone
   2026-12-09).
-- [ ] An amount can change in steps without the keyboard (PR 2, deployed in 0.75.0; the
-  user's iPhone check is next).
+- [x] An amount can change in steps without the keyboard (PR 2, checked on the user's iPhone
+  2026-12-09).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
 
 **Plan (approved 2026-12-09):** three PRs, one after another, from 0.73.0.
@@ -2879,6 +2880,17 @@ doesn't read as an amount turns both off rather than being replaced. The tests c
 1,000-servings limit with nutrients light enough that kcal isn't what stops it, and check
 the oz and fl oz values. Recorded in decision 0080 and left as it was: a stepped weight
 reopens rounded through two-decimal servings (decision 0050).
+
+**PR 3 notes:** `QuickAddPanel` puts kcal with protein and carbs with fat in two kit
+`FieldRow`s, each field `inRow`; at 200% text they stack (the gallery gains
+`log-picker-quick-add-text-200`, scrolled to carbs and fat). Carbs and fat are labelled
+"Carbs (g)" and "Fat (g)", with `log.quickAdd.optional` ("Optional") as their hint, which
+screen readers announce as the description. The form's gap went from `gap-3` to `gap-4`, as
+in the food form, so the space between rows matches the space inside a stacked row. A unit
+test checks the two pairs (the smallest element holding both fields holds no other), the
+hint, and logging with carbs and fat filled. Left as it was, from `/code-review`: in a
+`FieldRow` where neither field has a hint, the empty hint row keeps its two 4-pixel gaps,
+so kcal's label sits 8 pixels above its input against Name's 4; the food form has the same.
 
 ## Phase 34 — Weight
 

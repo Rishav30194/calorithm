@@ -1107,11 +1107,20 @@ describe('LogPicker quick add', () => {
   it('pairs the fields, and logs carbs and fat when given', async () => {
     const { onQuickAdd } = renderQuick()
     await userEvent.click(screen.getByRole('button', { name: text.quickAdd.open }))
-    // A TextField's input sits in its own wrapper, whose parent is the FieldRow's grid.
-    const row = (label: string) => screen.getByLabelText(label).parentElement?.parentElement
-    expect(row(text.quickAdd.kcal)).toBe(row(text.quickAdd.protein))
-    expect(row(text.quickAdd.carbs)).toBe(row(text.quickAdd.fat))
-    expect(row(text.quickAdd.kcal)).not.toBe(row(text.quickAdd.carbs))
+    // Two fields are a pair when the smallest element holding both holds no other field.
+    const field = (label: string) => screen.getByLabelText(label)
+    const pair = (a: string, b: string) => {
+      let node = field(a).parentElement
+      while (node && !node.contains(field(b))) node = node.parentElement
+      return node
+    }
+    const kcalProtein = pair(text.quickAdd.kcal, text.quickAdd.protein)
+    const carbsFat = pair(text.quickAdd.carbs, text.quickAdd.fat)
+    expect(kcalProtein).not.toBeNull()
+    expect(carbsFat).not.toBeNull()
+    expect(kcalProtein).not.toContainElement(field(text.quickAdd.name))
+    expect(kcalProtein).not.toContainElement(field(text.quickAdd.carbs))
+    expect(carbsFat).not.toContainElement(field(text.quickAdd.protein))
     expect(screen.getByLabelText(text.quickAdd.carbs)).toHaveAccessibleDescription(
       text.quickAdd.optional,
     )
