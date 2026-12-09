@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
-- **Supersedes:** none
+- **Supersedes:** [0050](0050-one-amount-field-with-a-unit-choice.md), for the unit choice's
+  place only
 
 ## Context
 
@@ -20,8 +21,11 @@ button, sized to its text, so a choice of one looked like a row of separate acti
   inside the track's. The segments have no edges of their own. It's still a radio group.
 - **Equal segments that wrap:** without a layout of its own, the track is a wrapping flex
   row, and each segment starts from nothing and grows by the same amount, so they share the
-  width equally. Each segment's text is at least 4rem, so a segment moves to another row
-  once they don't fit, as at large text, where 4rem grows with the text.
+  width equally. Segments have no fixed minimum, so each is at least its text's width, and
+  the text is at least 4rem; a segment moves to another row once they don't fit, as at large
+  text, where 4rem grows with the text. The fieldset keeps the browser's minimum (its widest
+  segment), so a row can't squeeze it. `e2e/text-size.spec.ts` fails if a segment's text
+  spills out of it.
 - **Many options:** a `layout` prop replaces the track's layout; the weight ranges keep
   their six, three, or two columns (decision 0062). `className` now only places the
   control in its parent.
@@ -34,7 +38,7 @@ button, sized to its text, so a choice of one looked like a row of separate acti
 |---|---|
 | Segments sized to their text, in one track | Not equal; "servings" beside "g" looks like a different kind of choice |
 | A grid of equal columns (`auto-cols-fr`) | A grid never wraps, so at large text the track overflows a narrow card |
-| Each segment from 5rem (`basis-20`) | Chrome sizes the track from the text's width, smaller than 5rem, so **Eaten** and **Left** wrapped at normal text |
+| Each segment from 5rem (`basis-20`), or a fixed 44-pixel minimum on each | Chrome sizes the track from the text's width, smaller than 5rem, so **Eaten** and **Left** wrapped at normal text; a fixed minimum replaces the text's width as the least width, so segments squeeze under their text instead of wrapping |
 | A container query that stacks the segments | The control's size would need to be set by every parent; a flex item inside a row has no width of its own to query |
 | The unit choice still beside the input | Equal segments wrap two and one beside it at 360 pixels |
 

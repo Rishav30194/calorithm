@@ -2631,7 +2631,10 @@ contrast.
 **PR 1 notes:** one outlined track with 2 pixels of padding; only the selected segment is
 filled, as a pill (`--radius-segment`). Segments grow from `basis-0` with their text at least
 `min-w-16`, so they're equal and wrap only once they don't fit; a `basis-20` made Chrome size
-the track from the text and wrap **Eaten** and **Left** at normal text. `layout` replaces the
+the track from the text and wrap **Eaten** and **Left** at normal text. From the code review:
+the segments have no fixed `min-w-11` (it overrode the text's width, so they squeezed instead
+of wrapping), the fieldset keeps its own minimum, and the large-text test fails when a
+segment's text spills out of it. `layout` replaces the
 track's layout for the weight ranges' grid, and `className` only places the control. The
 amount's unit choice moved under the input, since three equal segments wrapped beside it.
 

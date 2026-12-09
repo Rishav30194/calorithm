@@ -613,6 +613,9 @@ describe('SegmentedControl', () => {
       expect(segment.className).toMatch(/\bgrow\b/)
       expect(segment.className).toMatch(/\bbasis-0\b/)
       expect(segment.querySelector('span.min-w-16')).not.toBeNull()
+      // A fixed minimum would replace the text's width as the segment's least width, so the
+      // segments would squeeze under their text instead of wrapping.
+      expect(segment.className).not.toMatch(/\bmin-w-/)
     }
   })
 
@@ -630,6 +633,23 @@ describe('SegmentedControl', () => {
     const [first] = segments()
     expect(first?.parentElement?.className).toMatch(/\bgrid grid-cols-2\b/)
     expect(first?.className).not.toMatch(/\bbasis-0\b/)
+    expect(first?.className).toMatch(/\bmin-w-11\b/)
+  })
+
+  it('treats an empty layout as none', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+        layout=""
+      />,
+    )
+    const [first] = segments()
+    expect(first?.parentElement?.className).toMatch(/\bflex flex-wrap\b/)
+    expect(first?.className).toMatch(/\bbasis-0\b/)
   })
 })
 
