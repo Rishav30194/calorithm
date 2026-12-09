@@ -38,9 +38,9 @@ amount step (decision 0031); the user is fine with that.
    tag `v0.66.0`), waiting for the user's iPhone check: the segmented choices on the log,
    Foods, and weight screens and in the amount sheet, also at large text. The amount's unit
    choice moved under the input (0070 supersedes 0050's placement). **Phase 31, PR 2
-   (`SearchField`, 0.67.0, decision 0071) is built** on `feature/search-field`, with
-   `check:full` and `/code-review` passing (2026-12-08); it waits for the user's approval
-   to push and open the PR. A magnifier, the label as placeholder (shown above the field
+   (`SearchField`, 0.67.0, decision 0071) is open as #157** (`feature/search-field`,
+   `check:full` and `/code-review` passing, 2026-12-08), waiting for the user to merge;
+   merging to `main` deploys it. A magnifier, the label as placeholder (shown above the field
    at large text instead), and a 44-pixel **Clear search** button, in the picker, Foods,
    Recipes, and the ingredient picker. To check it on the iPhone: type in each search,
    tap the clear button, and check the field at large text in both themes. Then PR 3 (header **+**
