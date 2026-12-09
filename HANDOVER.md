@@ -7,15 +7,15 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.71.1** (tag `v0.71.1`, #167). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.73.0** (tag `v0.73.0`, #170). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 30 and 31 are done (2026-12-09); phase 32 is in progress
-(item 0).
+MacroFactor subscription; phases 30 to 32 are done (2026-12-09). **Next: phase 33** (adding
+food: the picker's title switches the meal, a `Stepper` beside the amount, and quick add's
+paired fields; scope in `docs/phases.md`), which starts with a plan for the user's approval.
 
-**Phase 32 (the log screen and moving between days) is in progress**, its five-PR plan
-approved 2026-12-09 (in `docs/phases.md`; Foods and Recipes will belong to the Settings tab,
-the user's choice). PRs 1 to 3 and the fix for PR 1 are deployed and passed the user's
-iPhone check (2026-12-09): the day title opens the iPhone's date picker through a
+**Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
+and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to
+0078, #163 to #170. In order: the day title opens the iPhone's date picker through a
 transparent date field over it and a picked day loads at once, with a **Today** pill on
 other days (0.69.0 and 0.71.1, decision 0074; `showPicker()` from a button opened nothing in
 the installed app, so 0.71.1 replaced it); a dot under each logged day and rings only where
@@ -24,22 +24,20 @@ there's a target (0.70.0, decision 0075); and a tonal **+** on meal cards on
 switch (0.71.0, decision 0076). PR 4 (0.72.0, decision 0077, #169) is deployed and passed
 the user's iPhone check (2026-12-09): Select mode's count and actions in a sticky bar above
 the tab bar that waits at the page's end when it would take over a third of the window,
-**Make a recipe** saying why on a tap, and **Done** in the header. **PR 5 is built** on
-`feature/library-in-settings` (0.73.0, decision 0078): **Foods** and **Recipes** in a
-**Library** group at the top of Settings, their screens in the Settings tab at their old
-addresses with back to Settings, the day menu down to **Select** and **Copy a day from…**,
-and **Manage foods** at the foot of the picker's list while the plate is empty.
-`/code-review` ran (answers in the phase notes) and `check:full` passed after `db:reset`
-(2026-12-09). It waits for the user's push, PR, and merge, then the iPhone check, which
-completes phase 32: Settings' Library, back to Settings, and **Manage foods** from the
-picker. Warnings:
+**Make a recipe** saying why on a tap, and **Done** in the header. PR 5 (0.73.0, decision
+0078, #170) is deployed and passed the user's iPhone check (2026-12-09): **Foods** and
+**Recipes** in a **Library** group at the top of Settings, their screens in the Settings tab
+at their old addresses with back to Settings, the day menu down to **Select** and **Copy a
+day from…**, and **Manage foods** at the foot of the picker's list while the plate is empty.
+A possible follow-up: carry the picker's search into a new food's name. Warnings from phase
+32:
 browser tests turn a switch on by tapping its title, since `check()` times out on its hidden
 checkbox; the log's date field is `data-swipe-through`, so `useSwipe` lets a swipe start on
 it; and after tapping a week strip day, a browser test waits for the new day's field
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.71.1 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.73.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.
@@ -56,8 +54,8 @@ is fine with that.
    (decision 0070), search fields have a magnifier and their own clear button (0071), **Add
    food** and **Add recipe** are a header **+**, disclosures turn a chevron (0072), and the
    kit has `Stepper`, `SwitchRow`, and row values, with axe on every kit piece in the unit
-   tests (0073). Phase 32 (the log screen and moving between days) is in progress. CI is
-   paused (item 2).
+   tests (0073). **Phase 32 (the log screen and moving between days) is done**
+   (2026-12-09, decisions 0074 to 0078). CI is paused (item 2).
    - **Checking states the gallery lacks:** the screenshot history has no day over its
      target, no day past its protein target, and no check-ins before today. The history's
      days follow the database's UTC date, which can differ from the device's day (on the
