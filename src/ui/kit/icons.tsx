@@ -141,7 +141,7 @@ export const SettingsIcon = () => (
   </Icon>
 )
 
-// The picker's sources: scan a barcode, type one, paste a label, and quick add.
+// The kit's SearchField: the magnifier and the clear button.
 export const SearchIcon = () => (
   <Icon>
     <path d="m21 21-4.34-4.34" />
@@ -156,6 +156,7 @@ export const XIcon = () => (
   </Icon>
 )
 
+// The picker's sources: scan a barcode, type one, paste a label, and quick add.
 export const ScanBarcodeIcon = () => (
   <Icon>
     <path d="M3 7V5a2 2 0 0 1 2-2h2" />
