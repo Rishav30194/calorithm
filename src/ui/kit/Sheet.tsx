@@ -88,7 +88,12 @@ export const Sheet = ({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        // Android's back reaches the dialog as a close request with no keydown, so an open
+        // menu inside, such as the title's, closes first, as Escape closes it. A tap on the
+        // menu's layer is how it closes from outside.
+        const menuLayer = ref.current?.querySelector('[data-menu-layer]')
+        if (menuLayer instanceof HTMLElement) menuLayer.click()
+        else onClose()
       }}
       // Chrome lets a second Escape (or Android back) close the dialog without asking, when
       // nothing was tapped since the first; onCancel has already asked the owner, so the sheet
@@ -105,7 +110,6 @@ export const Sheet = ({
         {titleMenu ? (
           <div className="min-w-0 flex-1">
             <Menu
-              label={title}
               text={title}
               hint={titleMenu.hint}
               align="start"

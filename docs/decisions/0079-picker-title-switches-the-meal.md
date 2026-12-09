@@ -26,7 +26,13 @@ the right meal. The day menu and each meal's **…** already use the kit's `Menu
 - Escape with the menu open closes only the menu: the menu cancels that keydown, which stops
   the browser's close request for the dialog around it (checked in Chromium by the browser
   tests; not checked in Safari, where the iPhone has no Escape key).
-- At large text the title wraps rather than truncating, so it still names the meal.
+- Android's back gesture, a close request with no keydown, also closes only an open menu:
+  the sheet closes a menu inside it before itself.
+- At large text the title wraps rather than truncating, so it still names the meal, and every
+  menu's panel stays on the screen: its widths stop at the screen's width less 1rem, and it
+  moves in from the edge when wider than the room beside its button. This also fixes the day
+  and meal menus, whose panels ran off the left edge at 200% text before.
+- A text menu is named by its text alone, so what a speech control user sees is its name.
 
 ## Alternatives
 
@@ -44,3 +50,6 @@ the right meal. The day menu and each meal's **…** already use the kit's `Menu
 - At 200% text the header takes two or three lines in place of one truncated line, pushing
   the sheet's content down; revisit if the user's iPhone check finds it too tall.
 - Revisit Escape if a browser test in WebKit shows the dialog closing with the menu.
+- A menu opened during the sheet's 200 ms entrance is placed against the moving sheet, which
+  has a transform then, and lands up to 1.5rem off until the entrance ends. Opening it that
+  fast is unlikely; measuring again at the animation's end would fix it.

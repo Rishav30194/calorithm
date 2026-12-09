@@ -15,19 +15,24 @@ import { CheckIcon, ChevronDownIcon, EllipsisIcon } from './icons'
 // Closes the open menu and puts focus back on its button; each choice calls it.
 const CloseContext = createContext<() => void>(() => {})
 
-type Props = {
-  // The button's accessible name, such as "Day options".
-  label: string
+// The button: the … icon, named by a label such as "Day options" and in a tone; or text
+// with a chevron, as the picker's title is (decision 0079), which also names it.
+type Trigger =
+  | {
+      label: string
+      // accent: the default, as a screen's own menu. neutral: muted, beside a card's tonal
+      // action such as a meal's +, so that action is the one in teal (decision 0076).
+      tone?: 'accent' | 'neutral'
+      text?: undefined
+    }
+  | { text: string; label?: undefined; tone?: undefined }
+
+type Props = Trigger & {
   // MenuButton and MenuLink choices.
   children: ReactNode
-  // accent: the default, as a screen's own menu. neutral: muted, beside a card's tonal action
-  // such as a meal's +, so that action is the one in teal (decision 0076).
-  tone?: 'accent' | 'neutral'
   // The menu's button, for a screen that puts focus back on it, such as the log when
   // selecting ends.
   ref?: RefObject<HTMLButtonElement | null>
-  // Shown with a chevron in place of the … icon, as the picker's title is (decision 0079).
-  text?: string | undefined
   // Says what the button does where its text says what it shows, such as "Change meal".
   hint?: string | undefined
   // Which of the button's edges the panel lines up with: end for a button at a row's end,
@@ -39,20 +44,25 @@ type Props = {
 
 type Place = ({ top: number } | { bottom: number }) & ({ left: number } | { right: number })
 
+type Size = { width: number; height: number }
+
+const sizeOf = (panel: HTMLElement | null): Size => ({
+  width: panel?.offsetWidth ?? 0,
+  height: panel?.offsetHeight ?? 0,
+})
+
 // 4 pixels under the button, lined up with its end (or start) edge, in viewport pixels; above
 // it instead where a panel that tall would run off the screen and fits above, as for a meal's
-// menu low on the page. The height is 0 until the panel has rendered once.
-const placeBy = (
-  button: HTMLElement | null,
-  panelHeight: number,
-  align: 'start' | 'end',
-): Place | null => {
+// menu low on the page. At large text a panel can be wider than the room from that edge to the
+// screen's, so it moves in to stay 8 pixels clear. The size is 0 until the panel has rendered
+// once.
+const placeBy = (button: HTMLElement | null, panel: Size, align: 'start' | 'end'): Place | null => {
   if (!button) return null
   const rect = button.getBoundingClientRect()
-  const edge =
-    align === 'start'
-      ? { left: rect.left }
-      : { right: document.documentElement.clientWidth - rect.right }
+  const width = document.documentElement.clientWidth
+  const clear = (from: number) => Math.max(8, Math.min(from, width - panel.width - 8))
+  const edge = align === 'start' ? { left: clear(rect.left) } : { right: clear(width - rect.right) }
+  const panelHeight = panel.height
   const viewport = window.innerHeight
   if (rect.bottom + 4 + panelHeight > viewport && rect.top - 4 - panelHeight >= 0) {
     return { bottom: viewport - rect.top + 4, ...edge }
@@ -83,12 +93,14 @@ export const Menu = ({
   const panel = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
 
-  const toggle = () => setPlace(open ? null : placeBy(trigger.current, 0, align))
+  const toggle = () =>
+    setPlace(open ? null : placeBy(trigger.current, { width: 0, height: 0 }, align))
 
-  // Once the panel has its height, it moves above the button if it doesn't fit under it.
+  // Once the panel has its size, it moves above the button if it doesn't fit under it, and in
+  // from the screen's edge if it's too wide.
   useLayoutEffect(() => {
     if (!open) return
-    setPlace(placeBy(trigger.current, panel.current?.offsetHeight ?? 0, align))
+    setPlace(placeBy(trigger.current, sizeOf(panel.current), align))
   }, [open, align])
 
   const choose = () => {
@@ -126,7 +138,7 @@ export const Menu = ({
     // instead would close it when a tap first scrolls the button into view.
     const follow = () =>
       setPlace((current) =>
-        current ? placeBy(trigger.current, panel.current?.offsetHeight ?? 0, align) : null,
+        current ? placeBy(trigger.current, sizeOf(panel.current), align) : null,
       )
     window.addEventListener('scroll', follow)
     window.addEventListener('resize', follow)
@@ -146,7 +158,7 @@ export const Menu = ({
         if (ref) ref.current = element
       }}
       type="button"
-      aria-label={label}
+      aria-label={text === undefined ? label : undefined}
       aria-expanded={open}
       aria-controls={panelId}
       aria-describedby={hint ? hintId : undefined}
@@ -202,7 +214,7 @@ export const Menu = ({
           ref={panel}
           id={panelId}
           style={place}
-          className="fixed z-20 flex min-w-56 flex-col rounded-card border border-border bg-raised py-1 motion-safe:animate-menu-in"
+          className="fixed z-20 flex max-w-[calc(100vw-1rem)] min-w-[min(14rem,calc(100vw-1rem))] flex-col rounded-card border border-border bg-raised py-1 motion-safe:animate-menu-in"
         >
           <CloseContext value={choose}>{children}</CloseContext>
         </div>

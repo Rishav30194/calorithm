@@ -677,7 +677,6 @@ describe('LogPicker', () => {
   })
 })
 
-// Phase 15: a meal built up on the plate, then logged at once.
 // Holds the picker's meal as screens.tsx does, so a switch shows (phase 33).
 const MealSwitchingPicker = ({
   onMealChange,
@@ -714,6 +713,7 @@ const MealSwitchingPicker = ({
   )
 }
 
+// Phase 15: a meal built up on the plate, then logged at once.
 describe('LogPicker plate', () => {
   const roti: FoodView = { ...oats, id: 'f9', name: 'Roti', servingSize: 1, servingUnit: 'roti' }
   const renderPlate = (

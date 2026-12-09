@@ -302,7 +302,6 @@ describe('axe on the kit', () => {
   it('finds no violations in an open text menu in a heading', async () => {
     const { container } = render(
       <Menu
-        label="Add to Dinner"
         text="Add to Dinner"
         hint="Change meal"
         align="start"

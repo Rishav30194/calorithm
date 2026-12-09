@@ -2848,7 +2848,15 @@ open; the browser test checks that in Chromium. The picker's meal is state in
 wraps instead of truncating (200% showed "Add to …" before the change); in the amount step it
 takes three lines beside the back chevron. Browser tests pick a meal with `exact: true`,
 since "Dinner" also matches the title "Add to Dinner". The gallery gains
-`log-picker-meals`.
+`log-picker-meals`. From `/code-review`: a menu's panel had `min-w-56`, 448 pixels at 200%
+text, which ran off a 360-pixel screen (the title's to the right, hiding the current meal's
+check; the day and meal menus' to the left, since phase 25). Its minimum and maximum widths
+now stop at `100vw - 1rem` (CSS lets a minimum win over a maximum, so both are capped), and
+`placeBy` moves it in to stay 8 pixels clear; `e2e/text-size.spec.ts` measures the open
+panels, since `layoutProblems` leaves fixed layers out. The sheet's close request (Android's
+back) closes an open menu inside it first, through a click on the menu's layer. A text menu
+is named by its text, with no `aria-label`, and `Menu`'s props make `label` and `tone` belong
+to the … button only.
 
 ## Phase 34 — Weight
 

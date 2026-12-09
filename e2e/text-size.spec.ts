@@ -299,3 +299,34 @@ test('the week strip shows one letter per day at large text, and still says each
   await expect(monday.getByText('M', { exact: true })).toBeVisible()
   await expect(monday.getByRole('link')).toHaveAccessibleName(/^Mon /)
 })
+
+// Phase 33 review: at large text a menu's panel is wider than the room beside its button, so
+// it moves in from the screen's edge rather than hiding its end, such as the current meal's
+// check. Fixed layers are left out of layoutProblems, so the panels are measured here.
+test('open menus stay on the screen at large text', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone width only')
+  const panelOf = async (button: Locator) =>
+    page.locator(`[id="${await button.getAttribute('aria-controls')}"]`)
+  const onScreen = (panel: Locator) =>
+    panel.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      return box.left >= 0 && box.right <= document.documentElement.clientWidth
+    })
+
+  await page.goto('./#/log')
+  await setRoot(page, '32px')
+  const day = page.getByRole('button', { name: 'Day options' })
+  await day.click()
+  const dayPanel = await panelOf(day)
+  await expect(dayPanel).toBeVisible()
+  await expect.poll(() => onScreen(dayPanel)).toBe(true)
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Add to Breakfast' }).click()
+  const title = page.getByRole('dialog').getByRole('heading', { level: 2 }).getByRole('button')
+  await entrancesDone(page)
+  await title.click()
+  const meals = await panelOf(title)
+  await expect(meals.getByRole('button', { name: 'Breakfast', exact: true })).toBeVisible()
+  await expect.poll(() => onScreen(meals)).toBe(true)
+})
