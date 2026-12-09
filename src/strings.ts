@@ -68,7 +68,8 @@ export const strings = {
       onTarget: 'On target',
       carbsAndFat,
       // Phase 30: the split bar's legend, each macro's share of energy (decision 0068).
-      energySplit: 'Share of energy',
+      // Read before the percentages on the line that opens the split bar; not shown.
+      energySplit: 'Share of energy:',
       macros: { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' },
       share: (macro: string, percent: string) => `${macro} ${percent}`,
     },

@@ -14,7 +14,7 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
   weight in g or oz (ml or fl oz for drinks), with a preview of what each amount comes to
   and what's left of today's targets after it. Re-log recent and frequent foods with one
   tap, and copy meals from earlier days. The day's total shows each macro's share of
-  energy as a split bar, when every food has carbs and fat set.
+  energy, which opens to a split bar, when every food has carbs and fat set.
 - **Meals at once:** put several foods on a plate, adjust each amount, and log them together;
   the picker offers what you usually eat for that meal.
 - **Quick add:** log a one-off meal by its kcal and protein without saving a food, or swap a

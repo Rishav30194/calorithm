@@ -20,12 +20,13 @@ amount step (decision 0031); the user is fine with that.
    reads "Target met" with a check in the day summary's **Left** view and "Protein target
    met" in the amount sheet. **Phase 30, PR 4 (carbs and fat in use, 0.64.0, decision
    0068) is built** on `feature/energy-split` (plan approved 2026-12-08): the day summary
-   shows each macro's share of energy as a split bar with a legend, hidden while carbs or
-   fat are partial, and `--carbs` and `--fat` are recolored (carbs darkest, protein, fat
-   lightest) so the three stay apart with color blindness and in greyscale. Next: push and
-   open the PR when the user asks, then the iPhone check (also whether VoiceOver reads the
-   legend's name, "Share of energy"); then PR 5 (dark mode and increased contrast), its plan
-   to confirm first. CI is paused (item 2). PRs 1 to 3 wait for the user's iPhone check. To
+   shows each macro's share of energy on a line that opens to a split bar and the carbs and
+   fat grams (collapsed, the user's choice, so phase 25's first-screen fit still holds),
+   hidden while carbs or fat are partial, and `--carbs` and `--fat` are recolored (carbs
+   darkest, protein, fat lightest) so the three stay apart with color blindness and in
+   greyscale. Next: push and open the PR when the user asks, then the iPhone check (also
+   whether VoiceOver reads "Share of energy:" before the percentages); then PR 5 (dark mode
+   and increased contrast), its plan to confirm first. CI is paused (item 2). PRs 1 to 3 wait for the user's iPhone check. To
    check PR 3 on the iPhone: log past the
    protein target, switch to **Left**, and open a food's amount sheet; at large text "Target
    met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07) and

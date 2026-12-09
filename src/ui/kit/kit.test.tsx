@@ -359,6 +359,18 @@ describe('Disclosure', () => {
     await userEvent.setup().click(screen.getByText('How this was worked out'))
     expect(details?.open).toBe(true)
   })
+
+  // Phase 30: a quiet line inside a card, still a 44-pixel target (decision 0068).
+  it('takes content as its summary, set as a caption when asked', () => {
+    render(
+      <Disclosure size="caption" summary={<span>Protein 25%</span>}>
+        <p>Detail</p>
+      </Disclosure>,
+    )
+    const summary = screen.getByText('Protein 25%').closest('summary')
+    expect(summary).toHaveClass('text-caption', 'text-muted', 'min-h-11')
+    expect(summary).not.toHaveClass('font-medium')
+  })
 })
 
 describe('CardHeader', () => {

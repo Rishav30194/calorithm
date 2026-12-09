@@ -2560,14 +2560,19 @@ contrast.
   kcal a gram, and whole percentages that add up to 100 (largest remainder); null when
   carbs or fat isn't set or nothing has energy. `formatPercent` in `src/domain/format.ts`.
 - The kit's `SplitBar` (segments with 2-pixel gaps, no track, hidden from screen readers)
-  and `MacroSwatch`. The day summary shows the bar under the carbs and fat line, with a
-  legend list named "Share of energy", on any day with something logged; hidden while
-  carbs or fat are partial.
+  and `MacroSwatch`. On any day with something logged, the day summary's carbs and fat line
+  becomes a caption-size `Disclosure` showing each macro's swatch and percentage; opening it
+  shows the bar and the grams. Hidden while carbs or fat are partial, which keeps the plain
+  line.
 - `src/ui/theme.node.test.ts` simulates the three deficiencies (Machado 2009) and
   greyscale, and fails when two macro colors fall under 8 apart in either theme.
-- From the code review: the legend list carries `role="list"` (Safari drops a styled list's
-  name), the bar is sized from the whole percentages so a 0% macro draws nothing, and the
-  theme test fails on `text-carbs` or `text-fat`.
+- From the code review: the bar is sized from the whole percentages so a 0% macro draws
+  nothing, and the theme test fails on `text-carbs` or `text-fat`.
+- `check:full` then failed phase 25's fit test (today's summary and a breakfast of three at
+  360 by 780) by 35 pixels with the bar always shown. The user chose to collapse it
+  (2026-12-08): the share line opens the bar and grams, and its 44-pixel target reaches
+  into the card's gaps (`-my-3`), so the card keeps its height. The kit's `Disclosure` takes
+  content as its summary and a `caption` size.
 
 ## Phase 31 — Shared controls
 

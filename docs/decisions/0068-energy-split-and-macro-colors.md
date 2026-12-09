@@ -43,10 +43,15 @@ lightness.
   largest remainder, so a macro with nothing never shows as 1%.
 - **The bar:** the kit's `SplitBar` draws the segments in the order protein, carbs, fat, sized
   by the whole percentages, with 2-pixel gaps in the card's color and no track, hidden from
-  screen readers; a macro shown as 0% draws nothing. Under it, a list named "Share of
-  energy" gives each macro's swatch, name, and percentage. The list carries `role="list"`,
-  since Safari drops a list's meaning, and so its name, under `list-style: none`. The gaps and
-  the legend carry the meaning, so color is never the only cue.
+  screen readers; a macro shown as 0% draws nothing.
+- **Collapsed by default (the user's choice, 2026-12-08):** the bar made the summary about
+  45 pixels taller, and phase 25's criterion (today's summary and a breakfast of three fit a
+  360 by 780 screen) failed by 35. So the carbs and fat line becomes a caption-size kit
+  `Disclosure` whose line shows each macro's swatch, name, and percentage; opening it shows
+  the bar and the carbs and fat grams. Its 44-pixel target reaches into the card's gaps
+  (`-my-3`), so collapsed it takes the old line's height. Screen readers hear "Share of
+  energy:" before the percentages. Each macro is its own box, so a narrow screen wraps
+  between macros. The swatches and names carry the meaning, so color is never the only cue.
 - **When it shows:** on any day with something logged, today or not, when every entry has
   carbs and fat set; hidden while they're partial.
 
@@ -59,6 +64,10 @@ lightness.
 | A colorblind-safe set such as Okabe and Ito's | Its bluish green and vermillion sit near the teal action color and the danger red; ordering by lightness keeps each macro's family |
 | Shares of the logged kcal | The logged kcal isn't split by macro, and can differ from the grams' energy |
 | Show the bar while carbs or fat are partial | The shares would be wrong in an unknown direction |
+| The bar and legend always shown | Today's first screen no longer fits a breakfast of three (phase 25 criterion) |
+| Change phase 25's fit criterion to two foods | Gives up a tested criterion for a detail most days don't need open |
+| Swatches in the grams line, percentages for screen readers only | Sighted users would get no percentages |
+| The split on Progress instead | Outside the phase's written scope (the day summary) |
 
 ## Consequences
 
@@ -68,5 +77,6 @@ lightness.
 - The swatches stay 10 pixels at large text; the names beside them carry the meaning.
 - Light carbs (`#1e3a8a`) has about the same lightness as the kcal ink (`#3f3f46`). No screen
   puts them side by side; if one does, add the pair to the check.
-- Whether VoiceOver on the iPhone reads the legend's name is unverified until the user's
-  check.
+- The carbs and fat grams are one tap away on the day summary, behind the share line.
+- Whether VoiceOver on the iPhone reads "Share of energy:" and the pauses between macros is
+  unverified until the user's check.
