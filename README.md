@@ -25,8 +25,9 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
 - **Barcode scanning:** scan a packaged food to fill it in from Open Food Facts, in g or ml.
 - **Nutrition labels:** copy a label, or a photo of one, with the iPhone's Live Text and tap
   Paste to fill in the food form.
-- **Week strip:** the log shows the week, each day's kcal against its target as a ring; tap a
-  day or swipe to move between days. Feedback stays neutral: never red for food, up to 5%
+- **Week strip:** the log shows the week, each day's kcal against its target as a ring and a
+  dot under each day you logged; tap a day or swipe to move between days, tap the day's
+  title to pick any day, and tap **Today** to come back. Feedback stays neutral: never red for food, up to 5%
   over reads as on target, and past that the ring and bars run to the amount eaten with the
   target marked. Protein is a goal: past its target it reads as met, never over.
 - **Editing the log:** select entries to copy, move, or remove them, or make a recipe of
