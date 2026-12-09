@@ -223,6 +223,14 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 
 ## Watch out for
 
+- The day summary's share line (decision 0068) sits in a `-my-3` wrapper that cancels the
+  card's `gap-3`, so its 44-pixel target keeps the old carbs and fat line's height. Change the
+  card's gap, or the kit `Disclosure`'s `min-h-11` or `py-2.5`, and `e2e/log.spec.ts`'s
+  first-screen fit test (phase 25) can fail; it had 10 pixels to spare before PR 4.
+- `npm run screenshots` writes its history by the database's UTC date, so runs either side of
+  UTC midnight differ in data on the check-in, weight, progress, and log screens; compare
+  before and after on the same UTC day.
+
 - axe's target-size rule keeps `position: fixed` elements in a grid apart from the page's
   (axe-core 4.14), so a fixed layer doesn't count as covering what's under it. The kit's
   `Menu` panel is fixed to the viewport for that reason (decision 0048); an absolute panel
