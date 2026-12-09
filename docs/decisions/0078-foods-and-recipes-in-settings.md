@@ -46,3 +46,6 @@ to Settings.
   keeps its own.
 - A recipe made from selected entries opens in the recipe editor under Settings; back goes to
   Recipes, then Settings.
+- From **Manage foods**, back also goes to Settings, not to the log or the picker; the Log
+  tab returns there. A search typed in the picker isn't carried to Foods or a new food's
+  name; carrying it would be a feature of its own.

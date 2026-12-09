@@ -1681,9 +1681,14 @@ describe('LogDay day menu', () => {
     expect(screen.queryByRole('button', { name: text.copyDay })).toBeNull()
 
     await openMenu()
-    const library = strings.settings.library
-    expect(screen.queryByRole('link', { name: library.foods.title })).toBeNull()
-    expect(screen.queryByRole('link', { name: library.recipes.title })).toBeNull()
+    // Exactly these two: Foods and Recipes are in Settings.
+    const panelId = screen.getByRole('button', { name: text.dayMenu }).getAttribute('aria-controls')
+    const panel = document.getElementById(panelId ?? '')
+    expect(panel).not.toBeNull()
+    if (panel) {
+      const items = [...panel.querySelectorAll('a, button')].map((item) => item.textContent)
+      expect(items).toEqual([text.select, text.copyDay])
+    }
     await userEvent.click(screen.getByRole('button', { name: text.select }))
     expect(state.onStart).toHaveBeenCalled()
 

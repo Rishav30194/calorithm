@@ -2801,6 +2801,9 @@ Browser tests reach the lists through `openSettingsSection`. The scroll-memory t
 Settings, Foods, and back; it failed 5 times in 8 until it waited two frames after scrolling,
 since the scroll event that saves a position comes on the next frame and the test changed the
 address within the same one; a reader can't, and the app restored Settings once it waited.
+From the code review: the day menu's test now checks it holds exactly **Select** and **Copy a
+day from…**; back from **Manage foods** goes to Settings, as chosen, and a picker search isn't
+carried to Foods (both in decision 0078's consequences, left for the iPhone check).
 
 ## Phase 33 — Adding food
 
