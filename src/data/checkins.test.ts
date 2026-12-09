@@ -381,8 +381,23 @@ describe('weekSummary', () => {
       '2026-11-21',
       '2026-11-22',
     ])
-    expect(week[1]).toEqual({ date: '2026-11-17', kcal: 2200, targetKcal: null })
+    expect(week[1]).toEqual({ date: '2026-11-17', kcal: 2200, targetKcal: null, logged: true })
     expect(week.every((day) => day.targetKcal === null)).toBe(true)
+  })
+
+  // Phase 32: the strip's dot, on the habit calendars' rule (decision 0037): a day with an
+  // entry, even of 0 kcal, or a day marked complete with none.
+  it('marks a day logged by an entry of any kcal, or by being marked complete', async () => {
+    await logFood(db, time.clock, userId, {
+      date: '2026-11-16',
+      meal: 'lunch',
+      food: { ...food, kcal: 0, protein_g: 0 },
+      servings: 1,
+    })
+    await setDayComplete(db, time.clock, userId, '2026-11-18', true)
+    const week = await weekSummary(db, userId, today)
+    expect(week.map((day) => day.logged)).toEqual([true, false, true, false, false, false, false])
+    expect(week[0]?.kcal).toBe(0)
   })
 
   it('measures each day against the check-in in effect that day', async () => {

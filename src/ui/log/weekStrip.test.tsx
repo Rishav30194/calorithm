@@ -1,5 +1,8 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+
+import type { WeekDay } from '@/data/checkins'
+import { strings } from '@/strings'
 
 import { WeekStrip } from './WeekStrip'
 
@@ -13,7 +16,7 @@ const week = (kcal: number) =>
     '2030-03-08',
     '2030-03-09',
     '2030-03-10',
-  ].map((date, i) => ({ date, kcal: i === 0 ? kcal : 0, targetKcal: 2000 }))
+  ].map((date, i) => ({ date, kcal: i === 0 ? kcal : 0, targetKcal: 2000, logged: i === 0 }))
 
 const renderMonday = (kcal: number) => {
   const { container } = render(
@@ -69,5 +72,75 @@ describe('WeekStrip ring', () => {
   it.each([1000, 2100, 2500, 6000])('is never red at %i kcal', (kcal) => {
     const ring = renderMonday(kcal)
     expect(ring.querySelector('.stroke-danger')).toBeNull()
+  })
+})
+
+// Phase 32: a ring only where the day has a target, and a dot under each logged day.
+describe('WeekStrip days', () => {
+  const text = strings.log
+  // Monday logged with a target, Tuesday logged with 0 kcal and no target, Wednesday (today)
+  // neither.
+  const days: WeekDay[] = [
+    { date: '2030-03-04', kcal: 1200, targetKcal: 2000, logged: true },
+    { date: '2030-03-05', kcal: 0, targetKcal: null, logged: true },
+    { date: '2030-03-06', kcal: 0, targetKcal: null, logged: false },
+    { date: '2030-03-07', kcal: 0, targetKcal: 2000, logged: false },
+    { date: '2030-03-08', kcal: 0, targetKcal: 2000, logged: false },
+    { date: '2030-03-09', kcal: 0, targetKcal: 2000, logged: false },
+    { date: '2030-03-10', kcal: 0, targetKcal: 2000, logged: false },
+  ]
+  const renderWeek = () =>
+    render(
+      <WeekStrip
+        days={days}
+        date="2030-03-04"
+        today="2030-03-06"
+        locale="en-GB"
+        hrefFor={(date) => `#${date}`}
+      />,
+    )
+  const cells = (container: HTMLElement) => [...container.querySelectorAll('li')]
+
+  it('draws a ring only on a day with a target, keeping the room of one elsewhere', () => {
+    const { container } = renderWeek()
+    const [monday, tuesday] = cells(container)
+    expect(monday?.querySelector('svg')).not.toBeNull()
+    expect(tuesday?.querySelector('svg')).toBeNull()
+    expect(tuesday?.querySelector('[data-ring="none"]')).toHaveClass('aspect-square', 'max-w-9')
+  })
+
+  // A week before the first check-in has no ring at all, so it has no row of empty rooms.
+  it('leaves out the ring room in a week with no target', () => {
+    const { container } = render(
+      <WeekStrip
+        days={days.map((day) => ({ ...day, targetKcal: null }))}
+        date="2030-03-04"
+        today="2030-03-06"
+        locale="en-GB"
+        hrefFor={(date) => `#${date}`}
+      />,
+    )
+    expect(container.querySelector('svg')).toBeNull()
+    expect(container.querySelector('[data-ring]')).toBeNull()
+  })
+
+  it('puts a dot under each logged day, of any kcal, and nowhere else', () => {
+    const { container } = renderWeek()
+    const dots = cells(container).map(
+      (cell) => cell.querySelector('[data-dot]')?.getAttribute('data-dot') ?? null,
+    )
+    expect(dots).toEqual(['logged', 'logged', 'none', 'none', 'none', 'none', 'none'])
+    // The dot is drawn in the kcal ink, not the accent (decision 0065).
+    expect(container.querySelector('[data-dot="logged"]')).toHaveClass('bg-kcal')
+  })
+
+  it('says a day is logged in its name, since the dot is hidden from screen readers', () => {
+    renderWeek()
+    expect(screen.getByRole('link', { name: /^Tue 5/ })).toHaveAccessibleName(
+      `Tue 5${text.weekDayNoTarget('0 kcal')}${text.weekLogged}`,
+    )
+    expect(screen.getByRole('link', { name: /^Wed 6/ })).toHaveAccessibleName(
+      `Wed 6${text.weekDayNoTarget('0 kcal')}${text.weekToday}`,
+    )
   })
 })

@@ -1697,13 +1697,13 @@ describe('LogDay week strip', () => {
   })
 
   const week: WeekDay[] = [
-    { date: '2026-11-16', kcal: 1800, targetKcal: 2000 },
-    { date: '2026-11-17', kcal: 2300, targetKcal: 2000 },
-    { date: '2026-11-18', kcal: 0, targetKcal: 2000 },
-    { date: '2026-11-19', kcal: 0, targetKcal: 1900 },
-    { date: '2026-11-20', kcal: 0, targetKcal: 1900 },
-    { date: '2026-11-21', kcal: 300, targetKcal: 1900 },
-    { date: '2026-11-22', kcal: 0, targetKcal: null },
+    { date: '2026-11-16', kcal: 1800, targetKcal: 2000, logged: true },
+    { date: '2026-11-17', kcal: 2300, targetKcal: 2000, logged: true },
+    { date: '2026-11-18', kcal: 0, targetKcal: 2000, logged: false },
+    { date: '2026-11-19', kcal: 0, targetKcal: 1900, logged: false },
+    { date: '2026-11-20', kcal: 0, targetKcal: 1900, logged: false },
+    { date: '2026-11-21', kcal: 300, targetKcal: 1900, logged: true },
+    { date: '2026-11-22', kcal: 0, targetKcal: null, logged: false },
   ]
   const day: DayView = {
     byMeal: emptyMeals,
@@ -1732,9 +1732,11 @@ describe('LogDay week strip', () => {
     const strip = screen.getByRole('navigation', { name: text.week })
     const links = within(strip).getAllByRole('link')
     expect(links).toHaveLength(7)
-    expect(links[1]).toHaveAccessibleName(`Tue 17${text.weekDay('2,300 kcal', '2,000 kcal')}`)
+    expect(links[1]).toHaveAccessibleName(
+      `Tue 17${text.weekDay('2,300 kcal', '2,000 kcal')}${text.weekLogged}`,
+    )
     expect(links[5]).toHaveAccessibleName(
-      `Sat 21${text.weekDay('300 kcal', '1,900 kcal')}${text.weekToday}`,
+      `Sat 21${text.weekDay('300 kcal', '1,900 kcal')}${text.weekLogged}${text.weekToday}`,
     )
     expect(links[5]).toHaveAttribute('aria-current', 'date')
     expect(links[6]).toHaveAccessibleName(`Sun 22${text.weekDayNoTarget('0 kcal')}`)
@@ -1872,13 +1874,13 @@ describe('LogDay week strip', () => {
         today="2026-11-21"
         day={day}
         week={[
-          { date: '1999-12-27', kcal: 0, targetKcal: null },
-          { date: '1999-12-28', kcal: 0, targetKcal: null },
-          { date: '1999-12-29', kcal: 0, targetKcal: null },
-          { date: '1999-12-30', kcal: 0, targetKcal: null },
-          { date: '1999-12-31', kcal: 0, targetKcal: null },
-          { date: '2000-01-01', kcal: 0, targetKcal: null },
-          { date: '2000-01-02', kcal: 0, targetKcal: null },
+          { date: '1999-12-27', kcal: 0, targetKcal: null, logged: false },
+          { date: '1999-12-28', kcal: 0, targetKcal: null, logged: false },
+          { date: '1999-12-29', kcal: 0, targetKcal: null, logged: false },
+          { date: '1999-12-30', kcal: 0, targetKcal: null, logged: false },
+          { date: '1999-12-31', kcal: 0, targetKcal: null, logged: false },
+          { date: '2000-01-01', kcal: 0, targetKcal: null, logged: false },
+          { date: '2000-01-02', kcal: 0, targetKcal: null, logged: false },
         ]}
         locale="en-GB"
         units="metric"

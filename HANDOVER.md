@@ -22,8 +22,13 @@ wheels turn); where `showPicker` is missing or throws, a `Sheet` holds the day f
 other day. Open for the iPhone check, in the installed app: whether `showPicker()` opens the
 picker at all (if it returns without opening anything, the title is dead and decision 0074
 says to switch to an input laid over the title), whether iOS fires `change` only on a pick,
-and where VoiceOver's focus lands after the picker closes. Next after PR 1: PR 2 (the week
-strip's dots and rings, 0.70.0). The hosted project has
+and where VoiceOver's focus lands after the picker closes. **PR 2 (the week strip's dots and
+rings, 0.70.0)** is committed on `feature/phase-32-week-strip`, waiting for the user's
+approval to push: a 4-pixel dot under each logged day (an entry of any kcal, or marked
+complete), a ring only on a day with a target, and no ring row in a week without one. To
+check it on the iPhone: the dot's spacing under the day numbers at 3x, and a week before the
+first check-in. Next after PR 2: PR 3 (meal cards and **Day complete**, 0.71.0, decision
+0075). The hosted project has
 migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0 change neither); update them when a phase changes
 what users get. Foods from a barcode scan or a nutrition label log one serving without the

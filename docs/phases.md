@@ -2677,7 +2677,7 @@ a local build, not committed, in both themes and at 200 percent text.
 ## Phase 32 — The log screen and moving between days
 
 **Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
-0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check
+0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check; PR 2 (the week strip's dots and rings, 0.70.0) in review
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2730,6 +2730,14 @@ at 200 percent; the large-text test now opens a Wednesday with **Today** in the 
 Unverified until the iPhone check: that `showPicker()` opens the picker in the installed app
 (the sheet shows only where it's missing or throws), and that iOS fires `change` only on a
 pick.
+
+**PR 2 notes:** a day is logged on the habit calendars' rule (decision 0037): an entry of any
+kcal, or the day marked complete, so `WeekDay` takes `logged` from `progressDays`. The dot is
+4 pixels in the kcal ink and replaces the gap above it, so the strip grows by 4 pixels; a
+6-pixel dot made phase 25's first-screen fit fail by 3 pixels. Each day's link adds
+", logged" to its name, since the dot is hidden from screen readers. A day without a target
+keeps an empty ring's room so the numbers stay in line, and a week with no target at all
+(before the first check-in) leaves the room out rather than show a row of holes.
 
 ## Phase 33 — Adding food
 

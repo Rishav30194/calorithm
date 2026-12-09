@@ -353,11 +353,12 @@ export const progressDays = async (
   })
 }
 
-export type WeekDay = { date: string; kcal: number; targetKcal: number | null }
+// logged: an entry of any kcal, or marked complete, as on the habit calendars; the strip's dot.
+export type WeekDay = { date: string; kcal: number; targetKcal: number | null; logged: boolean }
 
 // Each day of the day's week, Monday to Sunday, for the log's strip.
 export const weekSummary = async (db: LocalDb, userId: string, day: string): Promise<WeekDay[]> => {
   const days = weekDays(day)
   const week = await progressDays(db, userId, days[0] ?? day, days[6] ?? day)
-  return week.map(({ date, kcal, targetKcal }) => ({ date, kcal, targetKcal }))
+  return week.map(({ date, kcal, targetKcal, logged }) => ({ date, kcal, targetKcal, logged }))
 }
