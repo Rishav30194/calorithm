@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.71.0** (tag `v0.71.0`, #166). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.71.1** (tag `v0.71.1`, #167). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 and 31 are done (2026-12-09); phase 32 is in progress
 (item 0).
@@ -42,16 +42,15 @@ match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0 change neither); update them
 phase changes what users get. Foods from a barcode scan or a nutrition label log one serving
 without the amount step (decision 0031); the user is fine with that. **The iPhone check of
 PR 1 failed on 2026-12-09**: tapping the title opened nothing (`showPicker()` neither opened
-a picker nor threw). The fix (0.71.1, decision 0074 updated) is committed on
-`fix/day-picker-overlay`, on top of the unpushed records of 0.71.0 and of phases 30 and 31
-closing, waiting for the user's approval to push: a transparent date field over the title,
-so a touch reaches the field and iOS opens its own picker; a mouse click, Enter, or Space
-also asks for `showPicker()` for desktop browsers, a touch doesn't, keys that would edit the
-field do nothing, a swipe may start on it, and its focus ring shows for the keyboard only.
-For the iPhone check: the picker opens, a day loads only on a pick, a swipe from the title
-still moves the day, and no ring stays around the title after a tap. The user's other phase
-32 results are still to come; VoiceOver is driven by touch, swipes, and double-tap, not by
-asking Siri (the user asked how).
+a picker nor threw). The fix (0.71.1, decision 0074 updated, #167) is deployed (2026-12-09,
+tag `v0.71.1`), waiting for the user's iPhone check: a transparent date field over the
+title, so a touch reaches the field and iOS opens its own picker; a mouse click, Enter, or
+Space also asks for `showPicker()` for desktop browsers, a touch doesn't, keys that would
+edit the field do nothing, a swipe may start on it, and its focus ring shows for the
+keyboard only. For the iPhone check: the picker opens, a day loads only on a pick, a swipe
+from the title still moves the day, and no ring stays around the title after a tap. The
+user's other phase 32 results are still to come; VoiceOver is driven by touch, swipes, and
+double-tap, not by asking Siri (the user asked how).
 
 0. **Phase 30 (color roles and neutral feedback) is done** (2026-12-09): the user's iPhone
    check of 0.61.0 to 0.65.0 passed, on the log, progress, check-in, and weight screens in

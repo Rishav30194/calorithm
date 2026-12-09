@@ -2675,8 +2675,8 @@ a local build, not committed, in both themes and at 200 percent text.
 (the week strip's dots and rings, 0.70.0, decision 0075, #165) deployed 2026-12-09, waiting
 for the user's iPhone check; PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076,
 #166) deployed 2026-12-09, waiting for the user's iPhone check; a fix for PR 1 (the date
-field over the title, 0.71.1, decision 0074 updated) in review, after the iPhone check found
-the picker didn't open
+field over the title, 0.71.1, decision 0074 updated, #167) deployed 2026-12-09, waiting for
+the user's iPhone check, after the iPhone check found the picker didn't open
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
