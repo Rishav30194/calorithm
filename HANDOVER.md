@@ -7,11 +7,11 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-08, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.65.0** (tag `v0.65.0`, #153). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.66.0** (tag `v0.66.0`, #155). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phase 30 is in progress (item 0). The hosted project has
+MacroFactor subscription; phases 30 and 31 are in progress (item 0). The hosted project has
 migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.65.0 (checked 2026-12-08); update them when a phase changes
+`docs/architecture.md` match 0.66.0 (checked 2026-12-08); update them when a phase changes
 what users get. Foods from a barcode scan or a nutrition label log one serving without the
 amount step (decision 0031); the user is fine with that.
 
@@ -34,11 +34,21 @@ amount step (decision 0031); the user is fine with that.
    skeleton is mid-gray with it on, by choice. With PR 5, phase 30's scope is all built;
    mark the phase done after the iPhone check of PRs 1 to 5. **Phase 31 (shared controls)
    is in progress**, its four-PR plan approved 2026-12-08 (in `docs/phases.md`): PR 1
-   (`SegmentedControl` as one track, 0.66.0, decision 0070) is built on
-   `feature/segmented-control-track`, committed and code-reviewed, not yet pushed. The
-   amount's unit choice moved under the input (0070 supersedes 0050's placement). Next: the
-   user's go-ahead to push, open, and merge PR 1, then PR 2 (`SearchField`, 0.67.0). PR 4
-   adds `axe-core` 4.14.0 as a development dependency (approved). PRs 1 to 4 wait for the user's iPhone check (for
+   (`SegmentedControl` as one track, 0.66.0, decision 0070, #155) is deployed (2026-12-08,
+   tag `v0.66.0`), waiting for the user's iPhone check: the segmented choices on the log,
+   Foods, and weight screens and in the amount sheet, also at large text. The amount's unit
+   choice moved under the input (0070 supersedes 0050's placement). **Next session: phase
+   31, PR 2 (`SearchField`, 0.67.0, decision 0071)**, already in the approved plan: a
+   magnifier, the label as placeholder with a label for screen readers only, a 44-pixel
+   **Clear search** button shown with text (Safari's own hidden), in the picker, Foods,
+   Recipes, and the ingredient picker (`LogPicker.tsx`, `CatalogList.tsx`, and
+   `FoodPicker.tsx` use `TextField` with `type="search"` today), and a theme-test check
+   that fails on a search field built from `TextField`. The browser tests find the fields
+   by name (`getByLabel('Search foods and recipes')`, and `getByRole('searchbox', { name:
+   'Search foods' })` in `e2e/text-size.spec.ts`), so keep those names. Lucide's `search`
+   and `x` icons go into `src/ui/kit/icons.tsx` (decision 0045). Then PR 3 (header **+**
+   and the chevron disclosure, 0.68.0) and PR 4 (the new pieces; `axe-core` 4.14.0 as a
+   development dependency, approved). PRs 1 to 4 wait for the user's iPhone check (for
    PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
    before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past
    the protein target, switch to **Left**, and open a food's amount sheet; at large text
