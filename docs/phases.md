@@ -2892,7 +2892,8 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 ## Phase 34 — Weight
 
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (the weigh-in sheet, 0.77.0, decision
-0081, #177) deployed 2026-12-09; the user's iPhone check is next.
+0081, #177) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (weigh-ins
+as list rows, editing in the same sheet, 0.78.0) is next, then PR 3 (0.79.0).
 
 **Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
 
@@ -2905,8 +2906,8 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 - **Weigh-ins by month:** list rows with a chevron, in place of underlined dates.
 
 **Acceptance criteria:**
-- [ ] Weighing in starts from the first screen without scrolling (PR 1; the browser test
-  passes on both projects, the user's iPhone check is next).
+- [x] Weighing in starts from the first screen without scrolling (PR 1, checked on the
+  user's iPhone 2026-12-09).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
 
 **Plan (approved 2026-12-09):** three PRs, one after another, from 0.76.0. The scope's range
