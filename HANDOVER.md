@@ -7,9 +7,10 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.70.0** (tag `v0.70.0`, #165). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.71.0** (tag `v0.71.0`, #166). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 30, 31, and 32 are in progress (item 0).
+MacroFactor subscription; phases 30 and 31 are done (2026-12-09); phase 32 is in progress
+(item 0).
 
 **Phase 32 (the log screen and moving between days) started 2026-12-09**, its five-PR plan
 approved that day (in `docs/phases.md`; Foods and Recipes will belong to the Settings tab,
@@ -27,78 +28,45 @@ decision 0075, #165) is deployed** (2026-12-09, tag `v0.70.0`), waiting for the 
 iPhone check: a 4-pixel dot under each logged day (an entry of any kcal, or marked
 complete), a ring only on a day with a target, and no ring row before the first check-in. To
 check it on the iPhone: the dot's spacing under the day numbers at 3x, and a week before the
-first check-in. **PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076)** is
-committed on `feature/phase-32-meal-cards`, which also carries the 0.70.0 deploy record,
-waiting for the user's approval to push: each meal's **+** is a tonal button on the new
-`--accent-tint`, its **…** is muted, an empty meal has an **Add food** row, and **Day
-complete** is a switch. Logging from an empty meal's add row gives focus back to the meal's
-**+**, since the row goes once the meal has food. Browser tests turn the switch on by
-tapping its title, since `check()` times out on its hidden checkbox. To check it on the
-iPhone: the tint and the switch in both themes and with Increase Contrast, and the switch
-row at large text. Next after PR 3: PR 4 (Select mode's bottom bar, 0.72.0, decision 0077).
-The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README and `docs/architecture.md` match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0
-change neither); update them when a phase changes what users get. Foods from a barcode scan
-or a nutrition label log one serving without the amount step (decision 0031); the user is
-fine with that.
+first check-in. **PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076, #166) is
+deployed** (2026-12-09, tag `v0.71.0`), waiting for the user's iPhone check: each meal's
+**+** is a tonal button on the new `--accent-tint`, its **…** is muted, an empty meal has an
+**Add food** row, and **Day complete** is a switch. Logging from an empty meal's add row
+gives focus back to the meal's **+**, since the row goes once the meal has food. Browser
+tests turn the switch on by tapping its title, since `check()` times out on its hidden
+checkbox. To check it on the iPhone: the tint and the switch in both themes and with
+Increase Contrast, and the switch row at large text. Next after PR 3: PR 4 (Select mode's
+bottom bar, 0.72.0, decision 0077). The hosted project has migrations through
+`20261129020000`, and `min_app_version` is 0.19.0. The README and `docs/architecture.md`
+match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0 change neither); update them when a
+phase changes what users get. Foods from a barcode scan or a nutrition label log one serving
+without the amount step (decision 0031); the user is fine with that. **The iPhone check of
+PR 1 failed on 2026-12-09**: tapping the title opened nothing (`showPicker()` neither opened
+a picker nor threw). The fix (0.71.1, decision 0074 updated) is committed on
+`fix/day-picker-overlay`, on top of the unpushed records of 0.71.0 and of phases 30 and 31
+closing, waiting for the user's approval to push: a transparent date field over the title,
+so a touch reaches the field and iOS opens its own picker; a mouse click, Enter, or Space
+also asks for `showPicker()` for desktop browsers, a touch doesn't, keys that would edit the
+field do nothing, a swipe may start on it, and its focus ring shows for the keyboard only.
+For the iPhone check: the picker opens, a day loads only on a pick, a swipe from the title
+still moves the day, and no ring stays around the title after a tap. The user's other phase
+32 results are still to come; VoiceOver is driven by touch, swipes, and double-tap, not by
+asking Siri (the user asked how).
 
-0. **Phase 30, PR 3 (protein as a goal, 0.63.0, decision 0067, #149) is deployed**
-   (2026-12-08, tag `v0.63.0`; no band below the target): protein at or past its target
-   reads "Target met" with a check in the day summary's **Left** view and "Protein target
-   met" in the amount sheet. **Phase 30, PR 4 (carbs and fat in use, 0.64.0, decision
-   0068, #151) is deployed** (2026-12-08, tag `v0.64.0`): the day summary
-   shows each macro's share of energy on a line that opens to a split bar and the carbs and
-   fat grams (collapsed, the user's choice, so phase 25's first-screen fit still holds),
-   hidden while carbs or fat are partial, and `--carbs` and `--fat` are recolored (carbs
-   darkest, protein, fat lightest) so the three stay apart with color blindness and in
-   greyscale. **Phase 30, PR 5 (dark mode and increased contrast, 0.65.0, decision 0069) is
-   deployed** (2026-12-08, tag `v0.65.0`, #153): dark grays on the page's hue, softer dark fills, a
-   `--track` token for bars, rings, and the goal line, and a `prefers-contrast: more` block
-   per theme (text 7 to 1, graphics 4.5 to 1, lines 3 to 1; page and track colors
-   unchanged). To check it on the
-   iPhone: both themes with **Settings > Accessibility > Display & Text Size > Increase
-   Contrast** on and off, on the log, progress, check-in, and weight screens; a loading
-   skeleton is mid-gray with it on, by choice. With PR 5, phase 30's scope is all built;
-   mark the phase done after the iPhone check of PRs 1 to 5. **Phase 31 (shared controls)
-   is in progress**, its four-PR plan approved 2026-12-08 (in `docs/phases.md`): PR 1
-   (`SegmentedControl` as one track, 0.66.0, decision 0070, #155) is deployed (2026-12-08,
-   tag `v0.66.0`), waiting for the user's iPhone check: the segmented choices on the log,
-   Foods, and weight screens and in the amount sheet, also at large text. The amount's unit
-   choice moved under the input (0070 supersedes 0050's placement). **Phase 31, PR 2
-   (`SearchField`, 0.67.0, decision 0071) is deployed** (2026-12-08, tag `v0.67.0`,
-   #157), waiting for the user's iPhone check. A magnifier, the label as placeholder (shown above the field
-   at large text instead), and a 44-pixel **Clear search** button, in the picker, Foods,
-   Recipes, and the ingredient picker. To check it on the iPhone: type in each search,
-   tap the clear button, and check the field at large text in both themes. **Phase 31, PR 3
-   (header **+** and the chevron disclosure, 0.68.0, decision 0072) is deployed**
-   (2026-12-08, tag `v0.68.0`, #159), waiting for the user's iPhone check. To check it on the iPhone: the
-   **+** on Foods and Recipes, and **Sources** in the picker, **How this was worked out** on
-   the check-in, **Show each day** on Progress, and the day summary's share line, each
-   opening and closing with its chevron, in both themes and at large text. **Phase 31, PR 4
-   (`Stepper`, `SwitchRow`, row values, and axe on every kit piece in the unit tests;
-   decision 0073; `axe-core` 4.14.1 as a development dependency) is merged**
-   (2026-12-08, #161; the deploy on `626184e` succeeded with the app still at 0.68.0, since
-   no screen uses the pieces yet). With it, phase 31's scope is all
-   built; mark the phase done after the iPhone check of PRs 1 to 3. **Then phase 32** (the
-   log screen and moving between days), which uses `SwitchRow` for **Day complete**. Phase 30's PRs 1 to 4 wait for the user's iPhone check (for
-   its PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
-   before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past
-   the protein target, switch to **Left**, and open a food's amount sheet; at large text
-   "Target met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07)
-   and wait for the user's iPhone check, in both themes:
-   - **PR 1, 0.61.0, color roles (decision 0065, #145, then #146):** teal marks only
-     actions, selection, links, today, and the selected tab; `--kcal` is a near-ink neutral
-     (`#3f3f46` light, `#d4d4d8` dark); the habit squares and the weight trend are `text`,
-     the goal line's fill `muted`. To check: the habit grids are near-black squares in
-     light, and the goal line's fill isn't in the screenshot gallery (no check-ins in its
-     history).
-   - **PR 2, 0.62.0, neutral over with the band (decision 0066, #147):** no red for food.
-     Past the kcal target, the week ring and the kcal bars run to the amount eaten, with a
-     2-pixel gap in the track's gray at the target and the part past it in `text`; up to 5%
-     over reads "On target" and draws full (`kcalBand` in `src/domain/targets.ts`, `meter`
-     in `src/domain/week.ts`). Red stays for errors and destructive buttons (the user's
-     choice, 2026-12-07). To check: in dark, the ring's arc past the target is close to the
-     kcal gray, so its two gaps carry the state at 36 pixels.
+0. **Phase 30 (color roles and neutral feedback) is done** (2026-12-09): the user's iPhone
+   check of 0.61.0 to 0.65.0 passed, on the log, progress, check-in, and weight screens in
+   both themes and with Increase Contrast. Teal marks only actions, selection, links, and
+   today, and kcal is a near-ink neutral (decision 0065); no red for food, with a 5%
+   on-target band (0066); protein past its target reads as met (0067); each macro's share of
+   energy on a collapsed line, with carbs and fat recolored (0068); and dark grays on the
+   page's hue with an increased-contrast block per theme (0069). **Phase 31 (shared
+   controls) is done** (2026-12-09): the user's iPhone check of 0.66.0 to 0.68.0 passed, in
+   both themes and at large text. The segmented control is one track with a selected pill
+   (decision 0070), search fields have a magnifier and their own clear button (0071), **Add
+   food** and **Add recipe** are a header **+**, disclosures turn a chevron (0072), and the
+   kit has `Stepper`, `SwitchRow`, and row values, with axe on every kit piece in the unit
+   tests (0073). Phase 32 (the log screen and moving between days) is in progress. CI is
+   paused (item 2).
    - **Checking states the gallery lacks:** the screenshot history has no day over its
      target, no day past its protein target, and no check-ins before today. The history's
      days follow the database's UTC date, which can differ from the device's day (on the

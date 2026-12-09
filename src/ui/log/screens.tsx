@@ -193,15 +193,14 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
   const toast = useToast()
   const units = useUnits()
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
-  const [picking, setPicking] = useState(false)
   // The entries ticked while selecting; null while not selecting.
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const close = () => setDialog({ kind: 'none' })
-  // A swipe moves a day, never while a dialog or the day field is open; the day links do the
-  // same.
+  // A swipe moves a day, never while a dialog is open or entries are selected; the day links
+  // do the same. The date picker is the browser's own, so its open state isn't tracked here.
   const go = (to: string) => window.location.assign(dayHref(to, today))
   const swipe = useSwipe(
-    dialog.kind === 'none' && !picking && selected === null,
+    dialog.kind === 'none' && selected === null,
     () => go(addDays(date, 1)),
     () => {
       if (date > EARLIEST_DAY) go(addDays(date, -1))
@@ -254,7 +253,6 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         onCopyDay={() => setDialog({ kind: 'copyDay' })}
         onOpenEntry={(entry) => setDialog({ kind: 'entry', entry })}
         onSetComplete={(complete) => actions.setComplete(date, complete)}
-        onPickingChange={setPicking}
         targetView={{ view: targetView, onChange: setTargetView }}
         selection={{
           ids: selected === null ? null : new Set(ids),

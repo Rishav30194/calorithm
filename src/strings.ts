@@ -106,13 +106,9 @@ export const strings = {
     // The strip's dot: an entry of any kcal, or the day marked complete.
     weekLogged: ', logged',
     weekToday: ', today',
-    // Added after the title, which is the button's visible text.
+    // Added after the title to name the date field over it, so the name starts with what's
+    // shown (decision 0074).
     pickDayName: ', pick a day',
-    // The sheet the title opens where the browser has no date picker to open (decision 0074).
-    pickDay: 'Pick a day',
-    closePicker: 'Close',
-    dayField: 'Day to show',
-    show: 'Show',
     // Phase 24: toasts after a change to the log; counts arrive formatted with Intl.
     done: {
       copied: (count: string, one: boolean) =>

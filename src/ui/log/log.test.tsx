@@ -1764,15 +1764,10 @@ describe('LogDay week strip', () => {
   })
 
   // Phase 32: the title opens the date picker, and a picked day loads at once (decision 0074).
+  // A date field lies over the title, so a tap reaches the field itself: on the iPhone,
+  // showPicker() from a button opened nothing.
   describe('the day title', () => {
-    const titleButton = () =>
-      screen.getByRole('button', { name: `${text.today}${text.pickDayName}` })
-    // The input the picker belongs to; hidden from screen readers, so found by its type.
-    const pickerInput = () => {
-      const input = document.querySelector('input[type="date"]')
-      if (!(input instanceof HTMLInputElement)) throw new Error('no date input')
-      return input
-    }
+    const field = () => screen.getByLabelText(`${text.today}${text.pickDayName}`)
 
     // jsdom has no showPicker, as an older Safari wouldn't; a test that needs one adds it.
     const stubPicker = (implementation: () => void) => {
@@ -1789,25 +1784,100 @@ describe('LogDay week strip', () => {
       Reflect.deleteProperty(HTMLInputElement.prototype, 'showPicker')
     })
 
-    it('has no dotted underline, and a chevron after the day', () => {
+    it('is a heading with a chevron, and no button or dotted underline', () => {
       renderStrip()
-      const button = titleButton()
-      expect(button.className).not.toMatch(/underline/)
-      expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+      const heading = screen.getByRole('heading', { level: 2, name: text.today })
+      expect(within(heading).queryByRole('button')).toBeNull()
+      expect(heading.className).not.toMatch(/underline/)
+      expect(heading.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     })
 
-    it('opens the browser’s date picker on the day shown', async () => {
+    it('lays a date field named for the day over the title, on the day shown', () => {
+      renderStrip()
+      const input = field()
+      expect(input).toHaveAttribute('type', 'date')
+      expect(input).toHaveValue('2026-11-21')
+      expect(input).not.toHaveAttribute('aria-hidden')
+      // Covers the title, invisible, at body size so the iPhone doesn't zoom on it.
+      expect(input).toHaveClass('absolute', 'inset-0', 'opacity-0', 'text-body')
+    })
+
+    // A desktop browser opens its picker only from the field's icon; a touch on the field
+    // opens it natively, so asking again could open it twice.
+    it('asks for the picker on a mouse click only, not a touch', () => {
       const showPicker = stubPicker(() => undefined)
       renderStrip()
-      await userEvent.click(titleButton())
+      fireEvent.pointerDown(field(), { pointerType: 'touch' })
+      fireEvent.click(field())
+      expect(showPicker).not.toHaveBeenCalled()
+      fireEvent.pointerDown(field(), { pointerType: 'mouse' })
+      fireEvent.click(field())
       expect(showPicker).toHaveBeenCalledOnce()
-      expect(pickerInput()).toHaveValue('2026-11-21')
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('keeps the field and the day as they are where the picker throws or is missing', () => {
+      const showPicker = stubPicker(() => {
+        throw new DOMException('Not allowed', 'NotAllowedError')
+      })
+      renderStrip()
+      fireEvent.pointerDown(field(), { pointerType: 'mouse' })
+      expect(() => fireEvent.click(field())).not.toThrow()
+      expect(showPicker).toHaveBeenCalledOnce()
+      Reflect.deleteProperty(HTMLInputElement.prototype, 'showPicker')
+      fireEvent.pointerDown(field(), { pointerType: 'mouse' })
+      expect(() => fireEvent.click(field())).not.toThrow()
+      expect(field()).toHaveValue('2026-11-21')
+      expect(window.location.hash).toBe('')
+    })
+
+    it('opens the picker from Enter or Space, and keeps other keys from editing the day', () => {
+      const showPicker = stubPicker(() => undefined)
+      renderStrip()
+      const enter = fireEvent.keyDown(field(), { key: 'Enter' })
+      const space = fireEvent.keyDown(field(), { key: ' ' })
+      expect(showPicker).toHaveBeenCalledTimes(2)
+      expect(enter && space).toBe(false)
+      // Arrows step a date field's segments, and a browser fires change on each step.
+      for (const key of ['ArrowUp', 'ArrowDown', '2', 'Backspace', 'Delete']) {
+        expect(fireEvent.keyDown(field(), { key })).toBe(false)
+      }
+      // Tab still moves on, and Escape is the picker's own.
+      expect(fireEvent.keyDown(field(), { key: 'Tab' })).toBe(true)
+      expect(fireEvent.keyDown(field(), { key: 'Escape' })).toBe(true)
+    })
+
+    // iOS's Reset clears the field; a cleared or out-of-range pick leaves the field on the day
+    // shown, so the picker opens there next time.
+    it('puts the field back on the day shown after a pick that doesn’t load', () => {
+      renderStrip()
+      fireEvent.change(field(), { target: { value: '' } })
+      expect(field()).toHaveValue('2026-11-21')
+      fireEvent.change(field(), { target: { value: '1999-12-31' } })
+      expect(field()).toHaveValue('2026-11-21')
+    })
+
+    // A tap focuses a field as :focus-visible in most browsers, so the title's ring follows
+    // keyboard focus only.
+    it('rings the title for keyboard focus, not after a tap', () => {
+      renderStrip()
+      fireEvent.pointerDown(field(), { pointerType: 'touch' })
+      fireEvent.focus(field())
+      expect(field()).not.toHaveAttribute('data-ring')
+      fireEvent.blur(field())
+      fireEvent.focus(field())
+      expect(field()).toHaveAttribute('data-ring')
+      fireEvent.blur(field())
+      expect(field()).not.toHaveAttribute('data-ring')
+    })
+
+    it('lets a swipe start on the title', () => {
+      renderStrip()
+      expect(field()).toHaveAttribute('data-swipe-through')
     })
 
     it('loads a picked day at once, without Show', () => {
       renderStrip()
-      fireEvent.change(pickerInput(), { target: { value: '2026-10-02' } })
+      fireEvent.change(field(), { target: { value: '2026-10-02' } })
       expect(window.location.hash).toBe('#/log/day/2026-10-02')
     })
 
@@ -1815,65 +1885,14 @@ describe('LogDay week strip', () => {
     // the browser's change, when a day is picked.
     it('waits for the pick, not each step on the way to it', () => {
       renderStrip()
-      fireEvent.input(pickerInput(), { target: { value: '2026-10-02' } })
+      fireEvent.input(field(), { target: { value: '2026-10-02' } })
       expect(window.location.hash).toBe('')
-    })
-
-    it('opens the picker on the day shown, even after a step that didn’t load', async () => {
-      stubPicker(() => undefined)
-      renderStrip()
-      fireEvent.input(pickerInput(), { target: { value: '2026-10-02' } })
-      await userEvent.click(titleButton())
-      expect(pickerInput()).toHaveValue('2026-11-21')
     })
 
     it('ignores a cleared day and one before 2000', () => {
       renderStrip()
-      fireEvent.change(pickerInput(), { target: { value: '' } })
-      fireEvent.change(pickerInput(), { target: { value: '1999-12-31' } })
-      expect(window.location.hash).toBe('')
-    })
-
-    it('falls back to a sheet with the day field where the picker throws', async () => {
-      stubPicker(() => {
-        throw new DOMException('Not allowed', 'NotAllowedError')
-      })
-      const onPickingChange = vi.fn()
-      const user = userEvent.setup()
-      render(
-        <LogDay
-          date="2026-11-21"
-          today="2026-11-21"
-          day={day}
-          week={{ days: week, rings: true }}
-          locale="en-GB"
-          units="metric"
-          onAdd={vi.fn()}
-          onCopy={vi.fn()}
-          onOpenEntry={vi.fn()}
-          onSetComplete={vi.fn()}
-          onPickingChange={onPickingChange}
-        />,
-      )
-      await user.click(titleButton())
-      const sheet = screen.getByRole('dialog', { name: text.pickDay })
-      expect(onPickingChange).toHaveBeenLastCalledWith(true)
-      const field = within(sheet).getByLabelText(text.dayField)
-      await user.clear(field)
-      await user.type(field, '2026-10-02')
-      await user.click(within(sheet).getByRole('button', { name: text.show }))
-      expect(window.location.hash).toBe('#/log/day/2026-10-02')
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(onPickingChange).toHaveBeenLastCalledWith(false)
-    })
-
-    it('falls back to the sheet where the browser has no picker, and closes it', async () => {
-      const user = userEvent.setup()
-      renderStrip()
-      await user.click(titleButton())
-      const sheet = screen.getByRole('dialog', { name: text.pickDay })
-      await user.click(within(sheet).getByRole('button', { name: text.closePicker }))
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      fireEvent.change(field(), { target: { value: '' } })
+      fireEvent.change(field(), { target: { value: '1999-12-31' } })
       expect(window.location.hash).toBe('')
     })
   })
@@ -1984,6 +2003,21 @@ describe('useSwipe', () => {
     fireEvent.pointerDown(area, { pointerType: 'touch', clientX: 10, clientY: 200, pointerId: 2 })
     fireEvent.pointerUp(area, { pointerType: 'touch', clientX: 120, clientY: 200, pointerId: 2 })
     expect(left).not.toHaveBeenCalled()
+  })
+
+  // Phase 32: the log's title is a date field a swipe may start on, as it could from the
+  // button it replaced (decision 0074).
+  it('moves on a swipe from a field marked as one a swipe may start on', () => {
+    const left = vi.fn()
+    render(
+      <Swipeable enabled left={left} right={vi.fn()}>
+        <input aria-label="Today, pick a day" type="date" data-swipe-through="" />
+      </Swipeable>,
+    )
+    const field = screen.getByLabelText('Today, pick a day')
+    fireEvent.pointerDown(field, { pointerType: 'touch', clientX: 200, clientY: 200, pointerId: 1 })
+    fireEvent.pointerUp(field, { pointerType: 'touch', clientX: 100, clientY: 200, pointerId: 1 })
+    expect(left).toHaveBeenCalledOnce()
   })
 
   it('ignores short, mostly vertical, mouse, and disabled swipes', () => {

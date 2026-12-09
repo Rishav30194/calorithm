@@ -5,8 +5,9 @@ import { type PointerEvent, useRef } from 'react'
 const MIN_DISTANCE = 60
 // A swipe from this close to a screen edge is the browser's own back or forward gesture.
 const EDGE = 24
-// Dragging on a form field changes or scrolls it instead.
-const FIELD = 'input, select, textarea'
+// Dragging on a form field changes or scrolls it instead; a field marked data-swipe-through,
+// such as the log's title, opens only on a tap, so a swipe may start on it.
+const FIELD = 'input:not([data-swipe-through]), select, textarea'
 
 type Start = { x: number; y: number; id: number }
 
@@ -17,8 +18,8 @@ export type SwipeHandlers = {
 }
 
 // Touch swipes only: a mouse drag selects text instead. Nothing fires while `enabled` is
-// false, such as while a dialog or the day field is open, nor for a swipe from a form field,
-// a screen edge, or a portal outside the element.
+// false, such as while a dialog is open, nor for a swipe from a form field, a screen edge, or
+// a portal outside the element.
 export const useSwipe = (
   enabled: boolean,
   onSwipeLeft: () => void,

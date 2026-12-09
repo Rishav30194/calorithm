@@ -2460,11 +2460,9 @@ Not settled by the review:
 
 ## Phase 30 — Color roles and neutral feedback
 
-**Status:** In progress: PR 1 (color roles, 0.61.0, #145 and #146) and PR 2 (neutral over,
-0.62.0, #147) deployed 2026-12-07, and PR 3 (protein as a goal, 0.63.0, #149) deployed
-2026-12-08, and PR 4 (carbs and fat in use, 0.64.0, #151) and PR 5 (dark mode and
-increased contrast, 0.65.0, #153) deployed 2026-12-08, all waiting for the user's iPhone
-check; the scope is all built, so the phase is done once that check passes
+**Status:** Done (2026-12-09). PRs 1 to 5 (0.61.0 to 0.65.0, #145 to #153) deployed
+2026-12-07 and 2026-12-08; the user's iPhone check passed 2026-12-09, on the log, progress,
+check-in, and weight screens in both themes and with Increase Contrast
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
@@ -2495,13 +2493,13 @@ judging.
   - `prefers-contrast: more` overrides, with `theme-color` kept in step (decision 0063).
 
 **Acceptance criteria:**
-- [ ] Red appears only for errors and destructive actions (the user's choice, 2026-12-07,
+- [x] Red appears only for errors and destructive actions (the user's choice, 2026-12-07,
   decision 0066).
-- [ ] Teal appears only on actions, selection, links, and today; a test keeps `--kcal` and
+- [x] Teal appears only on actions, selection, links, and today; a test keeps `--kcal` and
   `--accent` apart.
-- [ ] The protein, carbs, and fat colors pass a color-blindness simulation and keep 3 to 1
+- [x] The protein, carbs, and fat colors pass a color-blindness simulation and keep 3 to 1
   in both themes and with increased contrast.
-- [ ] `npm run check:full` passes, and the user's iPhone check passes on the log, progress,
+- [x] `npm run check:full` passes, and the user's iPhone check passes on the log, progress,
   check-in, and weight screens in both themes.
 
 **Plan:** five PRs, from 0.61.0: color roles (decision 0065), neutral over with the band
@@ -2593,13 +2591,9 @@ contrast.
 
 ## Phase 31 — Shared controls
 
-**Status:** In progress: PR 1 (`SegmentedControl` as one track, 0.66.0, #155) deployed
-2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071,
-#157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 (header **+** and the
-chevron disclosure, 0.68.0, decision 0072, #159) deployed 2026-12-08, waiting for the user's
-iPhone check; PR 4 (`Stepper`, `SwitchRow`, row values, and axe on the kit, decision 0073,
-#161) merged 2026-12-08 with no version bump, so the scope is all built; mark the phase done
-after the user's iPhone check of PRs 1 to 3
+**Status:** Done (2026-12-09). PRs 1 to 3 (0.66.0 to 0.68.0, #155 to #159) deployed
+2026-12-08 and PR 4 (#161) merged the same day with no version bump; the user's iPhone check
+of PRs 1 to 3 passed 2026-12-09, in both themes and at large text
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
@@ -2616,10 +2610,10 @@ after the user's iPhone check of PRs 1 to 3
   `role="switch"`, in a list row), and `ListRow` with a trailing value.
 
 **Acceptance criteria:**
-- [ ] No native disclosure triangle and no visible label above a search field remain.
-- [ ] Each new piece has unit tests for its states, name, and 44-pixel target, and passes
+- [x] No native disclosure triangle and no visible label above a search field remain.
+- [x] Each new piece has unit tests for its states, name, and 44-pixel target, and passes
   axe in both themes.
-- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+- [x] `npm run check:full` passes, and the user's iPhone check passes.
 
 **Plan (approved 2026-12-08):** four PRs, from 0.66.0.
 1. `SegmentedControl` as one track (0.66.0, decision 0070).
@@ -2679,8 +2673,10 @@ a local build, not committed, in both themes and at 200 percent text.
 **Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
 0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check; PR 2
 (the week strip's dots and rings, 0.70.0, decision 0075, #165) deployed 2026-12-09, waiting
-for the user's iPhone check; PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076)
-in review
+for the user's iPhone check; PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076,
+#166) deployed 2026-12-09, waiting for the user's iPhone check; a fix for PR 1 (the date
+field over the title, 0.71.1, decision 0074 updated) in review, after the iPhone check found
+the picker didn't open
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2734,6 +2730,20 @@ at 200 percent; the large-text test now opens a Wednesday with **Today** in the 
 Unverified until the iPhone check: that `showPicker()` opens the picker in the installed app
 (the sheet shows only where it's missing or throws), and that iOS fires `change` only on a
 pick.
+
+**PR 1 fix (0.71.1):** the iPhone check of 0.69.0 failed: `showPicker()` from the button opened
+nothing in the installed app and didn't throw, so the sheet never showed. A transparent date
+field now lies over the title (`absolute inset-0`, `text-body` so the iPhone doesn't zoom),
+named "*day*, pick a day", and a touch reaches it, which iOS answers with its own picker. A
+mouse click, Enter, or Space also calls `showPicker()` for desktop browsers, which open it only
+from the field's icon; a touch doesn't, so the picker can't open twice. The heading is plain
+text, and the fallback sheet, its strings, and the log screen's `picking` state are gone. From
+the code review: the field is remounted per day (`key`) and goes back to the day shown after a
+cleared or out-of-range pick; its `change` listener is attached by its ref callback as it
+mounts (the full check's browser run once filled the old day's field as its screen was
+replaced, so the week strip's test now waits for the new day's field); keys that would edit it
+do nothing; a swipe may start on it (`data-swipe-through` in `useSwipe`); and its ring around
+the title follows keyboard focus only (`data-ring`).
 
 **PR 2 notes:** a day is logged on the habit calendars' rule (decision 0037): an entry of any
 kcal, or the day marked complete, so `WeekDay` takes `logged` from `progressDays`. The dot is
