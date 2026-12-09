@@ -7,17 +7,15 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.76.0** (tag `v0.76.0`, #175). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.77.0** (tag `v0.77.0`, #177). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 to 33 are done (2026-12-09). **Phase 33 (adding food)
 is done**: the picker's title switches the meal (0.74.0, decision 0079, #172), − and + step
 the amount (0.75.0, decision 0080, #173), and quick add pairs kcal with protein and carbs
 with fat (0.76.0, #175); each passed the user's iPhone check on 2026-12-09.
 **Phase 34 (weight) is in progress**, plan approved 2026-12-09 (three PRs, in
-`docs/phases.md`). **PR 1** (the weigh-in sheet, 0.77.0, decision 0081) is built on
-`feature/weigh-in-sheet`, with `/code-review` fixes and `check:full` run; it also carries the
-commit marking phase 33 done. **Next:** push, open the PR, and merge when the user asks, then
-the user's iPhone check of 0.77.0: the + and the "Today's weigh-in" card on a day without a
+`docs/phases.md`). **PR 1** (the weigh-in sheet, 0.77.0, decision 0081, #177) is deployed
+(2026-12-09, tag `v0.77.0`) and waits for the user's iPhone check: the + and the "Today's weigh-in" card on a day without a
 weigh-in, the keypad opening with the sheet, **Save** above the keypad, the day row, and
 **Saved.** after a save. Then PR 2 (weigh-ins as rows, editing in the sheet, 0.78.0,
 decision 0082) and PR 3 (the readout on one line, 0.79.0).
@@ -46,7 +44,7 @@ it; and after tapping a week strip day, a browser test waits for the new day's f
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.76.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.77.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.

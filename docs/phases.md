@@ -2892,7 +2892,7 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 ## Phase 34 — Weight
 
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (the weigh-in sheet, 0.77.0, decision
-0081) built 2026-12-09; its PR and the user's iPhone check are next.
+0081, #177) deployed 2026-12-09; the user's iPhone check is next.
 
 **Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
 
