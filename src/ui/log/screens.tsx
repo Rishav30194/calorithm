@@ -300,7 +300,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
           onMake={(recipe) => actions.makeRecipe(ids, recipe)}
           onMade={(id) => {
             toast.show(strings.log.done.recipeMade)
-            window.location.assign(routeHref({ tab: 'log', screen: 'recipe', id }))
+            window.location.assign(routeHref({ tab: 'settings', screen: 'recipe', id }))
           }}
           onClose={close}
         />

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 
 import type { SignOutControls } from '@/data/DataProvider'
 import { strings } from '@/strings'
@@ -49,19 +49,41 @@ type Props = {
 }
 
 const settingsHref = routeHref({ tab: 'settings', screen: 'settings' })
+const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })
+const recipesHref = routeHref({ tab: 'settings', screen: 'recipes' })
 
-const SettingsList = ({ email }: { email: string }) => (
-  <ul className="flex flex-col divide-y divide-divider">
-    {settingsSections.map((section) => (
-      <LinkRow
-        key={section}
-        title={strings.settings.sections[section].title}
-        detail={section === 'account' ? email : strings.settings.sections[section].detail}
-        href={routeHref({ tab: 'settings', screen: 'setting', section })}
-      />
-    ))}
-  </ul>
-)
+// The library first (decision 0078), then the settings themselves; phase 36 groups the rest.
+const SettingsList = ({ email }: { email: string }) => {
+  const library = strings.settings.library
+  const libraryId = useId()
+  return (
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby={libraryId} className="flex flex-col gap-1">
+        <h2 id={libraryId} className="text-heading font-semibold">
+          {library.title}
+        </h2>
+        <ul className="flex flex-col divide-y divide-divider">
+          <LinkRow title={library.foods.title} detail={library.foods.detail} href={foodsHref} />
+          <LinkRow
+            title={library.recipes.title}
+            detail={library.recipes.detail}
+            href={recipesHref}
+          />
+        </ul>
+      </section>
+      <ul className="flex flex-col divide-y divide-divider">
+        {settingsSections.map((section) => (
+          <LinkRow
+            key={section}
+            title={strings.settings.sections[section].title}
+            detail={section === 'account' ? email : strings.settings.sections[section].detail}
+            href={routeHref({ tab: 'settings', screen: 'setting', section })}
+          />
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 // Signing out, and deleting the account last, set apart.
 const Account = ({ email, signOut }: Props) => {
@@ -147,9 +169,6 @@ const tabIcons: Record<Tab, () => ReactNode> = {
   settings: SettingsIcon,
 }
 
-const foodsHref = routeHref({ tab: 'log', screen: 'foods' })
-const recipesHref = routeHref({ tab: 'log', screen: 'recipes' })
-
 // Each screen's title, where back goes on inner screens, and the screen's one action.
 const headerFor = (
   route: Route,
@@ -158,13 +177,10 @@ const headerFor = (
     case 'foods':
       return {
         title: strings.foods.title,
-        back: {
-          href: routeHref({ tab: 'log', screen: 'log', date: null }),
-          label: strings.foods.back,
-        },
+        back: { href: settingsHref, label: strings.foods.back },
         action: (
           <IconLink
-            href={routeHref({ tab: 'log', screen: 'food', id: null })}
+            href={routeHref({ tab: 'settings', screen: 'food', id: null })}
             label={strings.foods.add}
           >
             <PlusIcon />
@@ -174,13 +190,10 @@ const headerFor = (
     case 'recipes':
       return {
         title: strings.recipes.title,
-        back: {
-          href: routeHref({ tab: 'log', screen: 'log', date: null }),
-          label: strings.recipes.back,
-        },
+        back: { href: settingsHref, label: strings.recipes.back },
         action: (
           <IconLink
-            href={routeHref({ tab: 'log', screen: 'recipe', id: null })}
+            href={routeHref({ tab: 'settings', screen: 'recipe', id: null })}
             label={strings.recipes.add}
           >
             <PlusIcon />

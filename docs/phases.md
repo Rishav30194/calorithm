@@ -2675,8 +2675,9 @@ a local build, not committed, in both themes and at 200 percent text.
 #165), PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076, #166), and the fix for
 PR 1 (the date field over the title, 0.71.1, decision 0074 updated, #167) deployed
 2026-12-09 and passed the user's iPhone check that day, after PR 1's first check found the
-picker didn't open; PR 4 (Select mode's bar above the tab bar, 0.72.0, decision 0077) built,
-awaiting its PR; next, PR 5 (Foods and Recipes in Settings, 0.73.0, decision 0078)
+picker didn't open; PR 4 (Select mode's bar above the tab bar, 0.72.0, decision 0077, #169)
+deployed 2026-12-09 and passed the user's iPhone check that day; PR 5 (Foods and Recipes in
+Settings, 0.73.0, decision 0078) built, awaiting its PR
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2699,8 +2700,8 @@ they're used.
 **Acceptance criteria:**
 - [x] Any day is reachable in one picker step, and today in one tap from any day (the
   user's iPhone check, 2026-12-09).
-- [ ] Select mode's actions are visible while ticking rows anywhere on the page (browser
-  test from 0.72.0; the user's iPhone check is still to come).
+- [x] Select mode's actions are visible while ticking rows anywhere on the page (browser
+  test from 0.72.0, and the user's iPhone check, 2026-12-09).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes, including the date
   picker in the installed app.
 
@@ -2791,6 +2792,19 @@ above the bar; a row's lower edge can still pass under the bar, as under the tab
 gallery gains `log-select-text-200`. Left as before: selecting that ends through a dialog
 leaves focus on the page, since the dialog returns it to a button that's gone.
 
+**PR 5 notes:** Settings opens with a **Library** heading over **Foods** and **Recipes**, then
+the sections as before. The food screens keep their `#/log/…` addresses but their routes' tab
+is `settings`, so the tab bar marks Settings and the lists' back reads **Back to settings**.
+**Day options** keeps **Select** and **Copy a day from…**. The picker's list ends with **Manage
+foods** (a quiet link, its text in line with the rows), hidden while the plate holds items.
+Browser tests reach the lists through `openSettingsSection`. The scroll-memory test now goes
+Settings, Foods, and back; it failed 5 times in 8 until it waited two frames after scrolling,
+since the scroll event that saves a position comes on the next frame and the test changed the
+address within the same one; a reader can't, and the app restored Settings once it waited.
+From the code review: the day menu's test now checks it holds exactly **Select** and **Copy a
+day from…**; back from **Manage foods** goes to Settings, as chosen, and a picker search isn't
+carried to Foods (both in decision 0078's consequences, left for the iPhone check).
+
 ## Phase 33 — Adding food
 
 **Status:** Not started
@@ -2866,7 +2880,7 @@ the credits.
   - Units and the goal type use segmented controls.
 - **Higher-calorie days:** seven weekday chips in one row.
 - **Sync:** the status shows in its Settings row; the screen opens only for problems.
-- **New groups:** **Library** (Foods, Recipes) and **About** (version, the USDA, CoFID, and
+- **New groups:** **About** (version, the USDA, CoFID, and
   Open Food Facts credits with their licences, and privacy). The picker's **Sources** note
   links to **About**.
 

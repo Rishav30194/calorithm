@@ -14,7 +14,7 @@ import { Button, ButtonLink } from '../kit/Button'
 import { Card, CardHeader } from '../kit/Card'
 import { IconButton, IconLink } from '../kit/IconButton'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../kit/icons'
-import { Menu, MenuButton, MenuLink } from '../kit/Menu'
+import { Menu, MenuButton } from '../kit/Menu'
 import { HeaderAction } from '../kit/ScreenHeader'
 import { SwitchRow } from '../kit/SwitchRow'
 import { routeHref } from '../routes'
@@ -273,12 +273,6 @@ export const LogDay = ({
                 <MenuButton onClick={selection.onStart}>{text.select}</MenuButton>
               )}
               {onCopyDay && <MenuButton onClick={onCopyDay}>{text.copyDay}</MenuButton>}
-              <MenuLink href={routeHref({ tab: 'log', screen: 'foods' })}>
-                {strings.logLinks.foods}
-              </MenuLink>
-              <MenuLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
-                {strings.logLinks.recipes}
-              </MenuLink>
             </Menu>
           </div>
         )}

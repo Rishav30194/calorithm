@@ -6,7 +6,7 @@ import { isTopScreen, RESTORE_MS, useScrollMemory } from './scrollMemory'
 
 const log: Route = { tab: 'log', screen: 'log', date: null }
 const weight: Route = { tab: 'weight', screen: 'weight' }
-const foods: Route = { tab: 'log', screen: 'foods' }
+const foods: Route = { tab: 'settings', screen: 'foods' }
 const pastDay: Route = { tab: 'log', screen: 'log', date: '2026-12-01' }
 
 // jsdom has no layout: the page is as tall as `height`, and scrolling clamps to it the way a
@@ -50,7 +50,7 @@ describe('isTopScreen', () => {
     [weight, true],
     [foods, false],
     [pastDay, false],
-    [{ tab: 'log', screen: 'food', id: null } satisfies Route, false],
+    [{ tab: 'settings', screen: 'food', id: null } satisfies Route, false],
     [{ tab: 'settings', screen: 'settings' } satisfies Route, true],
     [{ tab: 'settings', screen: 'setting', section: 'goal' } satisfies Route, false],
   ])('%o is a top screen: %s', (route, top) => {
@@ -146,7 +146,7 @@ describe('useScrollMemory', () => {
     rerender(at(foods))
     scrolledTo(700)
     scrollTo.mockClear()
-    rerender(at({ tab: 'log', screen: 'foods' }))
+    rerender(at({ tab: 'settings', screen: 'foods' }))
     expect(scrollTo).not.toHaveBeenCalled()
     expect(window.scrollY).toBe(700)
   })
