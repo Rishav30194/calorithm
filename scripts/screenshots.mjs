@@ -314,6 +314,17 @@ const run = async (browser, scheme) => {
     },
     false,
   )
+  // Phase 33: quick add's paired fields, which stack at large text.
+  await shot(
+    'log-picker-quick-add-text-200',
+    async () => {
+      await pickerFor('Snacks')
+      await textAt200()
+      await page.getByRole('button', { name: 'Quick add' }).click()
+      await page.getByLabel('Fat (g)').scrollIntoViewIfNeeded()
+    },
+    false,
+  )
   // The amount sheet's unit choice, which the browser test's user has no food to open.
   await shot(
     'log-picker-amount-text-200',

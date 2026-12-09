@@ -177,8 +177,10 @@ export const strings = {
       name: 'Name',
       kcal: 'kcal',
       protein: 'Protein (g)',
-      carbs: 'Carbs (g), optional',
-      fat: 'Fat (g), optional',
+      carbs: 'Carbs (g)',
+      fat: 'Fat (g)',
+      // Phase 33: the hint under carbs and fat, which may be left empty.
+      optional: 'Optional',
       log: 'Log',
       errors: {
         name: 'Enter a name of up to 100 characters.',

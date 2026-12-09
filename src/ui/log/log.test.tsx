@@ -1103,6 +1103,39 @@ describe('LogPicker quick add', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  // Phase 33: kcal with protein, carbs with fat, and "Optional" as a hint, not in the label.
+  it('pairs the fields, and logs carbs and fat when given', async () => {
+    const { onQuickAdd } = renderQuick()
+    await userEvent.click(screen.getByRole('button', { name: text.quickAdd.open }))
+    // A TextField's input sits in its own wrapper, whose parent is the FieldRow's grid.
+    const row = (label: string) => screen.getByLabelText(label).parentElement?.parentElement
+    expect(row(text.quickAdd.kcal)).toBe(row(text.quickAdd.protein))
+    expect(row(text.quickAdd.carbs)).toBe(row(text.quickAdd.fat))
+    expect(row(text.quickAdd.kcal)).not.toBe(row(text.quickAdd.carbs))
+    expect(screen.getByLabelText(text.quickAdd.carbs)).toHaveAccessibleDescription(
+      text.quickAdd.optional,
+    )
+    expect(screen.getByLabelText(text.quickAdd.fat)).toHaveAccessibleDescription(
+      text.quickAdd.optional,
+    )
+    expect(screen.getByLabelText(text.quickAdd.kcal)).not.toHaveAccessibleDescription()
+
+    await userEvent.type(screen.getByLabelText(text.quickAdd.name), 'Paneer wrap')
+    await userEvent.type(screen.getByLabelText(text.quickAdd.kcal), '540')
+    await userEvent.type(screen.getByLabelText(text.quickAdd.protein), '24.5')
+    await userEvent.type(screen.getByLabelText(text.quickAdd.carbs), '48')
+    await userEvent.type(screen.getByLabelText(text.quickAdd.fat), '26.25')
+    await userEvent.click(screen.getByRole('button', { name: text.quickAdd.log }))
+
+    expect(onQuickAdd).toHaveBeenCalledWith({
+      name: 'Paneer wrap',
+      kcal: 540,
+      proteinG: 24.5,
+      carbsG: 48,
+      fatG: 26.25,
+    })
+  })
+
   it('names the fields to fix, and logs nothing', async () => {
     const { onQuickAdd } = renderQuick()
     await userEvent.click(screen.getByRole('button', { name: text.quickAdd.open }))
