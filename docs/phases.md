@@ -2734,14 +2734,16 @@ pick.
 **PR 1 fix (0.71.1):** the iPhone check of 0.69.0 failed: `showPicker()` from the button opened
 nothing in the installed app and didn't throw, so the sheet never showed. A transparent date
 field now lies over the title (`absolute inset-0`, `text-body` so the iPhone doesn't zoom),
-named "*day*, pick a day", and a tap reaches it, which iOS answers with its own picker. A tap,
-Enter, or Space also calls `showPicker()` for desktop browsers, which open it only from the
-field's icon. The heading is plain text, keyboard focus on the field rings the title
-(`peer-focus-visible`), and the field is remounted per day (`key`). The fallback sheet, its
-strings, and the log screen's `picking` state are gone. The field's `change` listener is
-attached by its ref callback as it mounts, not in an effect after paint; the full check's
-browser run once filled the old day's field as its screen was replaced, so the week strip's
-test now waits for the new day's field first.
+named "*day*, pick a day", and a touch reaches it, which iOS answers with its own picker. A
+mouse click, Enter, or Space also calls `showPicker()` for desktop browsers, which open it only
+from the field's icon; a touch doesn't, so the picker can't open twice. The heading is plain
+text, and the fallback sheet, its strings, and the log screen's `picking` state are gone. From
+the code review: the field is remounted per day (`key`) and goes back to the day shown after a
+cleared or out-of-range pick; its `change` listener is attached by its ref callback as it
+mounts (the full check's browser run once filled the old day's field as its screen was
+replaced, so the week strip's test now waits for the new day's field); keys that would edit it
+do nothing; a swipe may start on it (`data-swipe-through` in `useSwipe`); and its ring around
+the title follows keyboard focus only (`data-ring`).
 
 **PR 2 notes:** a day is logged on the habit calendars' rule (decision 0037): an entry of any
 kcal, or the day marked complete, so `WeekDay` takes `logged` from `progressDays`. The dot is

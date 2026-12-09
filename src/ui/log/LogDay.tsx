@@ -120,11 +120,24 @@ const DayTitleText = ({ title }: { title: string }) => {
 export const dayHref = (date: string, today: string) =>
   routeHref({ tab: 'log', screen: 'log', date: date === today ? null : date })
 
-// Loads a picked day, unless it's empty, before the log's first day, or the day shown.
-const goTo = (day: string, shown: string, today: string) => {
-  if (!isDay(day) || day < EARLIEST_DAY || day === shown) return
+// Loads a picked day, unless it's empty, before the log's first day, or the day shown; true
+// when it does.
+const goTo = (day: string, shown: string, today: string): boolean => {
+  if (!isDay(day) || day < EARLIEST_DAY || day === shown) return false
   window.location.assign(dayHref(day, today))
+  return true
 }
+
+// Keys a focused date field would take as edits: digits, arrows that step its segments, and
+// deletion. A browser fires change on each, which would load a day per key.
+const EDIT_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Backspace',
+  'Delete',
+])
 
 export const LogDay = ({
   date,
@@ -152,15 +165,25 @@ export const LogDay = ({
     (input: HTMLInputElement | null) => {
       pickerRef.current = input
       if (!input) return
-      const onPick = () => goTo(input.value, date, today)
+      // A cleared pick (iOS's Reset) or one out of range goes back to the day shown, so the
+      // picker opens there next time.
+      const onPick = () => {
+        if (!goTo(input.value, date, today)) input.value = date
+      }
       input.addEventListener('change', onPick)
       return () => input.removeEventListener('change', onPick)
     },
     [date, today],
   )
-  // iOS opens its picker for a tap on the field itself; a desktop browser opens it only from
-  // the field's own icon, so a tap, Enter, or Space asks for it. Where showPicker is missing
-  // or refused, the tap stays with the field.
+  // How the field was last pressed, until it loses focus: null for the keyboard.
+  const pointer = useRef<string | null>(null)
+  // The title's focus ring, for keyboard focus only: a tap focuses a field as :focus-visible in
+  // most browsers.
+  const [ring, setRing] = useState(false)
+  // iOS and Android open their picker for a touch on the field itself; a desktop browser opens
+  // it only from the field's own icon, so a mouse click, Enter, or Space asks for it. A touch
+  // doesn't ask too, which could open it twice. Where showPicker is missing or refused, the
+  // field's own behavior stands.
   const openPicker = () => {
     const input = pickerRef.current
     if (!input || typeof input.showPicker !== 'function') return
@@ -171,9 +194,12 @@ export const LogDay = ({
     }
   }
   const onPickerKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    openPicker()
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      openPicker()
+    } else if (event.key.length === 1 || EDIT_KEYS.has(event.key)) {
+      event.preventDefault()
+    }
   }
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -253,11 +279,23 @@ export const LogDay = ({
               aria-label={`${title}${text.pickDayName}`}
               min={EARLIEST_DAY}
               defaultValue={date}
-              onClick={openPicker}
+              data-swipe-through=""
+              data-ring={ring ? '' : undefined}
+              onPointerDown={(event) => {
+                pointer.current = event.pointerType
+              }}
+              onClick={() => {
+                if (pointer.current === 'mouse') openPicker()
+              }}
               onKeyDown={onPickerKey}
+              onFocus={() => setRing(pointer.current === null)}
+              onBlur={() => {
+                setRing(false)
+                pointer.current = null
+              }}
               className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 text-body"
             />
-            <h2 className="flex min-h-11 items-center justify-center rounded-control px-2 text-center text-heading font-semibold wrap-break-word peer-focus-visible:outline-2 peer-focus-visible:outline-accent @max-[12rem]:px-0 @max-[12rem]:text-body">
+            <h2 className="flex min-h-11 items-center justify-center rounded-control px-2 text-center text-heading font-semibold wrap-break-word peer-data-ring:outline-2 peer-data-ring:outline-accent @max-[12rem]:px-0 @max-[12rem]:text-body">
               <span className="min-w-0">
                 <DayTitleText title={title} />
               </span>

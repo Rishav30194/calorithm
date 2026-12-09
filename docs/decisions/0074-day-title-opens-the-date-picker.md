@@ -51,17 +51,26 @@ The iPhone check of 0.69.0 failed: in the installed app, tapping the title opene
 showed either, the case this record's consequences named.
 
 The first alternative replaces the button: a transparent date field lies over the title,
-the size of its row, at body size so the iPhone doesn't zoom on it. A tap reaches the field
+the size of its row, at body size so the iPhone doesn't zoom on it. A touch reaches the field
 itself, which iOS answers with its own picker. A desktop browser opens its picker only from
-the field's icon, so a tap, Enter, or Space on the field also calls `showPicker()` where it
-exists, and a refusal leaves the field as it is. The heading is plain text again; the field
-is the control, named "*day*, pick a day", and keyboard focus on it draws a ring around the
-title. The fallback sheet and its **Show** step are gone, along with the log screen's
-`picking` state, which kept a swipe from moving the day under the sheet.
+the field's icon, so a mouse click, Enter, or Space also calls `showPicker()` where it exists;
+a touch doesn't, since the field already opens the picker and a second request could close or
+reopen it. A refusal leaves the field as it is. The heading is plain text again, and the field
+is the control, named "*day*, pick a day". The fallback sheet and its **Show** step are gone,
+along with the log screen's `picking` state, which kept a swipe from moving the day under the
+sheet.
 
-The field is remounted for each day (`key`), so the picker starts on the day shown. A day
-loads on the field's `change`, as before. Still unverified until the next iPhone check: that
-the picker opens, that iOS fires `change` only on a pick, and where VoiceOver's focus lands
-after the picker closes. Typing digits into the focused field on a desktop browser edits it,
-and may load a day before the date is finished (unverified); the app is built for phones, so
-this stays.
+From the code review of the fix:
+- The field is remounted for each day (`key`), and a cleared pick (iOS's **Reset**) or one
+  before the log's first day puts it back on the day shown, so the picker opens there.
+- Its `change` listener is attached as it mounts, from its ref callback, so a pick made at once
+  counts.
+- On the focused field, keys that would edit it (digits, arrows, and deletion) do nothing,
+  since a browser fires `change` on each and would load a day per key; Enter and Space open the
+  picker, and Tab and Escape work as usual.
+- A swipe may start on it (`data-swipe-through`), as it could from the button.
+- Its focus ring around the title shows for keyboard focus only (`data-ring`), since most
+  browsers treat a tap on a field as `:focus-visible`.
+
+Still unverified until the next iPhone check: that the picker opens, that iOS fires `change`
+only on a pick, and where VoiceOver's focus lands after the picker closes.

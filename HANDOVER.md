@@ -45,9 +45,13 @@ PR 1 failed on 2026-12-09**: tapping the title opened nothing (`showPicker()` ne
 a picker nor threw). The fix (0.71.1, decision 0074 updated) is committed on
 `fix/day-picker-overlay`, on top of the unpushed records of 0.71.0 and of phases 30 and 31
 closing, waiting for the user's approval to push: a transparent date field over the title,
-so a tap reaches the field and iOS opens its own picker. The user's other phase 32 results
-are still to come; VoiceOver is driven by touch, swipes, and double-tap, not by asking Siri
-(the user asked how).
+so a touch reaches the field and iOS opens its own picker; a mouse click, Enter, or Space
+also asks for `showPicker()` for desktop browsers, a touch doesn't, keys that would edit the
+field do nothing, a swipe may start on it, and its focus ring shows for the keyboard only.
+For the iPhone check: the picker opens, a day loads only on a pick, a swipe from the title
+still moves the day, and no ring stays around the title after a tap. The user's other phase
+32 results are still to come; VoiceOver is driven by touch, swipes, and double-tap, not by
+asking Siri (the user asked how).
 
 0. **Phase 30 (color roles and neutral feedback) is done** (2026-12-09): the user's iPhone
    check of 0.61.0 to 0.65.0 passed, on the log, progress, check-in, and weight screens in
