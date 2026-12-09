@@ -8,6 +8,7 @@ What each test layer covers, and the cases that must exist. A phase's acceptance
 | Layer | Tool | Covers | Runs in |
 |---|---|---|---|
 | Unit | Vitest | Domain functions, repositories, sync, components | `check:fast` |
+| Kit accessibility | `axe-core` in Vitest (`src/ui/kit/axe.test.tsx`) | Every kit piece in its main states, against the WCAG rules the end-to-end scans use; color contrast stays with the theme tests, since jsdom computes no colors (decision 0073) | `check:fast` |
 | Property | fast-check in Vitest | Calculation invariants over generated inputs | `check:fast` |
 | Database | pgTAP | Row-level security, constraints, triggers, account deletion | `check:full` |
 | End-to-end | Playwright with axe | User journeys and accessibility, against local Supabase | `check:full` |

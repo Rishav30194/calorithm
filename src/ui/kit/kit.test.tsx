@@ -23,6 +23,8 @@ import { Sheet, SheetBack } from './Sheet'
 import { SKELETON_DELAY_MS, Skeleton, type SkeletonLayout } from './Skeleton'
 import { MacroSwatch, SplitBar } from './SplitBar'
 import { Stat } from './Stat'
+import { Stepper } from './Stepper'
+import { SwitchRow } from './SwitchRow'
 import { TextField } from './TextField'
 import { TOAST_MS, ToastProvider, useToast } from './Toast'
 
@@ -115,6 +117,23 @@ describe('IconButton', () => {
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     await userEvent.click(button)
     expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  // Phase 31: off but focusable, for a stepper's button at its end (decision 0073).
+  it('stays focusable when disabled with keepFocus, and ignores taps', async () => {
+    const onClick = vi.fn()
+    render(
+      <IconButton label="Fewer servings" onClick={onClick} disabled keepFocus>
+        <PlusIcon />
+      </IconButton>,
+    )
+    const button = screen.getByRole('button', { name: 'Fewer servings' })
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    button.focus()
+    expect(button).toHaveFocus()
+    await userEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
   })
 })
 
@@ -465,9 +484,37 @@ describe('ListRow', () => {
     const add = screen.getByRole('button', { name: 'Add Oats to the plate' })
     expect(row.contains(add)).toBe(false)
   })
+
+  // Phase 31: a value at the row's end, read with its title.
+  it('shows a value at its end, read as part of the row', () => {
+    render(
+      <ul>
+        <ListRow title="Meal" value="Lunch" onClick={() => {}} />
+      </ul>,
+    )
+    const row = screen.getByRole('button', { name: 'Meal Lunch' })
+    expect(screen.getByText('Lunch')).toHaveClass('text-muted')
+    hasTarget(row)
+  })
 })
 
 describe('LinkRow', () => {
+  // Phase 31: a value before the chevron, read with its title.
+  it('shows a value before its chevron, read as part of the link', () => {
+    render(
+      <ul>
+        <LinkRow title="Units" value="Metric" href="#/settings/units" />
+      </ul>,
+    )
+    const row = screen.getByRole('link', { name: 'Units Metric' })
+    const value = screen.getByText('Metric')
+    expect(value).toHaveClass('text-muted')
+    // The value comes before the chevron.
+    expect(value.compareDocumentPosition(row.querySelector('svg') as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
   it('is a 56-pixel link named by its title, with its detail', () => {
     render(
       <ul>
@@ -540,6 +587,156 @@ describe('SearchField', () => {
     expect(field).toHaveValue('')
     expect(field).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+  })
+})
+
+// A stepper that steps by one, as a screen would work out its own step.
+const Steps = ({
+  start = '1',
+  min = 0,
+  max = 3,
+}: {
+  start?: string
+  min?: number
+  max?: number
+}) => {
+  const [value, setValue] = useState(start)
+  const current = Number(value)
+  return (
+    <Stepper
+      label="Servings"
+      value={value}
+      onChange={setValue}
+      decrement={{
+        label: 'Fewer servings',
+        onClick: () => setValue(String(current - 1)),
+        disabled: current <= min,
+      }}
+      increment={{
+        label: 'More servings',
+        onClick: () => setValue(String(current + 1)),
+        disabled: current >= max,
+      }}
+      hint="Whole or half"
+    />
+  )
+}
+
+describe('Stepper', () => {
+  it('is a named decimal field between two named, 44-pixel buttons', () => {
+    render(<Steps />)
+    const field = screen.getByRole('textbox', { name: 'Servings' })
+    expect(field).toHaveAttribute('inputmode', 'decimal')
+    expect(field).toHaveAccessibleDescription('Whole or half')
+    hasTarget(field)
+    const fewer = screen.getByRole('button', { name: 'Fewer servings' })
+    const more = screen.getByRole('button', { name: 'More servings' })
+    hasTarget(fewer)
+    hasTarget(more)
+    // The order on screen and for the keyboard: −, the field, +.
+    expect(fewer.compareDocumentPosition(field)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(field.compareDocumentPosition(more)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // At large text the field takes a row of its own, above − and +.
+    expect(field).toHaveClass('@max-[16rem]:order-first', '@max-[16rem]:col-span-2')
+  })
+
+  it('steps by what the screen works out, and stops at each end', async () => {
+    render(<Steps />)
+    const field = screen.getByRole('textbox', { name: 'Servings' })
+    const fewer = screen.getByRole('button', { name: 'Fewer servings' })
+    const more = screen.getByRole('button', { name: 'More servings' })
+    await userEvent.click(fewer)
+    expect(field).toHaveValue('0')
+    // At its end a button is off but keeps focus, and a tap does nothing.
+    expect(fewer).toHaveAttribute('aria-disabled', 'true')
+    expect(fewer).toHaveFocus()
+    await userEvent.click(fewer)
+    expect(field).toHaveValue('0')
+    await userEvent.click(more)
+    await userEvent.click(more)
+    await userEvent.click(more)
+    expect(field).toHaveValue('3')
+    expect(more).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(more)
+    expect(field).toHaveValue('3')
+  })
+
+  it('keeps the keyboard on a step button as it reaches its end', async () => {
+    const user = userEvent.setup()
+    render(<Steps start="1" />)
+    const fewer = screen.getByRole('button', { name: 'Fewer servings' })
+    fewer.focus()
+    await user.keyboard(' ')
+    expect(screen.getByRole('textbox', { name: 'Servings' })).toHaveValue('0')
+    expect(fewer).toHaveFocus()
+    expect(fewer).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('reports what is typed', async () => {
+    render(<Steps start="" />)
+    await userEvent.type(screen.getByRole('textbox', { name: 'Servings' }), '2.5')
+    expect(screen.getByRole('textbox', { name: 'Servings' })).toHaveValue('2.5')
+  })
+
+  it('announces its error with the field', () => {
+    render(
+      <Stepper
+        label="Servings"
+        value="0"
+        onChange={() => {}}
+        decrement={{ label: 'Fewer servings', onClick: () => {}, disabled: true }}
+        increment={{ label: 'More servings', onClick: () => {} }}
+        error="Enter more than 0"
+      />,
+    )
+    const field = screen.getByRole('textbox', { name: 'Servings' })
+    expect(field).toHaveAccessibleDescription('Enter more than 0')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+  })
+})
+
+// A switch row that keeps its state, as a screen would.
+const Toggle = ({ start = false, disabled = false }: { start?: boolean; disabled?: boolean }) => {
+  const [on, setOn] = useState(start)
+  return (
+    <SwitchRow
+      title="Day complete"
+      detail="Counts in the weekly estimate"
+      checked={on}
+      onChange={setOn}
+      disabled={disabled}
+    />
+  )
+}
+
+describe('SwitchRow', () => {
+  it('is a named switch with its detail as its description, in a 56-pixel row', () => {
+    render(<Toggle />)
+    const toggle = screen.getByRole('switch', { name: 'Day complete' })
+    expect(toggle).not.toBeChecked()
+    expect(toggle).toHaveAccessibleDescription('Counts in the weekly estimate')
+    expect(toggle.closest('label')?.className).toMatch(/\bmin-h-14\b/)
+  })
+
+  it('turns on and off from anywhere on the row, and from the keyboard', async () => {
+    const user = userEvent.setup()
+    render(<Toggle />)
+    const toggle = screen.getByRole('switch', { name: 'Day complete' })
+    await user.click(screen.getByText('Counts in the weekly estimate'))
+    expect(toggle).toBeChecked()
+    await user.click(screen.getByText('Day complete'))
+    expect(toggle).not.toBeChecked()
+    toggle.focus()
+    await user.keyboard(' ')
+    expect(toggle).toBeChecked()
+  })
+
+  it('ignores taps while disabled', async () => {
+    render(<Toggle start disabled />)
+    const toggle = screen.getByRole('switch', { name: 'Day complete' })
+    expect(toggle).toBeDisabled()
+    await userEvent.click(screen.getByText('Day complete'))
+    expect(toggle).toBeChecked()
   })
 })
 
