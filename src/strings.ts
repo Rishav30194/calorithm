@@ -212,6 +212,8 @@ export const strings = {
       discard: 'Discard',
     },
     picker: {
+      // Phase 33: the hint on the picker's title, which switches the meal (decision 0079).
+      changeMeal: 'Change meal',
       // Phase 32: the foot of the list, linking to Foods in Settings (decision 0078).
       manageFoods: 'Manage foods',
       recent: 'Recent',

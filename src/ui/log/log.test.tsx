@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +8,7 @@ import type { WeekDay } from '@/data/checkins'
 import type { FoodView, RecipeView } from '@/data/foods'
 import type { LoggedEntry, QuickPicks } from '@/data/log'
 import type { CatalogState, DayView, PlateOutcome } from '@/data/logHooks'
+import type { Meal } from '@/domain/nutrition'
 import { weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 import { CopyDayDialog } from './CopyDayDialog'
@@ -97,6 +98,7 @@ describe('LogPicker', () => {
   const renderPicker = (onPick = vi.fn(async () => true), onClose = vi.fn()) => {
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="breakfast"
         picks={picks}
         foods={[oats, butter]}
@@ -193,6 +195,7 @@ describe('LogPicker', () => {
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="breakfast"
         picks={{
           recent: [{ source: { kind: 'food', id: 'f9' }, name: 'Roti', servings: 2, count: 1 }],
@@ -238,6 +241,7 @@ describe('LogPicker', () => {
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="breakfast"
         picks={{
           recent: [{ source: { kind: 'food', id: 'f8' }, name: 'Juice', servings: 1, count: 1 }],
@@ -275,6 +279,7 @@ describe('LogPicker', () => {
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="breakfast"
         picks={picks}
         foods={[oats]}
@@ -319,6 +324,7 @@ describe('LogPicker', () => {
   it('previews what’s left today in the amount step', async () => {
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="breakfast"
         picks={picks}
         foods={[oats]}
@@ -429,6 +435,7 @@ describe('LogPicker', () => {
       }
       render(
         <LogPicker
+          onMealChange={vi.fn()}
           meal="lunch"
           picks={picks}
           foods={foods}
@@ -569,6 +576,7 @@ describe('LogPicker', () => {
     const cookie: FoodView = { ...oats, id: 'f4', name: 'Oat cookie' }
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="lunch"
         picks={{
           ...picks,
@@ -616,6 +624,7 @@ describe('LogPicker', () => {
   it('shows loading, then the empty state when nothing is saved', () => {
     const { rerender } = render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="lunch"
         picks={undefined}
         foods={undefined}
@@ -639,6 +648,7 @@ describe('LogPicker', () => {
 
     rerender(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="lunch"
         picks={{
           recent: [],
@@ -667,6 +677,42 @@ describe('LogPicker', () => {
   })
 })
 
+// Holds the picker's meal as screens.tsx does, so a switch shows (phase 33).
+const MealSwitchingPicker = ({
+  onMealChange,
+  roti,
+}: {
+  onMealChange: (meal: Meal) => void
+  roti: FoodView
+}) => {
+  const [meal, setMeal] = useState<Meal>('lunch')
+  return (
+    <LogPicker
+      meal={meal}
+      onMealChange={(next) => {
+        onMealChange(next)
+        setMeal(next)
+      }}
+      picks={picks}
+      foods={[oats, roti]}
+      recipes={[chili]}
+      builtIn={undefined}
+      locale="en-US"
+      units="metric"
+      onPickBuiltIn={vi.fn()}
+      onSearch={vi.fn()}
+      onRetryBuiltIn={vi.fn()}
+      onLookup={vi.fn()}
+      onLogScanned={vi.fn()}
+      onLogNew={vi.fn()}
+      onLogPlate={vi.fn()}
+      onQuickAdd={vi.fn()}
+      onPick={vi.fn()}
+      onClose={vi.fn()}
+    />
+  )
+}
+
 // Phase 15: a meal built up on the plate, then logged at once.
 describe('LogPicker plate', () => {
   const roti: FoodView = { ...oats, id: 'f9', name: 'Roti', servingSize: 1, servingUnit: 'roti' }
@@ -677,6 +723,7 @@ describe('LogPicker plate', () => {
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="lunch"
         picks={{ recent: [], mostUsed: [], byMeal: emptyMeals, scores: new Map() }}
         foods={[oats, roti]}
@@ -706,6 +753,30 @@ describe('LogPicker plate', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Plate, / }))
     return screen.getByRole('region', { name: text.plate.title })
   }
+
+  // Phase 33: the title switches the meal without closing the sheet (decision 0079).
+  it('switches the meal from its title, keeping the plate', async () => {
+    const onMealChange = vi.fn()
+    render(<MealSwitchingPicker onMealChange={onMealChange} roti={roti} />)
+    await userEvent.click(screen.getByRole('button', { name: text.plate.add('Roti') }))
+    const title = screen.getByRole('button', { name: text.addTo('Lunch') })
+    expect(title).toHaveAccessibleDescription(text.picker.changeMeal)
+    expect(screen.queryByRole('heading', { name: text.picker.usual.breakfast })).toBeNull()
+
+    await userEvent.click(title)
+    expect(screen.getByRole('button', { name: 'Lunch' })).toHaveAttribute('aria-current', 'true')
+    expect(
+      screen.getAllByRole('button', { name: /^(Breakfast|Lunch|Dinner|Snacks)$/ }),
+    ).toHaveLength(4)
+    await userEvent.click(screen.getByRole('button', { name: 'Breakfast' }))
+
+    expect(onMealChange).toHaveBeenCalledWith('breakfast')
+    expect(screen.getByRole('dialog', { name: text.addTo('Breakfast') })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.addTo('Breakfast') })).toHaveFocus()
+    // What breakfast usually holds now shows, and the plate is still there.
+    expect(screen.getByRole('heading', { name: text.picker.usual.breakfast })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Plate, / })).toHaveAccessibleName(/^Plate, 1 item/)
+  })
 
   it('shows a bar with the plate’s count and total, outside the list, with Log all', async () => {
     const { onLogPlate, add } = renderPlate()
@@ -863,6 +934,7 @@ describe('LogPicker plate', () => {
   it('keeps a recipe whose foods are all gone, and says why', async () => {
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="lunch"
         picks={{ recent: [], mostUsed: [], byMeal: emptyMeals, scores: new Map() }}
         foods={[]}
@@ -990,6 +1062,7 @@ describe('LogPicker quick add', () => {
     const onClose = vi.fn()
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="dinner"
         picks={{ recent: [], mostUsed: [], byMeal: emptyMeals, scores: new Map() }}
         foods={[oats]}
@@ -1265,6 +1338,7 @@ describe('EntryDialog', () => {
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
+        onMealChange={vi.fn()}
         meal="breakfast"
         picks={picks}
         foods={[oats]}

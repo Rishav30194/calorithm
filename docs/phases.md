@@ -2809,7 +2809,8 @@ carried to Foods (both in decision 0078's consequences, left for the iPhone chec
 
 ## Phase 33 — Adding food
 
-**Status:** Not started
+**Status:** In progress. PR 1 (the picker's title switches the meal, 0.74.0, decision 0079)
+built 2026-12-09.
 
 **Goal:** fewer steps from opening the picker to a logged amount.
 
@@ -2824,6 +2825,38 @@ carried to Foods (both in decision 0078's consequences, left for the iPhone chec
 - [ ] The meal can change without leaving the picker.
 - [ ] An amount can change in steps without the keyboard.
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+**Plan (approved 2026-12-09):** three PRs, one after another, from 0.73.0.
+1. **The picker's title switches the meal** (0.74.0, decision 0079): the kit's `Menu` as the
+   title, with the four meals and the current one marked.
+2. **A stepper on the amount** (0.75.0, decision 0080): `AmountFields` uses the kit's
+   `Stepper` in the amount step, the plate's amount, and the entry dialog. The step and the
+   next value come from `src/domain/`, test first: 0.5 servings, 10 g or ml, 0.5 oz or fl oz,
+   snapping to the step's grid; − stops at one step and + at the servings limit.
+3. **Paired fields in quick add** (0.76.0): kcal with protein and carbs with fat in the kit's
+   `FieldRow`, with "Optional" as the hint of carbs and fat.
+
+**PR 1 notes:** `Sheet` takes `titleMenu` (a hint and the choices) and puts the `Menu`'s
+button inside its heading, which still names the dialog, so every browser test that finds
+the picker by "Add to …" is unchanged. `Menu` gains `text` (shown with a chevron that turns
+while open), `hint` (the button's description, **Change meal**), `align="start"` (the panel
+lined up with the button's left edge, since the title sits at the header's start), and
+`wrap` (places the button, here inside the `h2`, with the panel outside it); `MenuButton`
+gains `current`. Escape with the menu open is cancelled at the keydown, so the sheet stays
+open; the browser test checks that in Chromium. The picker's meal is state in
+`screens.tsx`'s `Picker`, so every log callback uses the meal chosen. At large text the title
+wraps instead of truncating (200% showed "Add to …" before the change); in the amount step it
+takes three lines beside the back chevron. Browser tests pick a meal with `exact: true`,
+since "Dinner" also matches the title "Add to Dinner". The gallery gains
+`log-picker-meals`. From `/code-review`: a menu's panel had `min-w-56`, 448 pixels at 200%
+text, which ran off a 360-pixel screen (the title's to the right, hiding the current meal's
+check; the day and meal menus' to the left, since phase 25). Its minimum and maximum widths
+now stop at `100vw - 1rem` (CSS lets a minimum win over a maximum, so both are capped), and
+`placeBy` moves it in to stay 8 pixels clear; `e2e/text-size.spec.ts` measures the open
+panels, since `layoutProblems` leaves fixed layers out. The sheet's close request (Android's
+back) closes an open menu inside it first, through a click on the menu's layer. A text menu
+is named by its text, with no `aria-label`, and `Menu`'s props make `label` and `tone` belong
+to the … button only.
 
 ## Phase 34 — Weight
 

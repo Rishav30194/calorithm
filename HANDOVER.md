@@ -9,9 +9,16 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-12-09): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.73.0** (tag `v0.73.0`, #170). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 30 to 32 are done (2026-12-09). **Next: phase 33** (adding
-food: the picker's title switches the meal, a `Stepper` beside the amount, and quick add's
-paired fields; scope in `docs/phases.md`), which starts with a plan for the user's approval.
+MacroFactor subscription; phases 30 to 32 are done (2026-12-09). **Phase 33 (adding food) is
+in progress**, plan approved 2026-12-09 (three PRs, in `docs/phases.md`). PR 1 (the picker's
+title is a menu that switches the meal, 0.74.0, decision 0079) is built on
+`feature/phase-33-meal-switch`. `/code-review` ran: its fixes (menu panels kept on the screen
+at large text, which also fixes the day and meal menus; Android's back closes an open menu
+before the sheet; a text menu named by its text) are committed, and one nit (a menu opened
+during the sheet's entrance lands off by up to 1.5rem) is left and explained in decision
+0079. `db:reset` and `check:full` passed (229 browser tests, first load 198.3 kB of 250 kB). Next for it: push and the PR when the user asks, and the user's
+iPhone check (including the title at large text, which now wraps to two or three lines). Then PR 2 (a stepper on the amount, 0.75.0,
+decision 0080, domain step logic test first) and PR 3 (quick add's paired fields, 0.76.0).
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
 and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to

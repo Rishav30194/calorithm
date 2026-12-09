@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode, useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -250,6 +250,100 @@ describe('Menu', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
     expect(trigger).toHaveFocus()
+  })
+
+  // Phase 33: the picker's title is a menu of meals (decision 0079).
+  it('can show its text and a chevron, described by a hint, its panel from its left edge', async () => {
+    render(
+      <Menu text="Add to Dinner" hint="Change meal" align="start">
+        <MenuButton onClick={vi.fn()}>Lunch</MenuButton>
+      </Menu>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Add to Dinner' })
+    hasTarget(trigger)
+    expect(trigger).toHaveTextContent('Add to Dinner')
+    expect(trigger).toHaveAccessibleDescription('Change meal')
+    expect(trigger).not.toHaveAttribute('aria-label')
+    expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(360)
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 10, 160, 44))
+    await userEvent.click(trigger)
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    expect(panel).toHaveStyle({ top: '58px', left: '16px' })
+    expect(panel?.style.right).toBe('')
+  })
+
+  it('can place its button in a wrapper, such as a heading, with the panel outside it', async () => {
+    render(
+      <Menu text="Add to Dinner" wrap={(button) => <h2>{button}</h2>}>
+        <MenuButton onClick={vi.fn()}>Lunch</MenuButton>
+      </Menu>,
+    )
+    const heading = screen.getByRole('heading', { level: 2, name: 'Add to Dinner' })
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Dinner' }))
+    expect(heading).not.toContainElement(screen.getByRole('button', { name: 'Lunch' }))
+  })
+
+  // At large text a panel is wider than the room beside its button (phase 33 review).
+  it('moves its panel in from the screen’s edge when it’s too wide to fit', async () => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(360)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300)
+    render(
+      <>
+        <Menu text="Add to Dinner" align="start">
+          <MenuButton onClick={vi.fn()}>Lunch</MenuButton>
+        </Menu>
+        <Menu label="Day options">
+          <MenuButton onClick={vi.fn()}>Select</MenuButton>
+        </Menu>
+      </>,
+    )
+    const title = screen.getByRole('button', { name: 'Add to Dinner' })
+    vi.spyOn(title, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 10, 160, 44))
+    await userEvent.click(title)
+    // 360 − 300 − 8: the panel's right edge stays 8 pixels from the screen's.
+    const titlePanel = document.getElementById(title.getAttribute('aria-controls') ?? '')
+    expect(titlePanel).toHaveStyle({ left: '52px' })
+    // CSS lets a minimum width win over a maximum, so both stop at the screen's width.
+    expect(titlePanel).toHaveClass(
+      'max-w-[calc(100vw-1rem)]',
+      'min-w-[min(14rem,calc(100vw-1rem))]',
+    )
+    await userEvent.keyboard('{Escape}')
+
+    const day = screen.getByRole('button', { name: 'Day options' })
+    vi.spyOn(day, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 10, 44, 44))
+    await userEvent.click(day)
+    const dayPanel = document.getElementById(day.getAttribute('aria-controls') ?? '')
+    expect(dayPanel).toHaveStyle({ right: '52px' })
+  })
+
+  it('marks the current choice', async () => {
+    render(
+      <Menu label="Add to Dinner">
+        <MenuButton onClick={vi.fn()}>Lunch</MenuButton>
+        <MenuButton onClick={vi.fn()} current>
+          Dinner
+        </MenuButton>
+      </Menu>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Dinner' }))
+    const dinner = screen.getByRole('button', { name: 'Dinner' })
+    expect(dinner).toHaveAttribute('aria-current', 'true')
+    expect(dinner.querySelector('svg')).not.toBeNull()
+    const lunch = screen.getByRole('button', { name: 'Lunch' })
+    expect(lunch).not.toHaveAttribute('aria-current')
+    expect(lunch.querySelector('svg')).toBeNull()
+  })
+
+  // Inside a sheet, Escape would also be the dialog's close request; cancelling the keydown
+  // keeps the sheet open, so Escape only closes the menu.
+  it('cancels the Escape that closes it, and no other', async () => {
+    const { trigger } = setup()
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(true)
+    await userEvent.click(trigger)
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('names a choice more fully where its text alone is ambiguous', async () => {
@@ -1313,6 +1407,66 @@ describe('Sheet', () => {
     expect(screen.getByRole('heading', { name: 'Add to Lunch' })).not.toHaveFocus()
     rerender(sheet('list', <p>No button</p>))
     expect(screen.getByRole('heading', { name: 'Add to Lunch' })).toHaveFocus()
+  })
+
+  // Phase 33: the picker's title switches the meal (decision 0079).
+  it('can make its title a menu, still naming the dialog and its heading', async () => {
+    const onLunch = vi.fn()
+    render(
+      <Sheet
+        title="Add to Dinner"
+        closeLabel="Close"
+        onClose={() => {}}
+        titleMenu={{
+          hint: 'Change meal',
+          choices: (
+            <>
+              <MenuButton onClick={onLunch}>Lunch</MenuButton>
+              <MenuButton onClick={() => {}} current>
+                Dinner
+              </MenuButton>
+            </>
+          ),
+        }}
+      >
+        <p>Body</p>
+      </Sheet>,
+    )
+    expect(screen.getByRole('dialog', { name: 'Add to Dinner' })).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 2, name: 'Add to Dinner' })
+    const trigger = within(heading).getByRole('button', { name: 'Add to Dinner' })
+    expect(trigger).toHaveAccessibleDescription('Change meal')
+    await userEvent.click(trigger)
+    await userEvent.click(screen.getByRole('button', { name: 'Lunch' }))
+    expect(onLunch).toHaveBeenCalledOnce()
+    expect(trigger).toHaveFocus()
+  })
+
+  // Android's back is a close request with no keydown; with the title's menu open, it closes
+  // only the menu, as Escape does (phase 33 review).
+  it('closes an open menu inside it on a close request, before closing itself', async () => {
+    const onClose = vi.fn()
+    render(
+      <Sheet
+        title="Add to Dinner"
+        closeLabel="Close"
+        onClose={onClose}
+        titleMenu={{
+          hint: 'Change meal',
+          choices: <MenuButton onClick={vi.fn()}>Lunch</MenuButton>,
+        }}
+      >
+        <p>Body</p>
+      </Sheet>,
+    )
+    const sheet = screen.getByRole('dialog', { name: 'Add to Dinner' })
+    const trigger = screen.getByRole('button', { name: 'Add to Dinner' })
+    await userEvent.click(trigger)
+    fireEvent(sheet, new Event('cancel', { cancelable: true }))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    fireEvent(sheet, new Event('cancel', { cancelable: true }))
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('is hidden while closed, as a dialog is', () => {

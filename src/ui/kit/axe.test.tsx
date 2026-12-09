@@ -298,6 +298,25 @@ describe('axe on the kit', () => {
     await expectNoAxeViolations(container)
   })
 
+  // Phase 33: a title that opens choices, with the current one marked (decision 0079).
+  it('finds no violations in an open text menu in a heading', async () => {
+    const { container } = render(
+      <Menu
+        text="Add to Dinner"
+        hint="Change meal"
+        align="start"
+        wrap={(button) => <h2>{button}</h2>}
+      >
+        <MenuButton onClick={noop}>Lunch</MenuButton>
+        <MenuButton onClick={noop} current>
+          Dinner
+        </MenuButton>
+      </Menu>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Dinner' }))
+    await expectNoAxeViolations(container)
+  })
+
   it('finds no violations in a shown toast', async () => {
     const { container } = render(
       <ToastProvider>

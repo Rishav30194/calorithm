@@ -93,6 +93,43 @@ test('focus moves into the picker and back to the + that opened it (phase 26 cri
   await expect(add).toBeFocused()
 })
 
+// Phase 33: the picker's title switches the meal without closing it (decision 0079).
+test('the picker’s title switches the meal, and Escape closes only its menu', async ({ page }) => {
+  await signIn(page)
+  await openDay(page, randomDay())
+  await page.getByRole('button', { name: 'Add to Dinner' }).click()
+  const dinner = page.getByRole('dialog', { name: 'Add to Dinner' })
+  // Found apart from the dialog's name, which changes with the meal.
+  const title = page.getByRole('dialog').getByRole('heading', { level: 2 }).getByRole('button')
+
+  await title.click()
+  await expect(dinner.getByRole('button', { name: 'Dinner', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  await page.keyboard.press('Escape')
+  await expect(dinner.getByRole('button', { name: 'Lunch', exact: true })).toHaveCount(0)
+  await expect(dinner).toBeVisible()
+  await expect(title).toBeFocused()
+
+  await title.click()
+  await expectNoAxeViolations(page)
+  await dinner.getByRole('button', { name: 'Lunch', exact: true }).click()
+  const lunch = page.getByRole('dialog', { name: 'Add to Lunch' })
+  await expect(lunch).toBeVisible()
+  await expect(title).toHaveText('Add to Lunch')
+
+  const name = unique('Chai')
+  await lunch.getByRole('button', { name: 'Quick add' }).click()
+  await lunch.getByLabel('Name').fill(name)
+  await lunch.getByLabel('kcal').fill('90')
+  await lunch.getByLabel('Protein (g)').fill('3')
+  await lunch.getByRole('button', { name: 'Log', exact: true }).click()
+  await expect(lunch).toHaveCount(0)
+  await expect(meal(page, 'Lunch')).toContainText(name)
+  await expect(meal(page, 'Dinner')).not.toContainText(name)
+})
+
 // Phase 32: an empty meal's add row goes once the meal has food, so focus comes back to the
 // meal's +, which stays (decision 0076).
 test('logging from an empty meal’s add row puts focus on the meal’s +', async ({ page }) => {
