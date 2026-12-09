@@ -145,8 +145,9 @@ export const DaySummary = ({
         {measured && <ProgressBar share={total.proteinG / measured.proteinG} tone="protein" />}
       </div>
       {split ? (
-        // The row's 44-pixel target reaches into the card's gaps, so collapsed it takes the
-        // carbs and fat line's height (decision 0068).
+        // -my-3 cancels the card's gap-3, so the row's 44-pixel target reaches into the gaps and
+        // collapsed it takes the carbs and fat line's height (decision 0068); change them
+        // together. e2e/log.spec.ts's first-screen fit test depends on it.
         <div className="-my-3">
           <Disclosure size="caption" summary={<EnergyShares split={split} locale={locale} />}>
             <div className="flex flex-col gap-1.5 pb-3">

@@ -35,8 +35,8 @@ lightness.
   surface (WCAG 1.4.11), not 4.5 to 1. Light fat reaches 3.31 on the surface and dark carbs
   3.08 on a dialog.
 - **The check:** `src/ui/theme.node.test.ts` runs the same simulation and fails when any two
-  macro colors fall under 8 apart in either theme, and fails on `text-carbs` or `text-fat`
-  anywhere in `src/ui`.
+  macro colors fall under 8 apart in either theme, and fails on carbs or fat as text
+  anywhere in `src/ui` (`text-carbs`, a `fill-` on SVG `<text>`, or the variable itself).
 - **The split:** `energySplit` in `src/domain/nutrition.ts` weighs protein and carbs at 4
   kcal a gram and fat at 9 (Atwater's general factors), from the grams rather than the
   logged kcal, which can differ from them. Its whole percentages add up to 100 by the
@@ -77,6 +77,10 @@ lightness.
 - The swatches stay 10 pixels at large text; the names beside them carry the meaning.
 - Light carbs (`#1e3a8a`) has about the same lightness as the kcal ink (`#3f3f46`). No screen
   puts them side by side; if one does, add the pair to the check.
-- The carbs and fat grams are one tap away on the day summary, behind the share line.
+- The carbs and fat grams are one tap away on the day summary, behind the share line; on a
+  day where carbs or fat are partial they show as before, with no share line.
+- The split counts only the energy in the grams. A food saved with kcal but 0 g of each macro
+  (a drink with alcohol, say) is left out of it, so such a day reads as more protein, carbs,
+  or fat than it was. Quick adds leave carbs and fat unset, so their days show no split.
 - Whether VoiceOver on the iPhone reads "Share of energy:" and the pauses between macros is
   unverified until the user's check.

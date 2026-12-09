@@ -217,7 +217,10 @@ const forbidden: [string, RegExp][] = [
   // Red is for errors and destructive actions, never for food (decision 0066).
   ['a danger stroke or fill', /\b(stroke|fill)-danger(?![-\w])/],
   // Carbs and fat reach 3 to 1, not 4.5, so they're drawn only, never text (decision 0068).
-  ['carbs or fat as text', /\btext-(carbs|fat)(?![-\w])/],
+  [
+    'carbs or fat as text',
+    /\btext-(carbs|fat)(?![-\w])|<text\b[^>]*\bfill-(carbs|fat)\b|\(--(carbs|fat)\)|var\(--(carbs|fat)\)/,
+  ],
   ['a font size outside the type scale', /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[\d/],
   // rounded-full (pills and circles) and rounded-sm (a legend swatch) stay; the rest use
   // the control and card radii.
