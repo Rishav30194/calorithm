@@ -4,8 +4,9 @@ import type { SetWeighInResult } from '@/data/weights'
 import { EARLIEST_DAY } from '@/domain/dates'
 import { formatWeight } from '@/domain/format'
 import type { WeighIn } from '@/domain/trend'
-import { WEIGHT_KG_MAX, WEIGHT_KG_MIN, type WeightUnit } from '@/domain/weight'
+import { fromKg, WEIGHT_KG_MAX, WEIGHT_KG_MIN, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
+import { editableNumber } from '../food/forms'
 import { Button } from '../kit/Button'
 import { DisclosureRow } from '../kit/Disclosure'
 import { Sheet } from '../kit/Sheet'
@@ -26,6 +27,9 @@ type Props = {
   onClose: () => void
   // The button that opened the sheet, which gets focus back.
   opener: HTMLElement | null
+  // A saved weigh-in to change: its weight filled in, its day fixed, and Remove, which calls
+  // onRemove and then onClose. Without it, the sheet adds a weigh-in.
+  editing?: { weighIn: WeighIn; onRemove: () => Promise<void> } | undefined
 }
 
 export const weightRangeError = (unit: WeightUnit, locale: string): string =>
@@ -36,41 +40,60 @@ export const weightRangeError = (unit: WeightUnit, locale: string): string =>
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
+// Pounds are shown with one decimal, as everywhere else. That doesn't always convert back to
+// the stored kilograms, so an edit saves only when the text changed.
+const shown = (kg: number, unit: WeightUnit, locale: string): string =>
+  editableNumber(unit === 'kg' ? kg : Math.round(fromKg(kg, unit) * 10) / 10, locale)
+
 // The weigh-in as a sheet (phase 34, decision 0081): the weight, the day (today unless
 // changed, its field one tap away), and Save, which closes it. Save sits right under the
 // fields, not in the sheet's footer, since the iPhone's decimal keypad has no return key and
-// covers the bottom of the screen.
-export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, opener }: Props) => {
+// covers the bottom of the screen. A listed weigh-in opens the same sheet to change or remove
+// it (decision 0082).
+export const WeighInForm = ({
+  today,
+  unit,
+  locale,
+  savedDays,
+  onSave,
+  onClose,
+  opener,
+  editing,
+}: Props) => {
   const text = strings.weight
   const id = useId()
   const dayPanelId = `${id}-day`
   const replacesId = `${id}-replaces`
   // Null until a day is picked, so the field follows today across midnight.
   const [picked, setPicked] = useState<string | null>(null)
-  const day = picked ?? today
+  const day = editing?.weighIn.date ?? picked ?? today
   const [dayOpen, setDayOpen] = useState(false)
   const dayPanel = useRef<HTMLDivElement>(null)
   const form = useRef<HTMLFormElement>(null)
-  const [weight, setWeight] = useState('')
+  // What the field starts with: the saved weight when editing, otherwise empty.
+  const initial = editing ? shown(editing.weighIn.kg, unit, locale) : ''
+  const [weight, setWeight] = useState(initial)
   const [errors, setErrors] = useState<WeighInErrors>({})
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const toast = useToast()
   // The sheet covers the tab bar, but browser back can still leave the screen.
-  const { guardSave } = useLeaveGuard(weight.trim() !== '')
-  const replaces = savedDays.has(day)
+  const { guardSave } = useLeaveGuard(weight.trim() !== initial)
+  const replaces = !editing && savedDays.has(day)
   let dayLabel: string = text.day
   if (day === today) dayLabel = text.today
   else if (DAY.test(day)) dayLabel = formatDay(day, locale)
 
   const clearDayError = () => setErrors(({ day: _, ...rest }) => rest)
 
-  // Text typed in one unit means something else in another, so a unit change clears it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the unit changes
+  // Text typed in one unit means something else in another, so a unit change clears it, or
+  // shows the edited weigh-in in the new unit. So does a change to that weigh-in from another
+  // device.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the unit or the start changes
   useEffect(() => {
-    setWeight('')
+    setWeight(initial)
     setErrors({})
-  }, [unit])
+  }, [unit, initial])
 
   // The weight field takes focus as the sheet opens. The sheet opens its dialog in its own
   // effect, which runs before this one; React's autoFocus runs earlier still, while the dialog
@@ -86,7 +109,14 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const parsed = parseWeighInForm({ day, weight }, unit, today)
+    if (editing && weight.trim() === initial) {
+      onClose()
+      return
+    }
+    // An edit's day is already saved and can't be changed here, so it passes even if the
+    // device's day has since moved back before it, as after a time zone change.
+    const latest = editing && editing.weighIn.date > today ? editing.weighIn.date : today
+    const parsed = parseWeighInForm({ day, weight }, unit, latest)
     if (!parsed.ok) {
       setErrors(parsed.errors)
       // A day error shows in the day field, so it opens.
@@ -106,11 +136,24 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
     onClose()
   }
 
+  const remove = async () => {
+    if (!editing) return
+    setBusy(true)
+    setFailed(false)
+    const ok = await editing
+      .onRemove()
+      .then(() => true)
+      .catch(() => false)
+    setBusy(false)
+    if (ok) onClose()
+    else setFailed(true)
+  }
+
   return (
     // Close and Escape wait for a save to finish, so its result reaches this sheet: a late save
     // would otherwise close a sheet opened again, or fail without a word.
     <Sheet
-      title={text.add}
+      title={editing ? text.editTitle(formatDay(editing.weighIn.date, locale)) : text.add}
       closeLabel={text.close}
       onClose={() => {
         if (!busy) onClose()
@@ -134,18 +177,21 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
           error={errors.weight ? weightRangeError(unit, locale) : undefined}
           describedBy={replaces ? replacesId : undefined}
         />
-        <DisclosureRow
-          label={text.day}
-          value={dayLabel}
-          open={dayOpen}
-          controls={dayPanelId}
-          onToggle={() => {
-            // A closed field hides its error, which would otherwise come back on reopening.
-            if (dayOpen) clearDayError()
-            setDayOpen(!dayOpen)
-          }}
-        />
-        {dayOpen && (
+        {/* An edit's day is in the title and doesn't change. */}
+        {!editing && (
+          <DisclosureRow
+            label={text.day}
+            value={dayLabel}
+            open={dayOpen}
+            controls={dayPanelId}
+            onToggle={() => {
+              // A closed field hides its error, which would otherwise come back on reopening.
+              if (dayOpen) clearDayError()
+              setDayOpen(!dayOpen)
+            }}
+          />
+        )}
+        {!editing && dayOpen && (
           <div id={dayPanelId} ref={dayPanel}>
             <TextField
               label={text.day}
@@ -175,6 +221,11 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
         <Button type="submit" disabled={busy} variant="primary">
           {text.save}
         </Button>
+        {editing && (
+          <Button disabled={busy} tone="danger" onClick={() => void remove()}>
+            {text.remove}
+          </Button>
+        )}
       </form>
     </Sheet>
   )

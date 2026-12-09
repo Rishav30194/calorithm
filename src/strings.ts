@@ -501,7 +501,7 @@ export const strings = {
     up: (amount: string) => `Up ${amount} in the last 7 days`,
     steady: 'No change in the last 7 days',
     chartTitle: 'Weight chart',
-    // Read by screen readers instead of the chart, which shows the same data as the table.
+    // Read by screen readers instead of the chart, which shows the same data as the list.
     chartSummary: (from: string, to: string, low: string, high: string) =>
       `Chart from ${from} to ${to}: weigh-ins between ${low} and ${high}, and the trend line.`,
     // The slider that picks one day of the chart to read (decisions 0057 and 0058).
@@ -514,8 +514,6 @@ export const strings = {
     legendTrend: 'Trend',
     history: 'Weigh-ins',
     monthCount: (count: string, one: boolean) => (one ? `${count} weigh-in` : `${count} weigh-ins`),
-    date: 'Date',
-    trendColumn: 'Trend',
     empty: 'No weigh-ins yet. Weigh in to start your trend.',
     noneRecent: 'No weigh-ins in the last 90 days.',
     range: 'Range',
@@ -533,10 +531,9 @@ export const strings = {
     rangeUp: (amount: string) => `Up ${amount} over this range`,
     rangeSteady: 'No change over this range',
     noneInRange: 'None in this range. Pick a longer range to see earlier weigh-ins.',
-    edit: (day: string) => `Edit weigh-in for ${day}`,
+    // The weigh-in sheet's title when it opens from a listed weigh-in (decision 0082).
     editTitle: (day: string) => `Weigh-in for ${day}`,
     remove: 'Remove',
-    cancel: 'Cancel',
   },
 
   checkin: {

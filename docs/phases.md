@@ -2893,7 +2893,8 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (the weigh-in sheet, 0.77.0, decision
 0081, #177) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (weigh-ins
-as list rows, editing in the same sheet, 0.78.0) is next, then PR 3 (0.79.0).
+as list rows, editing in the same sheet, 0.78.0, decision 0082) built 2026-12-09, waiting for
+its PR, deploy, and the user's iPhone check; then PR 3 (0.79.0).
 
 **Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
 
@@ -2946,6 +2947,35 @@ every-size sweep with its day field open. `weighInThroughSheet` in `e2e/helpers.
 each spec's inline weigh-in. The gallery gains `weight-sheet` and `weight-sheet-text-200`;
 `weight-day` and `weight-saved-toast` go through the sheet. The gallery's history has today's
 weigh-in, so no shot shows the card.
+
+**PR 2 notes:** each month's `<ul>` (named by the month, as the table was) holds kit
+`ListRow`s with the new `chevron`: the day as the title, and as the value the weight in ink
+over "Trend 77.8 kg" in muted caption text, so the row's name reads day, weight, trend. A
+weigh-in's row opens `WeighInForm` with the new `editing` prop: the title "Weigh-in for
+<day>", the weight filled in (`shown()` moved in from `EditWeighIn`) and focused, no day row
+and no replaces note, **Save**, and **Remove** (danger tone) under it. An unchanged weight
+saves nothing and shows no toast; a changed one shows **Saved.**, as adding does. **Close**
+and Escape wait while a save or remove runs. `ListRow`'s `onClick` now gets the event, so the
+row's button is the sheet's opener and gets focus back. A remove takes that row away, so
+`WeightView` sets a flag and moves focus to the header's **+** in an effect once the sheet is
+shut; React runs the sheet's cleanup, which focuses the opener, before that effect.
+`EditWeighIn` and the strings `edit`, `cancel`, `date`, and `trendColumn` are gone. At 200%
+text the rows squeezed the day into three lines, so `ListRow` gained an opt-in `stack`: under
+18rem of row width the value moves under the title, left aligned. Tests: unit tests for the
+rows' names, editing with focus back on the row, an out-of-range edit, a failed remove, Close
+from an edit, and focus on the + after a remove; `chevron` in the kit and axe tests; a browser
+test that a row opens the sheet with its weight focused, Close gives focus back, and
+**Remove** removes it with focus on the +, with axe; the axe tests' edit step through the
+sheet; and in `e2e/text-size.spec.ts`, a row's weight under its day at 32 pixels (checked to
+fail without `stack`). The gallery's `weight` and `weight-text-200` show the rows. From
+`/code-review`: an edit's day is checked against the later of today and the day itself, since
+a day error has no field to show in while editing (the device's day can move back, as after a
+time zone change); the unchanged check trims the text, so an added space doesn't save a
+rounded pound weight; the sheet reads the weigh-in as stored on each render, so a change
+synced from another device shows, and closes with focus on the **+** if it's removed
+elsewhere, rather than saving it back; `stack`'s container is the button, not the `<li>`,
+which also holds any trailing control; and the large-text check fails when it can't find the
+day or the weight.
 
 ## Phase 35 — Plan, the guided check-in, and Progress
 

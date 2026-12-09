@@ -31,7 +31,7 @@ const dotsPath = (dots: readonly { x: number; y: number }[]): string =>
 // The trend as a line over the weigh-ins as dots, with labelled gridlines. The chart is a slider
 // over the days (decision 0057): a tap, drag, click, or arrow key picks one, which the line
 // above the chart shows and screen readers hear as the slider's value. The summary gives the
-// range, and the weigh-ins table holds the same values.
+// range, and the weigh-ins list holds the same values.
 export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
   const text = strings.weight
   const titleId = useId()

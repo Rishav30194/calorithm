@@ -139,6 +139,7 @@ const pieces: [string, () => ReactNode][] = [
           }
         />
         <ListRow title="Roti" onClick={noop} disabled />
+        <ListRow title="Wed, Dec 9" value="77 kg" onClick={noop} chevron />
         <LinkRow title="Units" detail="Kilograms or pounds" value="Metric" href="#/settings" />
         <LinkRow title="Banana" detail="1 medium" href="#/log/foods/1" oneLine />
       </ul>
