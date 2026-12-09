@@ -7,20 +7,29 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.73.0** (tag `v0.73.0`, #170). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.75.0** (tag `v0.75.0`, #173). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 to 32 are done (2026-12-09). **Phase 33 (adding food) is
-in progress**, plan approved 2026-12-09 (three PRs, in `docs/phases.md`). PR 1 (the picker's
-title is a menu that switches the meal, 0.74.0, decision 0079, #172) is deployed and passed
-the user's iPhone check (2026-12-09). PR 2 (a stepper on the amount, 0.75.0, decision 0080)
-is built on `feature/phase-33-amount-stepper`: steps of 0.5 servings, 10 g or ml, and 0.5 oz
-or fl oz on each unit's grid, from `src/domain/step.ts`, in the amount step, the plate's
-amount, and the entry dialog. `/code-review` ran and its fixes are committed (steps only to
-amounts that log, also in servings over 2,000 g; text that doesn't read as an amount turns
-both buttons off); the rounding of a stepped weight through two-decimal servings is left and
-recorded in decision 0080. `db:reset` and `check:full` passed (231 browser tests, first load 198.3 kB). Next for it: push and the PR when the
-user asks, and the user's iPhone check (steppers with the keyboard open,
-which may cover the preview). Then PR 3 (quick add's paired fields, 0.76.0).
+in progress**, plan approved 2026-12-09 (three PRs, in `docs/phases.md`):
+- **PR 1** (the picker's title is a menu that switches the meal, 0.74.0, decision 0079,
+  #172) is deployed and passed the user's iPhone check (2026-12-09).
+- **PR 2** (a stepper on the amount, 0.75.0, decision 0080, #173) is deployed (2026-12-09)
+  and waits for the user's iPhone check: steps of 0.5 servings, 10 g or ml, and 0.5 oz or
+  fl oz on each unit's grid (`src/domain/step.ts`), in the amount step, the plate's amount,
+  and the entry dialog. Ask whether the keyboard, which still opens with the amount step,
+  covers the preview or keeps the steppers from being used. When it passes, tick the
+  phase's second criterion in `docs/phases.md`.
+- **Next: PR 3** (quick add's paired fields, 0.76.0, no decision record), which the user
+  starts in the next session. Scope, as approved: in `src/ui/log/QuickAddPanel.tsx`, kcal
+  with protein and carbs with fat, each pair in the kit's `FieldRow` (in
+  `src/ui/kit/TextField.tsx`; pass each `TextField` `inRow`), stacking at large text. In
+  `src/strings.ts`, `log.quickAdd.carbs` and `.fat` become "Carbs (g)" and "Fat (g)", with
+  "Optional" as their `hint`. Tests: no unit or browser test reads quick add's carbs or fat
+  labels today ("LogPicker quick add" in `src/ui/log/log.test.tsx` only expects them null), so
+  add one for the two pairs, the hint, and logging with carbs and fat filled. Take screenshots before and
+  after (`log-picker-quick-add`, also at 200% text), run `/code-review`, `db:reset`, and
+  `check:full`, then bump to 0.76.0. Once PR 3 passes the user's iPhone check, phase 33 is
+  done; phase 34 (weight) is next, starting with a plan for approval.
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
 and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to
@@ -46,7 +55,7 @@ it; and after tapping a week strip day, a browser test waits for the new day's f
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.73.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.75.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.

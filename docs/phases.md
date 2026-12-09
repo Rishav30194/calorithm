@@ -2811,7 +2811,8 @@ carried to Foods (both in decision 0078's consequences, left for the iPhone chec
 
 **Status:** In progress. PR 1 (the picker's title switches the meal, 0.74.0, decision 0079,
 #172) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (a stepper on the
-amount, 0.75.0, decision 0080) built 2026-12-09.
+amount, 0.75.0, decision 0080, #173) deployed 2026-12-09; the user's iPhone check is next.
+PR 3 (quick add's paired fields, 0.76.0) not started.
 
 **Goal:** fewer steps from opening the picker to a logged amount.
 
@@ -2825,8 +2826,8 @@ amount, 0.75.0, decision 0080) built 2026-12-09.
 **Acceptance criteria:**
 - [x] The meal can change without leaving the picker (PR 1, checked on the user's iPhone
   2026-12-09).
-- [ ] An amount can change in steps without the keyboard (PR 2, built; the user's iPhone check
-  is next).
+- [ ] An amount can change in steps without the keyboard (PR 2, deployed in 0.75.0; the
+  user's iPhone check is next).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
 
 **Plan (approved 2026-12-09):** three PRs, one after another, from 0.73.0.
