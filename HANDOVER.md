@@ -15,10 +15,39 @@ the amount (0.75.0, decision 0080, #173), and quick add pairs kcal with protein 
 with fat (0.76.0, #175); each passed the user's iPhone check on 2026-12-09.
 **Phase 34 (weight) is in progress**, plan approved 2026-12-09 (three PRs, in
 `docs/phases.md`). **PR 1** (the weigh-in sheet, 0.77.0, decision 0081, #177) is deployed
-(2026-12-09, tag `v0.77.0`) and waits for the user's iPhone check: the + and the "Today's weigh-in" card on a day without a
-weigh-in, the keypad opening with the sheet, **Save** above the keypad, the day row, and
-**Saved.** after a save. Then PR 2 (weigh-ins as rows, editing in the sheet, 0.78.0,
-decision 0082) and PR 3 (the readout on one line, 0.79.0).
+and passed the user's iPhone check (2026-12-09); the phase's first criterion is ticked.
+- **Next: PR 2** (weigh-ins as list rows, and editing in the same sheet, 0.78.0, decision
+  0082), which the user starts in the next session. Scope, as approved:
+  - In `src/ui/weight/WeightView.tsx`, each month's `<table>` (in `Month`) becomes list
+    rows: the day, the weight, the trend in muted text, and a chevron, in place of the
+    underlined date buttons. The kit's `ListRow` (`src/ui/kit/ListRow.tsx`) has `title`,
+    `detail`, and `value`; check whether it fits or needs a prop, and keep each row's name
+    saying the day, weight, and trend. The month headings stay as they are.
+  - A row opens the PR 1 sheet (`src/ui/weight/WeighInForm.tsx`) in edit mode: the weight
+    filled in (`shown()` in `EditWeighIn.tsx` rounds pounds to one decimal, and an unchanged
+    text saves nothing), the day fixed rather than a `DisclosureRow`, and **Remove**. Then
+    delete `src/ui/weight/EditWeighIn.tsx` (the user approved deleting it with the plan).
+    The sheet's title for editing is `strings.weight.editTitle`. Focus goes back to the
+    row's button, or to the header's + when a remove takes the row away.
+  - Tests that change: the unit tests in `src/ui/weight/weight.test.tsx` that find rows in
+    `getByRole('table', …)` or open the dialog through `text.edit(…)`; in
+    `e2e/weight.spec.ts`, the `row` helper (it filters `getByRole('row')`), `remove`, the
+    edit step in "weigh-ins show the trend…", and the axe test's edit dialog; and in
+    `e2e/text-size.spec.ts`, "progress and weight stack at large text" (the weight table's
+    stacking, decision 0062, goes away). Add a browser test that a row opens the sheet with
+    its weight and that **Remove** removes it, with axe.
+  - Take screenshots before and after (`weight`, `weight-text-200`), write decision 0082,
+    run `/code-review`, `db:reset`, and `check:full`, then bump to 0.78.0.
+- **Then PR 3** (the chart's readout on one line, 0.79.0, no decision record), as written in
+  `docs/phases.md`. Once PR 3 passes the user's iPhone check, phase 34 is done; phase 35
+  (Plan, the guided check-in, and Progress) is next, starting with a plan for approval.
+- Warnings from PR 1: React's `autoFocus` does nothing in a field present when a kit `Sheet`
+  first opens (it runs while the dialog is still shut), so focus such a field in the owner's
+  own effect, as `WeighInForm` does; a field shown later in an open sheet, such as the amount
+  step's, can keep `autoFocus`. axe refuses an `aria-label` that differs from a button's
+  visible text (label-content-name-mismatch). The phone and desktop projects share the
+  weight user, so a weight browser test checks its own day's row, never that the list is
+  empty. Browser tests weigh in through `weighInThroughSheet` in `e2e/helpers.ts`.
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
 and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to
