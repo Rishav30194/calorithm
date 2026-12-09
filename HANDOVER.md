@@ -18,9 +18,16 @@ amount step (decision 0031); the user is fine with that.
 0. **Phase 30, PR 3 (protein as a goal, 0.63.0, decision 0067, #149) is deployed**
    (2026-12-08, tag `v0.63.0`; no band below the target): protein at or past its target
    reads "Target met" with a check in the day summary's **Left** view and "Protein target
-   met" in the amount sheet. **Next session: phase 30, PR 4 (carbs and fat in use)**, its
-   plan to confirm with the user before coding. CI is paused (item 2). PRs 1 to 3 wait for
-   the user's iPhone check. To check PR 3 on the iPhone: log past the
+   met" in the amount sheet. **Phase 30, PR 4 (carbs and fat in use, 0.64.0, decision
+   0068) is built** on `feature/energy-split` (plan approved 2026-12-08): the day summary
+   shows each macro's share of energy on a line that opens to a split bar and the carbs and
+   fat grams (collapsed, the user's choice, so phase 25's first-screen fit still holds),
+   hidden while carbs or fat are partial, and `--carbs` and `--fat` are recolored (carbs
+   darkest, protein, fat lightest) so the three stay apart with color blindness and in
+   greyscale. Next: push and open the PR when the user asks, then the iPhone check (also
+   whether VoiceOver reads "Share of energy:" before the percentages); then PR 5 (dark mode
+   and increased contrast), its plan to confirm first. CI is paused (item 2). PRs 1 to 3 wait for the user's iPhone check. To
+   check PR 3 on the iPhone: log past the
    protein target, switch to **Left**, and open a food's amount sheet; at large text "Target
    met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07) and
    wait for the user's iPhone check, in both themes:
@@ -46,9 +53,11 @@ amount step (decision 0031); the user is fine with that.
      log and progress from a development server on port 5198 with a scratch Playwright script
      (both themes, 360 pixels, the ring at 3x). The next `npm run screenshots` rewrites that
      user's rows. Use the same way for PR 3's protein states if the gallery lacks them.
-   - **Carry into PR 5:** protein, danger, and carbs reach only 2.5 to 2.8 to 1 against the
-     bar track (`--border`), from before PR 1; extend the track check in
-     `theme.node.test.ts` to every fill then.
+   - **Carry into PR 5:** protein (2.77 light, 2.84 dark) and danger reach under 3 to 1
+     against the bar track (`--border`), from before PR 1; extend the track check in
+     `theme.node.test.ts` to every fill that sits on a track then. The split bar has no
+     track. Keep the three macro colors' color-blindness check passing in the
+     increased-contrast colors too (decision 0068).
    - The redesign phases 30 to 37 were planned 2026-12-05 (scope and research in
      `docs/phases.md`, "Redesign phases"). The user chose: no red for food, teal for actions
      only with kcal in a neutral ink, **Check-in** renamed **Plan** with a due badge and a
@@ -214,6 +223,14 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
 
 ## Watch out for
 
+- The day summary's share line (decision 0068) sits in a `-my-3` wrapper that cancels the
+  card's `gap-3`, so its 44-pixel target keeps the old carbs and fat line's height. Change the
+  card's gap, or the kit `Disclosure`'s `min-h-11` or `py-2.5`, and `e2e/log.spec.ts`'s
+  first-screen fit test (phase 25) can fail; it had 10 pixels to spare before PR 4.
+- `npm run screenshots` writes its history by the database's UTC date, so runs either side of
+  UTC midnight differ in data on the check-in, weight, progress, and log screens; compare
+  before and after on the same UTC day.
+
 - axe's target-size rule keeps `position: fixed` elements in a grid apart from the page's
   (axe-core 4.14), so a fixed layer doesn't count as covering what's under it. The kit's
   `Menu` panel is fixed to the viewport for that reason (decision 0048); an absolute panel
@@ -280,6 +297,10 @@ Pushes and fetches use `git -c credential.helper= -c 'credential.helper=!gh auth
   passed each time). Local runs now keep a trace of every failure in `test-results/`
   (`playwright.config.ts`); when one recurs, open it with `npx playwright show-trace` and fix
   the cause from it, without weakening what the test asserts. Notes on each follow.
+- `e2e/checkin.spec.ts` "saves targets that the log screen then shows" failed once in a full
+  run (2026-12-08, desktop, at UTC midnight): after the weigh-in the page stayed on Weight,
+  so `markComplete` never found the log day's checkbox. It passed 3 of 3 on its own; the
+  trace was lost to the reruns, so keep it next time.
 - `e2e/weight.spec.ts` "switch without changing stored values" failed once in a full local
   run (2026-11-22) and passed on its own and in later full runs.
 - `e2e/log.spec.ts` "a day is marked complete and stays so after a reload" failed once in a

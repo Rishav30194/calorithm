@@ -11,7 +11,9 @@
    divider: lines between rows and around bars, which only separate.
    accent: actions, selection, links, and today only; never data (decision 0065).
    kcal, protein, carbs, fat: each nutrient's color in bars, rings, and labels. kcal is a
-   near-ink neutral, so it never reads as an action. */
+   near-ink neutral, so it never reads as an action. Carbs, protein, and fat run dark to
+   light in both themes, so the split bar's segments differ without full color vision; carbs
+   and fat are graphics only (decision 0068). */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
@@ -27,8 +29,8 @@
   --danger: #b91c1c;
   --kcal: #3f3f46;
   --protein: #6d28d9;
-  --carbs: #1d4ed8;
-  --fat: #92400e;
+  --carbs: #1e3a8a;
+  --fat: #b7791f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -46,8 +48,8 @@
     --danger: #f87171;
     --kcal: #d4d4d8;
     --protein: #a78bfa;
-    --carbs: #60a5fa;
-    --fat: #fbbf24;
+    --carbs: #2563eb;
+    --fat: #fcd34d;
   }
 }
 

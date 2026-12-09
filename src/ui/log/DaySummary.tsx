@@ -1,14 +1,24 @@
+import { Fragment } from 'react'
+
 import type { TargetView } from '@/data/storage'
-import { formatKcal, formatProtein } from '@/domain/format'
-import type { DailyTargets, Nutrients } from '@/domain/nutrition'
+import { formatKcal, formatPercent, formatProtein } from '@/domain/format'
+import {
+  type DailyTargets,
+  type EnergySplit,
+  energySplit,
+  macros,
+  type Nutrients,
+} from '@/domain/nutrition'
 import { kcalBand, proteinGoal } from '@/domain/targets'
 import { meter } from '@/domain/week'
 import { strings } from '@/strings'
 
 import { Card } from '../kit/Card'
+import { Disclosure } from '../kit/Disclosure'
 import { CheckIcon } from '../kit/icons'
 import { meterBar, ProgressBar } from '../kit/ProgressBar'
 import { SegmentedControl } from '../kit/SegmentedControl'
+import { MacroSwatch, SplitBar } from '../kit/SplitBar'
 import { Stat } from '../kit/Stat'
 import { carbsAndFatText, kcalBandText } from '../macros'
 import { routeHref } from '../routes'
@@ -60,8 +70,32 @@ const proteinText = (view: TargetView, eaten: number, target: number | null, loc
   )
 }
 
-// The day's totals in one card: kcal large, protein second, carbs and fat quieter, and on
-// today the targets with their bars.
+// Each macro's share of energy on one line, with its swatch: the split bar's legend, and the
+// line that opens it. Screen readers hear what the percentages are.
+const EnergyShares = ({ split, locale }: { split: EnergySplit; locale: string }) => {
+  const text = strings.log.summary
+  return (
+    <span>
+      <span className="sr-only">{text.energySplit}</span>{' '}
+      {macros.map((macro, index) => (
+        <Fragment key={macro}>
+          {/* One box per macro, so a narrow screen wraps between macros, never inside one. */}
+          <span className="me-2 inline-flex items-center gap-1.5 last:me-0">
+            <MacroSwatch macro={macro} />
+            {text.share(text.macros[macro], formatPercent(split.percents[macro], locale))}
+            {index < macros.length - 1 && (
+              <span className="sr-only">{strings.log.partSeparator}</span>
+            )}
+          </span>
+          {index < macros.length - 1 && ' '}
+        </Fragment>
+      ))}
+    </span>
+  )
+}
+
+// The day's totals in one card: kcal large, protein second, carbs and fat quieter with each
+// macro's share of energy, and on today the targets with their bars.
 export const DaySummary = ({
   total,
   targets,
@@ -73,6 +107,8 @@ export const DaySummary = ({
 }: Props) => {
   const text = strings.log
   const measured = targets ?? null
+  // Each macro's share of energy, hidden while carbs or fat are partial (decision 0068).
+  const split = empty || partial ? null : energySplit(total)
   return (
     <Card as="section" label={text.dayTotal} className="flex flex-col gap-3">
       <div
@@ -108,7 +144,21 @@ export const DaySummary = ({
         </div>
         {measured && <ProgressBar share={total.proteinG / measured.proteinG} tone="protein" />}
       </div>
-      <p className="text-caption text-muted">{carbsAndFatText(total, locale, empty)}</p>
+      {split ? (
+        // -my-3 cancels the card's gap-3, so the row's 44-pixel target reaches into the gaps and
+        // collapsed it takes the carbs and fat line's height (decision 0068); change them
+        // together. e2e/log.spec.ts's first-screen fit test depends on it.
+        <div className="-my-3">
+          <Disclosure size="caption" summary={<EnergyShares split={split} locale={locale} />}>
+            <div className="flex flex-col gap-1.5 pb-3">
+              <SplitBar percents={split.percents} />
+              <p className="text-caption text-muted">{carbsAndFatText(total, locale, empty)}</p>
+            </div>
+          </Disclosure>
+        </div>
+      ) : (
+        <p className="text-caption text-muted">{carbsAndFatText(total, locale, empty)}</p>
+      )}
       {partial && <p className="text-caption text-muted">{text.missingCarbsOrFat}</p>}
       {measured?.trimmed && <p className="text-caption text-muted">{strings.targets.trimmed}</p>}
       {targets === null && (

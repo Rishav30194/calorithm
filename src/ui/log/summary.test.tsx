@@ -167,4 +167,49 @@ describe('DaySummary', () => {
     render(<DaySummary total={total} targets={{ ...targets, trimmed: true }} locale="en-GB" />)
     expect(card()).toHaveTextContent(targetText.trimmed)
   })
+
+  // Phase 30: each macro's share of energy, from 4, 4, and 9 kcal a gram (decision 0068),
+  // on a line that opens the split bar and the carbs and fat grams.
+  describe('the share of energy', () => {
+    const line = () => card().querySelector('summary')
+
+    it('shows each macro’s share on the line, and the bar and grams once opened', async () => {
+      // 80.5 g protein, 120 g carbs, 30.5 g fat: 322, 480, and 274.5 kcal of 1,076.5.
+      render(<DaySummary total={total} targets={targets} locale="en-GB" />)
+      const summary = line()
+      if (summary === null) throw new Error('no line')
+      // Screen readers hear what the percentages are, with a pause between macros.
+      expect(summary).toHaveTextContent(
+        `${text.energySplit} ${text.share(text.macros.protein, '30%')}${strings.log.partSeparator} ${text.share(text.macros.carbs, '45%')}${strings.log.partSeparator} ${text.share(text.macros.fat, '25%')}`,
+      )
+      expect(within(summary).getByText(text.energySplit)).toHaveClass('sr-only')
+      const details = summary.closest('details')
+      expect(details).not.toHaveAttribute('open')
+
+      await userEvent.setup().click(summary)
+      expect(details).toHaveAttribute('open')
+      expect(card().querySelectorAll('[data-segment]')).toHaveLength(3)
+      expect(within(details ?? card()).getByText(text.carbsAndFat('120 g', '30.5 g'))).toBeVisible()
+    })
+
+    it('shows on a day without targets', () => {
+      render(<DaySummary total={total} locale="en-GB" />)
+      expect(line()).toBeInTheDocument()
+    })
+
+    it.each([
+      ['carbs or fat are partial', { partial: true }],
+      ['nothing is logged', { empty: true }],
+    ])('is a plain carbs and fat line when %s', (_, props) => {
+      render(<DaySummary total={total} targets={targets} locale="en-GB" {...props} />)
+      expect(line()).toBeNull()
+      expect(card().querySelector('[data-segment]')).toBeNull()
+    })
+
+    it('is a plain line when carbs are not set', () => {
+      render(<DaySummary total={{ ...total, carbsG: null }} targets={targets} locale="en-GB" />)
+      expect(line()).toBeNull()
+      expect(card()).toHaveTextContent(text.carbsAndFat(null, '30.5 g'))
+    })
+  })
 })

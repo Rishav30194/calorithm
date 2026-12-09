@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import { addDays } from './dates'
 import {
   type Entry,
+  energySplit,
   ingredientServings,
   isMeal,
   meals,
@@ -618,5 +619,64 @@ describe('entries without a source', () => {
     expect(
       usualForMeal([{ ...quick, date: today }], 'breakfast', today, 10).map((pick) => pick.name),
     ).toEqual([])
+  })
+})
+
+// Phase 30: each macro's share of the day's energy, for the split bar (decision 0068).
+describe('energySplit', () => {
+  const day = (proteinG: number, carbsG: number | null, fatG: number | null) => ({
+    kcal: 0,
+    proteinG,
+    carbsG,
+    fatG,
+  })
+
+  it('weighs protein and carbs at 4 kcal a gram and fat at 9', () => {
+    // 400, 800, and 450 kcal of 1,650.
+    const split = energySplit(day(100, 200, 50))
+    expect(split?.shares.protein).toBeCloseTo(400 / 1650, 10)
+    expect(split?.shares.carbs).toBeCloseTo(800 / 1650, 10)
+    expect(split?.shares.fat).toBeCloseTo(450 / 1650, 10)
+  })
+
+  it('rounds the percentages so they add up to 100, giving the rest to the largest remainder', () => {
+    // 24.24, 48.48, and 27.27: floors add up to 99, and carbs has the largest remainder.
+    expect(energySplit(day(100, 200, 50))?.percents).toEqual({ protein: 24, carbs: 49, fat: 27 })
+    expect(energySplit(day(25, 25, 0))?.percents).toEqual({ protein: 50, carbs: 50, fat: 0 })
+  })
+
+  it('ignores the logged kcal, which can differ from the macros', () => {
+    expect(energySplit({ ...day(100, 200, 50), kcal: 5000 })).toEqual(
+      energySplit(day(100, 200, 50)),
+    )
+  })
+
+  it('is null when carbs or fat is not set, or nothing has energy', () => {
+    expect(energySplit(day(100, null, 50))).toBeNull()
+    expect(energySplit(day(100, 200, null))).toBeNull()
+    expect(energySplit(day(0, 0, 0))).toBeNull()
+  })
+
+  it('gives whole percentages that add up to 100, each within 1 of its share', () => {
+    const grams = fc.integer({ min: 0, max: 20000 }).map((tenths) => tenths / 10)
+    fc.assert(
+      fc.property(grams, grams, grams, (p, c, f) => {
+        const split = energySplit(day(p, c, f))
+        if (p + c + f === 0) {
+          expect(split).toBeNull()
+          return
+        }
+        if (split === null) throw new Error('expected a split')
+        const { shares, percents } = split
+        expect(shares.protein + shares.carbs + shares.fat).toBeCloseTo(1, 10)
+        expect(percents.protein + percents.carbs + percents.fat).toBe(100)
+        for (const macro of ['protein', 'carbs', 'fat'] as const) {
+          expect(Number.isInteger(percents[macro])).toBe(true)
+          expect(Math.abs(percents[macro] - shares[macro] * 100)).toBeLessThan(1)
+          // A macro with nothing gets no share, so it never shows as 1%.
+          if (shares[macro] === 0) expect(percents[macro]).toBe(0)
+        }
+      }),
+    )
   })
 })

@@ -20,6 +20,7 @@ import { SegmentedControl } from './SegmentedControl'
 import { SelectField } from './SelectField'
 import { Sheet, SheetBack } from './Sheet'
 import { SKELETON_DELAY_MS, Skeleton, type SkeletonLayout } from './Skeleton'
+import { MacroSwatch, SplitBar } from './SplitBar'
 import { Stat } from './Stat'
 import { TextField } from './TextField'
 import { TOAST_MS, ToastProvider, useToast } from './Toast'
@@ -358,6 +359,18 @@ describe('Disclosure', () => {
     await userEvent.setup().click(screen.getByText('How this was worked out'))
     expect(details?.open).toBe(true)
   })
+
+  // Phase 30: a quiet line inside a card, still a 44-pixel target (decision 0068).
+  it('takes content as its summary, set as a caption when asked', () => {
+    render(
+      <Disclosure size="caption" summary={<span>Protein 25%</span>}>
+        <p>Detail</p>
+      </Disclosure>,
+    )
+    const summary = screen.getByText('Protein 25%').closest('summary')
+    expect(summary).toHaveClass('text-caption', 'text-muted', 'min-h-11')
+    expect(summary).not.toHaveClass('font-medium')
+  })
 })
 
 describe('CardHeader', () => {
@@ -538,6 +551,34 @@ describe('SegmentedControl', () => {
     const label = screen.getByRole('radio', { name: 'Left' }).closest('label')
     if (!label) throw new Error('no label')
     hasTarget(label)
+  })
+})
+
+// Phase 30: each macro's share of energy in one bar (decision 0068).
+describe('SplitBar', () => {
+  const segments = () => [...document.querySelectorAll<HTMLElement>('[data-segment]')]
+
+  it('draws each macro in order, sized by its percentage, hidden from screen readers', () => {
+    const { container } = render(<SplitBar percents={{ protein: 25, carbs: 50, fat: 25 }} />)
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+    expect(segments().map((segment) => segment.dataset.segment)).toEqual([
+      'protein',
+      'carbs',
+      'fat',
+    ])
+    expect(segments().map((segment) => segment.style.flexGrow)).toEqual(['25', '50', '25'])
+    expect(segments()[1]).toHaveClass('bg-carbs')
+  })
+
+  it('leaves out a macro shown as 0%, so no gap doubles', () => {
+    render(<SplitBar percents={{ protein: 50, carbs: 50, fat: 0 }} />)
+    expect(segments().map((segment) => segment.dataset.segment)).toEqual(['protein', 'carbs'])
+  })
+
+  it('shows a swatch in the macro’s color, hidden from screen readers', () => {
+    const { container } = render(<MacroSwatch macro="fat" />)
+    expect(container.firstElementChild).toHaveClass('bg-fat')
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
   })
 })
 
