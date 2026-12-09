@@ -5,7 +5,7 @@ import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
 import { SheetBack } from '../kit/Sheet'
-import { TextField } from '../kit/TextField'
+import { FieldRow, TextField } from '../kit/TextField'
 import { parseQuickAdd, type QuickAddField, type QuickAddValues } from './parse'
 
 type Props = {
@@ -44,7 +44,7 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
+    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
       <SheetBack label={strings.log.label.back} onBack={onBack} />
       <h3 className="font-semibold">{text.title}</h3>
       <p className="text-caption text-muted">{text.hint}</p>
@@ -60,34 +60,45 @@ export const QuickAddPanel = ({ onLog, onBack, onDone }: Props) => {
         error={errors.name ? text.errors.name : undefined}
         autoFocus
       />
-      <TextField
-        label={text.kcal}
-        value={values.kcal}
-        onChange={set('kcal')}
-        inputMode="numeric"
-        error={errors.kcal ? text.errors.kcal : undefined}
-      />
-      <TextField
-        label={text.protein}
-        value={values.proteinG}
-        onChange={set('proteinG')}
-        inputMode="decimal"
-        error={errors.proteinG ? text.errors.grams : undefined}
-      />
-      <TextField
-        label={text.carbs}
-        value={values.carbsG}
-        onChange={set('carbsG')}
-        inputMode="decimal"
-        error={errors.carbsG ? text.errors.grams : undefined}
-      />
-      <TextField
-        label={text.fat}
-        value={values.fatG}
-        onChange={set('fatG')}
-        inputMode="decimal"
-        error={errors.fatG ? text.errors.grams : undefined}
-      />
+      {/* Phase 33: kcal with protein and carbs with fat, side by side until large text. */}
+      <FieldRow>
+        <TextField
+          inRow
+          label={text.kcal}
+          value={values.kcal}
+          onChange={set('kcal')}
+          inputMode="numeric"
+          error={errors.kcal ? text.errors.kcal : undefined}
+        />
+        <TextField
+          inRow
+          label={text.protein}
+          value={values.proteinG}
+          onChange={set('proteinG')}
+          inputMode="decimal"
+          error={errors.proteinG ? text.errors.grams : undefined}
+        />
+      </FieldRow>
+      <FieldRow>
+        <TextField
+          inRow
+          label={text.carbs}
+          hint={text.optional}
+          value={values.carbsG}
+          onChange={set('carbsG')}
+          inputMode="decimal"
+          error={errors.carbsG ? text.errors.grams : undefined}
+        />
+        <TextField
+          inRow
+          label={text.fat}
+          hint={text.optional}
+          value={values.fatG}
+          onChange={set('fatG')}
+          inputMode="decimal"
+          error={errors.fatG ? text.errors.grams : undefined}
+        />
+      </FieldRow>
       <Button type="submit" disabled={busy} variant="primary">
         {text.log}
       </Button>
