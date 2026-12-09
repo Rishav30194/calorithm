@@ -9,17 +9,12 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 Where things stand (2026-12-09): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.76.0** (tag `v0.76.0`, #175). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 30 to 32 are done (2026-12-09). **Phase 33 (adding food) is
-in progress**, plan approved 2026-12-09 (three PRs, in `docs/phases.md`):
-- **PR 1** (the picker's title is a menu that switches the meal, 0.74.0, decision 0079,
-  #172) is deployed and passed the user's iPhone check (2026-12-09).
-- **PR 2** (a stepper on the amount, 0.75.0, decision 0080, #173) is deployed and passed
-  the user's iPhone check (2026-12-09); the phase's second criterion is ticked.
-- **PR 3** (quick add's paired fields, 0.76.0, no decision record, #175) is deployed
-  (2026-12-09, tag `v0.76.0`) and waits for the user's iPhone check: in quick add, kcal sits
-  with protein and carbs with fat, "Optional" is the hint under carbs and fat, and at large
-  text the pairs stack. Once it passes, tick the phase's last criterion in `docs/phases.md`
-  and mark phase 33 done; phase 34 (weight) is next, starting with a plan for approval.
+MacroFactor subscription; phases 30 to 33 are done (2026-12-09). **Phase 33 (adding food)
+is done**: the picker's title switches the meal (0.74.0, decision 0079, #172), − and + step
+the amount (0.75.0, decision 0080, #173), and quick add pairs kcal with protein and carbs
+with fat (0.76.0, #175); each passed the user's iPhone check on 2026-12-09.
+**Phase 34 (weight) is next**: its plan waits for the user's approval (2026-12-09), on
+`feature/weigh-in-sheet`.
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
 and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to

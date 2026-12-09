@@ -2809,11 +2809,8 @@ carried to Foods (both in decision 0078's consequences, left for the iPhone chec
 
 ## Phase 33 — Adding food
 
-**Status:** In progress. PR 1 (the picker's title switches the meal, 0.74.0, decision 0079,
-#172) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (a stepper on the
-amount, 0.75.0, decision 0080, #173) deployed 2026-12-09 and passed the user's iPhone check
-that day. PR 3 (quick add's paired fields, 0.76.0, #175) deployed 2026-12-09; the user's iPhone
-check is next.
+**Status:** Done (2026-12-09): deployed in 0.74.0 to 0.76.0 (#172, #173, and #175), and each
+PR passed the user's iPhone check that day. Decisions 0079 and 0080.
 
 **Goal:** fewer steps from opening the picker to a logged amount.
 
@@ -2829,7 +2826,7 @@ check is next.
   2026-12-09).
 - [x] An amount can change in steps without the keyboard (PR 2, checked on the user's iPhone
   2026-12-09).
-- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+- [x] `npm run check:full` passes, and the user's iPhone check passes (0.76.0, 2026-12-09).
 
 **Plan (approved 2026-12-09):** three PRs, one after another, from 0.73.0.
 1. **The picker's title switches the meal** (0.74.0, decision 0079): the kit's `Menu` as the
