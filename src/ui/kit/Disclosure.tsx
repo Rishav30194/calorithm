@@ -16,14 +16,14 @@ const summaryClass: Record<NonNullable<Props['size']>, string> = {
 }
 
 // Detail most people skip, such as how a number was worked out, behind a line that opens it.
-// A chevron that turns down when open replaces the native triangle (decision 0072); the group
-// is named so an open dialog around it doesn't turn it too.
+// A chevron that turns down when open replaces the native triangle (decision 0072). It turns
+// only with its own details element, so an open disclosure around it can't turn it.
 export const Disclosure = ({ summary, size = 'body', children }: Props) => (
-  <details className="group/disclosure">
+  <details>
     <summary
       className={`flex min-h-11 cursor-pointer list-none items-center gap-1 py-2.5 [&::-webkit-details-marker]:hidden ${summaryClass[size]}`}
     >
-      <span className="group-open/disclosure:rotate-90 motion-safe:transition-transform">
+      <span className="motion-safe:transition-transform [details[open]>summary>&]:rotate-90">
         <ChevronRightIcon />
       </span>
       <span className="min-w-0">{summary}</span>

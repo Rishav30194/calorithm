@@ -19,8 +19,8 @@ while the picker's **Sources** note was a hand-built `<details>` with a teal che
   their accessible names stay "Add food" and "Add recipe".
 - **Chevron disclosure:** the kit's `Disclosure` hides the native marker and draws a
   leading chevron that turns to point down when open, its turn animated only behind
-  `motion-safe:`. The group is named (`group/disclosure`), so an open dialog around it
-  can't turn it.
+  `motion-safe:`. It turns only with its own `<details>` (`details[open]>summary>`), so an
+  open disclosure or other open `group` around it can't turn it.
 - **One look:** the **Sources** note moves onto `Disclosure` at caption size, muted, like
   the other disclosures, so it loses its teal. Its summary grows from `text-small` to
   `text-caption`; the note under it stays `text-small`.

@@ -384,7 +384,7 @@ describe('Disclosure', () => {
     expect(summary).toHaveClass('list-none', '[&::-webkit-details-marker]:hidden')
     const chevron = summary?.querySelector('svg')
     expect(chevron).toHaveAttribute('aria-hidden', 'true')
-    expect(chevron?.parentElement).toHaveClass('group-open/disclosure:rotate-90')
+    expect(chevron?.parentElement).toHaveClass('[details[open]>summary>&]:rotate-90')
     expect(summary).toHaveAccessibleName('Sources')
   })
 })

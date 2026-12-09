@@ -2606,7 +2606,7 @@ chevron disclosure, 0.68.0, decision 0072) built
   and the amount's unit choice, and still wraps at large text (decision 0061).
 - **`SearchField`:** a magnifier icon, a placeholder, a clear button, and a label for screen
   readers. It's used in the picker, Foods, Recipes, and the ingredient picker.
-- **Header actions:** **Add food** and **Add recipe** become a named **+** `IconButton`.
+- **Header actions:** **Add food** and **Add recipe** become a named **+** `IconLink`, since they open a screen.
 - **Disclosures:** **How this was worked out** and **Show each day** use the kit
   `Disclosure`.
 - **New pieces:** `Stepper` (−/+ beside a field), `Switch` (a checkbox with
@@ -2651,8 +2651,8 @@ axe test now clears its search with the button.
 
 **PR 3 notes:** **Add food** and **Add recipe** are a **+** `IconLink`, so Foods keeps a
 one-row header at 200 percent text. The kit's `Disclosure` hides the native marker and draws
-a leading chevron that turns down when open (`group/disclosure`, named so an open dialog
-around it can't turn it). The picker's **Sources** note moved onto it at caption size, muted
+a leading chevron that turns down when open, tied to its own `<details>`, so a disclosure
+inside an open one doesn't turn with it; the picker's browser test checks the turn. The picker's **Sources** note moved onto it at caption size, muted
 instead of teal. A theme test fails on `<details` or `<summary` outside the kit. The progress
 test that counted every `<path>` to prove no chart lines now counts only the chart's, since
 the chevron is a path too.
