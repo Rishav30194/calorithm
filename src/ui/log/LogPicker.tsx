@@ -21,7 +21,7 @@ import {
 import { isMeasuredByWeight, type Portion, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 
-import { Button, TileButton } from '../kit/Button'
+import { Button, ButtonLink, TileButton } from '../kit/Button'
 import { Card } from '../kit/Card'
 import { Disclosure } from '../kit/Disclosure'
 import { EmptyState } from '../kit/EmptyState'
@@ -31,6 +31,7 @@ import { ListRow } from '../kit/ListRow'
 import { SearchField } from '../kit/SearchField'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { Skeleton } from '../kit/Skeleton'
+import { routeHref } from '../routes'
 import { AmountFields, type Budget } from './AmountFields'
 import { amountText } from './amount'
 import { BarcodePanel } from './BarcodePanel'
@@ -796,6 +797,19 @@ export const LogPicker = ({
                 builtInRows.length === 0 &&
                 // Only once the list has loaded: not while loading, nor beside its error.
                 Array.isArray(builtIn) && <EmptyState message={text.noMatch} />}
+              {/* Foods live in Settings (decision 0078). Not while a plate waits: leaving
+                  would drop it without the question closing asks. */}
+              {plate.length === 0 && (
+                <ButtonLink
+                  href={routeHref({ tab: 'settings', screen: 'foods' })}
+                  variant="quiet"
+                  tone="accent"
+                  // Its text lines up with the rows' above it.
+                  className="-mx-2 self-start"
+                >
+                  {text.manageFoods}
+                </ButtonLink>
+              )}
             </>
           )}
         </>

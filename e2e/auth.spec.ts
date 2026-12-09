@@ -86,15 +86,28 @@ test('each tab keeps its scroll position, and inner screens open at the top', as
   await expect(page.getByRole('heading', { name: 'Log' })).toBeVisible()
   await expect.poll(scrollY).toBe(300)
 
-  // Opening Day options scrolls up to the header, so the log goes back to 300 first; the
-  // menu's panel scrolls away with it, so Foods opens through its link's address.
-  await page.getByRole('button', { name: 'Day options' }).click()
-  const foods = await page.getByRole('link', { name: 'Foods', exact: true }).getAttribute('href')
-  await page.evaluate(() => window.scrollTo(0, 300))
-  await expect.poll(scrollY).toBe(300)
+  // Foods, an inner screen of Settings (decision 0078), opens at the top, and back to
+  // Settings returns to its place. Foods opens through its link's address, since a click
+  // could first scroll the link into view.
+  await nav.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  const foods = await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Foods/ })
+    .getAttribute('href')
+  await page.evaluate(() => window.scrollTo(0, 100))
+  await expect.poll(scrollY).toBe(100)
+  // The scroll event that saves the position comes on the next frame; the address changing
+  // in the same frame, as no reader could, would leave it unsaved.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
   await page.evaluate((hash) => {
     window.location.hash = hash ?? ''
   }, foods)
   await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
   await expect.poll(scrollY).toBe(0)
+  await page.getByRole('link', { name: 'Back to settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  await expect.poll(scrollY).toBe(100)
 })

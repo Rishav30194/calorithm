@@ -21,15 +21,15 @@ other days (0.69.0 and 0.71.1, decision 0074; `showPicker()` from a button opene
 the installed app, so 0.71.1 replaced it); a dot under each logged day and rings only where
 there's a target (0.70.0, decision 0075); and a tonal **+** on meal cards on
 `--accent-tint`, a muted **…**, an empty meal's **Add food** row, and **Day complete** as a
-switch (0.71.0, decision 0076). **PR 4 is built** on `feature/select-bottom-bar` (0.72.0,
-decision 0077): Select mode's count and actions in a sticky bar above the tab bar that waits
-at the page's end when it would take over a third of the window, **Make a recipe** saying
-why on a tap rather than disabled with a note, and **Done** in the header in place of
-**Today** and the day menu. `/code-review` ran (its fixes and answers are in the phase
-notes) and `check:full` passed after `db:reset` (2026-12-09). It waits for the user's push,
-PR, and merge, then the iPhone check: ticking entries in every meal with the bar in view, at
-default and large text. Then PR 5 (**Foods** and **Recipes** to a **Library** group in Settings,
-**Manage foods** in the picker, back to Settings; 0.73.0, decision 0078). Warnings for both:
+switch (0.71.0, decision 0076). PR 4 (0.72.0, decision 0077, #169) is deployed and passed
+the user's iPhone check (2026-12-09): Select mode's count and actions in a sticky bar above
+the tab bar that waits at the page's end when it would take over a third of the window,
+**Make a recipe** saying why on a tap, and **Done** in the header. **PR 5 is built** on
+`feature/library-in-settings` (0.73.0, decision 0078): **Foods** and **Recipes** in a
+**Library** group at the top of Settings, their screens in the Settings tab at their old
+addresses with back to Settings, the day menu down to **Select** and **Copy a day from…**,
+and **Manage foods** at the foot of the picker's list while the plate is empty. It waits for
+the user's push, PR, and merge, then the iPhone check, which completes phase 32. Warnings:
 browser tests turn a switch on by tapping its title, since `check()` times out on its hidden
 checkbox; the log's date field is `data-swipe-through`, so `useSwipe` lets a swipe start on
 it; and after tapping a week strip day, a browser test waits for the new day's field
@@ -110,9 +110,10 @@ is fine with that.
    `useToast().show(...)`; errors stay inline (decision 0047). A menu is the kit's `Menu`, a
    disclosure (decision 0048); a screen that needs its own header action uses
    `HeaderAction`, and the shell gives that route a slot (only the log has one). On the log
-   screen, **Select**, **Copy a day from…**, **Foods**, and **Recipes** sit in the header's
-   **Day options** menu, and each meal's **Copy from…** in its own menu (**Breakfast
-   options**); browser tests open the menu first. The log screen's fit test
+   screen, **Select** and **Copy a day from…** sit in the header's **Day options** menu,
+   and each meal's **Copy from…** in its own menu (**Breakfast options**); browser tests
+   open the menu first. **Foods** and **Recipes** are in Settings' **Library** group
+   (0.73.0); browser tests reach them through `openSettingsSection`. The log screen's fit test
    (`e2e/log.spec.ts`, phase 25 criterion) uses the seeded `layout.user`; a local database
    made before 2026-12-04 needs `npm run db:reset` to have it. The kit's `SectionHeader` is
    unused since phase 25; deleting it needs the user's approval. The first-load budget is

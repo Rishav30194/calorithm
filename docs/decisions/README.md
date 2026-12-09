@@ -97,3 +97,4 @@ change a decision, write a new record that supersedes the old one.
 | [0075](0075-week-strip-dots-and-rings.md) | The week strip: a dot under each logged day, and a ring only where there's a target | Accepted |
 | [0076](0076-meal-cards-tonal-add-and-day-complete-switch.md) | Meal cards lead with a tonal +, and Day complete is a switch | Accepted |
 | [0077](0077-select-mode-bar-above-the-tab-bar.md) | Select mode's actions in a bar above the tab bar, and Done in the header | Accepted |
+| [0078](0078-foods-and-recipes-in-settings.md) | Foods and Recipes belong to Settings, in a Library group | Accepted |

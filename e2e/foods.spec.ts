@@ -1,18 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { removeBuiltInCopies, serverBarcodeOf } from './database'
-import { expectNoAxeViolations, seedUser, signIn } from './helpers'
+import { expectNoAxeViolations, openSettingsSection, seedUser, signIn } from './helpers'
 
 // Rows stay in the local database between runs, so every name is unique to its test run.
 const unique = (name: string) =>
   `${name} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
-const openList = async (page: Page, list: 'Foods' | 'Recipes') => {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log' }).click()
-  await page.getByRole('button', { name: 'Day options' }).click()
-  await page.getByRole('link', { name: list, exact: true }).click()
-  await expect(page.getByRole('heading', { name: list, level: 1 })).toBeVisible()
-}
+// Phase 32: Foods and Recipes sit in Settings' Library group (decision 0078).
+const openList = (page: Page, list: 'Foods' | 'Recipes') => openSettingsSection(page, list)
 
 const addFood = async (
   page: Page,
@@ -284,4 +280,35 @@ test.describe('built-in foods wherever a food is picked (phase 14)', () => {
       page.getByRole('region', { name: 'Built-in foods' }).getByRole('button'),
     ).toHaveCount(0)
   })
+})
+
+// Phase 32 (decision 0078): Foods and Recipes live in Settings' Library group, the Settings
+// tab stays current on them, back returns to Settings, and the picker links to Foods.
+test('Foods and Recipes open from Settings and go back there', async ({ page }) => {
+  await signIn(page)
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('link', { name: 'Settings' }).click()
+  const library = page.getByRole('main').getByRole('region', { name: 'Library' })
+  await expect(library.getByRole('link')).toHaveCount(2)
+  await expectNoAxeViolations(page)
+
+  for (const list of ['Foods', 'Recipes']) {
+    await library.getByRole('link', { name: new RegExp(`^${list}`) }).click()
+    await expect(page.getByRole('heading', { name: list, level: 1 })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await page.getByRole('link', { name: 'Back to settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  }
+
+  await nav.getByRole('link', { name: 'Log' }).click()
+  await page.getByRole('button', { name: 'Add to Breakfast' }).click()
+  await page
+    .getByRole('dialog', { name: 'Add to Breakfast' })
+    .getByRole('link', { name: 'Manage foods' })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

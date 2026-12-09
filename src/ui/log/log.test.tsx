@@ -725,6 +725,18 @@ describe('LogPicker plate', () => {
     expect(onLogPlate).toHaveBeenCalledOnce()
   })
 
+  // Phase 32 (decision 0078): Foods is one tap from the picker, but not while leaving would
+  // drop the plate without asking.
+  it('links to Foods at the list’s foot, only while the plate is empty', async () => {
+    const { add } = renderPlate()
+    expect(screen.getByRole('link', { name: text.picker.manageFoods })).toHaveAttribute(
+      'href',
+      '#/log/foods',
+    )
+    await add('Oats')
+    expect(screen.queryByRole('link', { name: text.picker.manageFoods })).toBeNull()
+  })
+
   it('opens the plate as its own view, and goes back to the list', async () => {
     const { add } = renderPlate()
     await add('Oats')
@@ -1662,21 +1674,16 @@ describe('LogDay day menu', () => {
   }
   const openMenu = () => userEvent.click(screen.getByRole('button', { name: text.dayMenu }))
 
-  it('holds Select, Copy a day from…, Foods, and Recipes, out of sight until opened', async () => {
+  // Phase 32 (decision 0078): Foods and Recipes moved to Settings.
+  it('holds Select and Copy a day from…, out of sight until opened', async () => {
     const { state, onCopyDay } = renderMenu(full)
     expect(screen.queryByRole('button', { name: text.select })).toBeNull()
     expect(screen.queryByRole('button', { name: text.copyDay })).toBeNull()
-    expect(screen.queryByRole('link', { name: strings.logLinks.foods })).toBeNull()
 
     await openMenu()
-    expect(screen.getByRole('link', { name: strings.logLinks.foods })).toHaveAttribute(
-      'href',
-      '#/log/foods',
-    )
-    expect(screen.getByRole('link', { name: strings.logLinks.recipes })).toHaveAttribute(
-      'href',
-      '#/log/recipes',
-    )
+    const library = strings.settings.library
+    expect(screen.queryByRole('link', { name: library.foods.title })).toBeNull()
+    expect(screen.queryByRole('link', { name: library.recipes.title })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: text.select }))
     expect(state.onStart).toHaveBeenCalled()
 

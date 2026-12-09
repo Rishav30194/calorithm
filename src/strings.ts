@@ -55,7 +55,7 @@ export const strings = {
   log: {
     previousDay: 'Previous day',
     nextDay: 'Next day',
-    // Phase 25: the menu holding Select, Copy a day from…, Foods, and Recipes.
+    // Phase 25: the menu holding Select and Copy a day from….
     dayMenu: 'Day options',
     today: 'Today',
     yesterday: 'Yesterday',
@@ -212,6 +212,8 @@ export const strings = {
       discard: 'Discard',
     },
     picker: {
+      // Phase 32: the foot of the list, linking to Foods in Settings (decision 0078).
+      manageFoods: 'Manage foods',
       recent: 'Recent',
       mostUsed: 'Most used',
       // Phase 15: what the meal being added to usually holds.
@@ -339,11 +341,6 @@ export const strings = {
     },
   },
 
-  logLinks: {
-    foods: 'Foods',
-    recipes: 'Recipes',
-  },
-
   screenError: {
     title: 'Something went wrong',
     body: 'This screen couldn’t load its data.',
@@ -352,7 +349,7 @@ export const strings = {
 
   foods: {
     title: 'Foods',
-    back: 'Back to log',
+    back: 'Back to settings',
     add: 'Add food',
     search: 'Search foods',
     filter: 'Foods to show',
@@ -419,7 +416,7 @@ export const strings = {
 
   recipes: {
     title: 'Recipes',
-    back: 'Back to log',
+    back: 'Back to settings',
     add: 'Add recipe',
     search: 'Search recipes',
     filter: 'Recipes to show',
@@ -751,6 +748,12 @@ export const strings = {
       sync: { title: 'Sync', detail: 'What has synced and what’s waiting' },
       data: { title: 'Your data', detail: 'Export and import' },
       account: { title: 'Account' },
+    },
+    // Phase 32: Foods and Recipes, at the top of the list (decision 0078).
+    library: {
+      title: 'Library',
+      foods: { title: 'Foods', detail: 'Add, edit, and archive foods' },
+      recipes: { title: 'Recipes', detail: 'Add, edit, and archive recipes' },
     },
     back: 'Back to settings',
     deleteHint: 'Deletes your account and everything in it, from the server and this device.',

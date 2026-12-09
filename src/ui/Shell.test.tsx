@@ -36,15 +36,18 @@ describe('Shell settings', () => {
     window.location.hash = '#/settings/account'
   })
 
-  it('lists every section as a link, with the email under Account', () => {
+  it('lists the library, then every section, with the email under Account', () => {
     window.location.hash = '#/settings'
     renderShell(controls({ step: 'idle' }))
     const main = screen.getByRole('main')
     const sections = strings.settings.sections
+    const library = strings.settings.library
     const names = within(main)
       .getAllByRole('link')
       .map((link) => link.textContent)
     expect(names).toEqual([
+      `${library.foods.title}${library.foods.detail}`,
+      `${library.recipes.title}${library.recipes.detail}`,
       `${sections.profile.title}${sections.profile.detail}`,
       `${sections.goal.title}${sections.goal.detail}`,
       `${sections.higherDays.title}${sections.higherDays.detail}`,
@@ -57,6 +60,17 @@ describe('Shell settings', () => {
       'href',
       '#/settings/higher-days',
     )
+    // Phase 32 (decision 0078): Foods and Recipes in a Library group of their own.
+    const group = within(main).getByRole('region', { name: library.title })
+    expect(within(group).getByRole('link', { name: /^Foods/ })).toHaveAttribute(
+      'href',
+      '#/log/foods',
+    )
+    expect(within(group).getByRole('link', { name: /^Recipes/ })).toHaveAttribute(
+      'href',
+      '#/log/recipes',
+    )
+    expect(within(group).getAllByRole('link')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: strings.deleteAccount.open })).toBeNull()
   })
 
@@ -185,8 +199,14 @@ describe('Shell header', () => {
   })
 
   it.each([
-    ['#/log/foods', strings.foods.title, strings.foods.back, '#/log', strings.foods.add],
-    ['#/log/recipes', strings.recipes.title, strings.recipes.back, '#/log', strings.recipes.add],
+    ['#/log/foods', strings.foods.title, strings.foods.back, '#/settings', strings.foods.add],
+    [
+      '#/log/recipes',
+      strings.recipes.title,
+      strings.recipes.back,
+      '#/settings',
+      strings.recipes.add,
+    ],
     [
       '#/log/foods/new',
       strings.foods.editor.newTitle,
@@ -254,6 +274,22 @@ describe('Shell header', () => {
       within(screen.getByRole('banner')).getByRole('button', { name: 'Day options' }),
     ).toBeInTheDocument()
   })
+
+  // Phase 32 (decision 0078): the food screens belong to Settings.
+  it.each(['#/log/foods', '#/log/recipes/new'])(
+    'marks Settings as the current tab at %s',
+    (hash) => {
+      header(hash)
+      const nav = screen.getByRole('navigation', { name: strings.navigation })
+      expect(within(nav).getByRole('link', { name: strings.tabs.settings })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      expect(within(nav).getByRole('link', { name: strings.tabs.log })).not.toHaveAttribute(
+        'aria-current',
+      )
+    },
+  )
 
   it('names each tab by its label alone', () => {
     header('#/log')

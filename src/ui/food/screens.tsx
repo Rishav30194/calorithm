@@ -20,8 +20,8 @@ import { FoodEditor } from './FoodEditor'
 import { RecipeEditor } from './RecipeEditor'
 import { foodRowDetail, recipeRowDetail } from './rows'
 
-const foodsHref = routeHref({ tab: 'log', screen: 'foods' })
-const recipesHref = routeHref({ tab: 'log', screen: 'recipes' })
+const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })
+const recipesHref = routeHref({ tab: 'settings', screen: 'recipes' })
 
 const Loading = ({ layout }: { layout: SkeletonLayout }) => (
   <Skeleton layout={layout} label={strings.loading} />
@@ -67,7 +67,7 @@ const Foods = ({ locale }: { locale: string }) => {
     setFailed(false)
     const copy = await actions.copyBuiltIn(item).catch(() => null)
     setBusy(false)
-    if (copy) go(routeHref({ tab: 'log', screen: 'food', id: copy.id }))
+    if (copy) go(routeHref({ tab: 'settings', screen: 'food', id: copy.id }))
     else setFailed(true)
   }
   return (
@@ -78,7 +78,7 @@ const Foods = ({ locale }: { locale: string }) => {
         name: food.name,
         archived: food.archived,
         detail: foodRowDetail(food, locale),
-        href: routeHref({ tab: 'log', screen: 'food', id: food.id }),
+        href: routeHref({ tab: 'settings', screen: 'food', id: food.id }),
       }))}
       onSearch={(query) => {
         if (query.trim() !== '') setSearched(true)
@@ -118,7 +118,7 @@ const Recipes = ({ locale }: { locale: string }) => {
         name: recipe.name,
         archived: recipe.archived,
         detail: recipeRowDetail(recipe.perServing, locale),
-        href: routeHref({ tab: 'log', screen: 'recipe', id: recipe.id }),
+        href: routeHref({ tab: 'settings', screen: 'recipe', id: recipe.id }),
       }))}
     />
   )

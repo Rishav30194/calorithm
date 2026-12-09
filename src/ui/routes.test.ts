@@ -32,25 +32,26 @@ describe('parseTab', () => {
 describe('parseRoute', () => {
   const id = 'f0000000-0000-4000-8000-000000000001'
 
-  it('reads the food and recipe screens under the log tab', () => {
+  // Phase 32 (decision 0078): the addresses stay under log/, and the screens belong to Settings.
+  it('reads the food and recipe screens under the settings tab', () => {
     expect(parseRoute('#/log')).toEqual({ tab: 'log', screen: 'log', date: null })
-    expect(parseRoute('#/log/foods')).toEqual({ tab: 'log', screen: 'foods' })
-    expect(parseRoute('#/log/foods/new')).toEqual({ tab: 'log', screen: 'food', id: null })
-    expect(parseRoute(`#/log/foods/${id}`)).toEqual({ tab: 'log', screen: 'food', id })
-    expect(parseRoute('#/log/recipes')).toEqual({ tab: 'log', screen: 'recipes' })
-    expect(parseRoute('#/log/recipes/new')).toEqual({ tab: 'log', screen: 'recipe', id: null })
-    expect(parseRoute(`#/log/recipes/${id}`)).toEqual({ tab: 'log', screen: 'recipe', id })
+    expect(parseRoute('#/log/foods')).toEqual({ tab: 'settings', screen: 'foods' })
+    expect(parseRoute('#/log/foods/new')).toEqual({ tab: 'settings', screen: 'food', id: null })
+    expect(parseRoute(`#/log/foods/${id}`)).toEqual({ tab: 'settings', screen: 'food', id })
+    expect(parseRoute('#/log/recipes')).toEqual({ tab: 'settings', screen: 'recipes' })
+    expect(parseRoute('#/log/recipes/new')).toEqual({ tab: 'settings', screen: 'recipe', id: null })
+    expect(parseRoute(`#/log/recipes/${id}`)).toEqual({ tab: 'settings', screen: 'recipe', id })
   })
 
   it('round-trips every route through its href', () => {
     const routes: Route[] = [
       { tab: 'log', screen: 'log', date: null },
-      { tab: 'log', screen: 'foods' },
-      { tab: 'log', screen: 'food', id: null },
-      { tab: 'log', screen: 'food', id },
-      { tab: 'log', screen: 'recipes' },
-      { tab: 'log', screen: 'recipe', id: null },
-      { tab: 'log', screen: 'recipe', id },
+      { tab: 'settings', screen: 'foods' },
+      { tab: 'settings', screen: 'food', id: null },
+      { tab: 'settings', screen: 'food', id },
+      { tab: 'settings', screen: 'recipes' },
+      { tab: 'settings', screen: 'recipe', id: null },
+      { tab: 'settings', screen: 'recipe', id },
       { tab: 'weight', screen: 'weight' },
       { tab: 'checkin', screen: 'checkin' },
       { tab: 'progress', screen: 'progress' },

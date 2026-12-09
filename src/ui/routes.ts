@@ -31,10 +31,11 @@ const sectionSlugs: Record<SettingsSection, string> = {
   account: 'account',
 }
 
-// Food and recipe screens sit under the log tab. An id of null is a new row.
+// Food and recipe screens belong to the settings tab (decision 0078), at their addresses from
+// when they sat under the log, so saved links still open. An id of null is a new row.
 export type FoodRoute =
-  | { tab: 'log'; screen: 'foods' | 'recipes' }
-  | { tab: 'log'; screen: 'food' | 'recipe'; id: string | null }
+  | { tab: 'settings'; screen: 'foods' | 'recipes' }
+  | { tab: 'settings'; screen: 'food' | 'recipe'; id: string | null }
 
 export type Route =
   // A date of null is today, read from the device when shown.
@@ -54,8 +55,8 @@ const segmentsOf = (hash: string): string[] =>
 
 const parseEditor = (screen: 'food' | 'recipe', id: string | undefined): Route | null => {
   if (id === undefined) return null
-  if (id === 'new') return { tab: 'log', screen, id: null }
-  return idSchema.safeParse(id).success ? { tab: 'log', screen, id } : null
+  if (id === 'new') return { tab: 'settings', screen, id: null }
+  return idSchema.safeParse(id).success ? { tab: 'settings', screen, id } : null
 }
 
 const parseLog = ([list, id]: string[]): Route => {
@@ -68,11 +69,11 @@ const parseLog = ([list, id]: string[]): Route => {
         : fallback
     case 'foods':
       return id === undefined
-        ? { tab: 'log', screen: 'foods' }
+        ? { tab: 'settings', screen: 'foods' }
         : (parseEditor('food', id) ?? fallback)
     case 'recipes':
       return id === undefined
-        ? { tab: 'log', screen: 'recipes' }
+        ? { tab: 'settings', screen: 'recipes' }
         : (parseEditor('recipe', id) ?? fallback)
     default:
       return fallback
