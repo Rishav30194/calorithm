@@ -1,6 +1,7 @@
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useContext,
   useEffect,
   useId,
@@ -22,6 +23,9 @@ type Props = {
   // accent: the default, as a screen's own menu. neutral: muted, beside a card's tonal action
   // such as a meal's +, so that action is the one in teal (decision 0076).
   tone?: 'accent' | 'neutral'
+  // The menu's button, for a screen that puts focus back on it, such as the log when
+  // selecting ends.
+  ref?: RefObject<HTMLButtonElement | null>
 }
 
 type Place = { top: number; right: number } | { bottom: number; right: number }
@@ -44,7 +48,7 @@ const placeBy = (button: HTMLElement | null, panelHeight: number): Place | null 
 // not an ARIA menu: the choices are ordinary buttons and links reached with Tab, so no
 // arrow-key handling is promised. Escape, a tap outside, focus leaving, its own button, or a
 // choice closes it; Escape and a choice put focus back on the button.
-export const Menu = ({ label, children, tone = 'accent' }: Props) => {
+export const Menu = ({ label, children, tone = 'accent', ref }: Props) => {
   // Where the panel sits in the viewport, measured from the button when it opens; null while
   // closed.
   const [place, setPlace] = useState<Place | null>(null)
@@ -109,7 +113,10 @@ export const Menu = ({ label, children, tone = 'accent' }: Props) => {
   return (
     <div>
       <button
-        ref={trigger}
+        ref={(button) => {
+          trigger.current = button
+          if (ref) ref.current = button
+        }}
         type="button"
         aria-label={label}
         aria-expanded={open}

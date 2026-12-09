@@ -590,6 +590,72 @@ test('three selected entries move to the next day’s dinner', async ({ page }) 
   await expect(names.nth(2)).toContainText('90 kcal')
 })
 
+// Phase 32 criterion: Select mode's actions stay visible while ticking rows anywhere on the
+// page, and at the page's end the bar covers nothing (decision 0077).
+test('the selection bar stays in view while ticking, and covers nothing at the end', async ({
+  page,
+}) => {
+  const day = randomDay()
+  const names = [unique('Idli'), unique('Rajma'), unique('Paneer'), unique('Chana')]
+  await signIn(page)
+  await openDay(page, day)
+  for (const [index, mealName] of ['Breakfast', 'Lunch', 'Dinner', 'Snacks'].entries()) {
+    await quickAdd(page, mealName, names[index] ?? '', '200')
+  }
+
+  await page.getByRole('button', { name: 'Day options' }).click()
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  const done = page.getByRole('button', { name: 'Done', exact: true })
+  await expect(done).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Day options' })).toHaveCount(0)
+  const bar = page.getByRole('region', { name: 'Selected entries' })
+  // check() taps each box only where nothing covers it, so a tick under the bar fails here.
+  for (const [index, name] of names.entries()) {
+    await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
+    await expect(bar).toBeInViewport()
+    await expect(bar.getByRole('button', { name: 'Copy to…' })).toBeInViewport()
+    await expect(bar).toContainText(`${index + 1} ${index === 0 ? 'entry' : 'entries'} selected`)
+  }
+  await expectNoAxeViolations(page)
+
+  // At the end, the bar sits under the last card rather than over it.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const last = page.getByText('Only complete days count toward your weekly estimate.')
+  await expect(last).toBeInViewport()
+  const lastBox = await last.boundingBox()
+  const barBox = await bar.boundingBox()
+  expect(lastBox).not.toBeNull()
+  expect(barBox).not.toBeNull()
+  if (lastBox && barBox) expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(barBox.y)
+
+  await done.click()
+  await expect(bar).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Day options' })).toBeFocused()
+})
+
+// Phase 32 (decision 0077): at 200% text the bar would take most of a phone's screen, so it
+// stops sticking and waits at the page's end.
+test('the selection bar sticks only while it takes at most a third of the window', async ({
+  page,
+}) => {
+  const day = randomDay()
+  await signIn(page)
+  await openDay(page, day)
+  await quickAdd(page, 'Breakfast', unique('Upma'), '250')
+  await page.getByRole('button', { name: 'Day options' }).click()
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  const bar = page.getByRole('region', { name: 'Selected entries' })
+  const position = () => bar.evaluate((element) => getComputedStyle(element).position)
+  await expect.poll(position).toBe('sticky')
+
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  // Its buttons' height is in rem, so it outgrows a third of the desktop window too.
+  await expect.poll(position).toBe('static')
+  await expectNoAxeViolations(page)
+})
+
 // Phase 17 criterion: Make a recipe from two food entries uses those foods and servings.
 test('two food entries become a recipe at their servings', async ({ page }) => {
   const day = randomDay()

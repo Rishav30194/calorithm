@@ -212,6 +212,21 @@ export const LogDay = ({
   const addButtons = useRef<Partial<Record<Meal, HTMLButtonElement | null>>>({})
   const allEntries = meals.flatMap((meal) => day.byMeal[meal])
   const selecting = selection?.ids ?? null
+  // Done takes the day menu's place in the header, so focus follows between them: the menu's
+  // Select and Done each leave the page with nothing focused. An action that ends selecting
+  // leaves focus alone, since the menu's focus would scroll a long day to its top.
+  const dayMenu = useRef<HTMLButtonElement>(null)
+  const doneButton = useRef<HTMLButtonElement>(null)
+  const doneTapped = useRef(false)
+  const isSelecting = selecting !== null
+  const wasSelecting = useRef(isSelecting)
+  useEffect(() => {
+    if (isSelecting === wasSelecting.current) return
+    wasSelecting.current = isSelecting
+    if (isSelecting) doneButton.current?.focus()
+    else if (doneTapped.current) dayMenu.current?.focus()
+    doneTapped.current = false
+  }, [isSelecting])
 
   const setComplete = async (value: boolean) => {
     setCompleteShown(value)
@@ -232,25 +247,41 @@ export const LogDay = ({
     // 780 pixels (phase 25).
     <div className="flex flex-col gap-3">
       <HeaderAction>
-        <div className="flex items-center gap-1">
-          {date !== today && (
-            <ButtonLink href={dayHref(today, today)} pill compact tone="accent">
-              {text.today}
-            </ButtonLink>
-          )}
-          <Menu label={text.dayMenu}>
-            {selection && selection.ids === null && allEntries.length > 0 && (
-              <MenuButton onClick={selection.onStart}>{text.select}</MenuButton>
+        {selection && selecting ? (
+          // Alone while selecting (decision 0077), in the header's one slot. Moving to
+          // another day still ends selecting, as it did before.
+          <Button
+            ref={doneButton}
+            onClick={() => {
+              doneTapped.current = true
+              selection.onDone()
+            }}
+            variant="quiet"
+            tone="accent"
+          >
+            {text.selectDone}
+          </Button>
+        ) : (
+          <div className="flex items-center gap-1">
+            {date !== today && (
+              <ButtonLink href={dayHref(today, today)} pill compact tone="accent">
+                {text.today}
+              </ButtonLink>
             )}
-            {onCopyDay && !selecting && <MenuButton onClick={onCopyDay}>{text.copyDay}</MenuButton>}
-            <MenuLink href={routeHref({ tab: 'log', screen: 'foods' })}>
-              {strings.logLinks.foods}
-            </MenuLink>
-            <MenuLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
-              {strings.logLinks.recipes}
-            </MenuLink>
-          </Menu>
-        </div>
+            <Menu label={text.dayMenu} ref={dayMenu}>
+              {selection && allEntries.length > 0 && (
+                <MenuButton onClick={selection.onStart}>{text.select}</MenuButton>
+              )}
+              {onCopyDay && <MenuButton onClick={onCopyDay}>{text.copyDay}</MenuButton>}
+              <MenuLink href={routeHref({ tab: 'log', screen: 'foods' })}>
+                {strings.logLinks.foods}
+              </MenuLink>
+              <MenuLink href={routeHref({ tab: 'log', screen: 'recipes' })}>
+                {strings.logLinks.recipes}
+              </MenuLink>
+            </Menu>
+          </div>
+        )}
       </HeaderAction>
 
       <div className="flex flex-col gap-1">
@@ -318,32 +349,16 @@ export const LogDay = ({
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        {/* Bars measure the day still being eaten; past days with a target show in the week
-            strip's rings. */}
-        <DaySummary
-          total={day.total}
-          {...(date === today && { targets })}
-          empty={allEntries.length === 0}
-          partial={missingCarbsOrFat(allEntries)}
-          locale={locale}
-          {...(targetView && { view: targetView.view, onViewChange: targetView.onChange })}
-        />
-        {selection?.ids && (
-          <SelectionBar
-            count={selection.ids.size}
-            locale={locale}
-            onCopy={selection.onCopy}
-            onMove={selection.onMove}
-            onRemove={selection.onRemove}
-            onDone={selection.onDone}
-            allFoods={allEntries.every(
-              (entry) => !selection.ids?.has(entry.id) || entry.source?.kind === 'food',
-            )}
-            onMakeRecipe={selection.onMakeRecipe}
-          />
-        )}
-      </div>
+      {/* Bars measure the day still being eaten; past days with a target show in the week
+          strip's rings. */}
+      <DaySummary
+        total={day.total}
+        {...(date === today && { targets })}
+        empty={allEntries.length === 0}
+        partial={missingCarbsOrFat(allEntries)}
+        locale={locale}
+        {...(targetView && { view: targetView.view, onViewChange: targetView.onChange })}
+      />
 
       {meals.map((meal) => {
         const name = text.meals[meal]
@@ -448,6 +463,20 @@ export const LogDay = ({
           </p>
         )}
       </Card>
+
+      {selection && selecting && (
+        <SelectionBar
+          count={selecting.size}
+          locale={locale}
+          onCopy={selection.onCopy}
+          onMove={selection.onMove}
+          onRemove={selection.onRemove}
+          allFoods={allEntries.every(
+            (entry) => !selecting.has(entry.id) || entry.source?.kind === 'food',
+          )}
+          onMakeRecipe={selection.onMakeRecipe}
+        />
+      )}
     </div>
   )
 }

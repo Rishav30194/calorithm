@@ -21,9 +21,14 @@ other days (0.69.0 and 0.71.1, decision 0074; `showPicker()` from a button opene
 the installed app, so 0.71.1 replaced it); a dot under each logged day and rings only where
 there's a target (0.70.0, decision 0075); and a tonal **+** on meal cards on
 `--accent-tint`, a muted **…**, an empty meal's **Add food** row, and **Day complete** as a
-switch (0.71.0, decision 0076). **Next: PR 4** (Select mode's count and actions in a bar
-fixed above the tab bar, and **Done** in the header in place of the day menu; 0.72.0,
-decision 0077), then PR 5 (**Foods** and **Recipes** to a **Library** group in Settings,
+switch (0.71.0, decision 0076). **PR 4 is built** on `feature/select-bottom-bar` (0.72.0,
+decision 0077): Select mode's count and actions in a sticky bar above the tab bar that waits
+at the page's end when it would take over a third of the window, **Make a recipe** saying
+why on a tap rather than disabled with a note, and **Done** in the header in place of
+**Today** and the day menu. `/code-review` ran (its fixes and answers are in the phase
+notes) and `check:full` passed after `db:reset` (2026-12-09). It waits for the user's push,
+PR, and merge, then the iPhone check: ticking entries in every meal with the bar in view, at
+default and large text. Then PR 5 (**Foods** and **Recipes** to a **Library** group in Settings,
 **Manage foods** in the picker, back to Settings; 0.73.0, decision 0078). Warnings for both:
 browser tests turn a switch on by tapping its title, since `check()` times out on its hidden
 checkbox; the log's date field is `data-swipe-through`, so `useSwipe` lets a swipe start on

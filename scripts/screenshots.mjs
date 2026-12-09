@@ -283,6 +283,17 @@ const run = async (browser, scheme) => {
       await textAt200()
     })
   }
+  // Phase 32: Select mode's bar above the tab bar, at its tallest (decision 0077).
+  await shot(
+    'log-select-text-200',
+    async () => {
+      await open('#/log')
+      await textAt200()
+      await page.getByRole('button', { name: 'Day options' }).click()
+      await page.getByRole('button', { name: 'Select', exact: true }).click()
+    },
+    false,
+  )
   await shot(
     'log-picker-text-200',
     async () => {
