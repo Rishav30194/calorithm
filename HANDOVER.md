@@ -43,9 +43,9 @@ amount step (decision 0031); the user is fine with that.
    at large text instead), and a 44-pixel **Clear search** button, in the picker, Foods,
    Recipes, and the ingredient picker. To check it on the iPhone: type in each search,
    tap the clear button, and check the field at large text in both themes. **Phase 31, PR 3
-   (header **+** and the chevron disclosure, 0.68.0, decision 0072) is built** on
-   `feature/header-plus-and-disclosure`, with `check:full` and `/code-review` (2026-12-08);
-   it waits for the user's approval to push and open the PR. To check it on the iPhone: the
+   (header **+** and the chevron disclosure, 0.68.0, decision 0072) is open as #159**
+   (`feature/header-plus-and-disclosure`, `check:full` and `/code-review` passing,
+   2026-12-08), waiting for the user to merge; merging to `main` deploys it. To check it on the iPhone: the
    **+** on Foods and Recipes, and **Sources** in the picker, **How this was worked out** on
    the check-in, **Show each day** on Progress, and the day summary's share line, each
    opening and closing with its chevron, in both themes and at large text. **Next session:
