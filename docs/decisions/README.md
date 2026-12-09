@@ -89,3 +89,4 @@ change a decision, write a new record that supersedes the old one.
 | [0067](0067-protein-as-a-goal.md) | Protein is a goal: met at or past its target, with no band below | Accepted |
 | [0068](0068-energy-split-and-macro-colors.md) | The day's energy split by macro, with carbs and fat recolored to stay apart without full color vision | Accepted |
 | [0069](0069-dark-palette-and-increased-contrast.md) | A softer dark palette on the page's hue, a track token, and colors for increased contrast | Accepted |
+| [0070](0070-segmented-control-as-one-track.md) | The segmented control as one track with equal segments and a selected pill | Accepted |

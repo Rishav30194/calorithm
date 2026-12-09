@@ -72,7 +72,7 @@ const RangePicker = ({
     onChange={onChange}
     // Two rows of three below 17.25rem, at large text, and three rows of two below 10rem
     // (decision 0062).
-    className="grid grid-cols-6 gap-1 @max-[17.25rem]:grid-cols-3 @max-[10rem]:grid-cols-2"
+    layout="grid grid-cols-6 @max-[17.25rem]:grid-cols-3 @max-[10rem]:grid-cols-2"
   />
 )
 

@@ -11,42 +11,57 @@ type Props<Value extends string> = {
   options: readonly Option<Value>[]
   value: Value
   onChange: (value: Value) => void
-  // Layout only, such as the grid of the weight ranges. Keep flex-wrap (or a grid that
-  // wraps) so the options move to another row at large text rather than overflow.
+  // Placement in the parent, such as growing to fill a row.
   className?: string
+  // The track's own layout, for many options, such as the weight ranges' grid. It must move
+  // segments to another row at large text rather than overflow (decision 0061). Without it,
+  // the segments share the track's width equally and wrap onto more rows when they don't fit.
+  layout?: string
 }
 
-// A choice of one among a few, drawn as joined buttons. Underneath it's a radio group, so
-// arrow keys move between options and screen readers announce the choice.
+// A choice of one among a few, drawn as one outlined track with equal segments and the
+// selected one filled as a pill (decision 0070). Underneath it's a radio group, so arrow keys
+// move between options and screen readers announce the choice.
 export const SegmentedControl = <Value extends string>({
   legend,
   name,
   options,
   value,
   onChange,
-  className = 'flex flex-wrap items-center gap-2',
+  className = '',
+  layout,
 }: Props<Value>) => (
-  <fieldset className={className}>
+  <fieldset className={`min-w-0 ${className}`}>
     <legend className="sr-only">{legend}</legend>
-    {options.map((option) => (
-      <label
-        key={option.value}
-        className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-control border px-3 text-caption font-medium has-focus-visible:outline-2 ${
-          value === option.value
-            ? 'border-accent bg-accent font-semibold text-accent-text'
-            : 'border-control'
-        }`}
-      >
-        <input
-          type="radio"
-          name={name}
-          value={option.value}
-          checked={value === option.value}
-          onChange={() => onChange(option.value)}
-          className="sr-only"
-        />
-        {option.label}
-      </label>
-    ))}
+    <div
+      className={`gap-0.5 rounded-control border border-control p-0.5 ${layout ?? 'flex flex-wrap'}`}
+    >
+      {options.map((option) => {
+        const selected = value === option.value
+        return (
+          <label
+            key={option.value}
+            // Segments share the track's width equally (basis 0, the same growth). Each is at
+            // least its text's width, and the text at least 4rem, so the track wraps a segment
+            // to another row once they don't fit, as at large text, where 4rem grows too.
+            className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-segment px-3 text-caption has-focus-visible:outline-2 ${
+              layout === undefined ? 'grow basis-0' : ''
+            } ${selected ? 'bg-accent font-semibold text-accent-text' : 'font-medium'}`}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={selected}
+              onChange={() => onChange(option.value)}
+              className="sr-only"
+            />
+            <span className={layout === undefined ? 'min-w-16 text-center' : undefined}>
+              {option.label}
+            </span>
+          </label>
+        )
+      })}
+    </div>
   </fieldset>
 )

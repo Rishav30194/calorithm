@@ -134,9 +134,11 @@
   --text-small: 0.75rem;
   --text-small--line-height: 1rem;
 
-  /* control: buttons, inputs, and toggles. card: cards and dialogs. */
+  /* control: buttons, inputs, and toggles. card: cards and dialogs. segment: the selected
+     pill inside a segmented control's track, which is 2px in from the track's control radius. */
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;
+  --radius-segment: 0.375rem;
 }
 
 /* Motion (phase 29, decision 0060): entrances only, short, and used only behind motion-safe:
