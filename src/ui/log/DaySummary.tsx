@@ -29,7 +29,8 @@ export type ShownTargets = DailyTargets & { trimmed?: boolean }
 type Props = {
   total: Nutrients
   // Today's targets; null before the first check-in, which the card points to. Left out on a
-  // day that isn't measured (past days show in the week strip's rings) or while loading.
+  // day that isn't measured (past days with a target show in the week strip's rings) or
+  // while loading.
   targets?: ShownTargets | null | undefined
   // Nothing logged: carbs and fat show as 0 g rather than not set (decision 0025).
   empty?: boolean

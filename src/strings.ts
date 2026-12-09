@@ -101,6 +101,8 @@ export const strings = {
     // Added after the visible weekday and day, so the name starts with what's shown.
     weekDay: (eaten: string, target: string) => `, ${eaten} of ${target}`,
     weekDayNoTarget: (eaten: string) => `, ${eaten}`,
+    // The strip's dot: an entry of any kcal, or the day marked complete.
+    weekLogged: ', logged',
     weekToday: ', today',
     // Added after the title, which is the button's visible text.
     pickDayName: ', pick a day',

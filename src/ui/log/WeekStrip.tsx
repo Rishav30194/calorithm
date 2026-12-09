@@ -8,6 +8,8 @@ import { longDate, weekdayNames } from '../dates'
 
 type Props = {
   days: readonly WeekDay[]
+  // Room for rings, kept in every week once there's any check-in (phase 32).
+  rings: boolean
   // The day shown below the strip, and the device's today.
   date: string
   today: string
@@ -54,19 +56,38 @@ const Arc = ({
   />
 )
 
+// Shrinks with its cell at large text, so seven rings always fit (decision 0061).
+const RING_SIZE = 'aspect-square w-full max-w-9'
+
 // The ring repeats the link's name, so it's hidden from screen readers. It's never red: past
 // the target it runs to the amount eaten, with a gap at the target and the arc past it in the
-// text color, so the shape says it without the color (decision 0066).
-const Ring = ({ day }: { day: WeekDay }) => {
-  const shown = day.targetKcal === null ? null : meter(day.kcal, day.targetKcal)
+// text color, so the shape says it without the color (decision 0066). A day without a target
+// has nothing to measure, so it keeps the ring's room empty and its number stays in line with
+// the others; before the first check-in the strip has no room for rings (phase 32).
+const Ring = ({ day, roomForRings }: { day: WeekDay; roomForRings: boolean }) => {
+  if (day.targetKcal === null) {
+    if (!roomForRings) return null
+    return <span aria-hidden="true" data-ring="none" className={RING_SIZE} />
+  }
   return (
-    // Shrinks with its cell at large text, so seven rings always fit (decision 0061).
-    <svg aria-hidden="true" viewBox="0 0 36 36" className="aspect-square w-full max-w-9">
+    <svg aria-hidden="true" viewBox="0 0 36 36" className={RING_SIZE}>
       <circle cx="18" cy="18" r={RADIUS} fill="none" strokeWidth="4" className="stroke-track" />
-      {shown !== null && <Fill meter={shown} />}
+      <Fill meter={meter(day.kcal, day.targetKcal)} />
     </svg>
   )
 }
+
+// Under each logged day, in the kcal ink (decision 0065); a day not logged keeps its room, so
+// the cells stay one height. It takes the place of the gap above it, so the strip grows by
+// 4 pixels and today's summary and a first meal still fit at 360 by 780 (phase 25). The
+// link's name says it, so it's hidden from screen readers.
+const Dot = ({ logged }: { logged: boolean }) => (
+  <span
+    aria-hidden="true"
+    data-dot={logged ? 'logged' : 'none'}
+    className={`-mt-0.5 size-1 shrink-0 rounded-full ${logged ? 'bg-kcal' : ''}`}
+  />
+)
 
 const Fill = ({ meter: shown }: { meter: Meter }) => {
   switch (shown.kind) {
@@ -101,8 +122,8 @@ const Fill = ({ meter: shown }: { meter: Meter }) => {
 }
 
 // The week of the day shown, Monday to Sunday, each day's kcal against its own target
-// (decision 0036). A day opens with one tap.
-export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
+// (decision 0036), and a dot under each logged day. A day opens with one tap.
+export const WeekStrip = ({ days, rings, date, today, locale, hrefFor }: Props) => {
   const text = strings.log
   const names = weekdayNames(locale, 'short')
   // One letter when a short name doesn't fit, at large text.
@@ -131,10 +152,12 @@ export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
                 </span>
                 <span className="sr-only">{names[weekday]}</span>
               </span>{' '}
-              <Ring day={day} />
-              <span>{dayNumber.format(Number(day.date.slice(8)))}</span>
+              <Ring day={day} roomForRings={rings} />
+              <span data-day-number="">{dayNumber.format(Number(day.date.slice(8)))}</span>
+              <Dot logged={day.logged} />
               <span className="sr-only">
                 {detail}
+                {day.logged && text.weekLogged}
                 {day.date === today && text.weekToday}
               </span>
             </>

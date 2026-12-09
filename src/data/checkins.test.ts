@@ -371,7 +371,7 @@ describe('weekSummary', () => {
 
   it('gives each day of the week its kcal, and no target before the first check-in', async () => {
     await logFood(db, time.clock, userId, { date: '2026-11-17', meal: 'lunch', food, servings: 2 })
-    const week = await weekSummary(db, userId, today)
+    const { days: week } = await weekSummary(db, userId, today)
     expect(week.map((day) => day.date)).toEqual([
       '2026-11-16',
       '2026-11-17',
@@ -381,14 +381,39 @@ describe('weekSummary', () => {
       '2026-11-21',
       '2026-11-22',
     ])
-    expect(week[1]).toEqual({ date: '2026-11-17', kcal: 2200, targetKcal: null })
+    expect(week[1]).toEqual({ date: '2026-11-17', kcal: 2200, targetKcal: null, logged: true })
     expect(week.every((day) => day.targetKcal === null)).toBe(true)
+  })
+
+  // Phase 32: the strip keeps room for rings in every week once there's a check-in, so it
+  // doesn't change height on the way back past the first one; before any, it has none.
+  it('has room for rings once any check-in exists, even in a week before it', async () => {
+    expect((await weekSummary(db, userId, today)).rings).toBe(false)
+    await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-12-01', kcalTarget: 2000 })
+    const { days: week, rings } = await weekSummary(db, userId, today)
+    expect(week.every((day) => day.targetKcal === null)).toBe(true)
+    expect(rings).toBe(true)
+  })
+
+  // Phase 32: the strip's dot, on the habit calendars' rule (decision 0037): a day with an
+  // entry, even of 0 kcal, or a day marked complete with none.
+  it('marks a day logged by an entry of any kcal, or by being marked complete', async () => {
+    await logFood(db, time.clock, userId, {
+      date: '2026-11-16',
+      meal: 'lunch',
+      food: { ...food, kcal: 0, protein_g: 0 },
+      servings: 1,
+    })
+    await setDayComplete(db, time.clock, userId, '2026-11-18', true)
+    const { days: week } = await weekSummary(db, userId, today)
+    expect(week.map((day) => day.logged)).toEqual([true, false, true, false, false, false, false])
+    expect(week[0]?.kcal).toBe(0)
   })
 
   it('measures each day against the check-in in effect that day', async () => {
     await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-11-14', kcalTarget: 2000 })
     await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-11-19', kcalTarget: 1900 })
-    const week = await weekSummary(db, userId, today)
+    const { days: week } = await weekSummary(db, userId, today)
     expect(week.map((day) => day.targetKcal)).toEqual([2000, 2000, 2000, 1900, 1900, 1900, 1900])
   })
 
@@ -396,7 +421,7 @@ describe('weekSummary', () => {
   it('splits each target by the profile’s higher-calorie days', async () => {
     await saveCheckin(db, time.clock, userId, { ...fields, date: '2026-11-14', kcalTarget: 2000 })
     await saveProfileSettings(ctx(), userId, { calorieDays: { days: 96, extraKcal: 350 } }, today)
-    const week = await weekSummary(db, userId, today)
+    const { days: week } = await weekSummary(db, userId, today)
     expect(week.map((day) => day.targetKcal)).toEqual([1860, 1860, 1860, 1860, 1860, 2350, 2350])
   })
 })

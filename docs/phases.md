@@ -2677,7 +2677,8 @@ a local build, not committed, in both themes and at 200 percent text.
 ## Phase 32 — The log screen and moving between days
 
 **Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
-0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check
+0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check; PR 2
+(the week strip's dots and rings, 0.70.0, decision 0075, #165) in review
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2709,16 +2710,17 @@ they're used.
    missing or throws, a kit `Sheet` holds the date field and **Show**. A **Today** pill sits
    in the header beside the day menu on any other day (0.69.0, decision 0074).
 2. The week strip: a dot under each day with an entry (`WeekDay` gains `logged`, since a day
-   of 0 kcal entries is still logged), and a ring only where the day has a target (0.70.0).
+   of 0 kcal entries is still logged), and a ring only where the day has a target (0.70.0,
+   decision 0075).
 3. Meal cards: **+** as a tonal accent button on a new `--accent-tint` token, **…** neutral,
    an empty meal's one-tap **Add food** row, and **Day complete** as the kit's `SwitchRow`
-   (0.71.0, decision 0075). The phase 25 fit test must still pass at 360 by 780.
+   (0.71.0, decision 0076). The phase 25 fit test must still pass at 360 by 780.
 4. Select mode: its count and actions in a bar fixed above the tab bar, and **Done** in the
-   header in place of the day menu (0.72.0, decision 0076).
+   header in place of the day menu (0.72.0, decision 0077).
 5. **Foods** and **Recipes** leave the day menu for a **Library** group at the top of
    Settings, with **Manage foods** at the foot of the picker's list. Their addresses stay;
    they belong to the Settings tab, and back goes to Settings (the user's choice,
-   2026-12-09; 0.73.0, decision 0077).
+   2026-12-09; 0.73.0, decision 0078).
 
 **PR 1 notes:** the hidden date input sits under the title, `aria-hidden` and out of the tab
 order, uncontrolled, and set to the day shown each time the picker opens. A day loads on the
@@ -2730,6 +2732,16 @@ at 200 percent; the large-text test now opens a Wednesday with **Today** in the 
 Unverified until the iPhone check: that `showPicker()` opens the picker in the installed app
 (the sheet shows only where it's missing or throws), and that iOS fires `change` only on a
 pick.
+
+**PR 2 notes:** a day is logged on the habit calendars' rule (decision 0037): an entry of any
+kcal, or the day marked complete, so `WeekDay` takes `logged` from `progressDays`. The dot is
+4 pixels in the kcal ink and replaces the gap above it, so the strip grows by 4 pixels; a
+6-pixel dot made phase 25's first-screen fit fail by 3 pixels. Each day's link adds
+", logged" to its name, since the dot is hidden from screen readers. A day without a target
+keeps an empty ring's room so the numbers stay in line. Before the first check-in the strip
+has no room for rings at all (`weekSummary` returns `rings`); from the code review, deciding
+that per week made the strip jump about 38 pixels on a swipe back past the first check-in.
+The large-text test checks each ring or room, number, and dot against the others.
 
 ## Phase 33 — Adding food
 

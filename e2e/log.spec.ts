@@ -491,6 +491,8 @@ test('the week strip shows each day’s kcal and opens a day', async ({ page }) 
   const shown = strip.locator('[aria-current="date"]')
   await expectDayKcal(page, '850 kcal')
   await expect(shown).toHaveAccessibleName(/, 850 kcal/)
+  // Phase 32: the dot under a logged day is said in its name.
+  await expect(shown).toHaveAccessibleName(/, 850 kcal.*, logged/)
   await expectNoAxeViolations(page)
 
   // Any day but the one shown; `hasNot` would check the link's children, not the link.
