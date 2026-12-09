@@ -62,7 +62,7 @@ const Ring = ({ day }: { day: WeekDay }) => {
   return (
     // Shrinks with its cell at large text, so seven rings always fit (decision 0061).
     <svg aria-hidden="true" viewBox="0 0 36 36" className="aspect-square w-full max-w-9">
-      <circle cx="18" cy="18" r={RADIUS} fill="none" strokeWidth="4" className="stroke-border" />
+      <circle cx="18" cy="18" r={RADIUS} fill="none" strokeWidth="4" className="stroke-track" />
       {shown !== null && <Fill meter={shown} />}
     </svg>
   )

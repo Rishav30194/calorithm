@@ -48,7 +48,7 @@ review against MacroFactor) is on hold; see [the phase plan](docs/phases.md).
   time; and calendars of the days you weighed in and marked complete.
 - **Clear to use:** every screen names itself and has a way back, the tabs keep their
   place, saves and copies confirm with a short message, and both themes meet WCAG contrast
-  for text and controls.
+  for text and controls, with stronger colors when the device asks for more contrast.
 - **Offline first:** everything works without a connection and syncs between devices when one
   returns.
 - **Your data:** export everything as JSON, import it back, or delete your account.

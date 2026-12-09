@@ -362,9 +362,11 @@ Phases 15 and 16, decision 0034.
 ## Interface
 
 - **Tokens:** `src/index.css` holds every color, the type scale (`display` to `small`, which
-  replace Tailwind's sizes), and the control and card radii, for light and dark.
+  replace Tailwind's sizes), and the control and card radii, for light and dark, with
+  stronger colors under `prefers-contrast: more` on the same page colors (decision 0069).
   `src/ui/theme.node.test.ts` checks text at 4.5 to 1 and control edges and graphics at 3 to
-  1 on every surface, and fails on palette colors, bracketed colors or sizes, Tailwind's
+  1 on every surface (7 and 4.5 to 1 with increased contrast), fills on the bar track, and
+  the macro colors without full color vision, and fails on palette colors, bracketed colors or sizes, Tailwind's
   sizes, and hand-written buttons, segmented choices, or cards outside the kit.
 - **Text size:** the installed app follows the iPhone's text size through
   `font: -apple-system-body` on `html`, for touch devices only; fields stay at 16 pixels or

@@ -35,7 +35,7 @@ const percentOf = (share: number) =>
 export const ProgressBar = ({ share, tone, targetShare }: Props) => {
   const target = targetShare === undefined ? null : percentOf(targetShare)
   return (
-    <div aria-hidden="true" className="relative h-2 overflow-hidden rounded-full bg-border">
+    <div aria-hidden="true" className="relative h-2 overflow-hidden rounded-full bg-track">
       <div
         data-fill
         className={`h-full rounded-full ${fillClass[tone]}`}
