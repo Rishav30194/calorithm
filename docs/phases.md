@@ -2670,14 +2670,15 @@ a local build, not committed, in both themes and at 200 percent text.
 
 ## Phase 32 — The log screen and moving between days
 
-**Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
+**Status:** Done (2026-12-09). PR 1 (the day title opens the date picker, and a **Today** pill,
 0.69.0, decision 0074, #163), PR 2 (the week strip's dots and rings, 0.70.0, decision 0075,
 #165), PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076, #166), and the fix for
 PR 1 (the date field over the title, 0.71.1, decision 0074 updated, #167) deployed
 2026-12-09 and passed the user's iPhone check that day, after PR 1's first check found the
 picker didn't open; PR 4 (Select mode's bar above the tab bar, 0.72.0, decision 0077, #169)
-deployed 2026-12-09 and passed the user's iPhone check that day; PR 5 (Foods and Recipes in
-Settings, 0.73.0, decision 0078) built, awaiting its PR
+deployed 2026-12-09 and passed the user's iPhone check that day; and PR 5 (Foods and Recipes
+in Settings, 0.73.0, decision 0078, #170) deployed 2026-12-09 and passed the user's iPhone
+check that day
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2702,8 +2703,9 @@ they're used.
   user's iPhone check, 2026-12-09).
 - [x] Select mode's actions are visible while ticking rows anywhere on the page (browser
   test from 0.72.0, and the user's iPhone check, 2026-12-09).
-- [ ] `npm run check:full` passes, and the user's iPhone check passes, including the date
-  picker in the installed app.
+- [x] `npm run check:full` passes, and the user's iPhone check passes, including the date
+  picker in the installed app (each PR's full check, and the user's iPhone checks of 0.69.0
+  to 0.73.0, 2026-12-09).
 
 **Plan (approved 2026-12-09):** five PRs, from 0.68.0.
 1. The day title as "Today" with a chevron, opening the native date picker through
