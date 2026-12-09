@@ -24,8 +24,16 @@ amount step (decision 0031); the user is fine with that.
    fat grams (collapsed, the user's choice, so phase 25's first-screen fit still holds),
    hidden while carbs or fat are partial, and `--carbs` and `--fat` are recolored (carbs
    darkest, protein, fat lightest) so the three stay apart with color blindness and in
-   greyscale. **Next session: phase 30, PR 5 (dark mode and increased contrast)**, its plan
-   to confirm with the user before coding. PRs 1 to 4 wait for the user's iPhone check (for
+   greyscale. **Phase 30, PR 5 (dark mode and increased contrast, 0.65.0, decision 0069) is
+   built** on `feature/dark-palette-and-contrast` (plan approved 2026-12-08), committed and
+   code-reviewed, not yet pushed: dark grays on the page's hue, softer dark fills, a
+   `--track` token for bars, rings, and the goal line, and a `prefers-contrast: more` block
+   per theme (text 7 to 1, graphics 4.5 to 1, lines 3 to 1; page and track colors
+   unchanged). Next: the user's go-ahead to push, open the PR, and merge. To check it on the
+   iPhone: both themes with **Settings > Accessibility > Display & Text Size > Increase
+   Contrast** on and off, on the log, progress, check-in, and weight screens; a loading
+   skeleton is mid-gray with it on, by choice. With PR 5, phase 30's scope is all built;
+   mark the phase done after the iPhone check of PRs 1 to 5. PRs 1 to 4 wait for the user's iPhone check (for
    PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
    before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past
    the protein target, switch to **Left**, and open a food's amount sheet; at large text
@@ -53,11 +61,6 @@ amount step (decision 0031); the user is fine with that.
      log and progress from a development server on port 5198 with a scratch Playwright script
      (both themes, 360 pixels, the ring at 3x). The next `npm run screenshots` rewrites that
      user's rows. Use the same way for PR 3's protein states if the gallery lacks them.
-   - **Carry into PR 5:** protein (2.77 light, 2.84 dark) and danger reach under 3 to 1
-     against the bar track (`--border`), from before PR 1; extend the track check in
-     `theme.node.test.ts` to every fill that sits on a track then. The split bar has no
-     track. Keep the three macro colors' color-blindness check passing in the
-     increased-contrast colors too (decision 0068).
    - The redesign phases 30 to 37 were planned 2026-12-05 (scope and research in
      `docs/phases.md`, "Redesign phases"). The user chose: no red for food, teal for actions
      only with kcal in a neutral ink, **Check-in** renamed **Plan** with a due badge and a
