@@ -104,6 +104,9 @@ export const strings = {
     weekToday: ', today',
     // Added after the title, which is the button's visible text.
     pickDayName: ', pick a day',
+    // The sheet the title opens where the browser has no date picker to open (decision 0074).
+    pickDay: 'Pick a day',
+    closePicker: 'Close',
     dayField: 'Day to show',
     show: 'Show',
     // Phase 24: toasts after a change to the log; counts arrive formatted with Intl.

@@ -13,6 +13,13 @@ const sizes = ['16px', '17px', '19px', '21px', '23px', '32px'] as const
 // the layout user's synthetic history (writeLayoutHistory).
 const screens: [string, string, (page: Page) => Locator][] = [
   ['log', './#/log', (page) => page.getByRole('region', { name: 'Breakfast' })],
+  // Another day puts Today beside the day menu in the header (decision 0074); a Wednesday has
+  // the longest English day name.
+  [
+    'log, another day',
+    './#/log/day/2001-01-31',
+    (page) => page.getByRole('link', { name: 'Today', exact: true }),
+  ],
   // The intake chart shows only once the synced history has logged days in it.
   ['progress', './#/progress', (page) => page.getByRole('slider', { name: 'Day in the chart' })],
   ['weight', './#/weight', (page) => page.getByRole('slider', { name: 'Day in the chart' })],

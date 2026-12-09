@@ -2676,7 +2676,8 @@ a local build, not committed, in both themes and at 200 percent text.
 
 ## Phase 32 — The log screen and moving between days
 
-**Status:** Not started
+**Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
+0.69.0, decision 0074, #163) in review
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2701,6 +2702,34 @@ they're used.
 - [ ] Select mode's actions are visible while ticking rows anywhere on the page.
 - [ ] `npm run check:full` passes, and the user's iPhone check passes, including the date
   picker in the installed app.
+
+**Plan (approved 2026-12-09):** five PRs, from 0.68.0.
+1. The day title as "Today" with a chevron, opening the native date picker through
+   `showPicker()` on a hidden date input; a picked day loads at once. Where `showPicker()` is
+   missing or throws, a kit `Sheet` holds the date field and **Show**. A **Today** pill sits
+   in the header beside the day menu on any other day (0.69.0, decision 0074).
+2. The week strip: a dot under each day with an entry (`WeekDay` gains `logged`, since a day
+   of 0 kcal entries is still logged), and a ring only where the day has a target (0.70.0).
+3. Meal cards: **+** as a tonal accent button on a new `--accent-tint` token, **…** neutral,
+   an empty meal's one-tap **Add food** row, and **Day complete** as the kit's `SwitchRow`
+   (0.71.0, decision 0075). The phase 25 fit test must still pass at 360 by 780.
+4. Select mode: its count and actions in a bar fixed above the tab bar, and **Done** in the
+   header in place of the day menu (0.72.0, decision 0076).
+5. **Foods** and **Recipes** leave the day menu for a **Library** group at the top of
+   Settings, with **Manage foods** at the foot of the picker's list. Their addresses stay;
+   they belong to the Settings tab, and back goes to Settings (the user's choice,
+   2026-12-09; 0.73.0, decision 0077).
+
+**PR 1 notes:** the hidden date input sits under the title, `aria-hidden` and out of the tab
+order, uncontrolled, and set to the day shown each time the picker opens. A day loads on the
+browser's `change`, not React's `onChange`, which runs on every `input` event (from the code
+review: a turn of an iOS wheel or an arrow in Chrome's calendar would load a day). The
+chevron stays with the title's last word, and at very large text (the row under 12rem) the
+title takes a row of its own above the chevrons, since "Wednesday," didn't fit between them
+at 200 percent; the large-text test now opens a Wednesday with **Today** in the header.
+Unverified until the iPhone check: that `showPicker()` opens the picker in the installed app
+(the sheet shows only where it's missing or throws), and that iOS fires `change` only on a
+pick.
 
 ## Phase 33 — Adding food
 
