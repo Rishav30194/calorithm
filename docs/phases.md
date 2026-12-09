@@ -2678,7 +2678,7 @@ a local build, not committed, in both themes and at 200 percent text.
 
 **Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
 0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check; PR 2
-(the week strip's dots and rings, 0.70.0, decision 0075) in review
+(the week strip's dots and rings, 0.70.0, decision 0075, #165) in review
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
