@@ -7,6 +7,7 @@ import {
   importUser,
   openSettingsSection,
   signInAs,
+  weighInThroughSheet,
 } from './helpers'
 
 const localDatabases = (page: Page): Promise<string[]> =>
@@ -25,9 +26,7 @@ test.describe('deleting the account', () => {
       .getByRole('navigation', { name: 'Main' })
       .getByRole('link', { name: 'Weight' })
       .click()
-    await page.getByLabel(/^Weight \(/).fill('80')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText(/^Saved\./)).toBeVisible()
+    await weighInThroughSheet(page, null, '80')
     await openSettingsSection(page, 'Sync')
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
     expect(serverRowsOf(deleteMeUser.id)).toBeGreaterThan(1)

@@ -25,7 +25,7 @@ own action in the header (decision 0048), and the picker shows how a flow sits i
   closes the sheet, shows **Saved.**, and opens the saved day's month, as before. A failed
   save keeps the sheet open with the weight. **Close** and Escape wait while a save runs, so
   its result always reaches the sheet.
-- **Focus:** the sheet's `Sheet` returns focus to the header's **+**, also when the card opened
+- **Focus:** the sheet returns focus to the header's **+**, also when the card opened
   it, since a save takes the card away.
 - **Save under the fields:** **Save** is part of the form, not in the sheet's footer. The
   iPhone's decimal keypad has no return key and covers the bottom of the screen, so a footer

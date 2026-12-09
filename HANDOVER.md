@@ -13,8 +13,14 @@ MacroFactor subscription; phases 30 to 33 are done (2026-12-09). **Phase 33 (add
 is done**: the picker's title switches the meal (0.74.0, decision 0079, #172), − and + step
 the amount (0.75.0, decision 0080, #173), and quick add pairs kcal with protein and carbs
 with fat (0.76.0, #175); each passed the user's iPhone check on 2026-12-09.
-**Phase 34 (weight) is next**: its plan waits for the user's approval (2026-12-09), on
-`feature/weigh-in-sheet`.
+**Phase 34 (weight) is in progress**, plan approved 2026-12-09 (three PRs, in
+`docs/phases.md`). **PR 1** (the weigh-in sheet, 0.77.0, decision 0081) is built on
+`feature/weigh-in-sheet`, with `/code-review` fixes and `check:full` run; it also carries the
+commit marking phase 33 done. **Next:** push, open the PR, and merge when the user asks, then
+the user's iPhone check of 0.77.0: the + and the "Today's weigh-in" card on a day without a
+weigh-in, the keypad opening with the sheet, **Save** above the keypad, the day row, and
+**Saved.** after a save. Then PR 2 (weigh-ins as rows, editing in the sheet, 0.78.0,
+decision 0082) and PR 3 (the readout on one line, 0.79.0).
 
 **Phase 32 (the log screen and moving between days) is done** (2026-12-09): all five PRs
 and the fix for PR 1 passed the user's iPhone check, 0.69.0 to 0.73.0, decisions 0074 to
