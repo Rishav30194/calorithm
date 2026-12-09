@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.70.0** (tag `v0.70.0`, #165). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.71.0** (tag `v0.71.0`, #166). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30, 31, and 32 are in progress (item 0).
 
@@ -27,20 +27,19 @@ decision 0075, #165) is deployed** (2026-12-09, tag `v0.70.0`), waiting for the 
 iPhone check: a 4-pixel dot under each logged day (an entry of any kcal, or marked
 complete), a ring only on a day with a target, and no ring row before the first check-in. To
 check it on the iPhone: the dot's spacing under the day numbers at 3x, and a week before the
-first check-in. **PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076)** is
-committed on `feature/phase-32-meal-cards`, which also carries the 0.70.0 deploy record,
-waiting for the user's approval to push: each meal's **+** is a tonal button on the new
-`--accent-tint`, its **…** is muted, an empty meal has an **Add food** row, and **Day
-complete** is a switch. Logging from an empty meal's add row gives focus back to the meal's
-**+**, since the row goes once the meal has food. Browser tests turn the switch on by
-tapping its title, since `check()` times out on its hidden checkbox. To check it on the
-iPhone: the tint and the switch in both themes and with Increase Contrast, and the switch
-row at large text. Next after PR 3: PR 4 (Select mode's bottom bar, 0.72.0, decision 0077).
-The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README and `docs/architecture.md` match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0
-change neither); update them when a phase changes what users get. Foods from a barcode scan
-or a nutrition label log one serving without the amount step (decision 0031); the user is
-fine with that.
+first check-in. **PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076, #166) is
+deployed** (2026-12-09, tag `v0.71.0`), waiting for the user's iPhone check: each meal's
+**+** is a tonal button on the new `--accent-tint`, its **…** is muted, an empty meal has an
+**Add food** row, and **Day complete** is a switch. Logging from an empty meal's add row
+gives focus back to the meal's **+**, since the row goes once the meal has food. Browser
+tests turn the switch on by tapping its title, since `check()` times out on its hidden
+checkbox. To check it on the iPhone: the tint and the switch in both themes and with
+Increase Contrast, and the switch row at large text. Next after PR 3: PR 4 (Select mode's
+bottom bar, 0.72.0, decision 0077). The hosted project has migrations through
+`20261129020000`, and `min_app_version` is 0.19.0. The README and `docs/architecture.md`
+match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0 change neither); update them when a
+phase changes what users get. Foods from a barcode scan or a nutrition label log one serving
+without the amount step (decision 0031); the user is fine with that.
 
 0. **Phase 30, PR 3 (protein as a goal, 0.63.0, decision 0067, #149) is deployed**
    (2026-12-08, tag `v0.63.0`; no band below the target): protein at or past its target
