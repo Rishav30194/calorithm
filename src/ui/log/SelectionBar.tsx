@@ -1,9 +1,9 @@
-import { useId, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
-import { Card } from '../kit/Card'
+import { aboveTabBar, actionBar } from '../kit/FormActions'
 
 type Props = {
   count: number
@@ -12,30 +12,52 @@ type Props = {
   onMove: () => void
   // False when any of the entries is gone, such as removed on another device.
   onRemove: () => Promise<boolean>
-  onDone: () => void
-  // Whether every selected entry is a food, which a recipe needs.
+  // Whether every selected entry is a food, which a recipe needs; when not, Make a recipe says
+  // so on a tap, rather than in a note that would grow the bar over a row as it's ticked.
   allFoods: boolean
   onMakeRecipe: () => void
 }
 
-// What the selected entries can do. Removing asks once more, since nothing undoes it.
+// What the selected entries can do, in a bar above the tab bar, so it stays in reach while
+// rows anywhere on the page are ticked; Done is in the header (decision 0077). It comes last
+// on the page, so at the end it sits under the last card rather than over it. Removing asks
+// once more, since nothing undoes it.
 export const SelectionBar = ({
   count,
   locale,
   onCopy,
   onMove,
   onRemove,
-  onDone,
   allFoods,
   onMakeRecipe,
 }: Props) => {
   const text = strings.log
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
+  // A message about the last action, and the selection it was about: once the selection
+  // changes it no longer applies.
+  const [said, setSaid] = useState<{ text: string; about: string } | null>(null)
+  const about = `${count}:${allFoods}`
+  const problem = said?.about === about ? said.text : null
+  const setProblem = (text: string | null) => setSaid(text === null ? null : { text, about })
   const shown = new Intl.NumberFormat(locale).format(count)
   const none = count === 0
-  const foodsOnlyId = useId()
+  // It sticks only while it takes at most a third of the window: at large text, or a phone
+  // turned sideways, it would leave little room to tick rows, so it waits at the page's end.
+  const bar = useRef<HTMLElement>(null)
+  const [sticks, setSticks] = useState(true)
+  useLayoutEffect(() => {
+    const element = bar.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const measure = () => setSticks(element.offsetHeight <= window.innerHeight / 3)
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
 
   const remove = async () => {
     setBusy(true)
@@ -51,15 +73,15 @@ export const SelectionBar = ({
   }
 
   return (
-    <Card as="section" label={text.selection} className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <p aria-live="polite" className="font-medium">
-          {none ? text.selectHint : text.selected(shown, count === 1)}
-        </p>
-        <Button onClick={onDone} compact>
-          {text.selectDone}
-        </Button>
-      </div>
+    // Above the page's other layers, such as the date field over the day's title.
+    <section
+      ref={bar}
+      aria-label={text.selection}
+      className={`${sticks ? aboveTabBar : actionBar} z-10 flex flex-col gap-2`}
+    >
+      <p aria-live="polite" className="font-medium">
+        {none ? text.selectHint : text.selected(shown, count === 1)}
+      </p>
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium">{text.removeConfirm(shown, count === 1)}</p>
@@ -71,7 +93,8 @@ export const SelectionBar = ({
           </Button>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        // Two by two: the four in one row don't fit at 360 pixels.
+        <div className="grid grid-cols-2 gap-2">
           <Button disabled={none} onClick={onCopy} compact>
             {text.copyTo}
           </Button>
@@ -82,25 +105,19 @@ export const SelectionBar = ({
             {text.remove}
           </Button>
           <Button
-            disabled={none || !allFoods}
-            aria-describedby={!none && !allFoods ? foodsOnlyId : undefined}
-            onClick={onMakeRecipe}
+            disabled={none}
+            onClick={() => (allFoods ? onMakeRecipe() : setProblem(text.makeRecipeFoodsOnly))}
             compact
           >
             {text.makeRecipe}
           </Button>
         </div>
       )}
-      {!none && !allFoods && !confirming && (
-        <p id={foodsOnlyId} className="text-caption text-muted">
-          {text.makeRecipeFoodsOnly}
-        </p>
-      )}
       {problem && (
         <p role="alert" className="text-danger">
           {problem}
         </p>
       )}
-    </Card>
+    </section>
   )
 }

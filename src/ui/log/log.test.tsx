@@ -1692,12 +1692,11 @@ describe('LogDay day menu', () => {
     expect(screen.getByRole('button', { name: text.copyDay })).toBeInTheDocument()
   })
 
-  it('keeps only Foods and Recipes while selecting', async () => {
+  // Phase 32 (decision 0077): Done takes the menu's place.
+  it('gives way to Done while selecting', () => {
     renderMenu(full, new Set())
-    await openMenu()
-    expect(screen.queryByRole('button', { name: text.select })).toBeNull()
-    expect(screen.queryByRole('button', { name: text.copyDay })).toBeNull()
-    expect(screen.getByRole('link', { name: strings.logLinks.foods })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.dayMenu })).toBeNull()
+    expect(screen.getByRole('button', { name: text.selectDone })).toBeInTheDocument()
   })
 })
 
@@ -2078,6 +2077,46 @@ describe('LogDay selection', () => {
     expect(state.onStart).toHaveBeenCalled()
   })
 
+  // Phase 32 (decision 0077): Done in the header, alone, and focus moving with it.
+  it('puts Done in the header in place of Today and the day menu, and moves focus', async () => {
+    const user = userEvent.setup()
+    const state = selection(null)
+    const view = (ids: ReadonlySet<string> | null) => (
+      <LogDay
+        date="2026-11-19"
+        today="2026-11-21"
+        day={day}
+        locale="en-GB"
+        units="metric"
+        onAdd={vi.fn()}
+        onCopy={vi.fn()}
+        onOpenEntry={vi.fn()}
+        onSetComplete={vi.fn()}
+        selection={{ ...state, ids }}
+      />
+    )
+    const { rerender } = render(view(null))
+    expect(screen.getByRole('link', { name: text.today })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.selectDone })).toBeNull()
+    await user.click(screen.getByRole('button', { name: text.dayMenu }))
+    await user.click(screen.getByRole('button', { name: text.select }))
+    expect(state.onStart).toHaveBeenCalled()
+
+    rerender(view(new Set()))
+    const done = screen.getByRole('button', { name: text.selectDone })
+    expect(done).toHaveFocus()
+    expect(screen.queryByRole('link', { name: text.today })).toBeNull()
+    expect(screen.queryByRole('button', { name: text.dayMenu })).toBeNull()
+    const bar = screen.getByRole('region', { name: text.selection })
+    expect(within(bar).queryByRole('button', { name: text.selectDone })).toBeNull()
+    await user.click(done)
+    expect(state.onDone).toHaveBeenCalled()
+
+    rerender(view(null))
+    expect(screen.getByRole('button', { name: text.dayMenu })).toHaveFocus()
+    expect(screen.queryByRole('region', { name: text.selection })).toBeNull()
+  })
+
   it('turns entries into checkboxes, with the actions off until one is ticked', async () => {
     const state = selection(new Set())
     renderSelecting(state)
@@ -2198,30 +2237,31 @@ describe('Make a recipe', () => {
     total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
     complete: false,
   }
+  const view = (ids: ReadonlySet<string>, onMakeRecipe = vi.fn()) => (
+    <LogDay
+      date="2026-11-21"
+      today="2026-11-21"
+      day={day}
+      locale="en-GB"
+      units="metric"
+      onAdd={vi.fn()}
+      onCopy={vi.fn()}
+      onOpenEntry={vi.fn()}
+      onSetComplete={vi.fn()}
+      selection={{
+        ids,
+        onStart: vi.fn(),
+        onDone: vi.fn(),
+        onToggle: vi.fn(),
+        onCopy: vi.fn(),
+        onMove: vi.fn(),
+        onRemove: vi.fn(async () => true),
+        onMakeRecipe,
+      }}
+    />
+  )
   const renderWith = (ids: ReadonlySet<string>, onMakeRecipe = vi.fn()) =>
-    render(
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        locale="en-GB"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
-        selection={{
-          ids,
-          onStart: vi.fn(),
-          onDone: vi.fn(),
-          onToggle: vi.fn(),
-          onCopy: vi.fn(),
-          onMove: vi.fn(),
-          onRemove: vi.fn(async () => true),
-          onMakeRecipe,
-        }}
-      />,
-    )
+    render(view(ids, onMakeRecipe))
 
   it('makes a recipe from food entries', async () => {
     const onMakeRecipe = vi.fn()
@@ -2230,11 +2270,18 @@ describe('Make a recipe', () => {
     expect(onMakeRecipe).toHaveBeenCalled()
   })
 
-  it('says why a quick add can’t go in a recipe', () => {
-    renderWith(new Set(['e1', 'e3']))
-    const button = screen.getByRole('button', { name: text.makeRecipe })
-    expect(button).toBeDisabled()
-    expect(button).toHaveAccessibleDescription(text.makeRecipeFoodsOnly)
+  // Phase 32 (decision 0077): only on a tap, so ticking never grows the bar over a row.
+  it('says why a quick add can’t go in a recipe when Make a recipe is tapped', async () => {
+    const onMakeRecipe = vi.fn()
+    const { rerender } = renderWith(new Set(['e1', 'e3']), onMakeRecipe)
+    expect(screen.queryByText(text.makeRecipeFoodsOnly)).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: text.makeRecipe }))
+    expect(onMakeRecipe).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(text.makeRecipeFoodsOnly)
+
+    // A changed selection takes the note away.
+    rerender(view(new Set(['e1']), onMakeRecipe))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

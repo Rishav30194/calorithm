@@ -2675,7 +2675,8 @@ a local build, not committed, in both themes and at 200 percent text.
 #165), PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076, #166), and the fix for
 PR 1 (the date field over the title, 0.71.1, decision 0074 updated, #167) deployed
 2026-12-09 and passed the user's iPhone check that day, after PR 1's first check found the
-picker didn't open; next, PR 4 (Select mode's bottom bar, 0.72.0, decision 0077)
+picker didn't open; PR 4 (Select mode's bar above the tab bar, 0.72.0, decision 0077) built,
+awaiting its PR; next, PR 5 (Foods and Recipes in Settings, 0.73.0, decision 0078)
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2698,7 +2699,8 @@ they're used.
 **Acceptance criteria:**
 - [x] Any day is reachable in one picker step, and today in one tap from any day (the
   user's iPhone check, 2026-12-09).
-- [ ] Select mode's actions are visible while ticking rows anywhere on the page.
+- [ ] Select mode's actions are visible while ticking rows anywhere on the page (browser
+  test from 0.72.0; the user's iPhone check is still to come).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes, including the date
   picker in the installed app.
 
@@ -2769,6 +2771,22 @@ once the meal has food and focus fell to the page; a browser test checks it. The
 divider spans the card's content like a list's. The switch row dims while its local write
 runs, as the checkbox's box did; left as is, since the write takes milliseconds and browser
 tests wait on it.
+
+**PR 4 notes:** the bar is `position: sticky` at the tab bar's top (the user's choice over
+`fixed`), last on the screen, so at the page's end it sits under **Day complete** and covers
+nothing; `FormActions` and it share `aboveTabBar`. It sticks only while it takes at most a
+third of the window (a `ResizeObserver`): at 200% text it took about 90% of a 360 by 780
+screen, so there it waits at the page's end, as in both browser projects. Its actions sit two
+by two. **Make a recipe** is no longer disabled for a quick add or a recipe: a tap says why in
+the bar (the user's choice), since the note that used to appear on the first such tick grew the
+bar over the row just ticked, which failed the new browser test now and then. A message clears
+once the selection changes. **Done** replaces **Today** and **Day options** in the header;
+focus moves to **Done** on **Select** and back to **Day options** on **Done** (`Menu` takes a
+`ref`). The browser test ticks one entry in each meal, checking the bar stays in view and
+`check()` finds each box uncovered, then scrolls to the end and checks the last card sits
+above the bar; a row's lower edge can still pass under the bar, as under the tab bar. The
+gallery gains `log-select-text-200`. Left as before: selecting that ends through a dialog
+leaves focus on the page, since the dialog returns it to a button that's gone.
 
 ## Phase 33 — Adding food
 
