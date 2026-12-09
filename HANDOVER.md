@@ -7,11 +7,11 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-08, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.64.0** (tag `v0.64.0`, #151). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.65.0** (tag `v0.65.0`, #153). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phase 30 is in progress (item 0). The hosted project has
 migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.64.0 (checked 2026-12-08); update them when a phase changes
+`docs/architecture.md` match 0.65.0 (checked 2026-12-08); update them when a phase changes
 what users get. Foods from a barcode scan or a nutrition label log one serving without the
 amount step (decision 0031); the user is fine with that.
 
@@ -25,15 +25,15 @@ amount step (decision 0031); the user is fine with that.
    hidden while carbs or fat are partial, and `--carbs` and `--fat` are recolored (carbs
    darkest, protein, fat lightest) so the three stay apart with color blindness and in
    greyscale. **Phase 30, PR 5 (dark mode and increased contrast, 0.65.0, decision 0069) is
-   built** on `feature/dark-palette-and-contrast` (plan approved 2026-12-08), committed and
-   code-reviewed, not yet pushed: dark grays on the page's hue, softer dark fills, a
+   deployed** (2026-12-08, tag `v0.65.0`, #153): dark grays on the page's hue, softer dark fills, a
    `--track` token for bars, rings, and the goal line, and a `prefers-contrast: more` block
    per theme (text 7 to 1, graphics 4.5 to 1, lines 3 to 1; page and track colors
-   unchanged). Next: the user's go-ahead to push, open the PR, and merge. To check it on the
+   unchanged). To check it on the
    iPhone: both themes with **Settings > Accessibility > Display & Text Size > Increase
    Contrast** on and off, on the log, progress, check-in, and weight screens; a loading
    skeleton is mid-gray with it on, by choice. With PR 5, phase 30's scope is all built;
-   mark the phase done after the iPhone check of PRs 1 to 5. PRs 1 to 4 wait for the user's iPhone check (for
+   mark the phase done after the iPhone check of PRs 1 to 5. **Next session: phase 31
+   (shared controls)**, its plan to confirm with the user before coding. PRs 1 to 4 wait for the user's iPhone check (for
    PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
    before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past
    the protein target, switch to **Left**, and open a food's amount sheet; at large text
