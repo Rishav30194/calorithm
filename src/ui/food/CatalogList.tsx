@@ -1,8 +1,11 @@
 import { type ReactNode, useId, useState } from 'react'
+
+import { strings } from '@/strings'
+
 import { EmptyState } from '../kit/EmptyState'
 import { LinkRow } from '../kit/ListRow'
+import { SearchField } from '../kit/SearchField'
 import { SegmentedControl } from '../kit/SegmentedControl'
-import { TextField } from '../kit/TextField'
 
 export type CatalogItem = {
   id: string
@@ -70,14 +73,14 @@ export const CatalogList = ({ text, items, extra, onSearch }: Props) => {
 
   return (
     <div className="flex flex-col gap-4">
-      <TextField
+      <SearchField
         label={text.search}
+        clearLabel={strings.clearSearch}
         value={query}
         onChange={(value) => {
           setQuery(value)
           onSearch?.(value)
         }}
-        type="search"
       />
       {items.length > 0 && (
         <SegmentedControl

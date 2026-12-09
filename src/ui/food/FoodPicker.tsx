@@ -8,7 +8,7 @@ import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { EmptyState } from '../kit/EmptyState'
 import { ListRow } from '../kit/ListRow'
-import { TextField } from '../kit/TextField'
+import { SearchField } from '../kit/SearchField'
 import { BuiltInMatches } from './BuiltInMatches'
 
 type Props = {
@@ -83,7 +83,13 @@ export const FoodPicker = ({ foods, detailOf, onPick, builtIn, onClose }: Props)
           {strings.foods.addBuiltInFailed}
         </p>
       )}
-      <TextField label={text.search} value={query} onChange={search} type="search" autoFocus />
+      <SearchField
+        label={text.search}
+        clearLabel={strings.clearSearch}
+        value={query}
+        onChange={search}
+        autoFocus
+      />
       {foods.length === 0 && query.trim() === '' && <EmptyState message={text.empty} />}
       {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-divider">

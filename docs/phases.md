@@ -2594,7 +2594,8 @@ contrast.
 ## Phase 31 — Shared controls
 
 **Status:** In progress: PR 1 (`SegmentedControl` as one track, 0.66.0, #155) deployed
-2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`) next
+2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071)
+built
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
@@ -2638,6 +2639,14 @@ of wrapping), the fieldset keeps its own minimum, and the large-text test fails 
 segment's text spills out of it. `layout` replaces the
 track's layout for the weight ranges' grid, and `className` only places the control. The
 amount's unit choice moved under the input, since three equal segments wrapped beside it.
+
+**PR 2 notes:** `SearchField` has a magnifier, its label as the placeholder with a `<label>`
+for screen readers only, and a 44-pixel **Clear search** button shown while there's text,
+which empties the field and focuses it; the browser's own cancel button is hidden. At large
+text (the field under 16rem) the placeholder was cut to "Search fc", so there the label shows
+above the field and the placeholder goes transparent. `TextField` no longer takes
+`type="search"`, and the theme test fails on `type="search"` outside the kit. The picker's
+axe test now clears its search with the button.
 
 ## Phase 32 — The log screen and moving between days
 

@@ -34,9 +34,9 @@ import {
   ZapIcon,
 } from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
+import { SearchField } from '../kit/SearchField'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { Skeleton } from '../kit/Skeleton'
-import { TextField } from '../kit/TextField'
 import { AmountFields, type Budget } from './AmountFields'
 import { amountText } from './amount'
 import { BarcodePanel } from './BarcodePanel'
@@ -701,7 +701,12 @@ export const LogPicker = ({
         </>
       ) : (
         <>
-          <TextField label={text.search} value={query} onChange={search} type="search" />
+          <SearchField
+            label={text.search}
+            clearLabel={strings.clearSearch}
+            value={query}
+            onChange={search}
+          />
           <div className="grid grid-cols-4 gap-2">
             <TileButton
               label={text.scan}
