@@ -118,6 +118,30 @@ describe('ButtonLink', () => {
 })
 
 describe('IconButton', () => {
+  // Phase 32: the meal's +, a filled accent tint with no outline (decision 0076).
+  it('draws a tonal button on the accent tint, in the accent, without an outline', () => {
+    render(
+      <IconButton label="Add to Lunch" onClick={vi.fn()} look="tonal">
+        <PlusIcon />
+      </IconButton>,
+    )
+    const button = screen.getByRole('button', { name: 'Add to Lunch' })
+    expect(button).toHaveClass('bg-accent-tint', 'text-accent')
+    expect(button).not.toHaveClass('border')
+    hasTarget(button)
+  })
+
+  it('is outlined by default', () => {
+    render(
+      <IconButton label="Add Oats to the plate" onClick={vi.fn()}>
+        <PlusIcon />
+      </IconButton>,
+    )
+    const button = screen.getByRole('button', { name: 'Add Oats to the plate' })
+    expect(button).toHaveClass('border', 'border-control')
+    expect(button).not.toHaveClass('bg-accent-tint')
+  })
+
   it('is named by its label, not by its icon', async () => {
     const onClick = vi.fn()
     render(
@@ -166,6 +190,25 @@ describe('IconLink', () => {
 
 // Decision 0048: a disclosure, not an ARIA menu.
 describe('Menu', () => {
+  // Phase 32: a meal's … beside its tonal + stays neutral, so the + is the one action in teal
+  // (decision 0076).
+  it('draws its button in the accent, or muted when neutral', () => {
+    render(
+      <>
+        <Menu label="Day options">
+          <MenuButton onClick={vi.fn()}>Select</MenuButton>
+        </Menu>
+        <Menu label="Lunch options" tone="neutral">
+          <MenuButton onClick={vi.fn()}>Copy from</MenuButton>
+        </Menu>
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Day options' })).toHaveClass('text-accent')
+    const neutral = screen.getByRole('button', { name: 'Lunch options' })
+    expect(neutral).toHaveClass('text-muted')
+    expect(neutral).not.toHaveClass('text-accent')
+  })
+
   const setup = () => {
     const onSelect = vi.fn()
     render(

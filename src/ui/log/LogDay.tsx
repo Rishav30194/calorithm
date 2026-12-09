@@ -17,6 +17,7 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '..
 import { Menu, MenuButton, MenuLink } from '../kit/Menu'
 import { HeaderAction } from '../kit/ScreenHeader'
 import { Sheet } from '../kit/Sheet'
+import { SwitchRow } from '../kit/SwitchRow'
 import { routeHref } from '../routes'
 import { amountText } from './amount'
 import { DaySummary, type ShownTargets } from './DaySummary'
@@ -146,7 +147,6 @@ export const LogDay = ({
   selection,
 }: Props) => {
   const text = strings.log
-  const completeId = useId()
   const dayFieldId = useId()
   // The fallback sheet, where the browser has no date picker to open (decision 0074).
   const [picking, setPickingState] = useState(false)
@@ -356,24 +356,25 @@ export const LogDay = ({
             <CardHeader
               title={name}
               level={3}
-              detail={
-                entries.length === 0
-                  ? text.emptyMeal
-                  : text.kcalAndProtein(
-                      formatKcal(totals.kcal, locale),
-                      formatProtein(totals.proteinG, locale),
-                    )
-              }
+              {...(entries.length > 0 && {
+                detail: text.kcalAndProtein(
+                  formatKcal(totals.kcal, locale),
+                  formatProtein(totals.proteinG, locale),
+                ),
+              })}
               actions={
                 !selecting && (
                   <>
-                    <Menu label={text.mealMenu(name)}>
+                    {/* The + leads, in the accent tint; the … beside it stays neutral
+                        (decision 0076). */}
+                    <Menu label={text.mealMenu(name)} tone="neutral">
                       <MenuButton label={text.copyFromLabel(name)} onClick={() => onCopy(meal)}>
                         {text.copyFrom}
                       </MenuButton>
                     </Menu>
                     <IconButton
                       label={text.addTo(name)}
+                      look="tonal"
                       onClick={(event) => onAdd(meal, event.currentTarget)}
                     >
                       <PlusIcon />
@@ -382,6 +383,21 @@ export const LogDay = ({
                 )
               }
             />
+            {entries.length === 0 && !selecting && (
+              // One tap from an empty meal to its picker, where the + alone was easy to miss.
+              <div className="-mx-2 border-t border-divider pt-1">
+                <Button
+                  variant="quiet"
+                  tone="accent"
+                  aria-label={text.addFoodTo(name)}
+                  onClick={(event) => onAdd(meal, event.currentTarget)}
+                  className="w-full justify-start gap-2"
+                >
+                  <PlusIcon />
+                  {text.addFood}
+                </Button>
+              </div>
+            )}
             {entries.length > 0 && (
               <ul className="flex flex-col divide-y divide-divider border-t border-divider">
                 {entries.map((entry) => (
@@ -416,18 +432,13 @@ export const LogDay = ({
       })}
 
       <Card className="flex flex-col gap-1">
-        <label htmlFor={completeId} className="flex min-h-11 items-center gap-3 font-medium">
-          <input
-            id={completeId}
-            type="checkbox"
-            checked={complete}
-            disabled={saving}
-            onChange={(event) => void setComplete(event.target.checked)}
-            className="size-5 shrink-0 accent-accent"
-          />
-          {text.complete}
-        </label>
-        <p className="text-caption text-muted">{text.completeHint}</p>
+        <SwitchRow
+          title={text.complete}
+          detail={text.completeHint}
+          checked={complete}
+          disabled={saving}
+          onChange={(value) => void setComplete(value)}
+        />
         {failed && (
           <p role="alert" className="text-danger">
             {text.completeFailed}

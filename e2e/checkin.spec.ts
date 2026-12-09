@@ -91,8 +91,10 @@ const weighIn = async (page: Page, day: string) => {
 
 const markComplete = async (page: Page, day: string) => {
   await page.goto(`./#/log/day/${day}`)
-  const complete = page.getByLabel('I logged everything I ate this day')
-  await complete.check()
+  // The switch's checkbox is visually hidden, so a tap on the row's title turns it on.
+  const complete = page.getByRole('switch', { name: 'I logged everything I ate this day' })
+  await page.getByText('I logged everything I ate this day', { exact: true }).click()
+  await expect(complete).toBeChecked()
   await expect(complete).toBeEnabled()
 }
 

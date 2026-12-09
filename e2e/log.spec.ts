@@ -270,13 +270,18 @@ test('a day is marked complete and stays so after a reload', async ({ page }) =>
   await signIn(page)
   await openDay(page, day)
 
-  const complete = page.getByLabel('I logged everything I ate this day')
-  await complete.check()
+  // A switch row since phase 32 (decision 0076). Its checkbox is visually hidden, so
+  // check() times out on it; a tap on the row's title turns it on.
+  const complete = page.getByRole('switch', { name: 'I logged everything I ate this day' })
+  await page.getByText('I logged everything I ate this day', { exact: true }).click()
+  await expect(complete).toBeChecked()
   // Disabled while the local write runs; enabled again once it's stored.
   await expect(complete).toBeEnabled()
   await page.reload()
 
-  await expect(page.getByLabel('I logged everything I ate this day')).toBeChecked()
+  await expect(
+    page.getByRole('switch', { name: 'I logged everything I ate this day' }),
+  ).toBeChecked()
 })
 
 // Phase 15 criterion: a meal built on the plate, one item changed to grams, logs at once.
@@ -652,6 +657,7 @@ test('a day is copied meal by meal into another day', async ({ page }) => {
 
   await expect(meal(page, 'Breakfast')).toContainText(poha)
   await expect(meal(page, 'Dinner')).toContainText(dal)
-  await expect(meal(page, 'Lunch')).toContainText('Nothing logged yet.')
+  // An empty meal shows its add row (phase 32).
+  await expect(meal(page, 'Lunch').getByRole('button', { name: 'Add food to Lunch' })).toBeVisible()
   await expectDayKcal(page, '730 kcal')
 })

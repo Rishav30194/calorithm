@@ -12,6 +12,9 @@
    divider: lines between rows and around bars, which only separate.
    track: the empty part of a bar or ring, which the fills drawn on it reach 3:1 against.
    accent: actions, selection, links, and today only; never data (decision 0065).
+   accent-tint: the fill of a tonal button, such as a meal's +, under an accent icon at 3:1;
+   the same with increased contrast, where the stronger accent reaches 4.5:1 on it (decision
+   0076).
    kcal, protein, carbs, fat: each nutrient's color in bars, rings, and labels. kcal is a
    near-ink neutral, so it never reads as an action. Carbs, protein, and fat run dark to
    light in both themes, so the split bar's segments differ without full color vision; carbs
@@ -31,6 +34,7 @@
   --track: #b4b4bb;
   --accent: #0f766e;
   --accent-text: #ffffff;
+  --accent-tint: #cceae5;
   --danger: #b91c1c;
   --kcal: #3f3f46;
   --protein: #6d28d9;
@@ -51,6 +55,7 @@
     --track: #41494c;
     --accent: #49d2bf;
     --accent-text: #042f2e;
+    --accent-tint: #173b38;
     --danger: #eb817f;
     --kcal: #d0d5d7;
     --protein: #a994ee;
@@ -106,6 +111,7 @@
   --color-track: var(--track);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-accent-tint: var(--accent-tint);
   --color-danger: var(--danger);
   --color-kcal: var(--kcal);
   --color-protein: var(--protein);

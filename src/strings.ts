@@ -82,7 +82,9 @@ export const strings = {
     // Starts with the visible text, so speech control users can say what they see.
     copyFromLabel: (meal: string) => `Copy from… into ${meal}`,
     copyInto: (meal: string) => `Copy into ${meal}`,
-    emptyMeal: 'Nothing logged yet.',
+    // An empty meal's add row (phase 32); its name says which meal, as the + does.
+    addFood: 'Add food',
+    addFoodTo: (meal: string) => `Add food to ${meal}`,
     servings: (amount: string, one: boolean) => (one ? `${amount} serving` : `${amount} servings`),
     // A count of pieces, as "3 × piece", or "2 × 2 slice" when a serving is more than one; the
     // unit is free text, so no plural is guessed.

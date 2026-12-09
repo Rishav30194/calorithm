@@ -2679,7 +2679,8 @@ a local build, not committed, in both themes and at 200 percent text.
 **Status:** In progress: PR 1 (the day title opens the date picker, and a **Today** pill,
 0.69.0, decision 0074, #163) deployed 2026-12-09, waiting for the user's iPhone check; PR 2
 (the week strip's dots and rings, 0.70.0, decision 0075, #165) deployed 2026-12-09, waiting
-for the user's iPhone check
+for the user's iPhone check; PR 3 (meal cards and **Day complete**, 0.71.0, decision 0076)
+in review
 
 **Goal:** the log's day is easy to read, change, and return from, and its actions sit where
 they're used.
@@ -2743,6 +2744,15 @@ keeps an empty ring's room so the numbers stay in line. Before the first check-i
 has no room for rings at all (`weekSummary` returns `rings`); from the code review, deciding
 that per week made the strip jump about 38 pixels on a swipe back past the first check-in.
 The large-text test checks each ring or room, number, and dot against the others.
+
+**PR 3 notes:** `--accent-tint` (`#cceae5` light, `#173b38` dark, the same with increased
+contrast) fills `IconButton`'s `look="tonal"`; the accent on it is at least 4.29 to 1, and
+7.43 to 1 with increased contrast. `Menu`'s `tone="neutral"` draws a meal's **…** muted, while
+the day menu stays teal. An empty meal's "Nothing logged yet." became an **Add food** row named
+"Add food to *meal*", hidden in select mode like the **+**; meals with food have none.
+**Day complete** is the kit's `SwitchRow`. Browser tests turn it on by tapping its title,
+since `check()` times out on the visually hidden checkbox. The phase 25 first-screen fit is
+unaffected, since the first meal in it has food.
 
 ## Phase 33 — Adding food
 

@@ -1433,10 +1433,16 @@ describe('LogDay', () => {
     const breakfast = screen.getByRole('region', { name: text.meals.breakfast })
     expect(breakfast).toHaveTextContent('300 kcal · 10 g protein')
     const lunch = screen.getByRole('region', { name: text.meals.lunch })
-    expect(lunch).toHaveTextContent(text.emptyMeal)
-    // An empty meal is its header alone: no totals and no list.
+    // An empty meal is its header and an add row: no totals and no list (phase 32).
+    expect(
+      within(lunch).getByRole('button', { name: text.addFoodTo(text.meals.lunch) }),
+    ).toHaveTextContent(text.addFood)
     expect(lunch).not.toHaveTextContent('0 kcal')
     expect(within(lunch).queryByRole('list')).toBeNull()
+    // A meal with food has no add row; its + adds more.
+    expect(
+      within(breakfast).queryByRole('button', { name: text.addFoodTo(text.meals.breakfast) }),
+    ).toBeNull()
     // Carbs and fat show in the entry dialog, not the row.
     const oats = screen.getByRole('button', { name: /^Oats/ })
     expect(oats).toHaveAccessibleName('Oats, 2 servings, 300 kcal, 10 g protein')
@@ -1540,6 +1546,17 @@ describe('LogDay', () => {
     await userEvent.click(add)
     // The + itself, so the picker can give it focus back where a tap doesn't focus it.
     expect(handlers.onAdd).toHaveBeenCalledWith('dinner', add)
+    // Phase 32: the + is the meal's action in the accent tint; its … stays neutral
+    // (decision 0076).
+    expect(add).toHaveClass('bg-accent-tint')
+    expect(screen.getByRole('button', { name: text.mealMenu(text.meals.dinner) })).toHaveClass(
+      'text-muted',
+    )
+
+    // An empty meal's add row opens the same picker, and gets focus back the same way.
+    const row = screen.getByRole('button', { name: text.addFoodTo(text.meals.dinner) })
+    await userEvent.click(row)
+    expect(handlers.onAdd).toHaveBeenLastCalledWith('dinner', row)
 
     // Copy from… sits in the meal's own menu (phase 25).
     expect(screen.queryByRole('button', { name: text.copyFromLabel(text.meals.snacks) })).toBeNull()
@@ -1562,25 +1579,27 @@ describe('LogDay', () => {
     })
     renderDay(onSetComplete)
 
-    await userEvent.click(screen.getByLabelText(text.complete))
+    await userEvent.click(screen.getByRole('switch', { name: text.complete }))
 
     expect(onSetComplete).toHaveBeenCalledWith(true)
     expect(await screen.findByRole('alert')).toHaveTextContent(text.completeFailed)
-    expect(screen.getByLabelText(text.complete)).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: text.complete })).not.toBeChecked()
   })
 
-  it('shows the box checked as soon as it’s tapped', async () => {
+  it('shows the switch on as soon as it’s tapped', async () => {
     renderDay(vi.fn(() => new Promise<void>(() => {})))
 
-    await userEvent.click(screen.getByLabelText(text.complete))
+    await userEvent.click(screen.getByRole('switch', { name: text.complete }))
 
-    expect(screen.getByLabelText(text.complete)).toBeChecked()
+    expect(screen.getByRole('switch', { name: text.complete })).toBeChecked()
   })
 
-  // Phase 25: the completion box is a card at the end of the day, with its hint.
+  // Phase 25: the completion switch is a card at the end of the day, with its hint; a switch
+  // row since phase 32 (decision 0076).
   it('ends the day with the completion card, after the last meal', () => {
     renderDay()
-    const box = screen.getByLabelText(text.complete)
+    const box = screen.getByRole('switch', { name: text.complete })
+    expect(box).toHaveAccessibleDescription(text.completeHint)
     const card = box.closest('div')
     expect(card).toHaveClass('bg-surface')
     expect(card).toHaveTextContent(text.completeHint)

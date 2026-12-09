@@ -165,6 +165,17 @@ describe.each([
     expect(contrast(value('accent-text'), value('accent'))).toBeGreaterThanOrEqual(minimum.text)
   })
 
+  // Phase 32: a tonal button's icon in the accent on its tint (decision 0076). The icon names
+  // the button, so it's held to the graphics minimum; the tint itself only groups.
+  it('accent icons on the accent tint reach the graphics minimum', () => {
+    expect(contrast(value('accent'), value('accent-tint'))).toBeGreaterThanOrEqual(minimum.graphic)
+  })
+
+  // A tonal button sits on a card, so its tint must read as a fill there, not vanish.
+  it('keeps the accent tint apart from the card', () => {
+    expect(contrast(value('accent-tint'), value('surface'))).toBeGreaterThanOrEqual(1.1)
+  })
+
   it('text on the danger color reaches the text minimum', () => {
     expect(contrast(value('accent-text'), value('danger'))).toBeGreaterThanOrEqual(minimum.text)
   })

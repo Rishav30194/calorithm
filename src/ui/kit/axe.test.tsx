@@ -60,6 +60,9 @@ const pieces: [string, () => ReactNode][] = [
         <IconButton label="Add to Lunch" onClick={noop}>
           <PlusIcon />
         </IconButton>
+        <IconButton label="Add to Dinner" onClick={noop} look="tonal">
+          <PlusIcon />
+        </IconButton>
         <IconLink href="#/log/foods/new" label="Add food">
           <PlusIcon />
         </IconLink>
