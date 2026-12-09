@@ -99,3 +99,4 @@ change a decision, write a new record that supersedes the old one.
 | [0077](0077-select-mode-bar-above-the-tab-bar.md) | Select mode's actions in a bar above the tab bar, and Done in the header | Accepted |
 | [0078](0078-foods-and-recipes-in-settings.md) | Foods and Recipes belong to Settings, in a Library group | Accepted |
 | [0079](0079-picker-title-switches-the-meal.md) | The picker's title is a menu that switches the meal | Accepted |
+| [0080](0080-amount-stepper-steps.md) | The amount steps by half a serving, 10 g or ml, or half an oz or fl oz | Accepted |

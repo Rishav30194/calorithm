@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { Units } from '@/data/profile'
 import { formatAmount, formatKcal, formatProtein } from '@/domain/format'
+import { entryFits } from '@/domain/limits'
 import type { DailyTargets, Nutrients } from '@/domain/nutrition'
 import { scaleNutrients } from '@/domain/nutrition'
 import {
@@ -12,12 +13,13 @@ import {
   portionInUnit,
   servingsForAmountIn,
 } from '@/domain/portion'
+import { stepDown, stepFor, stepUp } from '@/domain/step'
 import { kcalBand, proteinGoal } from '@/domain/targets'
 import { strings } from '@/strings'
 
 import { editableNumber, toNumber } from '../food/forms'
 import { SegmentedControl } from '../kit/SegmentedControl'
-import { TextField } from '../kit/TextField'
+import { Stepper } from '../kit/Stepper'
 import { carbsAndFatText, kcalBandText } from '../macros'
 import { parseServings } from './parse'
 
@@ -60,8 +62,8 @@ type Props = {
   onChange: (servings: number | null) => void
 }
 
-// One amount field, with the unit chosen beside it (decision 0050), and a preview of what the
-// entry comes to.
+// One amount field between − and + (decision 0080), with the unit chosen under it (decision
+// 0050), and a preview of what the entry comes to.
 export const AmountFields = ({
   portion,
   measured,
@@ -86,8 +88,6 @@ export const AmountFields = ({
   )
   const [servings, setServings] = useState<number | null>(initialServings)
   const name = useId()
-  const hintId = useId()
-  const errorId = useId()
 
   // Servings as typed, or the servings an amount comes to, rounded as servings are stored.
   const servingsIn = (typed: string, from: Unit): number | null => {
@@ -121,6 +121,17 @@ export const AmountFields = ({
     setUnit(next)
   }
 
+  // Each step lands on the unit's grid (decision 0080). An amount that doesn't read as a
+  // number steps up to one step and not down; + stops where the entry would pass its limit.
+  const step = stepFor(unit)
+  const typed = toNumber(value)
+  const current = Number.isFinite(typed) && typed > 0 ? typed : 0
+  const down = stepDown(current, step)
+  const up = stepUp(current, step)
+  const upServings = servingsIn(show(up), unit)
+  const stepText =
+    unit === 'servings' ? null : text.weight(formatAmount(step, locale), text.units[unit])
+
   const hintUnit = unit === 'servings' ? preferred : unit
   const hint =
     portion && hintUnit
@@ -131,22 +142,33 @@ export const AmountFields = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* The unit choice has a row of its own under the input, so its segments keep equal
-          widths (decision 0070); the error and hint go under both. */}
+      {/* The unit choice has a row of its own under the stepper, so its segments keep equal
+          widths (decision 0070). */}
       <div className="flex flex-col gap-2">
-        <div>
-          <TextField
-            label={unit === 'servings' ? text.servings : text.amount(text.units[unit])}
-            value={value}
-            onChange={type}
-            inputMode="decimal"
-            invalid={error !== undefined}
-            describedBy={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ')}
-            // Only with an amount to type: a recipe's entry opened to remove it shouldn't bring
-            // up the phone's keyboard.
-            autoFocus={portion !== null}
-          />
-        </div>
+        <Stepper
+          label={unit === 'servings' ? text.servings : text.amount(text.units[unit])}
+          value={value}
+          onChange={type}
+          decrement={{
+            label: stepText ? text.less(stepText) : text.lessServings,
+            onClick: () => {
+              if (down !== null) type(show(down))
+            },
+            disabled: down === null,
+          }}
+          increment={{
+            label: stepText ? text.more(stepText) : text.moreServings,
+            onClick: () => {
+              if (upServings !== null) type(show(up))
+            },
+            disabled: upServings === null || !entryFits(perServing, upServings),
+          }}
+          hint={hint ?? undefined}
+          error={error}
+          // Only with an amount to type: a recipe's entry opened to remove it shouldn't bring
+          // up the phone's keyboard.
+          autoFocus={portion !== null}
+        />
         {weights && (
           <SegmentedControl
             legend={text.unit}
@@ -160,16 +182,6 @@ export const AmountFields = ({
           />
         )}
       </div>
-      {error && (
-        <p id={errorId} className="text-caption text-danger">
-          {error}
-        </p>
-      )}
-      {hint && (
-        <p id={hintId} className="text-caption text-muted">
-          {hint}
-        </p>
-      )}
       {servings !== null && (
         <Preview
           nutrients={scaleNutrients(perServing, servings)}

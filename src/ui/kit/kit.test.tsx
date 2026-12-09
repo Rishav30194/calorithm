@@ -828,6 +828,21 @@ describe('Stepper', () => {
     expect(screen.getByRole('textbox', { name: 'Servings' })).toHaveValue('2.5')
   })
 
+  // Phase 33: the amount step opens with the amount ready to type (decision 0080).
+  it('can take focus when it first shows', () => {
+    render(
+      <Stepper
+        label="Servings"
+        value="1"
+        onChange={() => {}}
+        decrement={{ label: 'Fewer servings', onClick: () => {} }}
+        increment={{ label: 'More servings', onClick: () => {} }}
+        autoFocus
+      />,
+    )
+    expect(screen.getByRole('textbox', { name: 'Servings' })).toHaveFocus()
+  })
+
   it('announces its error with the field', () => {
     render(
       <Stepper

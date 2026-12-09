@@ -49,6 +49,64 @@ const renderFields = ({
 }
 
 describe('AmountFields', () => {
+  // Phase 33 (decision 0080): − and + beside the amount, on a grid suited to the unit.
+  it('steps a weighed amount by 10 g on the grid, and servings by halves', async () => {
+    const { choose, lastServings } = renderFields()
+    const field = screen.getByLabelText(text.amount('g'))
+    await userEvent.click(screen.getByRole('button', { name: text.more('10 g') }))
+    expect(field).toHaveValue('90')
+    // 90 g of 40 g servings.
+    expect(lastServings()).toBe(2.25)
+    await userEvent.clear(field)
+    await userEvent.type(field, '37')
+    await userEvent.click(screen.getByRole('button', { name: text.less('10 g') }))
+    expect(field).toHaveValue('30')
+    expect(lastServings()).toBe(0.75)
+
+    await choose(text.servingsUnit)
+    const servings = screen.getByLabelText(text.servings)
+    expect(servings).toHaveValue('0.75')
+    await userEvent.click(screen.getByRole('button', { name: text.moreServings }))
+    expect(servings).toHaveValue('1')
+    expect(lastServings()).toBe(1)
+    await userEvent.click(screen.getByRole('button', { name: text.lessServings }))
+    expect(servings).toHaveValue('0.5')
+  })
+
+  it('steps oz and fl oz by halves', async () => {
+    const { choose } = renderFields({ units: 'imperial' })
+    expect(screen.getByLabelText(text.amount('oz'))).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: text.more('0.5 oz') }))
+    await choose('g')
+    expect(screen.getByRole('button', { name: text.more('10 g') })).toBeInTheDocument()
+  })
+
+  it('stops − at one step, and + where the entry would pass its limit', async () => {
+    renderFields({ portion: null, measured: false, servings: 0.5 })
+    const less = screen.getByRole('button', { name: text.lessServings })
+    expect(less).toHaveAttribute('aria-disabled', 'true')
+    const field = screen.getByLabelText(text.servings)
+    await userEvent.clear(field)
+    // 1000 servings is the most an entry holds.
+    await userEvent.type(field, '999.7')
+    const more = screen.getByRole('button', { name: text.moreServings })
+    expect(more).toHaveAttribute('aria-disabled', 'true')
+    expect(less).not.toHaveAttribute('aria-disabled')
+  })
+
+  it('starts + at one step from an amount that doesn’t read as a number', async () => {
+    const { lastServings } = renderFields()
+    const field = screen.getByLabelText(text.amount('g'))
+    await userEvent.clear(field)
+    expect(screen.getByRole('button', { name: text.less('10 g') })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: text.more('10 g') }))
+    expect(field).toHaveValue('10')
+    expect(lastServings()).toBe(0.25)
+  })
+
   it('starts a weighed food in its amount, with servings, g, and oz to choose from', () => {
     const { unit } = renderFields()
     const field = screen.getByLabelText(text.amount('g'))
@@ -166,16 +224,20 @@ describe('AmountFields', () => {
   })
 
   // Decision 0070: the unit choice's equal segments need a row of their own.
-  it('puts the unit choice under the input, and the error under both', () => {
+  // Phase 33 (decision 0080): the stepper's own layout, its hint over the field and its error
+  // under it, then the unit choice on a row of its own (decision 0070).
+  it('puts the hint over the input, the error under it, and the unit choice under both', () => {
     renderFields({ error: text.error })
     const field = screen.getByLabelText(text.amount('g'))
     expect(field).toHaveAttribute('aria-invalid', 'true')
     const units = screen.getByRole('group', { name: text.unit })
+    const hint = screen.getByText(text.perServing('40 g'))
     const error = screen.getByText(text.error)
     const follows = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(follows(field, units)).toBe(true)
-    expect(follows(units, error)).toBe(true)
+    expect(follows(hint, field)).toBe(true)
+    expect(follows(field, error)).toBe(true)
+    expect(follows(error, units)).toBe(true)
     expect(units.contains(field)).toBe(false)
   })
 
