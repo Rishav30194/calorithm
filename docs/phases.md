@@ -2597,8 +2597,9 @@ contrast.
 2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071,
 #157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 (header **+** and the
 chevron disclosure, 0.68.0, decision 0072, #159) deployed 2026-12-08, waiting for the user's
-iPhone check; PR 4 (`Stepper`, `SwitchRow`, row values, and axe on the kit, decision 0073)
-built, so the scope is all built
+iPhone check; PR 4 (`Stepper`, `SwitchRow`, row values, and axe on the kit, decision 0073,
+#161) merged 2026-12-08 with no version bump, so the scope is all built; mark the phase done
+after the user's iPhone check of PRs 1 to 3
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
