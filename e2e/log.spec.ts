@@ -398,7 +398,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectNoAxeViolations(page)
       await dinner.getByRole('button', { name: 'Back to search' }).click()
       // The question shows wherever the list was scrolled to (phase 26).
-      await dinner.getByLabel('Search foods and recipes').fill('')
+      // The search's own clear button empties it and leaves the field focused (phase 31).
+      await dinner.getByRole('button', { name: 'Clear search' }).click()
+      await expect(
+        dinner.getByRole('searchbox', { name: 'Search foods and recipes' }),
+      ).toBeFocused()
+      await expect(dinner.getByRole('searchbox', { name: 'Search foods and recipes' })).toHaveValue(
+        '',
+      )
       await dinner.getByRole('heading', { name: 'All foods and recipes' }).scrollIntoViewIfNeeded()
       await page.keyboard.press('Escape')
       await expect(dinner.getByRole('button', { name: 'Keep the plate' })).toBeInViewport()

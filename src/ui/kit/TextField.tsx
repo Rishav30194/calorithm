@@ -9,8 +9,9 @@ type Props = {
   invalid?: boolean
   describedBy?: string | undefined
   hint?: string | undefined
-  inputMode?: 'text' | 'decimal' | 'numeric' | 'search'
-  type?: 'text' | 'search' | 'date'
+  inputMode?: 'text' | 'decimal' | 'numeric'
+  // A search box is the kit's SearchField.
+  type?: 'text' | 'date'
   min?: string
   max?: string
   autoFocus?: boolean

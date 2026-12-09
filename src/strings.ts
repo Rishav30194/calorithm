@@ -13,6 +13,7 @@ export const strings = {
 
   appName: 'Calorithm',
   loading: 'Loading…',
+  clearSearch: 'Clear search',
 
   configError: {
     title: 'The app is not configured',

@@ -15,6 +15,7 @@ import { LinkRow, ListRow } from './ListRow'
 import { Menu, MenuButton, MenuLink } from './Menu'
 import { meterBar, ProgressBar } from './ProgressBar'
 import { HeaderAction, HeaderSlotProvider, ScreenHeader } from './ScreenHeader'
+import { SearchField } from './SearchField'
 import { SectionHeader } from './SectionHeader'
 import { SegmentedControl } from './SegmentedControl'
 import { SelectField } from './SelectField'
@@ -476,6 +477,54 @@ describe('LinkRow', () => {
     expect(screen.getByRole('link', { name: new RegExp(`^${long}`) })).toBeInTheDocument()
     expect(screen.getByText(long).className).toMatch(/\btruncate\b/)
     expect(screen.getByText('40 g').className).toMatch(/\btruncate\b/)
+  })
+})
+
+// A search box that keeps what's typed, as the screens do.
+const Search = ({ initial = '' }: { initial?: string }) => {
+  const [query, setQuery] = useState(initial)
+  return (
+    <SearchField label="Search foods" clearLabel="Clear search" value={query} onChange={setQuery} />
+  )
+}
+
+describe('SearchField', () => {
+  it('is a named, 44-pixel search box with its label as the placeholder', () => {
+    render(<Search />)
+    const field = screen.getByRole('searchbox', { name: 'Search foods' })
+    expect(field).toHaveAttribute('placeholder', 'Search foods')
+    expect(field).toHaveAttribute('inputmode', 'search')
+    hasTarget(field)
+    // The label is for screen readers only; the placeholder and magnifier show what it is.
+    expect(screen.getByText('Search foods')).toHaveClass('sr-only')
+    // At large text, where the placeholder would be cut off, the label shows instead.
+    expect(screen.getByText('Search foods')).toHaveClass('@max-[16rem]:not-sr-only')
+    expect(field).toHaveClass('@max-[16rem]:placeholder:text-transparent')
+  })
+
+  it('reports what is typed', async () => {
+    const onChange = vi.fn()
+    render(
+      <SearchField label="Search foods" clearLabel="Clear search" value="" onChange={onChange} />,
+    )
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search foods' }), 'o')
+    expect(onChange).toHaveBeenCalledWith('o')
+  })
+
+  it('offers a 44-pixel clear button only while there is text', async () => {
+    render(<Search />)
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search foods' }), 'oats')
+    hasTarget(screen.getByRole('button', { name: 'Clear search' }))
+  })
+
+  it('clears the text and returns focus to the field', async () => {
+    render(<Search initial="oats" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    const field = screen.getByRole('searchbox', { name: 'Search foods' })
+    expect(field).toHaveValue('')
+    expect(field).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
   })
 })
 

@@ -322,6 +322,9 @@ const kitOnly: [string, RegExp][] = [
   ['data in the accent color', /\b(bg|border)-accent(?![-\w])/],
   // A red fill is the kit's destructive button only (decision 0066).
   ['a red fill', /\bbg-danger(?![-\w])/],
+  // A search field is the kit's SearchField, with its magnifier and clear button (decision
+  // 0071), never a plain text field.
+  ['a hand-written search field', /\btype="search"/],
 ]
 
 describe('controls outside src/ui/kit', () => {
