@@ -13,8 +13,8 @@ MacroFactor subscription; phases 30, 31, and 32 are in progress (item 0).
 
 **Phase 32 (the log screen and moving between days) started 2026-12-09**, its five-PR plan
 approved that day (in `docs/phases.md`; Foods and Recipes will belong to the Settings tab, the
-user's choice). **PR 1 (0.69.0, decision 0074)** is committed on
-`feature/phase-32-day-title`, waiting for the user's approval to push and open the PR: the
+user's choice). **PR 1 (0.69.0, decision 0074)** is open as #163, waiting for the user's
+merge (merging deploys, since CI is paused): the
 day title is "Today ⌄", a button that calls `showPicker()` on a hidden date input, and a
 picked day loads on the browser's `change` (never React's `onChange`, which fires as the
 wheels turn); where `showPicker` is missing or throws, a `Sheet` holds the day field and
