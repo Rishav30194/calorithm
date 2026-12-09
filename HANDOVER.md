@@ -7,11 +7,11 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-08, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.66.0** (tag `v0.66.0`, #155). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.67.0** (tag `v0.67.0`, #157). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 and 31 are in progress (item 0). The hosted project has
 migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.66.0 (checked 2026-12-08); update them when a phase changes
+`docs/architecture.md` match 0.66.0 (checked 2026-12-08; 0.67.0 changes neither); update them when a phase changes
 what users get. Foods from a barcode scan or a nutrition label log one serving without the
 amount step (decision 0031); the user is fine with that.
 
@@ -38,12 +38,12 @@ amount step (decision 0031); the user is fine with that.
    tag `v0.66.0`), waiting for the user's iPhone check: the segmented choices on the log,
    Foods, and weight screens and in the amount sheet, also at large text. The amount's unit
    choice moved under the input (0070 supersedes 0050's placement). **Phase 31, PR 2
-   (`SearchField`, 0.67.0, decision 0071) is open as #157** (`feature/search-field`,
-   `check:full` and `/code-review` passing, 2026-12-08), waiting for the user to merge;
-   merging to `main` deploys it. A magnifier, the label as placeholder (shown above the field
+   (`SearchField`, 0.67.0, decision 0071) is deployed** (2026-12-08, tag `v0.67.0`,
+   #157), waiting for the user's iPhone check. A magnifier, the label as placeholder (shown above the field
    at large text instead), and a 44-pixel **Clear search** button, in the picker, Foods,
    Recipes, and the ingredient picker. To check it on the iPhone: type in each search,
-   tap the clear button, and check the field at large text in both themes. Then PR 3 (header **+**
+   tap the clear button, and check the field at large text in both themes. **Next session:
+   phase 31, PR 3** (header **+**
    and the chevron disclosure, 0.68.0) and PR 4 (the new pieces; `axe-core` 4.14.0 as a
    development dependency, approved). PRs 1 to 4 wait for the user's iPhone check (for
    PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
