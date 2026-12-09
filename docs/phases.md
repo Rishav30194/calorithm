@@ -2594,8 +2594,8 @@ contrast.
 ## Phase 31 — Shared controls
 
 **Status:** In progress: PR 1 (`SegmentedControl` as one track, 0.66.0, #155) deployed
-2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071)
-built
+2026-12-08, waiting for the user's iPhone check; PR 2 (`SearchField`, 0.67.0, decision 0071,
+#157) deployed 2026-12-08, waiting for the user's iPhone check; PR 3 next
 
 **Goal:** kit pieces that look like what they do, for the later phases to build with.
 
