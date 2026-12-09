@@ -7,11 +7,11 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-08, end of session): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.63.0** (tag `v0.63.0`, #149). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.64.0** (tag `v0.64.0`, #151). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phase 30 is in progress (item 0). The hosted project has
 migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
-`docs/architecture.md` match 0.63.0 (checked 2026-12-08); update them when a phase changes
+`docs/architecture.md` match 0.64.0 (checked 2026-12-08); update them when a phase changes
 what users get. Foods from a barcode scan or a nutrition label log one serving without the
 amount step (decision 0031); the user is fine with that.
 
@@ -19,18 +19,18 @@ amount step (decision 0031); the user is fine with that.
    (2026-12-08, tag `v0.63.0`; no band below the target): protein at or past its target
    reads "Target met" with a check in the day summary's **Left** view and "Protein target
    met" in the amount sheet. **Phase 30, PR 4 (carbs and fat in use, 0.64.0, decision
-   0068) is built** on `feature/energy-split` (plan approved 2026-12-08): the day summary
+   0068, #151) is deployed** (2026-12-08, tag `v0.64.0`): the day summary
    shows each macro's share of energy on a line that opens to a split bar and the carbs and
    fat grams (collapsed, the user's choice, so phase 25's first-screen fit still holds),
    hidden while carbs or fat are partial, and `--carbs` and `--fat` are recolored (carbs
    darkest, protein, fat lightest) so the three stay apart with color blindness and in
-   greyscale. Next: push and open the PR when the user asks, then the iPhone check (also
-   whether VoiceOver reads "Share of energy:" before the percentages); then PR 5 (dark mode
-   and increased contrast), its plan to confirm first. CI is paused (item 2). PRs 1 to 3 wait for the user's iPhone check. To
-   check PR 3 on the iPhone: log past the
-   protein target, switch to **Left**, and open a food's amount sheet; at large text "Target
-   met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07) and
-   wait for the user's iPhone check, in both themes:
+   greyscale. **Next session: phase 30, PR 5 (dark mode and increased contrast)**, its plan
+   to confirm with the user before coding. PRs 1 to 4 wait for the user's iPhone check (for
+   PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
+   before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past
+   the protein target, switch to **Left**, and open a food's amount sheet; at large text
+   "Target met" wraps to two lines beside its check. PRs 1 and 2 are deployed (2026-12-07)
+   and wait for the user's iPhone check, in both themes:
    - **PR 1, 0.61.0, color roles (decision 0065, #145, then #146):** teal marks only
      actions, selection, links, today, and the selected tab; `--kcal` is a near-ink neutral
      (`#3f3f46` light, `#d4d4d8` dark); the habit squares and the weight trend are `text`,
