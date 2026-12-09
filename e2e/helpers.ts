@@ -119,7 +119,7 @@ export const openSettingsSection = async (page: Page, title: string) => {
 export const weighInThroughSheet = async (page: Page, day: string, weight: string) => {
   await page.getByRole('banner').getByRole('button', { name: 'Weigh in' }).click()
   const sheet = page.getByRole('dialog', { name: 'Weigh in' })
-  await sheet.getByRole('button', { name: /^Day: / }).click()
+  await sheet.getByRole('button', { name: /^Day / }).click()
   await sheet.getByLabel('Day', { exact: true }).fill(day)
   await sheet.getByLabel(/^Weight \((kg|lb)\)$/).fill(weight)
   await sheet.getByRole('button', { name: 'Save' }).click()

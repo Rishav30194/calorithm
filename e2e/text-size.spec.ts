@@ -187,6 +187,14 @@ for (const size of sizes) {
     await page.getByRole('button', { name: 'Add to Breakfast' }).click()
     await expect(page.getByRole('dialog', { name: 'Add to Breakfast' })).toBeVisible()
     await check('picker')
+    // Phase 34: the weigh-in sheet, its day field open (decision 0081).
+    await page.goto('./#/weight')
+    await setRoot(page, size)
+    await page.getByRole('banner').getByRole('button', { name: 'Weigh in' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Weigh in' })
+    await sheet.getByRole('button', { name: /^Day / }).click()
+    await expect(sheet.getByLabel('Day', { exact: true })).toBeVisible()
+    await check('weigh-in sheet')
     expect(found).toEqual([])
   })
 }
@@ -265,13 +273,6 @@ test('progress and weight stack at large text, and keep naming each value', asyn
   await page.goto('./#/weight')
   await setRoot(page, '32px')
   expect(new Set(await rangeTops(page)).size).toBeGreaterThan(1)
-  // The weight field takes the whole row, with Day and Save under it.
-  const field = await page.getByRole('textbox', { name: /^Weight/ }).boundingBox()
-  const save = await page.getByRole('button', { name: 'Save' }).boundingBox()
-  expect(field && save).toBeTruthy()
-  if (!field || !save) return
-  expect(save.y).toBeGreaterThan(field.y + field.height)
-  expect(field.x + field.width).toBeGreaterThanOrEqual(save.x + save.width - 1)
 })
 
 test('the tab labels give way to icons at large text, and keep naming the tabs', async ({

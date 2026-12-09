@@ -211,7 +211,8 @@ test('weighing in starts from the first screen without scrolling', async ({ page
   await sheetOf(page).getByRole('button', { name: 'Close' }).click()
   await expect(sheetOf(page)).toHaveCount(0)
   await expect(cardButton).toBeFocused()
-  await expect(page.getByRole('button', { name: /^Edit weigh-in for / })).toHaveCount(0)
+  // Only today's row: the other project's test can list its own weigh-in meanwhile.
+  await expect(await row(page, today)).toHaveCount(0)
 
   // Today's weigh-in through the +, which takes the card away.
   await weighIn(page, today, '80')

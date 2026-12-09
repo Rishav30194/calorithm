@@ -487,8 +487,6 @@ export const strings = {
     },
     day: 'Day',
     today: 'Today',
-    // The day button shows only the day; its name says what it sets.
-    dayButton: (day: string) => `Day: ${day}`,
     weight: (unit: string) => `Weight (${unit})`,
     save: 'Save',
     saved: 'Saved.',

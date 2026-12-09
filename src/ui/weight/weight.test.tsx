@@ -76,6 +76,9 @@ const renderView = (
   return { onSave, onRemove }
 }
 
+// The sheet's day row, named by its text.
+const dayRow = (day: string) => `${text.day} ${day}`
+
 // The header's + comes first: outside the shell, HeaderAction renders in place. While today
 // has no weigh-in, the today card's button has the same name.
 const openSheet = async () => {
@@ -328,7 +331,7 @@ describe('WeightView', () => {
       'false',
     )
     await openSheet()
-    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.click(screen.getByRole('button', { name: dayRow(text.today) }))
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.day), '2026-10-01')
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '81')
@@ -343,7 +346,7 @@ describe('WeightView', () => {
   it('weighs in for today until the day button opens the day field', async () => {
     const { onSave } = renderView([])
     await openSheet()
-    const dayButton = screen.getByRole('button', { name: text.dayButton(text.today) })
+    const dayButton = screen.getByRole('button', { name: dayRow(text.today) })
     expect(dayButton).toHaveTextContent(text.today)
     expect(dayButton).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
@@ -352,7 +355,7 @@ describe('WeightView', () => {
     expect(dayButton).toHaveAttribute('aria-expanded', 'true')
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.day), '2026-11-19')
-    expect(screen.getByRole('button', { name: text.dayButton('Thu 19 Nov') })).toBe(dayButton)
+    expect(screen.getByRole('button', { name: dayRow('Thu 19 Nov') })).toBe(dayButton)
 
     // Closed again, the button still shows the picked day, and the save uses it.
     await userEvent.click(dayButton)
@@ -365,10 +368,10 @@ describe('WeightView', () => {
   it('keeps the day field open while it holds an error', async () => {
     const { onSave } = renderView([])
     await openSheet()
-    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.click(screen.getByRole('button', { name: dayRow(text.today) }))
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
-    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.day) }))
+    await userEvent.click(screen.getByRole('button', { name: dayRow(text.day) }))
     await userEvent.click(screen.getByRole('button', { name: text.save }))
 
     expect(onSave).not.toHaveBeenCalled()
@@ -377,18 +380,18 @@ describe('WeightView', () => {
     // A valid day clears the error, and the button closes the field again.
     await userEvent.type(screen.getByLabelText(text.day), '2026-11-19')
     expect(screen.queryByText(text.errors.day)).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: text.dayButton('Thu 19 Nov') }))
+    await userEvent.click(screen.getByRole('button', { name: dayRow('Thu 19 Nov') }))
     expect(screen.queryByLabelText(text.day)).not.toBeInTheDocument()
   })
 
   it('closes the day field from the button even while it shows an error', async () => {
     renderView([])
     await openSheet()
-    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.click(screen.getByRole('button', { name: dayRow(text.today) }))
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
     await userEvent.click(screen.getByRole('button', { name: text.save }))
-    const dayButton = screen.getByRole('button', { name: text.dayButton(text.day) })
+    const dayButton = screen.getByRole('button', { name: dayRow(text.day) })
     expect(dayButton).toHaveAttribute('aria-expanded', 'true')
 
     await userEvent.click(dayButton)
@@ -404,7 +407,7 @@ describe('WeightView', () => {
   it('moves the day to the new today at midnight, unless a day was picked', async () => {
     const { rerender } = render(view([]))
     await openSheet()
-    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.click(screen.getByRole('button', { name: dayRow(text.today) }))
     const field = screen.getByLabelText(text.day)
     expect(field).toHaveValue(today)
     rerender(view([], { today: '2026-11-22' }))
@@ -414,7 +417,7 @@ describe('WeightView', () => {
   it('keeps a picked day across midnight', async () => {
     const { rerender } = render(view([]))
     await openSheet()
-    await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
+    await userEvent.click(screen.getByRole('button', { name: dayRow(text.today) }))
     const field = screen.getByLabelText(text.day)
     await userEvent.clear(field)
     await userEvent.type(field, '2026-11-19')
@@ -441,7 +444,8 @@ describe('WeightView', () => {
 
     await userEvent.click(buttons[1] ?? card)
     expect(screen.getByRole('dialog', { name: text.add })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: text.dayButton(text.today) })).toBeInTheDocument()
+    expect(screen.getByLabelText(text.weight('kg'))).toHaveFocus()
+    expect(screen.getByRole('button', { name: dayRow(text.today) })).toBeInTheDocument()
 
     rerender(view(week))
     expect(screen.queryByRole('heading', { name: text.todayCard.title })).not.toBeInTheDocument()

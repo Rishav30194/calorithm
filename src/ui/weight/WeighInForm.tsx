@@ -49,6 +49,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
   const day = picked ?? today
   const [dayOpen, setDayOpen] = useState(false)
   const dayPanel = useRef<HTMLDivElement>(null)
+  const form = useRef<HTMLFormElement>(null)
   const [weight, setWeight] = useState('')
   const [errors, setErrors] = useState<WeighInErrors>({})
   const [busy, setBusy] = useState(false)
@@ -67,6 +68,13 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
     setWeight('')
     setErrors({})
   }, [unit])
+
+  // The weight field takes focus as the sheet opens. The sheet opens its dialog in its own
+  // effect, which runs before this one; React's autoFocus runs earlier still, while the dialog
+  // is shut, and a shut dialog's fields can't take focus.
+  useEffect(() => {
+    form.current?.querySelector('input')?.focus()
+  }, [])
 
   // The keypad can cover the field as it opens; jsdom has no scrollIntoView.
   useEffect(() => {
@@ -99,7 +107,12 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
 
   return (
     <Sheet title={text.add} closeLabel={text.close} onClose={onClose} opener={opener}>
-      <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
+      <form
+        ref={form}
+        onSubmit={(event) => void submit(event)}
+        noValidate
+        className="flex flex-col gap-3"
+      >
         <TextField
           label={text.weight(unit)}
           value={weight}
@@ -108,15 +121,14 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
             setFailed(false)
           }}
           inputMode="decimal"
-          autoFocus
           error={errors.weight ? weightRangeError(unit, locale) : undefined}
           describedBy={replaces ? replacesId : undefined}
         />
         {/* The day as a row with its value and a chevron that turns down while its field is
-            open, as the kit's disclosures do (decision 0072). */}
+            open, as the kit's disclosures do (decision 0072). Its name is its text, such as
+            "Day Today"; the space keeps the two apart in it. */}
         <button
           type="button"
-          aria-label={text.dayButton(dayLabel)}
           aria-expanded={dayOpen}
           aria-controls={dayOpen ? dayPanelId : undefined}
           onClick={() => {
@@ -126,7 +138,7 @@ export const WeighInForm = ({ today, unit, locale, savedDays, onSave, onClose, o
           }}
           className="flex min-h-11 items-center gap-2 border-y border-divider py-2 text-left"
         >
-          <span className="flex-1 font-medium">{text.day}</span>
+          <span className="flex-1 font-medium">{text.day}</span>{' '}
           <span className="text-muted">{dayLabel}</span>
           <span className={dayOpen ? 'rotate-90 text-muted' : 'text-muted'}>
             <ChevronRightIcon />

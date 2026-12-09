@@ -273,7 +273,7 @@ const run = async (browser, scheme) => {
     'weight-day',
     async () => {
       await weighInSheet()
-      await page.getByRole('button', { name: /^Day: / }).click()
+      await page.getByRole('dialog').getByRole('button', { name: /^Day / }).click()
     },
     false,
   )
@@ -339,7 +339,7 @@ const run = async (browser, scheme) => {
       await open('#/weight')
       await textAt200()
       await page.getByRole('banner').getByRole('button', { name: 'Weigh in' }).click()
-      await page.getByRole('button', { name: /^Day: / }).click()
+      await page.getByRole('dialog').getByRole('button', { name: /^Day / }).click()
     },
     false,
   )
