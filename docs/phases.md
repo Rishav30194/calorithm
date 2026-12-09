@@ -2462,8 +2462,9 @@ Not settled by the review:
 
 **Status:** In progress: PR 1 (color roles, 0.61.0, #145 and #146) and PR 2 (neutral over,
 0.62.0, #147) deployed 2026-12-07, and PR 3 (protein as a goal, 0.63.0, #149) deployed
-2026-12-08, and PR 4 (carbs and fat in use, 0.64.0, #151) deployed 2026-12-08, all waiting
-for the user's iPhone check; PR 5 (dark mode and increased contrast, 0.65.0) built
+2026-12-08, and PR 4 (carbs and fat in use, 0.64.0, #151) and PR 5 (dark mode and
+increased contrast, 0.65.0, #153) deployed 2026-12-08, all waiting for the user's iPhone
+check; the scope is all built, so the phase is done once that check passes
 
 **Goal:** colors that each mean one thing, and feedback on targets that informs without
 judging.
