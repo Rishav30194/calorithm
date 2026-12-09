@@ -6,10 +6,24 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-08, end of session): the app is live at
+Where things stand (2026-12-09): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.68.0** (tag `v0.68.0`, #159). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
-MacroFactor subscription; phases 30 and 31 are in progress (item 0). The hosted project has
+MacroFactor subscription; phases 30, 31, and 32 are in progress (item 0).
+
+**Phase 32 (the log screen and moving between days) started 2026-12-09**, its five-PR plan
+approved that day (in `docs/phases.md`; Foods and Recipes will belong to the Settings tab, the
+user's choice). **PR 1 (0.69.0, decision 0074)** is committed on
+`feature/phase-32-day-title`, waiting for the user's approval to push and open the PR: the
+day title is "Today ⌄", a button that calls `showPicker()` on a hidden date input, and a
+picked day loads on the browser's `change` (never React's `onChange`, which fires as the
+wheels turn); where `showPicker` is missing or throws, a `Sheet` holds the day field and
+**Show**. A **Today** pill (`ButtonLink`'s new `pill` shape) sits beside the day menu on any
+other day. Open for the iPhone check, in the installed app: whether `showPicker()` opens the
+picker at all (if it returns without opening anything, the title is dead and decision 0074
+says to switch to an input laid over the title), whether iOS fires `change` only on a pick,
+and where VoiceOver's focus lands after the picker closes. Next after PR 1: PR 2 (the week
+strip's dots and rings, 0.70.0). The hosted project has
 migrations through `20261129020000`, and `min_app_version` is 0.19.0. The README and
 `docs/architecture.md` match 0.66.0 (checked 2026-12-08; 0.67.0 and 0.68.0 change neither); update them when a phase changes
 what users get. Foods from a barcode scan or a nutrition label log one serving without the
@@ -52,7 +66,7 @@ amount step (decision 0031); the user is fine with that.
    decision 0073; `axe-core` 4.14.1 as a development dependency) is merged**
    (2026-12-08, #161; the deploy on `626184e` succeeded with the app still at 0.68.0, since
    no screen uses the pieces yet). With it, phase 31's scope is all
-   built; mark the phase done after the iPhone check of PRs 1 to 3. **Next: phase 32** (the
+   built; mark the phase done after the iPhone check of PRs 1 to 3. **Then phase 32** (the
    log screen and moving between days), which uses `SwitchRow` for **Day complete**. Phase 30's PRs 1 to 4 wait for the user's iPhone check (for
    its PR 4: tap the share line in both themes, and whether VoiceOver reads "Share of energy:"
    before the percentages). CI is paused (item 2). To check PR 3 on the iPhone: log past

@@ -2720,6 +2720,17 @@ they're used.
    they belong to the Settings tab, and back goes to Settings (the user's choice,
    2026-12-09; 0.73.0, decision 0077).
 
+**PR 1 notes:** the hidden date input sits under the title, `aria-hidden` and out of the tab
+order, uncontrolled, and set to the day shown each time the picker opens. A day loads on the
+browser's `change`, not React's `onChange`, which runs on every `input` event (from the code
+review: a turn of an iOS wheel or an arrow in Chrome's calendar would load a day). The
+chevron stays with the title's last word, and at very large text (the row under 12rem) the
+title takes a row of its own above the chevrons, since "Wednesday," didn't fit between them
+at 200 percent; the large-text test now opens a Wednesday with **Today** in the header.
+Unverified until the iPhone check: that `showPicker()` opens the picker in the installed app
+(the sheet shows only where it's missing or throws), and that iOS fires `change` only on a
+pick.
+
 ## Phase 33 — Adding food
 
 **Status:** Not started

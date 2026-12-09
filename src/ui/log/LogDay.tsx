@@ -122,6 +122,12 @@ const DayTitleText = ({ title }: { title: string }) => {
 export const dayHref = (date: string, today: string) =>
   routeHref({ tab: 'log', screen: 'log', date: date === today ? null : date })
 
+// Loads a picked day, unless it's empty, before the log's first day, or the day shown.
+const goTo = (day: string, shown: string, today: string) => {
+  if (!isDay(day) || day < EARLIEST_DAY || day === shown) return
+  window.location.assign(dayHref(day, today))
+}
+
 export const LogDay = ({
   date,
   today,
@@ -151,14 +157,21 @@ export const LogDay = ({
   const pickerRef = useRef<HTMLInputElement>(null)
   // The title, which gets focus back when the sheet closes.
   const [opener, setOpener] = useState<HTMLElement | null>(null)
-  const goTo = (day: string) => {
-    if (!isDay(day) || day < EARLIEST_DAY || day === date) return
-    window.location.assign(dayHref(day, today))
-  }
+  // The browser's change, not React's onChange: React's runs on every input event, and a
+  // picker's value changes as its wheels turn or its arrows move, before a day is picked.
+  useEffect(() => {
+    const input = pickerRef.current
+    if (!input) return
+    const onPick = () => goTo(input.value, date, today)
+    input.addEventListener('change', onPick)
+    return () => input.removeEventListener('change', onPick)
+  }, [date, today])
   const openPicker = (event: MouseEvent<HTMLButtonElement>) => {
     const input = pickerRef.current
     // Typed as always there, but older browsers lack it, and it throws where it isn't allowed.
     if (input && typeof input.showPicker === 'function') {
+      // Starts on the day shown, whatever an earlier visit to the picker left.
+      input.value = date
       try {
         input.showPicker()
         return
@@ -176,7 +189,7 @@ export const LogDay = ({
     event.preventDefault()
     if (!pickedValid) return
     setPicking(false)
-    goTo(picked)
+    goTo(picked, date, today)
   }
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -243,6 +256,7 @@ export const LogDay = ({
           <h2 className="relative min-w-0 flex-1 text-center text-heading font-semibold wrap-break-word @max-[12rem]:order-first @max-[12rem]:basis-full @max-[12rem]:text-body">
             <button
               type="button"
+              aria-haspopup="dialog"
               onClick={openPicker}
               className="min-h-11 max-w-full rounded-control px-2 @max-[12rem]:px-0"
             >
@@ -257,8 +271,7 @@ export const LogDay = ({
               aria-hidden="true"
               tabIndex={-1}
               min={EARLIEST_DAY}
-              value={date}
-              onChange={(event) => goTo(event.target.value)}
+              defaultValue={date}
               className="pointer-events-none absolute bottom-0 left-1/2 size-px opacity-0"
             />
           </h2>

@@ -1790,6 +1790,22 @@ describe('LogDay week strip', () => {
       expect(window.location.hash).toBe('#/log/day/2026-10-02')
     })
 
+    // A picker's value changes as its wheels turn or its arrows move; the day loads only on
+    // the browser's change, when a day is picked.
+    it('waits for the pick, not each step on the way to it', () => {
+      renderStrip()
+      fireEvent.input(pickerInput(), { target: { value: '2026-10-02' } })
+      expect(window.location.hash).toBe('')
+    })
+
+    it('opens the picker on the day shown, even after a step that didn’t load', async () => {
+      stubPicker(() => undefined)
+      renderStrip()
+      fireEvent.input(pickerInput(), { target: { value: '2026-10-02' } })
+      await userEvent.click(titleButton())
+      expect(pickerInput()).toHaveValue('2026-11-21')
+    })
+
     it('ignores a cleared day and one before 2000', () => {
       renderStrip()
       fireEvent.change(pickerInput(), { target: { value: '' } })
