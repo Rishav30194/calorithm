@@ -8,6 +8,8 @@ import { longDate, weekdayNames } from '../dates'
 
 type Props = {
   days: readonly WeekDay[]
+  // Room for rings, kept in every week once there's any check-in (phase 32).
+  rings: boolean
   // The day shown below the strip, and the device's today.
   date: string
   today: string
@@ -61,7 +63,7 @@ const RING_SIZE = 'aspect-square w-full max-w-9'
 // the target it runs to the amount eaten, with a gap at the target and the arc past it in the
 // text color, so the shape says it without the color (decision 0066). A day without a target
 // has nothing to measure, so it keeps the ring's room empty and its number stays in line with
-// the others; a week with no target at all leaves the room out (phase 32).
+// the others; before the first check-in the strip has no room for rings (phase 32).
 const Ring = ({ day, roomForRings }: { day: WeekDay; roomForRings: boolean }) => {
   if (day.targetKcal === null) {
     if (!roomForRings) return null
@@ -121,13 +123,12 @@ const Fill = ({ meter: shown }: { meter: Meter }) => {
 
 // The week of the day shown, Monday to Sunday, each day's kcal against its own target
 // (decision 0036), and a dot under each logged day. A day opens with one tap.
-export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
+export const WeekStrip = ({ days, rings, date, today, locale, hrefFor }: Props) => {
   const text = strings.log
   const names = weekdayNames(locale, 'short')
   // One letter when a short name doesn't fit, at large text.
   const letters = weekdayNames(locale, 'narrow')
   const dayNumber = new Intl.NumberFormat(locale)
-  const roomForRings = days.some((day) => day.targetKcal !== null)
   return (
     <nav aria-label={text.week} className="@container">
       <ol className="grid grid-cols-7 gap-1">
@@ -151,8 +152,8 @@ export const WeekStrip = ({ days, date, today, locale, hrefFor }: Props) => {
                 </span>
                 <span className="sr-only">{names[weekday]}</span>
               </span>{' '}
-              <Ring day={day} roomForRings={roomForRings} />
-              <span>{dayNumber.format(Number(day.date.slice(8)))}</span>
+              <Ring day={day} roomForRings={rings} />
+              <span data-day-number="">{dayNumber.format(Number(day.date.slice(8)))}</span>
               <Dot logged={day.logged} />
               <span className="sr-only">
                 {detail}

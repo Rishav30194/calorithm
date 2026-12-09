@@ -12,7 +12,7 @@ import {
   goalBasis,
   progressDays,
   saveCheckin,
-  type WeekDay,
+  type Week,
   weekPlan,
   weekSummary,
 } from './checkins'
@@ -70,7 +70,7 @@ export const useGoalBasis = (today: string): GoalBasis | undefined => {
 }
 
 // The day's week for the log's strip (decision 0036); undefined while loading.
-export const useWeekSummary = (date: string): WeekDay[] | undefined => {
+export const useWeekSummary = (date: string): Week | undefined => {
   const { ctx, userId } = useData()
   return useLiveQuery(() => weekSummary(ctx.db, userId, date), [ctx.db, userId, date])
 }

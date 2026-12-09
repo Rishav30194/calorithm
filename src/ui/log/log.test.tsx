@@ -1717,7 +1717,7 @@ describe('LogDay week strip', () => {
         date={date}
         today="2026-11-21"
         day={day}
-        week={week}
+        week={{ days: week, rings: true }}
         locale="en-GB"
         units="metric"
         onAdd={vi.fn()}
@@ -1826,7 +1826,7 @@ describe('LogDay week strip', () => {
           date="2026-11-21"
           today="2026-11-21"
           day={day}
-          week={week}
+          week={{ days: week, rings: true }}
           locale="en-GB"
           units="metric"
           onAdd={vi.fn()}
@@ -1873,15 +1873,18 @@ describe('LogDay week strip', () => {
         date="2000-01-01"
         today="2026-11-21"
         day={day}
-        week={[
-          { date: '1999-12-27', kcal: 0, targetKcal: null, logged: false },
-          { date: '1999-12-28', kcal: 0, targetKcal: null, logged: false },
-          { date: '1999-12-29', kcal: 0, targetKcal: null, logged: false },
-          { date: '1999-12-30', kcal: 0, targetKcal: null, logged: false },
-          { date: '1999-12-31', kcal: 0, targetKcal: null, logged: false },
-          { date: '2000-01-01', kcal: 0, targetKcal: null, logged: false },
-          { date: '2000-01-02', kcal: 0, targetKcal: null, logged: false },
-        ]}
+        week={{
+          rings: false,
+          days: [
+            { date: '1999-12-27', kcal: 0, targetKcal: null, logged: false },
+            { date: '1999-12-28', kcal: 0, targetKcal: null, logged: false },
+            { date: '1999-12-29', kcal: 0, targetKcal: null, logged: false },
+            { date: '1999-12-30', kcal: 0, targetKcal: null, logged: false },
+            { date: '1999-12-31', kcal: 0, targetKcal: null, logged: false },
+            { date: '2000-01-01', kcal: 0, targetKcal: null, logged: false },
+            { date: '2000-01-02', kcal: 0, targetKcal: null, logged: false },
+          ],
+        }}
         locale="en-GB"
         units="metric"
         onAdd={vi.fn()}

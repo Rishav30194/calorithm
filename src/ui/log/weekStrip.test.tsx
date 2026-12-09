@@ -22,6 +22,7 @@ const renderMonday = (kcal: number) => {
   const { container } = render(
     <WeekStrip
       days={week(kcal)}
+      rings
       date="2030-03-04"
       today="2030-03-06"
       locale="en-GB"
@@ -93,6 +94,7 @@ describe('WeekStrip days', () => {
     render(
       <WeekStrip
         days={days}
+        rings
         date="2030-03-04"
         today="2030-03-06"
         locale="en-GB"
@@ -109,11 +111,12 @@ describe('WeekStrip days', () => {
     expect(tuesday?.querySelector('[data-ring="none"]')).toHaveClass('aspect-square', 'max-w-9')
   })
 
-  // A week before the first check-in has no ring at all, so it has no row of empty rooms.
-  it('leaves out the ring room in a week with no target', () => {
+  // Before the first check-in no day has a ring, so the strip has no row of empty rooms.
+  it('leaves out the ring room before any check-in', () => {
     const { container } = render(
       <WeekStrip
         days={days.map((day) => ({ ...day, targetKcal: null }))}
+        rings={false}
         date="2030-03-04"
         today="2030-03-06"
         locale="en-GB"

@@ -356,9 +356,19 @@ export const progressDays = async (
 // logged: an entry of any kcal, or marked complete, as on the habit calendars; the strip's dot.
 export type WeekDay = { date: string; kcal: number; targetKcal: number | null; logged: boolean }
 
+// rings: whether the strip keeps room for rings, which it does in every week once there's any
+// check-in, so it doesn't change height on the way back past the first one (phase 32).
+export type Week = { days: WeekDay[]; rings: boolean }
+
 // Each day of the day's week, Monday to Sunday, for the log's strip.
-export const weekSummary = async (db: LocalDb, userId: string, day: string): Promise<WeekDay[]> => {
-  const days = weekDays(day)
-  const week = await progressDays(db, userId, days[0] ?? day, days[6] ?? day)
-  return week.map(({ date, kcal, targetKcal, logged }) => ({ date, kcal, targetKcal, logged }))
+export const weekSummary = async (db: LocalDb, userId: string, day: string): Promise<Week> => {
+  const dates = weekDays(day)
+  const [week, checkins] = await Promise.all([
+    progressDays(db, userId, dates[0] ?? day, dates[6] ?? day),
+    readableCheckins(db),
+  ])
+  return {
+    days: week.map(({ date, kcal, targetKcal, logged }) => ({ date, kcal, targetKcal, logged })),
+    rings: checkins.length > 0,
+  }
 }

@@ -1,6 +1,6 @@
 import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
 
-import type { WeekDay } from '@/data/checkins'
+import type { Week } from '@/data/checkins'
 import type { LoggedEntry } from '@/data/log'
 import type { DayView } from '@/data/logHooks'
 import type { Units } from '@/data/profile'
@@ -31,7 +31,7 @@ type Props = {
   // (decision 0033), shown on today only; null before the first, undefined while loading.
   targets?: ShownTargets | null | undefined
   // The day's week for the strip; undefined while loading.
-  week?: readonly WeekDay[] | undefined
+  week?: Week | undefined
   locale: string
   // Weighed amounts show in g and ml, or oz and fl oz, as the entry dialog starts them.
   units: Units
@@ -310,7 +310,8 @@ export const LogDay = ({
 
         {week && (
           <WeekStrip
-            days={week}
+            days={week.days}
+            rings={week.rings}
             date={date}
             today={today}
             locale={locale}
@@ -320,7 +321,8 @@ export const LogDay = ({
       </div>
 
       <div className="flex flex-col gap-2">
-        {/* Bars measure the day still being eaten; past days show in the week strip's rings. */}
+        {/* Bars measure the day still being eaten; past days with a target show in the week
+            strip's rings. */}
         <DaySummary
           total={day.total}
           {...(date === today && { targets })}

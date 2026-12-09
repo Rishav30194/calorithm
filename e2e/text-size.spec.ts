@@ -39,9 +39,9 @@ const setRoot = (page: Page, size: string) =>
 
 // What's wrong with the page as laid out: anything in the content crossing its padding, or in
 // the header or an open dialog crossing its edges; two controls overlapping; tab labels
-// overlapping; or the week strip's rings overlapping. Screen reader only text, and sticky or
-// fixed layers inside a region (a form's save bar floats over the content by design), are
-// left out.
+// overlapping; or the week strip's rings, numbers, and dots overlapping. Screen reader only
+// text, and sticky or fixed layers inside a region (a form's save bar floats over the content
+// by design), are left out.
 const layoutProblems = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const problems: string[] = []
@@ -128,6 +128,15 @@ const layoutProblems = (page: Page): Promise<string[]> =>
     const groups = [
       ['tab label', [...document.querySelectorAll('nav[aria-label="Main"] a > span:last-child')]],
       ['week ring', [...document.querySelectorAll('nav[aria-label="This week"] svg')]],
+      // Each day's ring or its empty room, number, and dot, against all the others (phase 32).
+      [
+        'week strip part',
+        [
+          ...document.querySelectorAll(
+            'nav[aria-label="This week"] :is(svg, [data-ring], [data-day-number], [data-dot])',
+          ),
+        ],
+      ],
     ] as const
     for (const [what, elements] of groups) {
       const visible = elements.filter(shown)
