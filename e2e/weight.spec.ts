@@ -1,6 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { expectNoAxeViolations, signInAs, unitsUser, weightUser } from './helpers'
+import {
+  expectNoAxeViolations,
+  signInAs,
+  unitsUser,
+  weighInThroughSheet,
+  weightUser,
+} from './helpers'
 
 // The local database keeps rows between runs, and the phone and desktop projects share the
 // weight user, so each test fixes the clock to its own random past day and deletes its
@@ -30,22 +36,17 @@ const openWeight = async (page: Page, today: string, user = weightUser) => {
   await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`))
   await signInAs(page, user)
   await page.goto('./#/weight')
-  await expect(page.getByRole('heading', { name: 'Weigh in', level: 2 })).toBeVisible()
+  await expect(plus(page)).toBeVisible()
 }
+
+// The header's +, which opens the weigh-in sheet (phase 34).
+const plus = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Weigh in' })
+const sheetOf = (page: Page) => page.getByRole('dialog', { name: 'Weigh in' })
 
 const daysBefore = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
 
-// Today is the default day; the day field opens from the button beside Save.
-const weighIn = async (page: Page, day: string, weight: string) => {
-  const dayField = page.getByLabel('Day', { exact: true })
-  if (!(await dayField.isVisible())) await page.getByRole('button', { name: /^Day: / }).click()
-  await dayField.fill(day)
-  await page.getByLabel(/^Weight \((kg|lb)\)$/).fill(weight)
-  await page.getByRole('button', { name: 'Save' }).click()
-  // The sync badge in the header is a status too.
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
-}
+const weighIn = weighInThroughSheet
 
 const row = async (page: Page, day: string) =>
   page.getByRole('row').filter({
@@ -95,11 +96,12 @@ test('a second weigh-in on the same day replaces the first (phase 4 criterion)',
   await weighIn(page, today, '80.4')
   await expect(await row(page, today)).toContainText('80.4 kg')
 
-  // The hint describes the next save, so it shows once a new weight is typed.
-  await page.getByLabel('Weight (kg)').fill('79.8')
+  // The sheet says a save replaces the day's weigh-in as it opens on that day.
+  await plus(page).click()
   await expect(
-    page.getByText('This replaces the weigh-in already saved for this day.'),
+    sheetOf(page).getByText('This replaces the weigh-in already saved for this day.'),
   ).toBeVisible()
+  await sheetOf(page).getByRole('button', { name: 'Close' }).click()
   await weighIn(page, today, '79.8')
   await expect(await row(page, today)).toHaveCount(1)
   await expect(await row(page, today)).toContainText('79.8 kg')
@@ -191,20 +193,34 @@ test('older months open on demand, and a saved day opens its month', async ({ pa
   await waitForSync(page, weightUser.id)
 })
 
-test('a typed weight asks before leaving; an empty field does not', async ({ page }) => {
-  await openWeight(page, randomPastDay())
-  const leaveDialog = page.getByRole('dialog', { name: 'Leave without saving?' })
+// Phase 34 criterion: the card and the header's + sit on the first screen, phone included.
+test('weighing in starts from the first screen without scrolling', async ({ page }) => {
+  const today = randomPastDay()
+  await openWeight(page, today)
+  const card = page.getByRole('heading', { name: 'Today’s weigh-in' })
+  const cardButton = page.getByRole('main').getByRole('button', { name: 'Weigh in' })
+  await expect(card).toBeInViewport()
+  await expect(cardButton).toBeInViewport()
+  await expect(plus(page)).toBeInViewport()
 
-  await page.getByLabel('Weight (kg)').fill('80')
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log' }).click()
-  await expect(leaveDialog).toBeVisible()
-  await page.getByRole('button', { name: 'Keep editing' }).click()
-  await expect(page.getByLabel('Weight (kg)')).toHaveValue('80')
+  // The card opens the sheet with the weight ready to type; Close saves nothing, and focus
+  // goes back to the card's button.
+  await cardButton.click()
+  await expect(sheetOf(page).getByLabel('Weight (kg)')).toBeFocused()
+  await sheetOf(page).getByLabel('Weight (kg)').fill('80')
+  await sheetOf(page).getByRole('button', { name: 'Close' }).click()
+  await expect(sheetOf(page)).toHaveCount(0)
+  await expect(cardButton).toBeFocused()
+  await expect(page.getByRole('button', { name: /^Edit weigh-in for / })).toHaveCount(0)
 
-  await page.getByLabel('Weight (kg)').fill('')
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log' }).click()
-  await expect(leaveDialog).toHaveCount(0)
-  await expect(page).toHaveURL(/#\/log$/)
+  // Today's weigh-in through the +, which takes the card away.
+  await weighIn(page, today, '80')
+  await expect(card).toHaveCount(0)
+  await expect(await row(page, today)).toContainText('80 kg')
+
+  await remove(page, today)
+  await expect(card).toBeVisible()
+  await waitForSync(page, weightUser.id)
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -215,10 +231,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoAxeViolations(page)
 
     await weighIn(page, today, '80')
-    await page.getByLabel('Weight (kg)').fill('5')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Enter a weight between 20 kg and 400 kg.')).toBeVisible()
+    await plus(page).click()
+    await sheetOf(page).getByLabel('Weight (kg)').fill('5')
+    await sheetOf(page).getByRole('button', { name: 'Save' }).click()
+    await expect(sheetOf(page).getByText('Enter a weight between 20 kg and 400 kg.')).toBeVisible()
     await expectNoAxeViolations(page)
+    await sheetOf(page).getByRole('button', { name: 'Close' }).click()
 
     await page
       .getByRole('button', { name: `Edit weigh-in for ${await shortDay(page, today)}` })
@@ -244,7 +262,9 @@ test.describe('units', () => {
     // The radio shows the choice before it's stored; the weight screen reads the stored unit,
     // and a unit change clears typed text, so typing must wait for the new unit's label.
     const unit = name === 'Metric (kg)' ? 'kg' : 'lb'
-    await expect(page.getByLabel(`Weight (${unit})`)).toBeVisible()
+    await plus(page).click()
+    await expect(sheetOf(page).getByLabel(`Weight (${unit})`)).toBeVisible()
+    await sheetOf(page).getByRole('button', { name: 'Close' }).click()
   }
 
   test('switch without changing stored values (phase 4 criterion)', async ({ page }) => {

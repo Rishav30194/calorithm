@@ -76,6 +76,15 @@ const renderView = (
   return { onSave, onRemove }
 }
 
+// The header's + comes first: outside the shell, HeaderAction renders in place. While today
+// has no weigh-in, the today card's button has the same name.
+const openSheet = async () => {
+  const [plus] = screen.getAllByRole('button', { name: text.add })
+  if (!plus) throw new Error('no Weigh in button')
+  await userEvent.click(plus)
+  return screen.getByRole('dialog', { name: text.add })
+}
+
 // A week's steady loss: 80 on 11-14, then 79 on 11-21. Trend: 80, carried, then 79.9.
 const week: WeighIn[] = [
   { date: '2026-11-14', kg: 80 },
@@ -100,6 +109,7 @@ describe('WeightView', () => {
     const { onSave } = renderView(week, { unit: 'lb' })
     expect(screen.getByText('Trend 176.1 lb')).toBeInTheDocument()
 
+    await openSheet()
     await userEvent.type(screen.getByLabelText(text.weight('lb')), '180')
     await userEvent.click(screen.getByRole('button', { name: text.save }))
     expect(onSave).toHaveBeenCalledWith({ date: today, kg: 81.65 })
@@ -182,17 +192,19 @@ describe('WeightView', () => {
 
   it('saves a weigh-in for today, and says it replaces one already saved', async () => {
     const { onSave } = renderView(week)
-    expect(screen.getByText(text.replaces)).toBeInTheDocument()
+    await openSheet()
+    expect(screen.getByLabelText(text.weight('kg'))).toHaveAccessibleDescription(text.replaces)
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '78,6')
     await userEvent.click(screen.getByRole('button', { name: text.save }))
 
     expect(onSave).toHaveBeenCalledWith({ date: today, kg: 78.6 })
     expect(screen.getByRole('status')).toHaveTextContent(text.saved)
-    expect(screen.getByLabelText(text.weight('kg'))).toHaveValue('')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('refuses a weight out of range, naming the range in the unit shown', async () => {
     const { onSave } = renderView([], { unit: 'lb' })
+    await openSheet()
     await userEvent.type(screen.getByLabelText(text.weight('lb')), '20')
     await userEvent.click(screen.getByRole('button', { name: text.save }))
 
@@ -208,9 +220,12 @@ describe('WeightView', () => {
         throw new Error('storage')
       }),
     })
+    await openSheet()
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
     await userEvent.click(screen.getByRole('button', { name: text.save }))
     expect(screen.getByRole('alert')).toHaveTextContent(text.failed)
+    // It stays open with the weight, to try again.
+    expect(screen.getByLabelText(text.weight('kg'))).toHaveValue('80')
   })
 
   it('edits a listed weigh-in in place', async () => {
@@ -312,6 +327,7 @@ describe('WeightView', () => {
       'aria-expanded',
       'false',
     )
+    await openSheet()
     await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.day), '2026-10-01')
@@ -326,6 +342,7 @@ describe('WeightView', () => {
 
   it('weighs in for today until the day button opens the day field', async () => {
     const { onSave } = renderView([])
+    await openSheet()
     const dayButton = screen.getByRole('button', { name: text.dayButton(text.today) })
     expect(dayButton).toHaveTextContent(text.today)
     expect(dayButton).toHaveAttribute('aria-expanded', 'false')
@@ -347,6 +364,7 @@ describe('WeightView', () => {
 
   it('keeps the day field open while it holds an error', async () => {
     const { onSave } = renderView([])
+    await openSheet()
     await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
@@ -365,6 +383,7 @@ describe('WeightView', () => {
 
   it('closes the day field from the button even while it shows an error', async () => {
     renderView([])
+    await openSheet()
     await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     await userEvent.clear(screen.getByLabelText(text.day))
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
@@ -384,6 +403,7 @@ describe('WeightView', () => {
 
   it('moves the day to the new today at midnight, unless a day was picked', async () => {
     const { rerender } = render(view([]))
+    await openSheet()
     await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     const field = screen.getByLabelText(text.day)
     expect(field).toHaveValue(today)
@@ -393,6 +413,7 @@ describe('WeightView', () => {
 
   it('keeps a picked day across midnight', async () => {
     const { rerender } = render(view([]))
+    await openSheet()
     await userEvent.click(screen.getByRole('button', { name: text.dayButton(text.today) }))
     const field = screen.getByLabelText(text.day)
     await userEvent.clear(field)
@@ -404,19 +425,40 @@ describe('WeightView', () => {
   it('clears a typed weight when the unit changes', async () => {
     const onSave = vi.fn(async (w: WeighIn) => saved(w))
     const { rerender } = render(view([], {}, onSave))
+    await openSheet()
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
     rerender(view([], { unit: 'lb' }, onSave))
     expect(screen.getByLabelText(text.weight('lb'))).toHaveValue('')
   })
 
-  it('hides the replaces hint right after a save', async () => {
-    const onSave = vi.fn(async (w: WeighIn) => saved(w))
-    const { rerender } = render(view([], {}, onSave))
+  // Phase 34 (decision 0081): the card and the header's + both open the weigh-in sheet.
+  it('shows the today card only while today has no weigh-in', async () => {
+    const { rerender } = render(view(week.slice(0, 1)))
+    const card = screen.getByRole('heading', { name: text.todayCard.title })
+    expect(card.parentElement).toHaveTextContent(text.todayCard.detail)
+    const buttons = screen.getAllByRole('button', { name: text.add })
+    expect(buttons).toHaveLength(2)
+
+    await userEvent.click(buttons[1] ?? card)
+    expect(screen.getByRole('dialog', { name: text.add })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.dayButton(text.today) })).toBeInTheDocument()
+
+    rerender(view(week))
+    expect(screen.queryByRole('heading', { name: text.todayCard.title })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: text.add })).toHaveLength(1)
+  })
+
+  it('closes without saving from Close', async () => {
+    const { onSave } = renderView(week)
+    await openSheet()
     await userEvent.type(screen.getByLabelText(text.weight('kg')), '80')
-    await userEvent.click(screen.getByRole('button', { name: text.save }))
-    rerender(view([{ date: today, kg: 80 }], {}, onSave))
-    expect(screen.getByRole('status')).toHaveTextContent(text.saved)
-    expect(screen.queryByText(text.replaces)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: text.close }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Opened again, it starts empty.
+    await openSheet()
+    expect(screen.getByLabelText(text.weight('kg'))).toHaveValue('')
   })
 
   it('saves nothing when a pound weigh-in is saved unchanged', async () => {

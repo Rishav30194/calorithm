@@ -250,22 +250,29 @@ const run = async (browser, scheme) => {
     },
     false,
   )
+  // Phase 34: the weigh-in sheet, opened from the header's +.
+  const weighInSheet = async () => {
+    await open('#/weight')
+    await page.getByRole('banner').getByRole('button', { name: 'Weigh in' }).click()
+    await page.getByRole('dialog', { name: 'Weigh in' }).waitFor()
+  }
+  await shot('weight-sheet', weighInSheet, false)
   // A toast, after saving today's weigh-in again with its own value.
   await shot(
     'weight-saved-toast',
     async () => {
-      await open('#/weight')
+      await weighInSheet()
       await page.getByLabel('Weight (kg)').fill('77.5')
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await page.getByRole('main').getByRole('status').getByText('Saved.').waitFor()
     },
     false,
   )
-  // The weigh-in's day field, opened from the day button beside Save.
+  // The weigh-in's day field, opened from the sheet's day row.
   await shot(
     'weight-day',
     async () => {
-      await open('#/weight')
+      await weighInSheet()
       await page.getByRole('button', { name: /^Day: / }).click()
     },
     false,
@@ -322,6 +329,17 @@ const run = async (browser, scheme) => {
       await textAt200()
       await page.getByRole('button', { name: 'Quick add' }).click()
       await page.getByLabel('Fat (g)').scrollIntoViewIfNeeded()
+    },
+    false,
+  )
+  // Phase 34: the weigh-in sheet with its day field open, at large text.
+  await shot(
+    'weight-sheet-text-200',
+    async () => {
+      await open('#/weight')
+      await textAt200()
+      await page.getByRole('banner').getByRole('button', { name: 'Weigh in' }).click()
+      await page.getByRole('button', { name: /^Day: / }).click()
     },
     false,
   )

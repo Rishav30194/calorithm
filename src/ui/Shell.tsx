@@ -234,9 +234,11 @@ export const Shell = (props: Props) => {
   const tab: Tab = route.tab
   const { title, back, action } = headerFor(route)
   useScrollMemory(route)
-  // The log's day menu depends on the day's state, so the log screen fills this slot itself.
+  // The log's day menu depends on the day's state, and the weight screen's + opens its own
+  // sheet (decision 0081), so those screens fill this slot themselves.
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
-  const headerAction = route.screen === 'log' ? <div ref={setSlot} /> : action
+  const ownsAction = route.screen === 'log' || route.screen === 'weight'
+  const headerAction = ownsAction ? <div ref={setSlot} /> : action
   return (
     <div className="flex min-h-dvh flex-col">
       {/* The sync badge, when there's one, gets its own row, so it never squeezes the title. */}

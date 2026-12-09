@@ -1,6 +1,6 @@
 # 0054. Weight screen: a trend card, a one-row weigh-in, and weigh-ins by month
 
-- **Status:** Accepted
+- **Status:** Accepted; its one-row weigh-in became a sheet in 0081
 - **Date:** 2026-12-05
 - **Supersedes:** none
 

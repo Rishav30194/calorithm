@@ -112,3 +112,17 @@ export const openSettingsSection = async (page: Page, title: string) => {
     .click()
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 }
+
+// Phase 34 (decision 0081): a weigh-in goes through the sheet that the header's + opens. Opens
+// it on the weight screen, picks the day, saves, and waits for the sheet to close and the
+// toast to show. The sync badge in the header is a status too, hence main's.
+export const weighInThroughSheet = async (page: Page, day: string, weight: string) => {
+  await page.getByRole('banner').getByRole('button', { name: 'Weigh in' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Weigh in' })
+  await sheet.getByRole('button', { name: /^Day: / }).click()
+  await sheet.getByLabel('Day', { exact: true }).fill(day)
+  await sheet.getByLabel(/^Weight \((kg|lb)\)$/).fill(weight)
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
+}

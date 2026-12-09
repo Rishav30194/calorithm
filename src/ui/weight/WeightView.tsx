@@ -7,9 +7,12 @@ import { trend, trendChange, type WeighIn } from '@/domain/trend'
 import { fromKg, type WeightUnit } from '@/domain/weight'
 import { rangeStart, rangeStats, type WeightRange, weightRanges } from '@/domain/weightRange'
 import { strings } from '@/strings'
-import { Card } from '../kit/Card'
+import { Button } from '../kit/Button'
+import { Card, CardHeader } from '../kit/Card'
 import { EmptyState } from '../kit/EmptyState'
-import { ChevronRightIcon } from '../kit/icons'
+import { IconButton } from '../kit/IconButton'
+import { ChevronRightIcon, PlusIcon } from '../kit/icons'
+import { HeaderAction } from '../kit/ScreenHeader'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { Stat } from '../kit/Stat'
 import { formatDay } from './days'
@@ -166,6 +169,8 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
   const text = strings.weight
   const historyId = useId()
   const [editing, setEditing] = useState<WeighIn | null>(null)
+  // The weigh-in sheet, with the button that opened it, which gets focus back; null when shut.
+  const [weighingFrom, setWeighingFrom] = useState<{ opener: HTMLElement } | null>(null)
   const [range, setRange] = useState<WeightRange>(DEFAULT_RANGE)
   // Months opened or closed by hand; any other month is open only if it's the latest.
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map())
@@ -194,6 +199,36 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
 
   return (
     <div className="flex flex-col gap-6">
+      <HeaderAction>
+        <IconButton
+          look="plain"
+          label={text.add}
+          onClick={(event) => setWeighingFrom({ opener: event.currentTarget })}
+        >
+          <PlusIcon />
+        </IconButton>
+      </HeaderAction>
+
+      {/* Phase 34: the day's weigh-in starts from the first screen (decision 0081). */}
+      {!savedDays.has(today) && (
+        <Card>
+          <CardHeader
+            title={text.todayCard.title}
+            level={2}
+            detail={text.todayCard.detail}
+            actions={
+              <Button
+                variant="primary"
+                compact
+                onClick={(event) => setWeighingFrom({ opener: event.currentTarget })}
+              >
+                {text.add}
+              </Button>
+            }
+          />
+        </Card>
+      )}
+
       <Card className="flex flex-col gap-4">
         {latest ? (
           <Stat
@@ -231,8 +266,6 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
         )}
       </Card>
 
-      <WeighInForm today={today} unit={unit} locale={locale} savedDays={savedDays} onSave={save} />
-
       {months.length > 0 && (
         <section aria-labelledby={historyId} className="flex flex-col gap-2">
           <h2 id={historyId} className="text-heading font-semibold">
@@ -252,6 +285,18 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
             ))}
           </ul>
         </section>
+      )}
+
+      {weighingFrom && (
+        <WeighInForm
+          today={today}
+          unit={unit}
+          locale={locale}
+          savedDays={savedDays}
+          onSave={save}
+          onClose={() => setWeighingFrom(null)}
+          opener={weighingFrom.opener}
+        />
       )}
 
       {editing && (
