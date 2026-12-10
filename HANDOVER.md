@@ -19,10 +19,13 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   another: the **Plan** tab with its `#/plan` address and badge (0.80.0, decision 0083), the
   Plan overview cards (0.81.0), the guided check-in sheet (0.82.0, decision 0084), Progress's
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
-  0085). **PR 1 is deployed and passed the user's iPhone check** (0.80.0, #185, 2026-12-09).
-  **PR 2 is deployed** (0.81.0, #187; notes in `docs/phases.md`), waiting for the user's
-  iPhone check: Plan's cards in each state, in both themes and at large text. Then PR 3 (the guided
-  check-in sheet, decision 0084), whose written scope needs no new approval.
+  0085). PRs 1 and 2 are deployed and passed the user's iPhone check (0.80.0 and 0.81.0,
+  #185 and #187, 2026-12-09). **PR 3 is built on `feature/guided-checkin`** (0.82.0, decision
+  0084; notes in `docs/phases.md`), waiting for the user's approval to push and open the PR,
+  then the deploy and the user's iPhone check: **Start check-in**, the steps with **Back**,
+  **Next**, and **Save**, VoiceOver reading each step's heading and "Step 2 of 4", and the badge
+  gone after the save. Then PR 4 (Progress's "Last 30 days" as one card), whose written scope
+  needs no new approval.
 - Warnings from PR 1: the badge stays hidden until this device has pulled check-ins once
   (`sync_state.lastPullAt`), so Plan can say "due" while the tab doesn't on a new device that
   hasn't synced. `bg-accent` is allowed only in `src/ui/kit/` (`theme.node.test.ts`), so the dot
@@ -63,7 +66,7 @@ it; and after tapping a week strip day, a browser test waits for the new day's f
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.81.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.82.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.

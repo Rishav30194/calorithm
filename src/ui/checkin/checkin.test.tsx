@@ -64,6 +64,20 @@ const due = (
   unit: 'kg',
   outcome: { kind: 'ready', checkin },
   goalStart,
+  latestGoalStart: null,
+})
+
+// A saved check-in, shown as Plan's cards until the next is due.
+const shown = (
+  checkin: CheckinFields,
+  goalStart: CheckinState['goalStart'] = null,
+): CheckinState => ({
+  latest: checkin,
+  due: false,
+  unit: 'kg',
+  outcome: null,
+  goalStart,
+  latestGoalStart: goalStart,
 })
 
 const setup = (state: CheckinState) => {
@@ -73,8 +87,8 @@ const setup = (state: CheckinState) => {
 }
 
 describe('CheckinView', () => {
-  it('shows the estimate, how it changed and was made, and the targets, then saves', async () => {
-    const { onSave, user } = setup(due(updated))
+  it('shows the estimate, how it changed and was made, and the targets', () => {
+    setup(shown(updated))
     expect(screen.getByText(text.perDay('2,400 kcal'))).toBeInTheDocument()
     expect(screen.getByText(text.down('100 kcal', '2,500 kcal'))).toBeInTheDocument()
     expect(
@@ -82,14 +96,10 @@ describe('CheckinView', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('1,850 kcal')).toBeInTheDocument()
     expect(screen.getByText('147.6 g')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: text.save }))
-    expect(onSave).toHaveBeenCalledWith(updated)
-    expect(await screen.findByRole('status')).toHaveTextContent(text.saved)
   })
 
   it('puts the targets in their own card and how the estimate was made behind a disclosure', () => {
-    setup(due(updated))
+    setup(shown(updated))
     const targets = screen.getByRole('region', { name: text.targets })
     expect(targets).toHaveTextContent('1,850 kcal')
     expect(targets).toHaveTextContent('147.6 g')
@@ -102,7 +112,7 @@ describe('CheckinView', () => {
 
   it('says a first estimate came from the formula', () => {
     setup(
-      due({
+      shown({
         ...updated,
         method: 'formula',
         previousMaintenanceKcal: null,
@@ -118,7 +128,7 @@ describe('CheckinView', () => {
 
   it('names each safety limit applied', () => {
     setup(
-      due({
+      shown({
         ...updated,
         kcalTarget: 1200,
         floorApplied: true,
@@ -135,7 +145,7 @@ describe('CheckinView', () => {
   // Phase 5 criterion: a week with fewer than 4 complete days leaves targets unchanged and
   // says why.
   it('says why a skipped week leaves the targets unchanged', () => {
-    setup(due(skipped))
+    setup(shown(skipped))
     expect(screen.getByText(text.skipped('2'))).toBeInTheDocument()
     expect(screen.queryByText(text.estimate)).toBeNull()
     expect(screen.getByText('1,850 kcal')).toBeInTheDocument()
@@ -143,7 +153,7 @@ describe('CheckinView', () => {
 
   it('rounds a capped rate in pounds down, so it never reads above the cap', () => {
     setup({
-      ...due({
+      ...shown({
         ...updated,
         goalRateRequestedKgPerWeek: -1,
         goalRateAppliedKgPerWeek: -0.82,
@@ -155,26 +165,6 @@ describe('CheckinView', () => {
     expect(screen.getByText(text.rateCapped('1.8 lb'))).toBeInTheDocument()
   })
 
-  // The saved message is a toast now, which goes by itself (src/ui/kit/kit.test.tsx); a failed
-  // save's message stays until the next check-in becomes due.
-  it('clears a failed save’s message when a new check-in becomes due', async () => {
-    const onSave = vi.fn(async () => {
-      throw new Error('offline')
-    })
-    const { rerender } = render(<CheckinView state={due(updated)} locale="en-GB" onSave={onSave} />)
-    await userEvent.setup().click(screen.getByRole('button', { name: text.save }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.failed)
-
-    rerender(
-      <CheckinView
-        state={due({ ...updated, date: '2026-11-28' })}
-        locale="en-GB"
-        onSave={onSave}
-      />,
-    )
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
-
   it('points to what a blocked check-in needs', () => {
     setup({
       latest: null,
@@ -182,13 +172,21 @@ describe('CheckinView', () => {
       unit: 'kg',
       outcome: { kind: 'blocked', reason: 'no_weigh_ins' },
       goalStart: null,
+      latestGoalStart: null,
     })
     expect(screen.getByText(text.noWeighIns)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: text.goToWeight })).toHaveAttribute('href', '#/weight')
   })
 
   it('shows the last check-in and when the next is due, with nothing to save', () => {
-    setup({ latest: updated, due: false, unit: 'kg', outcome: null, goalStart: null })
+    setup({
+      latest: updated,
+      due: false,
+      unit: 'kg',
+      outcome: null,
+      goalStart: null,
+      latestGoalStart: null,
+    })
     expect(screen.getByText(text.last('21 November 2026'), { exact: false })).toBeInTheDocument()
     expect(screen.getByText(text.next('28 November 2026'), { exact: false })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.save })).toBeNull()
@@ -200,7 +198,7 @@ describe('CheckinView with higher-calorie days', () => {
   it('lists the week’s targets by day', () => {
     render(
       <CheckinView
-        state={due(updated)}
+        state={shown(updated)}
         locale="en-GB"
         onSave={vi.fn()}
         calorieDays={{ days: 96, extraKcal: 400 }}
@@ -215,7 +213,7 @@ describe('CheckinView with higher-calorie days', () => {
   it('says when the floor trims the extra', () => {
     render(
       <CheckinView
-        state={due({ ...updated, kcalTarget: 1300 })}
+        state={shown({ ...updated, kcalTarget: 1300 })}
         locale="en-GB"
         onSave={vi.fn()}
         calorieDays={{ days: 96, extraKcal: 400 }}
@@ -227,7 +225,7 @@ describe('CheckinView with higher-calorie days', () => {
   it('says every day is the same when the target sits on the floor', () => {
     render(
       <CheckinView
-        state={due({ ...updated, kcalTarget: 1200, floorApplied: true })}
+        state={shown({ ...updated, kcalTarget: 1200, floorApplied: true })}
         locale="en-GB"
         onSave={vi.fn()}
         calorieDays={{ days: 96, extraKcal: 400 }}
@@ -241,7 +239,7 @@ describe('CheckinView with higher-calorie days', () => {
   it('shows no week with no days chosen', () => {
     render(
       <CheckinView
-        state={due(updated)}
+        state={shown(updated)}
         locale="en-GB"
         onSave={vi.fn()}
         calorieDays={{ days: 0, extraKcal: 0 }}
@@ -256,13 +254,13 @@ describe('CheckinView goal', () => {
   const goalText = () => screen.getByRole('region', { name: text.goal })
 
   it('shows nothing without a target weight', () => {
-    setup(due(updated))
+    setup(shown(updated))
     expect(screen.queryByRole('region', { name: text.goal })).not.toBeInTheDocument()
   })
 
   // Hand-computed: 7 kg at 0.5 kg a week is 98 days from 21 November 2026, 27 February 2027.
   it('shows the goal, the rate, and the projected date', () => {
-    setup(due({ ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }))
+    setup(shown({ ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }))
     expect(goalText()).toHaveTextContent(text.towardGoal('75 kg', '0.5 kg'))
     expect(goalText()).toHaveTextContent(text.projected('27 February 2027'))
   })
@@ -270,7 +268,7 @@ describe('CheckinView goal', () => {
   // Phase 28 (decision 0055): hand-computed, 82 kg is 2 of the 9 kg from 84 to 75 kg, 22.2%.
   it('draws the line from where the goal began, with the trend marked, and says so', () => {
     setup(
-      due(
+      shown(
         { ...updated, goalMode: 'toward_goal', targetWeightKg: 75 },
         { date: '2026-10-31', trendWeightKg: 84 },
       ),
@@ -284,7 +282,7 @@ describe('CheckinView goal', () => {
   })
 
   it('draws no line toward a goal without a start', () => {
-    setup(due({ ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }))
+    setup(shown({ ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }))
     expect(screen.queryByText(text.lineStart('82 kg'))).toBeNull()
     expect(goalText()).not.toHaveTextContent('Started from')
   })
@@ -299,7 +297,7 @@ describe('CheckinView goal', () => {
       goalRateAppliedKgPerWeek: -0.2,
     }
     const { unmount } = render(
-      <CheckinView state={due(returning)} locale="en-GB" onSave={vi.fn()} />,
+      <CheckinView state={shown(returning)} locale="en-GB" onSave={vi.fn()} />,
     )
     expect(goalText()).toHaveTextContent(text.returningDown('82 kg', '81.2 kg', '0.2 kg'))
     unmount()
@@ -311,7 +309,7 @@ describe('CheckinView goal', () => {
       goalRateRequestedKgPerWeek: 0,
       goalRateAppliedKgPerWeek: 0,
     }
-    setup(due(inside))
+    setup(shown(inside))
     // Hand-computed: the band around 81 kg is 79.78 to 82.22 kg, shown with one decimal.
     expect(goalText()).toHaveTextContent(text.maintaining('82 kg', '79.8 kg', '82.2 kg'))
     expect(goalText()).not.toHaveTextContent('Projected')
@@ -324,7 +322,7 @@ describe('CheckinView goal', () => {
 
   it('says when the goal is reached', () => {
     setup(
-      due({
+      shown({
         ...updated,
         goalMode: 'goal_reached',
         targetWeightKg: 82.5,
@@ -343,7 +341,7 @@ describe('CheckinView goal under the floor or in a skipped week', () => {
   // from 21 November 2026, 22 May 2027.
   it('projects at the rate the floor leaves', () => {
     setup(
-      due({
+      shown({
         ...updated,
         goalMode: 'toward_goal',
         targetWeightKg: 75,
@@ -358,7 +356,7 @@ describe('CheckinView goal under the floor or in a skipped week', () => {
   })
 
   it('shows no goal section in a skipped week', () => {
-    setup(due({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }))
+    setup(shown({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }))
     expect(screen.queryByRole('region', { name: text.goal })).not.toBeInTheDocument()
   })
 })
@@ -372,6 +370,7 @@ describe('Plan overview', () => {
     unit: 'kg',
     outcome: { kind: 'blocked', reason },
     goalStart: null,
+    latestGoalStart: null,
   })
   const goal: CheckinFields = { ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }
   const start = { date: '2026-10-03', trendWeightKg: 86 }
@@ -385,12 +384,26 @@ describe('Plan overview', () => {
     })
 
   it('has no heading of its own above the cards', () => {
-    setup({ latest: updated, due: false, unit: 'kg', outcome: null, goalStart: null })
+    setup({
+      latest: updated,
+      due: false,
+      unit: 'kg',
+      outcome: null,
+      goalStart: null,
+      latestGoalStart: null,
+    })
     expect(screen.queryByRole('heading', { name: 'Weekly check-in' })).toBeNull()
   })
 
   it('shows the dates, then the targets, estimate, and goal as cards when not due', () => {
-    setup({ latest: goal, due: false, unit: 'kg', outcome: null, goalStart: start })
+    setup({
+      latest: goal,
+      due: false,
+      unit: 'kg',
+      outcome: null,
+      goalStart: start,
+      latestGoalStart: start,
+    })
     expect(cards()).toEqual([text.targets, text.estimate, text.goal])
     const estimate = screen.getByRole('region', { name: text.estimate })
     expect(estimate).toHaveTextContent(text.perDay('2,400 kcal'))
@@ -406,12 +419,34 @@ describe('Plan overview', () => {
     expect(screen.queryByRole('button', { name: text.save })).toBeNull()
   })
 
-  it('puts a ready card first while due, then the check-in’s cards and Save', () => {
-    setup(due(goal, start))
+  // Phase 35, PR 3: the ready card starts the guided check-in, and the latest check-in's cards
+  // hold until it's saved.
+  it('puts a ready card with Start first while due, then the latest check-in’s cards', () => {
+    setup({
+      latest: goal,
+      due: true,
+      unit: 'kg',
+      outcome: { kind: 'ready', checkin: { ...updated, date: '2026-11-28', kcalTarget: 1700 } },
+      goalStart: null,
+      latestGoalStart: start,
+    })
     expect(cards()).toEqual([text.readyTitle, text.targets, text.estimate, text.goal])
-    expect(screen.getByRole('region', { name: text.readyTitle })).toHaveTextContent(text.readyBody)
-    expect(screen.queryByText(/^Last check-in/)).toBeNull()
-    expect(screen.getByRole('button', { name: text.save })).toBeInTheDocument()
+    const ready = screen.getByRole('region', { name: text.readyTitle })
+    expect(ready).toHaveTextContent(text.readyBody)
+    expect(within(ready).getByRole('button', { name: text.guided.start })).toBeInTheDocument()
+    // The latest's targets and date, with no next date while one is due.
+    expect(screen.getByRole('region', { name: text.targets })).toHaveTextContent('1,850 kcal')
+    expect(screen.getByText(text.last('21 November 2026'))).toBeInTheDocument()
+    expect(screen.queryByText(/^Next check-in/)).toBeNull()
+    expect(screen.getByRole('region', { name: text.goal })).toHaveTextContent(
+      text.started('86 kg', '3 October 2026'),
+    )
+    expect(screen.queryByRole('button', { name: text.save })).toBeNull()
+  })
+
+  it('shows only the ready card before the first check-in', () => {
+    setup(due(updated))
+    expect(cards()).toEqual([text.readyTitle])
   })
 
   it.each([
@@ -430,8 +465,8 @@ describe('Plan overview', () => {
   )
 
   it('says why a skipped week keeps its targets, with no estimate or goal card', () => {
-    setup(due({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }, start))
-    expect(cards()).toEqual([text.readyTitle, text.targets])
+    setup(shown({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }, start))
+    expect(cards()).toEqual([text.targets])
     const note = screen.getByText(text.skipped('2'))
     expect(note).toHaveClass('bg-surface')
     const targets = screen.getByRole('region', { name: text.targets })
@@ -441,7 +476,7 @@ describe('Plan overview', () => {
   it('shows the targets by day as a card of their own', () => {
     render(
       <CheckinView
-        state={{ latest: updated, due: false, unit: 'kg', outcome: null, goalStart: null }}
+        state={shown(updated)}
         locale="en-GB"
         onSave={vi.fn(async () => {})}
         calorieDays={{ days: 0b0100000, extraKcal: 200 }}

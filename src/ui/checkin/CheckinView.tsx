@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { CheckinState } from '@/data/checkins'
 import type { CalorieDays } from '@/domain/calorieDays'
@@ -12,6 +12,7 @@ import { Card, CardHeader } from '../kit/Card'
 import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { CheckinSummary } from './CheckinSummary'
+import { GuidedCheckin } from './GuidedCheckin'
 
 type Props = {
   state: CheckinState
@@ -20,29 +21,31 @@ type Props = {
   calorieDays?: CalorieDays
 }
 
+// The check-in the sheet shows, kept as it was when it opened, and the button that opened it.
+type Guided = { checkin: CheckinFields; goalStart: CheckinState['goalStart']; opener: HTMLElement }
+
 export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
   const text = strings.checkin
-  const [status, setStatus] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
   const toast = useToast()
-  const { latest, outcome, unit, goalStart } = state
-  // A new check-in becoming due, such as on the next day, clears the last save's message.
+  const { latest, outcome, unit, latestGoalStart } = state
+  const [guided, setGuided] = useState<Guided | null>(null)
+  // The sheet keeps the check-in it opened with, but closes once that check-in isn't the one
+  // due, as when another device saved it, so a save never writes over a newer one.
   const dueDate = outcome?.kind === 'ready' ? outcome.checkin.date : null
+  if (guided !== null && guided.checkin.date !== dueDate) setGuided(null)
+  // After a save the Start button goes, so focus moves to the new last check-in's date once the
+  // sheet is shut and the screen shows it.
+  const dates = useRef<HTMLDivElement>(null)
+  // State, not a ref: the saved row can end the due state before the save resolves, and the
+  // flag's own render then still runs the effect.
+  const [focusDates, setFocusDates] = useState(false)
   useEffect(() => {
-    if (dueDate !== null) setStatus('idle')
-  }, [dueDate])
+    if (!focusDates || guided !== null || state.due) return
+    setFocusDates(false)
+    dates.current?.focus()
+  })
 
-  const save = async (checkin: CheckinFields) => {
-    setStatus('busy')
-    try {
-      await onSave(checkin)
-      setStatus('saved')
-      toast.show(text.saved)
-    } catch {
-      setStatus('failed')
-    }
-  }
-
-  const body = () => {
+  const ready = () => {
     if (outcome?.kind === 'blocked') {
       const noWeighIns = outcome.reason === 'no_weigh_ins'
       return (
@@ -63,56 +66,62 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
       )
     }
     if (outcome?.kind === 'ready') {
+      const { checkin } = outcome
       return (
-        <>
-          <Card as="section" label={text.readyTitle} className="flex flex-col gap-1">
-            <CardHeader title={text.readyTitle} level={2} />
-            <p>{text.readyBody}</p>
-          </Card>
-          <CheckinSummary
-            checkin={outcome.checkin}
-            unit={unit}
-            locale={locale}
-            goalStart={goalStart}
-            {...(calorieDays && { calorieDays })}
-          />
+        <Card as="section" label={text.readyTitle} className="flex flex-col gap-3">
+          <CardHeader title={text.readyTitle} level={2} />
+          <p>{text.readyBody}</p>
           <Button
-            onClick={() => void save(outcome.checkin)}
-            disabled={status === 'busy'}
             variant="primary"
+            className="self-start"
+            onClick={(event) =>
+              setGuided({ checkin, goalStart: state.goalStart, opener: event.currentTarget })
+            }
           >
-            {status === 'busy' ? text.saving : text.save}
+            {text.guided.start}
           </Button>
-        </>
+        </Card>
       )
     }
-    // Not due, so there's a check-in in the last 7 days.
-    if (latest === null) return null
-    return (
-      <>
-        <div className="text-muted">
-          <p>{text.last(longDate(latest.date, locale))}</p>
-          <p>{text.next(longDate(addDays(latest.date, 7), locale))}</p>
-        </div>
-        <CheckinSummary
-          checkin={latest}
-          unit={unit}
-          locale={locale}
-          goalStart={goalStart}
-          {...(calorieDays && { calorieDays })}
-        />
-      </>
-    )
+    return null
   }
 
-  // The header's Plan is the screen's one title (phase 35); each part below is a card.
+  // The header's Plan is the screen's one title (phase 35); a due check-in's card comes first,
+  // then the latest check-in's dates and cards, which hold until the new one is saved.
   return (
     <div className="flex flex-col gap-4">
-      {body()}
-      {status === 'failed' && (
-        <p role="alert" className="text-danger">
-          {text.failed}
-        </p>
+      {ready()}
+      {latest !== null && (
+        <>
+          <div ref={dates} tabIndex={-1} className="text-muted">
+            <p>{text.last(longDate(latest.date, locale))}</p>
+            {!state.due && <p>{text.next(longDate(addDays(latest.date, 7), locale))}</p>}
+          </div>
+          <CheckinSummary
+            checkin={latest}
+            unit={unit}
+            locale={locale}
+            goalStart={latestGoalStart}
+            {...(calorieDays && { calorieDays })}
+          />
+        </>
+      )}
+      {guided && (
+        <GuidedCheckin
+          checkin={guided.checkin}
+          unit={unit}
+          locale={locale}
+          goalStart={guided.goalStart}
+          calorieDays={calorieDays}
+          opener={guided.opener}
+          onSave={onSave}
+          onClose={() => setGuided(null)}
+          onSaved={() => {
+            setFocusDates(true)
+            setGuided(null)
+            toast.show(text.saved)
+          }}
+        />
       )}
     </div>
   )

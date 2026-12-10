@@ -270,6 +270,8 @@ export type CheckinState = {
   outcome: CheckinOutcome | null
   // Where the shown check-in's goal weight began: the ready one's, or else the latest's.
   goalStart: GoalStart | null
+  // Where the latest check-in's goal weight began, for Plan's cards while one is due (phase 35).
+  latestGoalStart: GoalStart | null
 }
 
 export const checkinState = async (
@@ -282,7 +284,8 @@ export const checkinState = async (
   const unit = profile?.units === 'imperial' ? 'lb' : 'kg'
   const due = isCheckinDue(latest?.date ?? null, today)
   const startOf = (shown: CheckinFields | null) => (shown ? goalStart(shown, checkins) : null)
-  if (!due) return { latest, due, unit, outcome: null, goalStart: startOf(latest) }
+  const latestGoalStart = startOf(latest)
+  if (!due) return { latest, due, unit, outcome: null, goalStart: latestGoalStart, latestGoalStart }
 
   const settings = profileSettings(profile)
   const outcome = runCheckin({
@@ -308,7 +311,8 @@ export const checkinState = async (
     due,
     unit,
     outcome,
-    goalStart: startOf(outcome.kind === 'ready' ? outcome.checkin : latest),
+    goalStart: outcome.kind === 'ready' ? startOf(outcome.checkin) : latestGoalStart,
+    latestGoalStart,
   }
 }
 

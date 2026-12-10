@@ -199,6 +199,17 @@ for (const size of sizes) {
     await sheet.getByRole('button', { name: /^Day / }).click()
     await expect(sheet.getByLabel('Day', { exact: true })).toBeVisible()
     await check('weigh-in sheet')
+    // Phase 35: each step of the guided check-in (decision 0084). The layout user's only
+    // check-in is from 2000, so one is always due; nothing is saved.
+    await page.goto('./#/plan')
+    await setRoot(page, size)
+    await page.getByRole('button', { name: 'Start check-in' }).click()
+    const checkin = page.getByRole('dialog', { name: 'Weekly check-in' })
+    for (let step = 1; step <= 4; step++) {
+      await expect(checkin.getByText(`Step ${step} of 4`)).toBeAttached()
+      await check(`check-in step ${step}`)
+      if (step < 4) await checkin.getByRole('button', { name: 'Next' }).click()
+    }
     expect(found).toEqual([])
   })
 }
