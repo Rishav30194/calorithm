@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.80.0** (tag `v0.80.0`, #185). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.81.0** (tag `v0.81.0`, #187). Phases 1 to
 11 and 13 to 34 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -20,9 +20,8 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   Plan overview cards (0.81.0), the guided check-in sheet (0.82.0, decision 0084), Progress's
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
   0085). **PR 1 is deployed and passed the user's iPhone check** (0.80.0, #185, 2026-12-09).
-  **PR 2 is built on `feature/plan-overview`** (0.81.0; notes in `docs/phases.md`), waiting
-  for the user's approval to push and open the PR, then the deploy and the user's iPhone
-  check: Plan's cards in each state, in both themes and at large text. Then PR 3 (the guided
+  **PR 2 is deployed** (0.81.0, #187; notes in `docs/phases.md`), waiting for the user's
+  iPhone check: Plan's cards in each state, in both themes and at large text. Then PR 3 (the guided
   check-in sheet, decision 0084), whose written scope needs no new approval.
 - Warnings from PR 1: the badge stays hidden until this device has pulled check-ins once
   (`sync_state.lastPullAt`), so Plan can say "due" while the tab doesn't on a new device that
