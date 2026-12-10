@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { checkinUser, expectNoAxeViolations, signInAs, weighInThroughSheet } from './helpers'
 
@@ -97,6 +97,29 @@ const markComplete = async (page: Page, day: string) => {
 const planTab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })
 
+// Phase 35 (decision 0084): walks the guided check-in from Start to Save, checking each step's
+// place and focus, and running axe on it after `onStep`'s own checks. Returns the kcal target
+// its save step shows.
+const saveThroughSheet = async (
+  page: Page,
+  steps: number,
+  onStep?: (step: number, sheet: Locator) => Promise<void>,
+) => {
+  await page.getByRole('button', { name: 'Start check-in' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Weekly check-in' })
+  for (let step = 1; step <= steps; step++) {
+    await expect(sheet.getByText(`Step ${step} of ${steps}`)).toBeAttached()
+    await expect(sheet.getByRole('heading', { level: 3 })).toBeFocused()
+    await onStep?.(step, sheet)
+    await expectNoAxeViolations(page)
+    if (step < steps) await sheet.getByRole('button', { name: 'Next' }).click()
+  }
+  const kcal = (await sheet.getByRole('definition').first().textContent()) ?? ''
+  await sheet.getByRole('button', { name: 'Save check-in' }).click()
+  await expect(sheet).toHaveCount(0)
+  return kcal
+}
+
 const targetsShown = (page: Page) =>
   page.getByRole('region', { name: 'Daily targets' }).getByRole('definition').first()
 
@@ -119,12 +142,14 @@ test.describe('the weekly check-in', () => {
     await expect(planTab(page, 'Plan, check-in due')).toBeVisible()
     await expect(page.locator('[data-badge="due"]')).toBeVisible()
     await expectNoAxeViolations(page)
-    const kcal = (await targetsShown(page).textContent()) ?? ''
-    await page.getByRole('button', { name: 'Save check-in' }).click()
+    const kcal = await saveThroughSheet(page, 4)
     await expect(page.getByRole('main').getByRole('status')).toHaveText(
       'Saved. Your targets are updated.',
     )
     await expect(page.getByText(/^Next check-in/)).toBeVisible()
+    // Start went with the save, so focus moves to the new last check-in.
+    await expect(page.getByText(/^Last check-in/).locator('..')).toBeFocused()
+    await expect(targetsShown(page)).toHaveText(kcal)
     await expect(planTab(page, 'Plan')).toBeVisible()
     await expect(page.locator('[data-badge]')).toHaveCount(0)
 
@@ -153,14 +178,15 @@ test.describe('the weekly check-in', () => {
     await weighIn(page, today)
 
     await page.goto('./#/plan')
-    await expect(
-      page.getByText(
-        'Skipped this week: only 0 of the last 7 days are marked complete, and the check-in needs at least 4. Your targets stay the same.',
-      ),
-    ).toBeVisible()
-    await expectNoAxeViolations(page)
-    const kcal = (await targetsShown(page).textContent()) ?? ''
-    await page.getByRole('button', { name: 'Save check-in' }).click()
+    const before = (await targetsShown(page).textContent()) ?? ''
+    const kcal = await saveThroughSheet(page, 2, async (step, sheet) => {
+      if (step === 1) {
+        await expect(sheet).toContainText(
+          'Skipped this week: only 0 of the last 7 days are marked complete, and the check-in needs at least 4. Your targets stay the same.',
+        )
+      }
+    })
+    expect(kcal).toBe(before)
     await expect(page.getByText(/^Next check-in/)).toBeVisible()
     await expect(targetsShown(page)).toHaveText(kcal)
     await waitForSync(page)
@@ -180,11 +206,13 @@ test.describe('the weekly check-in', () => {
     await expect(page.getByRole('main').getByRole('status').first()).toHaveText('Saved.')
 
     await page.goto('./#/plan')
-    const goal = page.getByRole('region', { name: 'Goal' })
-    await expect(goal).toContainText('is between 78.8 kg and 81.2 kg')
-    await expectNoAxeViolations(page)
-    await page.getByRole('button', { name: 'Save check-in' }).click()
+    await saveThroughSheet(page, 4, async (step, sheet) => {
+      if (step === 3) await expect(sheet).toContainText('is between 78.8 kg and 81.2 kg')
+    })
     await expect(page.getByText(/^Next check-in/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Goal' })).toContainText(
+      'is between 78.8 kg and 81.2 kg',
+    )
     await waitForSync(page)
   })
 })

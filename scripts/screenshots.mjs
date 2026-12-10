@@ -131,11 +131,20 @@ const run = async (browser, scheme) => {
 
   // The history is new each run, so today's check-in is due; saving it sets the targets.
   // Before that, the due check-in's badge on the Plan tab (decision 0083).
+  // Then each step of the guided check-in (decision 0084), saved from its last.
   await shot('plan-due-first-screen', () => open('#/plan'), false)
   await open('#/plan')
-  const save = page.getByRole('button', { name: 'Save check-in' })
-  if (await save.isVisible()) {
-    await save.click()
+  const start = page.getByRole('button', { name: 'Start check-in' })
+  if (await start.isVisible()) {
+    await start.click()
+    const sheet = page.getByRole('dialog', { name: 'Weekly check-in' })
+    await sheet.evaluate((dialog) => Promise.all(dialog.getAnimations().map((a) => a.finished)))
+    const steps = (await sheet.getByText(/^Step 1 of 2$/).count()) > 0 ? 2 : 4
+    for (let step = 1; step <= steps; step++) {
+      await shot(`plan-checkin-step-${step}`, async () => {}, false)
+      if (step < steps) await sheet.getByRole('button', { name: 'Next' }).click()
+    }
+    await sheet.getByRole('button', { name: 'Save check-in' }).click()
     await page.getByText('Saved. Your targets are updated.').waitFor()
   }
 

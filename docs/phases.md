@@ -2993,8 +2993,9 @@ still wrap more and move the chart during a drag.
 ## Phase 35 — Plan, the guided check-in, and Progress
 
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083, #185) is
-deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is deployed,
-waiting for the user's iPhone check.
+deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is deployed
+and passed the user's iPhone check (2026-12-09). PR 3 (0.82.0, decision 0084) is built,
+waiting for the user's approval to push.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3093,6 +3094,34 @@ and with higher-calorie days), and no "Weekly check-in" heading. The browser tes
 waited for that heading wait for Plan's first card (`/^(Daily targets|Your check-in is)/`,
 with `.first()`, since a due check-in has both; from `/code-review`, the contrast test lacked
 it). The gallery's Plan shots change; no other screen does.
+
+**PR 3 notes:** `GuidedCheckin` renders the kit `Sheet` ("Weekly check-in") with the check-in
+copied when **Start check-in** was tapped (`stepsFor`: four steps, or `week` and `save` for a
+skipped week). What Plan's cards and the steps both show moved from `CheckinSummary` into
+`parts.tsx` (`TargetNumbers`, `ChangeLabel`, `howEstimated`, `GoalProgress`, `WeekByDay`, and
+`weightChange`, one rule for a change that rounds to zero). Each step is a `section` named by
+its `h3`, which takes focus on opening and on each change of step, in `GuidedCheckin`'s own
+effect so it runs after the sheet's `showModal`. The footer has the dots (`aria-hidden`) with
+a visually hidden "Step 2 of 4", and **Next**, or **Save check-in** on the last step; `SheetBack`
+puts **Back** in the header from step 2. While due, Plan shows the ready card with **Start**,
+then the latest check-in's date (no next date) and cards; `CheckinState` gains
+`latestGoalStart` so those cards keep their own goal start while a check-in with a changed goal
+is ready. After a save, focus goes to the "Last check-in" line, through a state flag so it runs
+even when the saved row ends the due state before the save resolves. From `/code-review`:
+**Next** and **Save** are keyed, since a quick second tap on **Next** landed on the reused
+button and saved; the sheet closes once its check-in isn't the due one, as when another device
+saved it, so a save can't write over a newer row; and leaving the save step clears a failed
+save's alert. Left as is: **Close** looks active while a save runs and waits for it, as the
+weigh-in sheet does. Tests: the second criterion with `runCheckin` on synthetic data, each
+step's numbers formatted from its output, and the save step's targets equal to Plan's targets
+card for the same check-in; Back, a skipped week's two steps, a failed save, Close, a changed
+outcome while open, the double tap, the sheet closing when no longer due, the alert cleared,
+and focus after a save in both orders; `latestGoalStart` in `checkinState`. Browser tests walk
+the sheet in all three check-in flows with focus and axe on each step (`saveThroughSheet`), and
+the large-text sweep checks each step for the layout user, whose check-in is always due. The
+gallery saves through the sheet and gains `plan-checkin-step-1` to `-4`. Seen in the gallery,
+not changed: an adaptive first check-in is labelled "First estimate" while its text says it
+came from intake, on Plan's card too.
 
 ## Phase 36 — Settings
 

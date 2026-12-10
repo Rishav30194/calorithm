@@ -545,8 +545,35 @@ export const strings = {
   checkin: {
     // Phase 35: the card at the top of Plan while a check-in is due.
     readyTitle: 'Your check-in is ready',
-    readyBody: 'Look over this week’s numbers, then save them to update your targets.',
+    readyBody: 'Go through this week’s numbers, then save them to update your targets.',
     blockedTitle: 'Your check-in is due',
+    // Phase 35, PR 3: the guided check-in sheet (decision 0084).
+    guided: {
+      start: 'Start check-in',
+      title: 'Weekly check-in',
+      close: 'Close',
+      back: 'Back',
+      next: 'Next',
+      step: (step: string, of: string) => `Step ${step} of ${of}`,
+      steps: {
+        week: 'Your week',
+        estimate: 'The new estimate',
+        targets: 'The new targets by day',
+        save: 'Save your check-in',
+      },
+      trendWeight: 'Trend weight',
+      trendChange: (days: string) => `Trend change over the last ${days} days`,
+      changeDown: (amount: string) => `Down ${amount}`,
+      changeUp: (amount: string) => `Up ${amount}`,
+      changeFlat: 'Unchanged',
+      averageIntake: 'Average intake',
+      intakeDays: (days: string, window: string) =>
+        `On ${days} complete days of the last ${window}`,
+      completeDays: 'Complete days in the last 7',
+      completeOf: (days: string) => `${days} of 7`,
+      sameTargets: 'Your targets stay the same this week.',
+      saveSkipped: 'Saving records this week as skipped and keeps these targets.',
+    },
     save: 'Save check-in',
     saving: 'Saving…',
     saved: 'Saved. Your targets are updated.',
