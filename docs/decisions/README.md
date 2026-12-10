@@ -74,7 +74,7 @@ change a decision, write a new record that supersedes the old one.
 | [0052](0052-settings-as-sections.md) | Settings as sections, each saving its own fields | Accepted |
 | [0053](0053-active-or-archived-and-shorter-list-rows.md) | Active or archived, and shorter list rows | Accepted |
 | [0054](0054-weight-screen-layout.md) | Weight screen: a trend card, a one-row weigh-in, and weigh-ins by month | Accepted; weigh-in now a sheet (0081), weigh-ins now rows (0082) |
-| [0055](0055-checkin-layout-and-goal-start.md) | Check-in: the targets as the main card, and a goal line from where the goal began | Accepted |
+| [0055](0055-checkin-layout-and-goal-start.md) | Check-in: the targets as the main card, and a goal line from where the goal began | Accepted; the export reminder moved to Settings by 0085 |
 | [0056](0056-week-rows-and-habit-today.md) | This week stays a table, days ahead are dimmed with the muted color, and today's habit square is ringed | Accepted |
 | [0057](0057-chart-readout-as-a-slider.md) | A chart's value readout is a slider, and its lines keep the text and muted colors | Accepted |
 | [0058](0058-weight-chart-readout-and-gridlines.md) | The weight chart reads the nearest day, with gridlines no closer than half a unit | Accepted |
@@ -104,3 +104,4 @@ change a decision, write a new record that supersedes the old one.
 | [0082](0082-weigh-ins-as-rows.md) | Weigh-ins are list rows that open the weigh-in sheet | Accepted |
 | [0083](0083-plan-tab-and-check-in-badge.md) | The Check-in tab becomes Plan, with a badge while a check-in is due | Accepted |
 | [0084](0084-guided-check-in.md) | The weekly check-in is a guided sheet in four steps | Accepted |
+| [0085](0085-backup-reminder-in-settings.md) | The backup reminder lives in Settings, on the Your data row and screen | Accepted |

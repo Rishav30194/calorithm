@@ -275,9 +275,10 @@ the result in `checkins` when you save it. Decision 0021 holds the rules.
   writes each row newer than this device's copy, with its outbox entry, in one transaction.
   Rows keep the file's `client_updated_at`, so the server's trigger also keeps newer edits.
 - **Screens:** Settings' **Your data** section exports and imports, asking before an
-  import with the file's export date and item count. The check-in screen shows a reminder once
-  the last export from this device is more than 30 days old, or, on a device that never
-  exported, once its oldest log entry or weigh-in is (`src/domain/backup.ts`).
+  import with the file's export date and item count. Settings shows a reminder once the last
+  export from this device is more than 30 days old, or, on a device that never exported, once
+  its oldest log entry or weigh-in is (`src/domain/backup.ts`): the **Your data** row's detail
+  says so, and the screen shows a note above **Export data** (decision 0085).
 
 ## Offline and updates
 

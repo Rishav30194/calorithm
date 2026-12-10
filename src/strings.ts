@@ -842,7 +842,9 @@ export const strings = {
     never: 'You haven’t exported your data from this device yet. An export is your backup.',
     stale: (date: string) =>
       `Your last export from this device was on ${date}. Export again to keep your backup current.`,
-    link: 'Export in Settings',
+    // The Settings list's Your data row while a backup is due (decision 0085).
+    rowNever: 'Not exported yet',
+    rowStale: (date: string) => `Last exported ${date}`,
   },
 
   deleteAccount: {

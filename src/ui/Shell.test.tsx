@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SignOutControls, SignOutState } from '@/data/DataProvider'
+import type { ExportReminder } from '@/domain/backup'
 import { strings } from '@/strings'
 
+import { longDate } from './dates'
 import { HeaderAction } from './kit/ScreenHeader'
 import { Shell } from './Shell'
 
@@ -319,6 +321,41 @@ describe('Shell header', () => {
     expect(within(nav).getByRole('link', { name: strings.tabs.log })).toHaveAttribute(
       'aria-current',
       'page',
+    )
+  })
+})
+
+// Decision 0085: the Settings list says when a backup is due.
+describe('Your data row', () => {
+  const dataRow = (backupDue?: ExportReminder | null) => {
+    window.location.hash = '#/settings'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        {...(backupDue !== undefined && { backupDue })}
+      />,
+    )
+    return within(screen.getByRole('main')).getByRole('link', {
+      name: new RegExp(`^${strings.settings.sections.data.title}`),
+    })
+  }
+
+  it('says it was never exported', () => {
+    expect(dataRow({ kind: 'never' })).toHaveTextContent(
+      `${strings.settings.sections.data.title}${strings.exportReminder.rowNever}`,
+    )
+  })
+
+  it('names the last export when it is too old', () => {
+    expect(dataRow({ kind: 'stale', lastExportDay: '2026-10-02' })).toHaveTextContent(
+      strings.exportReminder.rowStale(longDate('2026-10-02', navigator.language)),
+    )
+  })
+
+  it.each([null, undefined])('says export and import when the reminder is %s', (due) => {
+    expect(dataRow(due)).toHaveTextContent(
+      `${strings.settings.sections.data.title}${strings.settings.sections.data.detail}`,
     )
   })
 })

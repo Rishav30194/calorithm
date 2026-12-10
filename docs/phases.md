@@ -2996,7 +2996,8 @@ still wrap more and move the chart during a drag.
 deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is deployed
 and passed the user's iPhone check (2026-12-09). PR 3 (0.82.0, decision 0084, #189) is
 deployed and passed the user's iPhone check (2026-12-09). PR 4 (0.83.0, #192) is
-deployed, waiting for the user's iPhone check.
+deployed and passed the user's iPhone check (2026-12-10). PR 5 (0.84.0, decision 0085) is
+open as #194, waiting for the merge.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3134,6 +3135,24 @@ over two cards. Tests: the card holds the heading, summary, chart, and **Show ea
 no card nested in it, loaded and empty; the browser test checks the heading inside the region.
 From `/code-review`: the unit test checks the region's name against its heading's text. Only the
 gallery's `progress` shots change.
+
+**PR 5 notes:** Plan no longer shows the export reminder. `SignedIn` reads it with
+`useBackupDue(today)` and passes it to the shell as `backupDue`; while it's set, the Settings
+list's **Your data** row reads "Not exported yet" (`exportReminder.rowNever`) or "Last exported"
+and the date (`rowStale`) in place of "Export and import". `ExportReminder` moved to
+`src/ui/backup/` and lost its link: on the **Your data** screen it's a card above **Export
+data**, in place of the last-export line, from `useExportReminder(today)`. The rule
+(`src/domain/backup.ts`) is unchanged; its comment still says the check-in screen reminds you,
+since a comment-only change there needs a test change (`guard-bash.sh`). From `/code-review`:
+the screen shows neither line nor note until the reminder loads, so the line can't show and
+then give way; the shell's hook catches a failed read but the screen's doesn't, so its error
+boundary still offers a retry; and the comment and import grouping fixes. Left as is: the
+shell's live query reruns on each log or weight write, as `useCheckinDue` does, and
+`firstDataDay` stops at the first live row in date order. Tests: the row's detail for each
+state; the note above **Export data** for each kind, none while loading, and the last-export
+line alone when none is due; a browser test with 40-day-old data on a new device (no reminder on
+Plan, the row, the note above **Export data**, and both gone after an export), with axe in both
+themes. Gallery: Plan loses the note, and the Settings list and **Your data** shots change.
 
 ## Phase 36 — Settings
 

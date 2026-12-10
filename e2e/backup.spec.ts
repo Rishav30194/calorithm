@@ -135,8 +135,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`the export reminder in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    // Each test starts on a new device, which has never exported.
-    test('shows on the check-in screen with old data, with no axe violations', async ({ page }) => {
+    // Each test starts on a new device, which has never exported. Decision 0085: the
+    // reminder is in Settings, on the Your data row and screen, not on Plan.
+    test('shows in Settings with old data until an export, with no axe violations', async ({
+      page,
+    }) => {
       await signInAs(page, importUser)
       await page
         .getByRole('navigation', { name: 'Main' })
@@ -148,12 +151,41 @@ for (const colorScheme of ['light', 'dark'] as const) {
         .getByRole('navigation', { name: 'Main' })
         .getByRole('link', { name: /^Plan/ })
         .click()
-      const reminder = page.getByRole('complementary', { name: 'Your data' })
-      await expect(reminder).toContainText('You haven’t exported your data from this device yet.')
+      await expect(
+        page
+          .getByRole('main')
+          .getByText(/^(Daily targets|Your check-in is)/)
+          .first(),
+      ).toBeVisible()
+      await expect(page.getByText(/exported your data|last export/)).toHaveCount(0)
+
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Settings' })
+        .click()
+      const row = page.getByRole('main').getByRole('link', { name: /^Your data/ })
+      await expect(row).toHaveText('Your dataNot exported yet')
       await expectNoAxeViolations(page)
 
-      await reminder.getByRole('link', { name: 'Export in Settings' }).click()
-      await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible()
+      await row.click()
+      const note = yourData(page).getByText(
+        'You haven’t exported your data from this device yet. An export is your backup.',
+      )
+      await expect(note).toBeVisible()
+      const exportButton = yourData(page).getByRole('button', { name: 'Export data' })
+      const noteBox = await note.boundingBox()
+      const buttonBox = await exportButton.boundingBox()
+      expect(noteBox && buttonBox && noteBox.y < buttonBox.y).toBe(true)
+      await expectNoAxeViolations(page)
+
+      await exportData(page)
+      await expect(note).toHaveCount(0)
+      await expect(yourData(page).getByText(/^Last exported on this device:/)).toBeVisible()
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Settings' })
+        .click()
+      await expect(row).toHaveText('Your dataExport and import')
     })
   })
 }

@@ -6,7 +6,6 @@ import type { ExportFile, ParseExportResult } from '@/data/backup/format'
 import { MAX_EXPORT_CHARS } from '@/data/backup/format'
 import { strings } from '@/strings'
 
-import { ExportReminder } from '../checkin/ExportReminder'
 import { BackupView } from './BackupView'
 
 const text = strings.backup
@@ -57,6 +56,7 @@ const exportFile: ExportFile = {
 const setup = (overrides: Partial<Parameters<typeof BackupView>[0]> = {}) => {
   const props = {
     lastExportDay: null,
+    reminder: null,
     locale: 'en-GB',
     onExport: vi.fn(async () => ({ name: 'calorithm-export-2026-11-21.json', contents: '{}' })),
     onSave: vi.fn(async () => {}),
@@ -207,20 +207,38 @@ describe('BackupView', () => {
   })
 })
 
-describe('ExportReminder', () => {
-  it('asks for a first export', () => {
-    render(<ExportReminder reminder={{ kind: 'never' }} locale="en-GB" />)
-    expect(screen.getByText(strings.exportReminder.never)).toBeVisible()
-    expect(screen.getByRole('link', { name: strings.exportReminder.link })).toHaveAttribute(
-      'href',
-      '#/settings/data',
-    )
+// Decision 0085: the note sits above Export data while a backup is due, in place of the
+// last-export line.
+describe('the backup reminder', () => {
+  const exportButton = () => screen.getByRole('button', { name: text.export })
+  const expectAbove = (a: HTMLElement, b: HTMLElement) =>
+    expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+  it('asks for a first export above Export data', () => {
+    setup({ lastExportDay: null, reminder: { kind: 'never' } })
+    expectAbove(screen.getByText(strings.exportReminder.never), exportButton())
+    expect(screen.queryByText(text.neverExported)).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('names the last export date', () => {
-    render(
-      <ExportReminder reminder={{ kind: 'stale', lastExportDay: '2026-10-02' }} locale="en-GB" />,
-    )
-    expect(screen.getByText(strings.exportReminder.stale('2 October 2026'))).toBeVisible()
+  it('names the last export date above Export data', () => {
+    setup({
+      lastExportDay: '2026-10-02',
+      reminder: { kind: 'stale', lastExportDay: '2026-10-02' },
+    })
+    expectAbove(screen.getByText(strings.exportReminder.stale('2 October 2026')), exportButton())
+    expect(screen.queryByText(text.lastExport('2 October 2026'))).toBeNull()
+  })
+
+  it('shows neither the line nor the note while the reminder loads', () => {
+    setup({ lastExportDay: null, reminder: undefined })
+    expect(screen.queryByText(text.neverExported)).toBeNull()
+    expect(screen.queryByText(strings.exportReminder.never)).toBeNull()
+  })
+
+  it('shows only the last-export line when no backup is due', () => {
+    setup({ lastExportDay: '2026-11-20', reminder: null })
+    expect(screen.getByText(text.lastExport('20 November 2026'))).toBeVisible()
+    expect(screen.queryByText(strings.exportReminder.stale('20 November 2026'))).toBeNull()
   })
 })

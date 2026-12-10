@@ -1,6 +1,6 @@
 # 0055. Check-in: the targets as the main card, and a goal line from where the goal began
 
-- **Status:** Accepted
+- **Status:** Accepted; its export reminder moved to Settings in 0085
 - **Date:** 2026-12-05
 - **Supersedes:** none
 

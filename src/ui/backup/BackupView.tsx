@@ -4,16 +4,21 @@ import type { ImportResult } from '@/data/backup/backup'
 import type { ExportFile, ImportFailure, ParseExportResult } from '@/data/backup/format'
 import { MAX_EXPORT_CHARS } from '@/data/backup/format'
 import type { ExportedFile } from '@/data/backupHooks'
+import type { ExportReminder as Reminder } from '@/domain/backup'
 import { formatCount } from '@/domain/format'
 import { strings } from '@/strings'
 
 import { longDate, longMoment } from '../dates'
 import { Button } from '../kit/Button'
 import { Modal } from '../Modal'
+import { ExportReminder } from './ExportReminder'
 
 type Props = {
   // Null when this device never exported; undefined while loading.
   lastExportDay: string | null | undefined
+  // Set while a backup is due; its note then takes the last-export line's place. Undefined
+  // while loading.
+  reminder: Reminder | null | undefined
   locale: string
   onExport: () => Promise<ExportedFile>
   // Saves the file on the device and records the export; an export counts only once this
@@ -57,6 +62,7 @@ const itemCount = (file: ExportFile): number =>
 
 export const BackupView = ({
   lastExportDay,
+  reminder,
   locale,
   onExport,
   onSave,
@@ -144,12 +150,19 @@ export const BackupView = ({
   return (
     <section aria-label={text.title} className="flex flex-col gap-3">
       <p>{text.body}</p>
-      {lastExportDay !== undefined && (
-        <p className="text-muted">
-          {lastExportDay === null
-            ? text.neverExported
-            : text.lastExport(longDate(lastExportDay, locale))}
-        </p>
+      {/* Both wait for the reminder, so the last-export line doesn't show and then give way to
+          the note. */}
+      {reminder ? (
+        <ExportReminder reminder={reminder} locale={locale} />
+      ) : (
+        reminder === null &&
+        lastExportDay !== undefined && (
+          <p className="text-muted">
+            {lastExportDay === null
+              ? text.neverExported
+              : text.lastExport(longDate(lastExportDay, locale))}
+          </p>
+        )
       )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void exportData()} disabled={busy} className="self-start">
