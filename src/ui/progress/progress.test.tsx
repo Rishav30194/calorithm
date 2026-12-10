@@ -197,11 +197,13 @@ describe('IntakeView', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(31)
   })
 
-  // One card, named by its own heading, with no card nested in it.
+  // One card, labelled with the same text as its heading, with no card nested in it.
   const intakeCard = () => {
     const card = screen.getByRole('region', { name: text.intake })
     expect(card).toHaveClass('bg-surface')
-    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(text.intake)
+    const heading = within(card).getByRole('heading', { level: 2 })
+    expect(heading).toHaveTextContent(text.intake)
+    expect(card).toHaveAccessibleName(heading.textContent ?? '')
     expect(card.querySelector('.bg-surface')).toBeNull()
     return card
   }
