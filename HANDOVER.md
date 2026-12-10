@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-10): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.82.0** (tag `v0.82.0`, #189). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.83.0** (tag `v0.83.0`, #192). Phases 1 to
 11 and 13 to 34 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -21,10 +21,9 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
   0085). PRs 1 to 3 are deployed and passed the user's iPhone check (0.80.0 to 0.82.0, #185,
   #187, and #189, 2026-12-09), so both acceptance criteria are met; VoiceOver on the steps
-  passed in PR 3's check. **PR 4 (0.83.0) is built on `feature/progress-intake-card`
-  (2026-12-10)**: Progress's "Last 30 days" summary and chart are one card. `/code-review`
-  found one nit, fixed. PR #192 is open. **Next:** the merge, the deploy, and the user's iPhone
-  check. Run `npm run db:reset` before each `check:full`; a second run without it failed
+  passed in PR 3's check. **PR 4 (0.83.0) is deployed (2026-12-10)**: Progress's "Last 30 days" summary and chart are one card. `/code-review`
+  found one nit, fixed. Merged as #192 and deployed (2026-12-10). **Next:** the user's iPhone
+  check of Progress's "Last 30 days" card, both themes. Run `npm run db:reset` before each `check:full`; a second run without it failed
   `a meal is copied from an earlier day` on a day an earlier run had logged. Then PR 5 (the backup reminder in Settings, 0.84.0,
   decision 0085), after which phase 35 is done.
 - Where PR 5 starts: the export reminder under Plan's cards (`src/ui/checkin/ExportReminder.tsx`), the Settings
