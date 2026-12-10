@@ -6,7 +6,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-09): the app is live at
+Where things stand (2026-12-10): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.82.0** (tag `v0.82.0`, #189). Phases 1 to
 11 and 13 to 34 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
@@ -21,14 +21,14 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
   0085). PRs 1 to 3 are deployed and passed the user's iPhone check (0.80.0 to 0.82.0, #185,
   #187, and #189, 2026-12-09), so both acceptance criteria are met; VoiceOver on the steps
-  passed in PR 3's check. **Next, in the next session: PR 4** (0.83.0): Progress's "Last 30
-  days" summary and chart become one card. Its written scope needs no new approval; ask before
-  anything outside it. Then PR 5 (the backup reminder in Settings, 0.84.0, decision 0085), after
-  which phase 35 is done.
-- Where PR 4 starts: `src/ui/progress/IntakeView.tsx` and `IntakeBars.tsx` (the "Last 30 days"
-  summary and chart), `screens.tsx`, `progress.test.tsx`, `e2e/progress.spec.ts`, and the
-  gallery's `progress` shots. Plan's cards
-  (`CheckinSummary`) and the kit `Card` with `CardHeader` at level 2 are the pattern to match.
+  passed in PR 3's check. **PR 4 (0.83.0) is built on `feature/progress-intake-card`
+  (2026-12-10)**: Progress's "Last 30 days" summary and chart are one card. `/code-review`
+  found one nit, fixed. **Next:** the user's approval to push and open the PR, then the merge,
+  the deploy, and the user's iPhone check. Then PR 5 (the backup reminder in Settings, 0.84.0,
+  decision 0085), after which phase 35 is done.
+- Where PR 5 starts: the export reminder under Plan's cards (`src/ui/checkin/ExportReminder.tsx`), the Settings
+  list's **Your data** row, and the **Your data** screen (`#/settings/data`). See phase 35's
+  plan, step 5, in `docs/phases.md`.
 - Warnings from PR 3: Plan's cards and the guided steps share `src/ui/checkin/parts.tsx`; change
   a check-in's wording there, not in one place. Two kit buttons at the same spot in a ternary are
   one DOM button to React, so give them keys when a quick second tap must not reach the other.

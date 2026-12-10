@@ -2995,7 +2995,8 @@ still wrap more and move the chart during a drag.
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083, #185) is
 deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is deployed
 and passed the user's iPhone check (2026-12-09). PR 3 (0.82.0, decision 0084, #189) is
-deployed and passed the user's iPhone check (2026-12-09). PR 4 is next.
+deployed and passed the user's iPhone check (2026-12-09). PR 4 (0.83.0) is built and
+waiting for the user's approval to push.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3123,6 +3124,16 @@ the large-text sweep checks each step for the layout user, whose check-in is alw
 gallery saves through the sheet and gains `plan-checkin-step-1` to `-4`. Seen in the gallery,
 not changed: an adaptive first check-in is labelled "First estimate" while its text says it
 came from intake, on Plan's card too.
+
+**PR 4 notes:** `IntakeView` is one kit `Card` section labelled "Last 30 days" with a
+`CardHeader` at level 2, as **This week** is: the average and comparison lines, then the chart
+and **Show each day** under a `border-divider` rule. The average stays a bold body line, not the
+header's caption, since the comparison lines sit under it. An empty month is the same card with
+its header and the empty line. No string or calculation change; **Habits** keeps its own heading
+over two cards. Tests: the card holds the heading, summary, chart, and **Show each day**, with
+no card nested in it, loaded and empty; the browser test checks the heading inside the region.
+From `/code-review`: the unit test checks the region's name against its heading's text. Only the
+gallery's `progress` shots change.
 
 ## Phase 36 — Settings
 
