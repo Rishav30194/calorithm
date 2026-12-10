@@ -23,8 +23,9 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   #187, and #189, 2026-12-09), so both acceptance criteria are met; VoiceOver on the steps
   passed in PR 3's check. **PR 4 (0.83.0) is built on `feature/progress-intake-card`
   (2026-12-10)**: Progress's "Last 30 days" summary and chart are one card. `/code-review`
-  found one nit, fixed. **Next:** the user's approval to push and open the PR, then the merge,
-  the deploy, and the user's iPhone check. Then PR 5 (the backup reminder in Settings, 0.84.0,
+  found one nit, fixed. PR #192 is open. **Next:** the merge, the deploy, and the user's iPhone
+  check. Run `npm run db:reset` before each `check:full`; a second run without it failed
+  `a meal is copied from an earlier day` on a day an earlier run had logged. Then PR 5 (the backup reminder in Settings, 0.84.0,
   decision 0085), after which phase 35 is done.
 - Where PR 5 starts: the export reminder under Plan's cards (`src/ui/checkin/ExportReminder.tsx`), the Settings
   list's **Your data** row, and the **Your data** screen (`#/settings/data`). See phase 35's
