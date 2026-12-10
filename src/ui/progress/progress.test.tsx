@@ -197,6 +197,38 @@ describe('IntakeView', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(31)
   })
 
+  // One card, labelled with the same text as its heading, with no card nested in it.
+  const intakeCard = () => {
+    const card = screen.getByRole('region', { name: text.intake })
+    expect(card).toHaveClass('bg-surface')
+    const heading = within(card).getByRole('heading', { level: 2 })
+    expect(heading).toHaveTextContent(text.intake)
+    expect(card).toHaveAccessibleName(heading.textContent ?? '')
+    expect(card.querySelector('.bg-surface')).toBeNull()
+    return card
+  }
+
+  it('holds the summary, the chart, and each day in one card', () => {
+    render(
+      <IntakeView
+        days={month({ '2026-11-20': { logged: true, kcal: 1800 } })}
+        today={today}
+        locale="en-GB"
+        checkedIn={false}
+      />,
+    )
+    const card = intakeCard()
+    expect(within(card).getByText(text.intakeAverage('1,800 kcal', '1', true))).toBeInTheDocument()
+    expect(within(card).getByText(text.noCheckinYet)).toBeInTheDocument()
+    expect(card.querySelector('svg[role="presentation"]')).not.toBeNull()
+    expect(within(card).getByText(text.showDays)).toBeInTheDocument()
+  })
+
+  it('says nothing is logged inside the same card for an empty month', () => {
+    render(<IntakeView days={month()} today={today} locale="en-GB" checkedIn={false} />)
+    expect(within(intakeCard()).getByText(text.intakeNone)).toBeInTheDocument()
+  })
+
   it('reads the latest logged day first, and another day by key', async () => {
     const lines = { targetKcal: 2000, maintenanceKcal: 2500 }
     render(

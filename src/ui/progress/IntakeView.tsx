@@ -1,11 +1,9 @@
 // biome-ignore-all lint/a11y/noRedundantRoles: at large text the day table's rows are drawn as blocks, and Safari before late 2023 dropped a table's meaning under a display change (Adrian Roselli's tests); the roles put it back (decision 0062)
-import { useId } from 'react'
-
 import { formatCount, formatKcal } from '@/domain/format'
 import { type DayProgress, type Difference, intakeSummary } from '@/domain/progress'
 import { strings } from '@/strings'
 
-import { Card } from '../kit/Card'
+import { Card, CardHeader } from '../kit/Card'
 import { Disclosure } from '../kit/Disclosure'
 import { EmptyState } from '../kit/EmptyState'
 import { formatDay } from '../weight/days'
@@ -51,24 +49,21 @@ const differenceText = (
     : main
 }
 
-// The 30 days before today as a chart, with the averages over it (decision 0037). Screen
-// readers get the chart's summary, its slider's day-by-day values (decision 0057), and the
-// table under "Show each day".
+// The 30 days before today as one card: the averages over them, then the chart (decision
+// 0037). Screen readers get the chart's summary, its slider's day-by-day values (decision
+// 0057), and the table under "Show each day".
 export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
   const text = strings.progress
-  const titleId = useId()
   const summary = intakeSummary(days, today)
   const first = days[0]?.date ?? today
   const last = days.at(-1)?.date ?? today
 
   if (summary.averageKcal === null) {
     return (
-      <section aria-labelledby={titleId} className="flex flex-col gap-2">
-        <h2 id={titleId} className="text-heading font-semibold">
-          {text.intake}
-        </h2>
+      <Card as="section" label={text.intake} className="flex flex-col gap-2">
+        <CardHeader title={text.intake} level={2} />
         <EmptyState message={text.intakeNone} />
-      </section>
+      </Card>
     )
   }
 
@@ -76,11 +71,9 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
     value === null ? text.noValue : formatCount(value, locale)
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <h2 id={titleId} className="text-heading font-semibold">
-        {text.intake}
-      </h2>
-      <Card>
+    <Card as="section" label={text.intake} className="flex flex-col gap-2">
+      <CardHeader title={text.intake} level={2} />
+      <div>
         <p className="font-semibold">
           {text.intakeAverage(
             formatKcal(summary.averageKcal, locale),
@@ -109,9 +102,9 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
             )}
           </ul>
         )}
-      </Card>
+      </div>
 
-      <Card className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-t border-divider pt-2">
         <p className="sr-only">
           {text.intakeChartSummary(
             formatDay(first, locale),
@@ -174,7 +167,7 @@ export const IntakeView = ({ days, today, locale, checkedIn }: Props) => {
             </table>
           </div>
         </Disclosure>
-      </Card>
-    </section>
+      </div>
+    </Card>
   )
 }

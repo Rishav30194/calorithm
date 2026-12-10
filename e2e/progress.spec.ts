@@ -99,7 +99,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await logOn(page, addDays(today, -1), unique('Upma'), '420')
       await page.goto('./#/progress')
 
+      // One card holds the heading, the summary, and the chart.
       const intake = page.getByRole('region', { name: 'Last 30 days' })
+      await expect(intake.getByRole('heading', { level: 2, name: 'Last 30 days' })).toBeVisible()
       await expect(intake.getByText('Average 420 kcal over 1 logged day.')).toBeVisible()
       await expect(intake.locator('svg rect.fill-kcal')).toHaveCount(1)
 
