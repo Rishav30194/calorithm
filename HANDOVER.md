@@ -25,8 +25,8 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   (2026-12-10). **PR 5 (0.84.0, decision 0085) is built on `feature/backup-reminder-settings`
   (2026-12-10)**: the backup reminder left Plan for Settings, as the **Your data** row's detail
   and a note above **Export data**. `/code-review` found five nits; four fixed, one explained in
-  the PR. **Next:** the user's approval to push and open the PR, then the merge, the deploy,
-  and the user's iPhone check, after which phase 35 is done (its last acceptance criterion).
+  the PR. PR #194 is open. **Next:** the merge, the deploy, and the user's iPhone check,
+  after which phase 35 is done (its last acceptance criterion).
 - Warnings from PR 5: `src/domain/backup.ts`'s comment still says the check-in screen reminds
   you; fix it with the next change there that has a test. The shell reads the reminder through
   `useBackupDue` (catches) and the screen through `useExportReminder` (doesn't). Run

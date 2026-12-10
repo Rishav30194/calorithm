@@ -2997,7 +2997,7 @@ deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is
 and passed the user's iPhone check (2026-12-09). PR 3 (0.82.0, decision 0084, #189) is
 deployed and passed the user's iPhone check (2026-12-09). PR 4 (0.83.0, #192) is
 deployed and passed the user's iPhone check (2026-12-10). PR 5 (0.84.0, decision 0085) is
-built, waiting for the user's approval to push.
+open as #194, waiting for the merge.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
