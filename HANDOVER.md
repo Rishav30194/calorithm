@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.78.0** (tag `v0.78.0`, #180). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.79.0** (tag `v0.79.0`, #182). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 to 33 are done (2026-12-09). **Phase 33 (adding food)
 is done**: the picker's title switches the meal (0.74.0, decision 0079, #172), − and + step
@@ -16,11 +16,10 @@ with fat (0.76.0, #175); each passed the user's iPhone check on 2026-12-09.
 **Phase 34 (weight) is in progress**, plan approved 2026-12-09 (three PRs, in
 `docs/phases.md`). **PR 1** (the weigh-in sheet, 0.77.0, decision 0081, #177) is deployed
 and passed the user's iPhone check (2026-12-09); the phase's first criterion is ticked.
-- **Now: PR 3** (the chart's readout on one line, 0.79.0, no decision record) is built on
-  `feature/chart-readout-one-line` (2026-12-09); notes in `docs/phases.md`. `/code-review`
-  findings fixed or noted, and `db:reset` and `check:full` passed. Next: its PR,
-  deploy, and the user's iPhone check of the line over the weight chart, in kg and lb. Once
-  it passes, phase 34 is done.
+- **Now: PR 3** (the chart's readout on one line, 0.79.0, no decision record, #182) is merged
+  and deployed (2026-12-09; the live bundle reports 0.79.0); notes in `docs/phases.md`.
+  Next: the user's iPhone check of the line over the weight chart, in kg and lb, while
+  dragging. Once it passes, phase 34 is done.
 - **Done: PR 2** (weigh-ins as list rows, and editing in the same sheet, 0.78.0, decision
   0082, #180) deployed and passed the user's iPhone check (2026-12-09). Scope, as approved
   and built:
@@ -82,7 +81,7 @@ it; and after tapping a week strip day, a browser test waits for the new day's f
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.78.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.79.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.
