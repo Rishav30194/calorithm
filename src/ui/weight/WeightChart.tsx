@@ -41,23 +41,25 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
   // A drag re-renders on every move, and the longest range holds years of days, so the
   // drawing and every day's line are worked out once per range.
   const geometry = useMemo(() => chartGeometry(points, first, to, unit), [points, first, to, unit])
-  const { lines, holders } = useMemo(() => {
+  const { sentences, lines, holders } = useMemo(() => {
     const day = dayFormatter(locale)
     const weight = (kg: number) => formatWeight(kg, unit, locale)
-    const all = points.map((point) =>
-      text.readout(
-        day(point.date),
-        point.weighInKg === null ? null : weight(point.weighInKg),
-        weight(point.trendKg),
-      ),
-    )
+    const parts = (point: TrendPoint) =>
+      [point.weighInKg === null ? null : weight(point.weighInKg), weight(point.trendKg)] as const
+    const sentences = points.map((point) => text.readout(day(point.date), ...parts(point)))
+    // One line at 360 pixels in either unit, with the weekday (e2e/weight.spec.ts).
+    const lines = points.map((point) => text.readoutLine(day(point.date), ...parts(point)))
     // The longest line with a weigh-in and the longest without hold the readout's height, so
-    // the chart stays put during a drag; the two read differently, so either may wrap more.
+    // the chart stays put during a drag, even where large text wraps them.
     const longest = (weighed: boolean) =>
-      all
+      lines
         .filter((_, i) => (points[i]?.weighInKg !== null) === weighed)
         .reduce((a, b) => (b.length > a.length ? b : a), '')
-    return { lines: all, holders: [...new Set([longest(true), longest(false)])].filter(Boolean) }
+    return {
+      sentences,
+      lines,
+      holders: [...new Set([longest(true), longest(false)])].filter(Boolean),
+    }
   }, [points, unit, locale])
   const { index, handlers } = useChartReadout({
     dates: points.map((point) => point.date),
@@ -75,7 +77,8 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
   const start = formatDay(first, locale)
   const end = formatDay(to, locale)
 
-  const readout = lines[index] ?? ''
+  const readout = sentences[index] ?? ''
+  const shownLine = lines[index] ?? ''
   const picked = geometry.days[index]
   // Gridline values are round, so one decimal shows each exactly.
   const label = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format
@@ -96,7 +99,7 @@ export const WeightChart = ({ points, from, to, unit, locale }: Props) => {
             {line}
           </p>
         ))}
-        <p className="[grid-area:1/1]">{readout}</p>
+        <p className="[grid-area:1/1]">{shownLine}</p>
       </div>
       <div className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-caption text-muted">
         <div

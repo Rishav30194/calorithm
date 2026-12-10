@@ -16,12 +16,14 @@ with fat (0.76.0, #175); each passed the user's iPhone check on 2026-12-09.
 **Phase 34 (weight) is in progress**, plan approved 2026-12-09 (three PRs, in
 `docs/phases.md`). **PR 1** (the weigh-in sheet, 0.77.0, decision 0081, #177) is deployed
 and passed the user's iPhone check (2026-12-09); the phase's first criterion is ticked.
-- **Now: PR 2** (weigh-ins as list rows, and editing in the same sheet, 0.78.0, decision
-  0082, #180) is merged and deployed (2026-12-09; the live bundle reports 0.78.0):
-  `/code-review` findings fixed (notes in `docs/phases.md`), `db:reset` and `check:full`
-  passed (2,296 unit, 291 database, 233 browser tests). Next: the user's iPhone check of
-  0.78.0: the rows, editing and **Remove** from a row, focus back on the row or the +, and
-  the rows at large text (the value moves under the day). Scope, as approved and built:
+- **Now: PR 3** (the chart's readout on one line, 0.79.0, no decision record) is built on
+  `feature/chart-readout-one-line` (2026-12-09); notes in `docs/phases.md`. `/code-review`
+  findings fixed or noted, and `db:reset` and `check:full` passed. Next: its PR,
+  deploy, and the user's iPhone check of the line over the weight chart, in kg and lb. Once
+  it passes, phase 34 is done.
+- **Done: PR 2** (weigh-ins as list rows, and editing in the same sheet, 0.78.0, decision
+  0082, #180) deployed and passed the user's iPhone check (2026-12-09). Scope, as approved
+  and built:
   - In `src/ui/weight/WeightView.tsx`, each month's `<table>` (in `Month`) becomes list
     rows: the day, the weight, the trend in muted text, and a chevron, in place of the
     underlined date buttons. The kit's `ListRow` (`src/ui/kit/ListRow.tsx`) has `title`,
@@ -46,9 +48,8 @@ and passed the user's iPhone check (2026-12-09); the phase's first criterion is 
     value moves under the title), since at 200% text the rows broke the day into three lines;
     `e2e/text-size.spec.ts` checks it. No other change there was needed: its weight part
     checks only the ranges.
-- **Then PR 3** (the chart's readout on one line, 0.79.0, no decision record), as written in
-  `docs/phases.md`. Once PR 3 passes the user's iPhone check, phase 34 is done; phase 35
-  (Plan, the guided check-in, and Progress) is next, starting with a plan for approval.
+- **After phase 34:** phase 35 (Plan, the guided check-in, and Progress), starting with a plan
+  for approval.
 - Warnings from PR 1: React's `autoFocus` does nothing in a field present when a kit `Sheet`
   first opens (it runs while the dialog is still shut), so focus such a field in the owner's
   own effect, as `WeighInForm` does; a field shown later in an open sheet, such as the amount

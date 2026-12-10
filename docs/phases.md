@@ -2893,8 +2893,9 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (the weigh-in sheet, 0.77.0, decision
 0081, #177) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (weigh-ins
-as list rows, editing in the same sheet, 0.78.0, decision 0082, #180) deployed 2026-12-09,
-waiting for the user's iPhone check; then PR 3 (0.79.0).
+as list rows, editing in the same sheet, 0.78.0, decision 0082, #180) deployed 2026-12-09
+and passed the user's iPhone check that day. PR 3 (the chart's readout on one line, 0.79.0)
+built 2026-12-09, waiting for its PR, deploy, and the user's iPhone check.
 
 **Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
 
@@ -2976,6 +2977,21 @@ synced from another device shows, and closes with focus on the **+** if it's rem
 elsewhere, rather than saving it back; `stack`'s container is the button, not the `<li>`,
 which also holds any trailing control; and the large-text check fails when it can't find the
 day or the weight.
+
+**PR 3 notes:** the line over the chart is `strings.weight.readoutLine`, "Wed, Dec 9 · 77 kg ·
+trend 77.8 kg", or "Wed, Dec 9 · trend 77.8 kg" on a day without a weigh-in; the slider's
+`aria-valuetext` keeps the sentence from `readout`. The unseen holders that keep the chart
+from moving during a drag are now the longest short lines. The weekday stays in both units:
+the browser test (desktop project at a 360-pixel window, the units user, Wednesday, May 31,
+2000, before any day the switch test writes, and 188.8 in lb and kg) finds one line, and it found two at 300 pixels, so the
+plan's fallback of dropping the weekday wasn't needed. At 200% text the line wraps, as the
+sentence did. The units tests now run one at a time (`mode: 'default'`), since both change
+the units user's profile. From `/code-review`: the test's day moved into 2000 so a row left
+by a failed switch test can't move its trend; the unit test reads only the shown line, not
+the holders, and fails if the line ignores the slider; and the shown line's variable no
+longer shares its name with the holders' callbacks. Left as it was: the holders pick the
+longest line by characters, not width, so at large text a narrower-lettered line could
+still wrap more and move the chart during a drag.
 
 ## Phase 35 — Plan, the guided check-in, and Progress
 

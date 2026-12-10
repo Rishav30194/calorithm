@@ -140,8 +140,13 @@ test('weigh-ins show the trend, the chart, and a summary', async ({ page }) => {
   const yesterdayLine = `${await shortDay(page, yesterday)}: weighed 81 kg, trend 81 kg`
   const slider = chart.getByRole('slider', { name: 'Day in the chart' })
   await expect(slider).toHaveAttribute('aria-valuetext', todayLine)
-  // The readout's longest line also sits, unseen, under it to hold its height.
-  await expect(chart.getByText(todayLine).filter({ visible: true })).toBeVisible()
+  // The same day shows on one line over the chart; the longest line also sits, unseen, under
+  // it to hold its height.
+  await expect(
+    chart
+      .getByText(`${await shortDay(page, today)} · 80 kg · trend 80.9 kg`, { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible()
   await slider.click({ position: { x: 2, y: 100 } })
   await expect(slider).toHaveAttribute('aria-valuetext', yesterdayLine)
   await slider.press('End')
@@ -301,8 +306,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test.describe('units', () => {
-  // Changes the units user's profile, so only one project runs it.
+  // Changes the units user's profile, so only one project runs it, one test at a time.
   test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
+  test.describe.configure({ mode: 'default' })
 
   const chooseUnits = async (page: Page, name: 'Metric (kg)' | 'Imperial (lb)') => {
     await page.goto('./#/settings/units')
@@ -334,6 +340,41 @@ test.describe('units', () => {
 
     await remove(page, today)
     await chooseUnits(page, 'Metric (kg)')
+    await waitForSync(page, unitsUser.id)
+  })
+
+  // Phase 34: the line over the chart fits on one line at 360 pixels in either unit, with a
+  // wide day ("Wed, May 31") and three-digit weights. The trend must equal the weigh-in, so
+  // the day is in 2000, before any day the switch test writes, as the trend test's are.
+  test('the chart reads one day on one line at 360 pixels', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    const today = '2000-05-31'
+    await openWeight(page, today, unitsUser)
+    const chart = page.getByRole('region', { name: 'Weight chart' })
+    const oneLine = async (line: string) => {
+      const shown = chart.getByText(line, { exact: true }).filter({ visible: true })
+      await expect(shown).toBeVisible()
+      const lines = await shown.evaluate((element) => {
+        const height = element.getBoundingClientRect().height
+        return Math.round(height / Number.parseFloat(getComputedStyle(element).lineHeight))
+      })
+      expect(lines).toBe(1)
+    }
+
+    for (const [name, unit] of [
+      ['Imperial (lb)', 'lb'],
+      ['Metric (kg)', 'kg'],
+    ] as const) {
+      await chooseUnits(page, name)
+      await weighIn(page, today, '188.8')
+      await oneLine(`${await shortDay(page, today)} · 188.8 ${unit} · trend 188.8 ${unit}`)
+      // Screen readers still hear the whole sentence.
+      await expect(chart.getByRole('slider', { name: 'Day in the chart' })).toHaveAttribute(
+        'aria-valuetext',
+        `${await shortDay(page, today)}: weighed 188.8 ${unit}, trend 188.8 ${unit}`,
+      )
+      await remove(page, today)
+    }
     await waitForSync(page, unitsUser.id)
   })
 })
