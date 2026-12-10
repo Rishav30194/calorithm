@@ -24,7 +24,8 @@ The reminder shows in two places in Settings, the user's choice:
   the last-export line, and has no link, since **Export data** is under it.
 
 Plan no longer shows it. The shell reads the reminder from `SignedIn`, as it reads whether a
-check-in is due for the Plan badge (decision 0083), and a failed read counts as no reminder.
+check-in is due for the Plan badge (decision 0083), and a failed read there counts as no
+reminder. On the **Your data** screen a failed read reaches the screen's error boundary.
 
 ## Alternatives
 

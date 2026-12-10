@@ -21,14 +21,16 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
   0085). PRs 1 to 3 are deployed and passed the user's iPhone check (0.80.0 to 0.82.0, #185,
   #187, and #189, 2026-12-09), so both acceptance criteria are met; VoiceOver on the steps
-  passed in PR 3's check. **PR 4 (0.83.0) is deployed (2026-12-10)**: Progress's "Last 30 days" summary and chart are one card. `/code-review`
-  found one nit, fixed. Merged as #192 and deployed (2026-12-10). **Next:** the user's iPhone
-  check of Progress's "Last 30 days" card, both themes. Run `npm run db:reset` before each `check:full`; a second run without it failed
-  `a meal is copied from an earlier day` on a day an earlier run had logged. Then PR 5 (the backup reminder in Settings, 0.84.0,
-  decision 0085), after which phase 35 is done.
-- Where PR 5 starts: the export reminder under Plan's cards (`src/ui/checkin/ExportReminder.tsx`), the Settings
-  list's **Your data** row, and the **Your data** screen (`#/settings/data`). See phase 35's
-  plan, step 5, in `docs/phases.md`.
+  passed in PR 3's check. PR 4 (0.83.0, #192) is deployed and passed the user's iPhone check
+  (2026-12-10). **PR 5 (0.84.0, decision 0085) is built on `feature/backup-reminder-settings`
+  (2026-12-10)**: the backup reminder left Plan for Settings, as the **Your data** row's detail
+  and a note above **Export data**. `/code-review` found five nits; four fixed, one explained in
+  the PR. **Next:** the user's approval to push and open the PR, then the merge, the deploy,
+  and the user's iPhone check, after which phase 35 is done (its last acceptance criterion).
+- Warnings from PR 5: `src/domain/backup.ts`'s comment still says the check-in screen reminds
+  you; fix it with the next change there that has a test. The shell reads the reminder through
+  `useBackupDue` (catches) and the screen through `useExportReminder` (doesn't). Run
+  `npm run db:reset` before each `check:full`; random e2e days collide after repeated runs.
 - Warnings from PR 3: Plan's cards and the guided steps share `src/ui/checkin/parts.tsx`; change
   a check-in's wording there, not in one place. Two kit buttons at the same spot in a ternary are
   one DOM button to React, so give them keys when a quick second tap must not reach the other.
