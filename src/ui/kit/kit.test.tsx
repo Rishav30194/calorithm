@@ -666,6 +666,27 @@ describe('ListRow', () => {
     expect(screen.getByText('Lunch')).toHaveClass('text-muted')
     hasTarget(row)
   })
+
+  // Phase 34: a chevron inside the row's button, which the tap hands to the owner.
+  it('shows a chevron when asked, and passes its button on a tap', async () => {
+    // React clears currentTarget once the handler returns, so it's kept here.
+    let target: EventTarget | null = null
+    const onClick = (event: { currentTarget: EventTarget }) => {
+      target = event.currentTarget
+    }
+    const { container } = render(
+      <ul>
+        <ListRow title="Oats" onClick={() => {}} />
+        <ListRow title="Rice" value="80 kg" onClick={onClick} chevron />
+      </ul>,
+    )
+    const [plain, withChevron] = container.querySelectorAll('button')
+    expect(plain?.querySelector('svg')).toBeNull()
+    expect(withChevron?.querySelector('svg')).not.toBeNull()
+    const row = screen.getByRole('button', { name: 'Rice 80 kg' })
+    await userEvent.click(row)
+    expect(target).toBe(row)
+  })
 })
 
 describe('LinkRow', () => {

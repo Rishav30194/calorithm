@@ -48,10 +48,16 @@ const daysBefore = (day: string, days: number): string =>
 
 const weighIn = weighInThroughSheet
 
+// A listed weigh-in's row, a button named by its day, weight, and trend (decision 0082).
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const row = async (page: Page, day: string) =>
-  page.getByRole('row').filter({
-    has: page.getByRole('button', { name: `Edit weigh-in for ${await shortDay(page, day)}` }),
-  })
+  page
+    .getByRole('main')
+    .getByRole('button', { name: new RegExp(`^${escaped(await shortDay(page, day))} `) })
+
+// The weigh-in sheet as a row opens it.
+const editSheet = async (page: Page, day: string) =>
+  page.getByRole('dialog', { name: `Weigh-in for ${await shortDay(page, day)}` })
 
 // Waits until the outbox is empty, so a test's cleanup reaches the server before it ends.
 // Reads IndexedDB directly, so it doesn't depend on where the settings screen shows it.
@@ -81,10 +87,9 @@ const waitForSync = async (page: Page, userId: string) => {
 }
 
 const remove = async (page: Page, day: string) => {
-  const label = `Edit weigh-in for ${await shortDay(page, day)}`
-  await page.getByRole('button', { name: label }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
-  await expect(page.getByRole('button', { name: label })).toHaveCount(0)
+  await (await row(page, day)).click()
+  await (await editSheet(page, day)).getByRole('button', { name: 'Remove' }).click()
+  await expect(await row(page, day)).toHaveCount(0)
 }
 
 test('a second weigh-in on the same day replaces the first (phase 4 criterion)', async ({
@@ -123,8 +128,9 @@ test('weigh-ins show the trend, the chart, and a summary', async ({ page }) => {
   await weighIn(page, today, '80')
 
   // The trend: 81, then 81 + 0.1 × (80 − 81) = 80.9.
-  await expect(page.getByText('Trend 80.9 kg', { exact: true })).toBeVisible()
-  await expect(await row(page, today)).toContainText('80 kg80.9 kg')
+  // The first is the card's; the row's says it too.
+  await expect(page.getByText('Trend 80.9 kg', { exact: true }).first()).toBeVisible()
+  await expect(await row(page, today)).toHaveAccessibleName(/ 80 kg Trend 80\.9 kg$/)
   const chart = page.getByRole('region', { name: 'Weight chart' })
   await expect(chart).toContainText('weigh-ins between 80 kg and 81 kg')
 
@@ -149,10 +155,8 @@ test('weigh-ins show the trend, the chart, and a summary', async ({ page }) => {
   await expect(page.getByText('Down 0.1 kg over this range')).toBeVisible()
 
   // Editing a listed weigh-in changes it in place.
-  await page
-    .getByRole('button', { name: `Edit weigh-in for ${await shortDay(page, yesterday)}` })
-    .click()
-  const dialog = page.getByRole('dialog')
+  await (await row(page, yesterday)).click()
+  const dialog = await editSheet(page, yesterday)
   await dialog.getByLabel('Weight (kg)').fill('82')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(await row(page, yesterday)).toContainText('82 kg')
@@ -235,6 +239,42 @@ test('weighing in starts from the first screen without scrolling', async ({ page
   await waitForSync(page, weightUser.id)
 })
 
+// Phase 34 (decision 0082): a row opens the weigh-in sheet with its weight, and Remove removes
+// it, giving focus to the header's + once the row is gone.
+test('a listed weigh-in opens the sheet to change or remove it', async ({ page }) => {
+  const today = randomPastDay()
+  await openWeight(page, today)
+  await weighIn(page, today, '80.4')
+
+  const listed = await row(page, today)
+  await listed.click()
+  const sheet = await editSheet(page, today)
+  await expect(sheet.getByLabel('Weight (kg)')).toHaveValue('80.4')
+  await expect(sheet.getByLabel('Weight (kg)')).toBeFocused()
+  // The day is fixed: no day row.
+  await expect(sheet.getByRole('button', { name: /^Day / })).toHaveCount(0)
+  await expectNoAxeViolations(page)
+
+  // Close changes nothing and gives focus back to the row.
+  await sheet.getByLabel('Weight (kg)').fill('81')
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(listed).toBeFocused()
+  await expect(listed).toContainText('80.4 kg')
+
+  await listed.click()
+  await sheet.getByRole('button', { name: 'Remove' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(listed).toHaveCount(0)
+  await expect(plus(page)).toBeFocused()
+
+  // Stored, not only hidden.
+  await page.reload()
+  await expect(plus(page)).toBeVisible()
+  await expect(await row(page, today)).toHaveCount(0)
+  await waitForSync(page, weightUser.id)
+})
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the weight screen has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme })
@@ -250,12 +290,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoAxeViolations(page)
     await sheetOf(page).getByRole('button', { name: 'Close' }).click()
 
-    await page
-      .getByRole('button', { name: `Edit weigh-in for ${await shortDay(page, today)}` })
-      .click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    await (await row(page, today)).click()
+    await expect(await editSheet(page, today)).toBeVisible()
     await expectNoAxeViolations(page)
-    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    await (await editSheet(page, today)).getByRole('button', { name: 'Close' }).click()
 
     await remove(page, today)
     await waitForSync(page, weightUser.id)

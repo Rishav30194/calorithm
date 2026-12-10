@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import type { SetWeighInResult } from '@/data/weights'
 import { addDays } from '@/domain/dates'
@@ -12,11 +12,11 @@ import { Card, CardHeader } from '../kit/Card'
 import { EmptyState } from '../kit/EmptyState'
 import { IconButton } from '../kit/IconButton'
 import { ChevronRightIcon, PlusIcon } from '../kit/icons'
+import { ListRow } from '../kit/ListRow'
 import { HeaderAction } from '../kit/ScreenHeader'
 import { SegmentedControl } from '../kit/SegmentedControl'
 import { Stat } from '../kit/Stat'
 import { formatDay } from './days'
-import { EditWeighIn } from './EditWeighIn'
 import { formatMonth, groupByMonth, type MonthGroup, monthOf } from './months'
 import { WeighInForm } from './WeighInForm'
 import { WeightChart } from './WeightChart'
@@ -93,7 +93,7 @@ const Month = ({
   onToggle: () => void
   unit: WeightUnit
   locale: string
-  onEdit: (weighIn: WeighIn) => void
+  onEdit: (weighIn: WeighIn, opener: HTMLElement) => void
 }) => {
   const text = strings.weight
   const id = useId()
@@ -120,46 +120,33 @@ const Month = ({
           </span>
         </button>
       </h3>
+      {/* Phase 34: each weigh-in is a row that opens the weigh-in sheet to change it
+          (decision 0082). Its name says the day, the weight, and the trend. */}
       {open && (
-        <table id={id} aria-label={name} className="mb-2 w-full text-left">
-          <thead className="text-caption text-muted">
-            <tr>
-              <th scope="col" className="py-1 font-medium">
-                {text.date}
-              </th>
-              <th scope="col" className="py-1 text-right font-medium">
-                {text.weight(unit)}
-              </th>
-              <th scope="col" className="py-1 text-right font-medium">
-                {text.trendColumn}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {group.points.map((point) => {
-              const day = formatDay(point.date, locale)
-              const kg = point.weighInKg ?? 0
-              return (
-                <tr key={point.date} className="border-t border-divider">
-                  <th scope="row" className="font-normal">
-                    <button
-                      type="button"
-                      aria-label={text.edit(day)}
-                      onClick={() => onEdit({ date: point.date, kg })}
-                      className="min-h-11 w-full text-left underline underline-offset-4"
-                    >
-                      {day}
-                    </button>
-                  </th>
-                  <td className="text-right tabular-nums">{formatWeight(kg, unit, locale)}</td>
-                  <td className="text-right tabular-nums text-muted">
-                    {formatWeight(point.trendKg, unit, locale)}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <ul id={id} aria-label={name} className="mb-2 flex flex-col divide-y divide-divider">
+          {group.points.map((point) => {
+            const kg = point.weighInKg ?? 0
+            return (
+              <ListRow
+                key={point.date}
+                title={formatDay(point.date, locale)}
+                value={
+                  <>
+                    <span className="block text-text tabular-nums">
+                      {formatWeight(kg, unit, locale)}
+                    </span>{' '}
+                    <span className="block text-caption tabular-nums">
+                      {text.trend(formatWeight(point.trendKg, unit, locale))}
+                    </span>
+                  </>
+                }
+                onClick={(event) => onEdit({ date: point.date, kg }, event.currentTarget)}
+                chevron
+                stack
+              />
+            )
+          })}
+        </ul>
       )}
     </li>
   )
@@ -168,10 +155,20 @@ const Month = ({
 export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: Props) => {
   const text = strings.weight
   const historyId = useId()
-  const [editing, setEditing] = useState<WeighIn | null>(null)
-  // The weigh-in sheet, with the button that opened it, which gets focus back; null when shut.
-  const [weighingFrom, setWeighingFrom] = useState<{ opener: HTMLElement } | null>(null)
+  // The weigh-in sheet, with the button that opened it, which gets focus back, and the
+  // weigh-in it changes, if any; null when shut.
+  const [sheet, setSheet] = useState<{ opener: HTMLElement; editing?: WeighIn } | null>(null)
   const plus = useRef<HTMLButtonElement>(null)
+  // A remove takes away the row that opened the sheet, so focus goes to the header's +. It
+  // moves once the sheet is shut: the sheet's own return of focus runs first, while the row
+  // can still be on the page.
+  const removed = useRef(false)
+  useEffect(() => {
+    if (sheet === null && removed.current) {
+      removed.current = false
+      plus.current?.focus()
+    }
+  }, [sheet])
   const [range, setRange] = useState<WeightRange>(DEFAULT_RANGE)
   // Months opened or closed by hand; any other month is open only if it's the latest.
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map())
@@ -197,6 +194,18 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
   const savedDays = useMemo(() => new Set(weighIns.map((weighIn) => weighIn.date)), [weighIns])
   const latest = recent.some((point) => point.weighInKg !== null) ? recent.at(-1) : undefined
   const change = latest ? trendChange(recent, today, 7) : null
+  // The weigh-in being changed as stored now, so a change synced from another device shows in
+  // the sheet; the copy taken on opening covers the moment after it's removed.
+  const editedDay = sheet?.editing?.date
+  const stored = weighIns.find((weighIn) => weighIn.date === editedDay)
+  const editing = stored ?? sheet?.editing
+  // Removed elsewhere, as on another device: the sheet closes rather than save it back.
+  useEffect(() => {
+    if (editedDay !== undefined && stored === undefined) {
+      removed.current = true
+      setSheet(null)
+    }
+  }, [editedDay, stored])
 
   return (
     <div className="flex flex-col gap-6">
@@ -205,7 +214,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
           ref={plus}
           look="plain"
           label={text.add}
-          onClick={(event) => setWeighingFrom({ opener: event.currentTarget })}
+          onClick={(event) => setSheet({ opener: event.currentTarget })}
         >
           <PlusIcon />
         </IconButton>
@@ -223,9 +232,7 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
                 variant="primary"
                 compact
                 // A save takes the card away, so focus goes back to the header's + instead.
-                onClick={(event) =>
-                  setWeighingFrom({ opener: plus.current ?? event.currentTarget })
-                }
+                onClick={(event) => setSheet({ opener: plus.current ?? event.currentTarget })}
               >
                 {text.add}
               </Button>
@@ -285,34 +292,31 @@ export const WeightView = ({ today, unit, locale, weighIns, onSave, onRemove }: 
                 onToggle={() => setOpen(group.month, !isOpen(group.month))}
                 unit={unit}
                 locale={locale}
-                onEdit={setEditing}
+                onEdit={(weighIn, opener) => setSheet({ opener, editing: weighIn })}
               />
             ))}
           </ul>
         </section>
       )}
 
-      {weighingFrom && (
+      {sheet && (
         <WeighInForm
           today={today}
           unit={unit}
           locale={locale}
           savedDays={savedDays}
           onSave={save}
-          onClose={() => setWeighingFrom(null)}
-          opener={weighingFrom.opener}
-        />
-      )}
-
-      {editing && (
-        <EditWeighIn
-          weighIn={editing}
-          today={today}
-          unit={unit}
-          locale={locale}
-          onSave={save}
-          onRemove={onRemove}
-          onClose={() => setEditing(null)}
+          onClose={() => setSheet(null)}
+          opener={sheet.opener}
+          editing={
+            editing && {
+              weighIn: editing,
+              onRemove: async () => {
+                await onRemove(editing.date)
+                removed.current = true
+              },
+            }
+          }
         />
       )}
     </div>

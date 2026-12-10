@@ -73,7 +73,7 @@ change a decision, write a new record that supersedes the old one.
 | [0051](0051-asking-before-leaving-a-changed-form.md) | Asking before leaving a changed form | Accepted |
 | [0052](0052-settings-as-sections.md) | Settings as sections, each saving its own fields | Accepted |
 | [0053](0053-active-or-archived-and-shorter-list-rows.md) | Active or archived, and shorter list rows | Accepted |
-| [0054](0054-weight-screen-layout.md) | Weight screen: a trend card, a one-row weigh-in, and weigh-ins by month | Accepted; weigh-in now a sheet (0081) |
+| [0054](0054-weight-screen-layout.md) | Weight screen: a trend card, a one-row weigh-in, and weigh-ins by month | Accepted; weigh-in now a sheet (0081), weigh-ins now rows (0082) |
 | [0055](0055-checkin-layout-and-goal-start.md) | Check-in: the targets as the main card, and a goal line from where the goal began | Accepted |
 | [0056](0056-week-rows-and-habit-today.md) | This week stays a table, days ahead are dimmed with the muted color, and today's habit square is ringed | Accepted |
 | [0057](0057-chart-readout-as-a-slider.md) | A chart's value readout is a slider, and its lines keep the text and muted colors | Accepted |
@@ -101,3 +101,4 @@ change a decision, write a new record that supersedes the old one.
 | [0079](0079-picker-title-switches-the-meal.md) | The picker's title is a menu that switches the meal | Accepted |
 | [0080](0080-amount-stepper-steps.md) | The amount steps by half a serving, 10 g or ml, or half an oz or fl oz | Accepted |
 | [0081](0081-weigh-in-sheet.md) | The weigh-in opens as a sheet from the header's + and a card for today | Accepted |
+| [0082](0082-weigh-ins-as-rows.md) | Weigh-ins are list rows that open the weigh-in sheet | Accepted |

@@ -88,6 +88,14 @@ const openSheet = async () => {
   return screen.getByRole('dialog', { name: text.add })
 }
 
+// A listed weigh-in's row, named by its day, weight, and trend (decision 0082).
+const rowOf = (day: string) => screen.getByRole('button', { name: new RegExp(`^${day} `) })
+const queryRow = (day: string) => screen.queryByRole('button', { name: new RegExp(`^${day} `) })
+const openRow = async (day: string) => {
+  await userEvent.click(rowOf(day))
+  return screen.getByRole('dialog', { name: text.editTitle(day) })
+}
+
 // A week's steady loss: 80 on 11-14, then 79 on 11-21. Trend: 80, carried, then 79.9.
 const week: WeighIn[] = [
   { date: '2026-11-14', kg: 80 },
@@ -98,19 +106,19 @@ describe('WeightView', () => {
   it('invites a first weigh-in when there are none', () => {
     renderView([])
     expect(screen.getByText(text.empty)).toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'November 2026' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: text.chartTitle })).not.toBeInTheDocument()
   })
 
   it('shows the trend and its change over 7 days', () => {
     renderView(week)
-    expect(screen.getByText('Trend 79.9 kg')).toBeInTheDocument()
+    expect(screen.getByText('Trend 79.9 kg', { selector: 'p' })).toBeInTheDocument()
     expect(screen.getByText('Down 0.1 kg in the last 7 days')).toBeInTheDocument()
   })
 
   it('shows weights in pounds without changing what it saves', async () => {
     const { onSave } = renderView(week, { unit: 'lb' })
-    expect(screen.getByText('Trend 176.1 lb')).toBeInTheDocument()
+    expect(screen.getByText('Trend 176.1 lb', { selector: 'p' })).toBeInTheDocument()
 
     await openSheet()
     await userEvent.type(screen.getByLabelText(text.weight('lb')), '180')
@@ -186,11 +194,15 @@ describe('WeightView', () => {
     )
   })
 
-  it('lists weigh-ins newest first with their trend', () => {
+  it('lists weigh-ins newest first, each row naming its day, weight, and trend', () => {
     renderView(week)
-    const rows = within(screen.getByRole('table', { name: 'November 2026' })).getAllByRole('row')
-    expect(rows[1]).toHaveTextContent('Sat 21 Nov79 kg79.9 kg')
-    expect(rows[2]).toHaveTextContent('Sat 14 Nov80 kg80 kg')
+    const rows = within(screen.getByRole('list', { name: 'November 2026' })).getAllByRole('button')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Sat 21 Nov 79 kg Trend 79.9 kg',
+      'Sat 14 Nov 80 kg Trend 80 kg',
+    ])
+    expect(rows[0]).toHaveAccessibleName('Sat 21 Nov 79 kg Trend 79.9 kg')
+    expect(rows[0]?.querySelector('svg')).not.toBeNull()
   })
 
   it('saves a weigh-in for today, and says it replaces one already saved', async () => {
@@ -231,44 +243,113 @@ describe('WeightView', () => {
     expect(screen.getByLabelText(text.weight('kg'))).toHaveValue('80')
   })
 
-  it('edits a listed weigh-in in place', async () => {
+  // Phase 34 (decision 0082): a row opens the weigh-in sheet to change its weigh-in.
+  it('edits a listed weigh-in in the sheet, its day fixed', async () => {
     const { onSave } = renderView(week)
-    await userEvent.click(screen.getByRole('button', { name: text.edit('Sat 14 Nov') }))
-    const dialog = screen.getByRole('dialog', { name: text.editTitle('Sat 14 Nov') })
+    const row = rowOf('Sat 14 Nov')
+    const dialog = await openRow('Sat 14 Nov')
     const field = within(dialog).getByLabelText(text.weight('kg'))
     expect(field).toHaveValue('80')
+    expect(field).toHaveFocus()
+    // No day row, and no note that a save replaces the day's weigh-in.
+    expect(within(dialog).queryByRole('button', { name: /^Day / })).not.toBeInTheDocument()
+    expect(field).not.toHaveAccessibleDescription()
 
     await userEvent.clear(field)
     await userEvent.type(field, '80.5')
     await userEvent.click(within(dialog).getByRole('button', { name: text.save }))
     expect(onSave).toHaveBeenCalledWith({ date: '2026-11-14', kg: 80.5 })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(text.saved)
+    expect(row).toHaveFocus()
+  })
+
+  it('refuses an edited weight out of range', async () => {
+    const { onSave } = renderView(week)
+    const dialog = await openRow('Sat 14 Nov')
+    const field = within(dialog).getByLabelText(text.weight('kg'))
+    await userEvent.clear(field)
+    await userEvent.type(field, '5')
+    await userEvent.click(within(dialog).getByRole('button', { name: text.save }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(field).toHaveAccessibleDescription('Enter a weight between 20 kg and 400 kg.')
   })
 
   it('shows a pound weigh-in with one decimal when editing', async () => {
     renderView([{ date: today, kg: 81.65 }], { unit: 'lb' })
-    await userEvent.click(screen.getByRole('button', { name: text.edit('Sat 21 Nov') }))
-    expect(screen.getByRole('dialog').querySelector('input')).toHaveValue('180')
+    const dialog = await openRow('Sat 21 Nov')
+    expect(within(dialog).getByLabelText(text.weight('lb'))).toHaveValue('180')
   })
 
-  it('deletes a listed weigh-in', async () => {
-    const { onRemove } = renderView(week)
-    await userEvent.click(screen.getByRole('button', { name: text.edit('Sat 21 Nov') }))
-    await userEvent.click(screen.getByRole('button', { name: text.remove }))
-    expect(onRemove).toHaveBeenCalledWith(today)
+  it('removes a listed weigh-in, and gives focus to the + once its row is gone', async () => {
+    const onRemove = vi.fn(async () => {})
+    const { rerender } = render(
+      <WeightView
+        today={today}
+        unit="kg"
+        locale="en-GB"
+        weighIns={week}
+        onSave={vi.fn(async (w: WeighIn) => saved(w))}
+        onRemove={onRemove}
+      />,
+    )
+    const dialog = await openRow('Sat 14 Nov')
+    await userEvent.click(within(dialog).getByRole('button', { name: text.remove }))
+    expect(onRemove).toHaveBeenCalledWith('2026-11-14')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const [plus] = screen.getAllByRole('button', { name: text.add })
+    expect(plus).toHaveFocus()
+
+    // The row goes once the stored list changes, and focus stays on the +.
+    rerender(
+      <WeightView
+        today={today}
+        unit="kg"
+        locale="en-GB"
+        weighIns={week.slice(1)}
+        onSave={vi.fn(async (w: WeighIn) => saved(w))}
+        onRemove={onRemove}
+      />,
+    )
+    expect(queryRow('Sat 14 Nov')).not.toBeInTheDocument()
+    expect(plus).toHaveFocus()
+  })
+
+  it('reports a failed remove and keeps the sheet open', async () => {
+    renderView(week, {
+      onRemove: vi.fn(async () => {
+        throw new Error('storage')
+      }),
+    })
+    const dialog = await openRow('Sat 14 Nov')
+    await userEvent.click(within(dialog).getByRole('button', { name: text.remove }))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(text.failed)
+    expect(screen.getByRole('dialog', { name: text.editTitle('Sat 14 Nov') })).toBeInTheDocument()
+  })
+
+  it('closes an edit from Close without saving, focus back on the row', async () => {
+    const { onSave, onRemove } = renderView(week)
+    const row = rowOf('Sat 14 Nov')
+    const dialog = await openRow('Sat 14 Nov')
+    await userEvent.type(within(dialog).getByLabelText(text.weight('kg')), '5')
+    await userEvent.click(within(dialog).getByRole('button', { name: text.close }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(onRemove).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(row).toHaveFocus()
   })
 
   it('shows no stale trend when the only weigh-ins are older than 90 days, but lists them whatever the range', async () => {
     renderView([{ date: '2026-06-01', kg: 85 }])
     expect(screen.getByText(text.noneRecent)).toBeInTheDocument()
-    expect(screen.queryByText(/^Trend /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Trend /, { selector: 'p' })).not.toBeInTheDocument()
     expect(screen.getByText(text.noneInRange)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: text.chartTitle })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: text.edit('Mon 1 Jun') })).toBeInTheDocument()
+    expect(rowOf('Mon 1 Jun')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: text.ranges.all.long }))
     expect(screen.getByRole('region', { name: text.chartTitle })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: text.edit('Mon 1 Jun') })).toBeInTheDocument()
+    expect(rowOf('Mon 1 Jun')).toBeInTheDocument()
   })
 
   it('opens the latest month and draws no rows for the others until opened', async () => {
@@ -279,20 +360,19 @@ describe('WeightView', () => {
     expect(november).toHaveTextContent('2 weigh-ins')
     expect(june).toHaveAttribute('aria-expanded', 'false')
     expect(june).toHaveTextContent('1 weigh-in')
-    expect(screen.getAllByRole('table')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: text.edit('Mon 1 Jun') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'June 2026' })).not.toBeInTheDocument()
+    expect(queryRow('Mon 1 Jun')).not.toBeInTheDocument()
 
     await userEvent.click(june)
     expect(june).toHaveAttribute('aria-expanded', 'true')
-    const rows = within(screen.getByRole('table', { name: 'June 2026' })).getAllByRole('row')
-    expect(rows[1]).toHaveTextContent('Mon 1 Jun85 kg85 kg')
-    // The trend comes from the whole history: 85, then 85 + 0.1 × (80 − 85) = 84.5 on 11-14.
     expect(
-      within(screen.getByRole('table', { name: 'November 2026' })).getAllByRole('row')[2],
-    ).toHaveTextContent('Sat 14 Nov80 kg84.5 kg')
+      within(screen.getByRole('list', { name: 'June 2026' })).getByRole('button'),
+    ).toHaveTextContent('Mon 1 Jun 85 kg Trend 85 kg')
+    // The trend comes from the whole history: 85, then 85 + 0.1 × (80 − 85) = 84.5 on 11-14.
+    expect(rowOf('Sat 14 Nov')).toHaveTextContent('Sat 14 Nov 80 kg Trend 84.5 kg')
 
     await userEvent.click(november)
-    expect(screen.queryByRole('table', { name: 'November 2026' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'November 2026' })).not.toBeInTheDocument()
   })
 
   it('starts at 3 months and shows the average and change over the chosen range', async () => {
@@ -338,8 +418,8 @@ describe('WeightView', () => {
     await userEvent.click(screen.getByRole('button', { name: text.save }))
     rerender(view([{ date: '2026-10-01', kg: 81 }, ...weighIns]))
 
-    expect(await screen.findByRole('table', { name: 'October 2026' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: text.edit('Thu 1 Oct') })).toBeInTheDocument()
+    expect(await screen.findByRole('list', { name: 'October 2026' })).toBeInTheDocument()
+    expect(rowOf('Thu 1 Oct')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: text.ranges['1w'].long })).toBeChecked()
   })
 
@@ -500,20 +580,59 @@ describe('WeightView', () => {
 
   it('saves nothing when a pound weigh-in is saved unchanged', async () => {
     const { onSave } = renderView([{ date: today, kg: 80 }], { unit: 'lb' })
-    await userEvent.click(screen.getByRole('button', { name: text.edit('Sat 21 Nov') }))
-    expect(screen.getByRole('dialog').querySelector('input')).toHaveValue('176.4')
-    await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: text.save }),
-    )
+    const dialog = await openRow('Sat 21 Nov')
+    expect(within(dialog).getByLabelText(text.weight('lb'))).toHaveValue('176.4')
+    await userEvent.click(within(dialog).getByRole('button', { name: text.save }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).not.toHaveTextContent(text.saved)
+  })
+
+  // From /code-review of decision 0082's PR.
+  it('saves nothing when only a space was added to an unchanged pound weigh-in', async () => {
+    const { onSave } = renderView([{ date: today, kg: 80 }], { unit: 'lb' })
+    const dialog = await openRow('Sat 21 Nov')
+    await userEvent.type(within(dialog).getByLabelText(text.weight('lb')), ' ')
+    await userEvent.click(within(dialog).getByRole('button', { name: text.save }))
     expect(onSave).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('saves an edit even when the device’s day moved back before the weigh-in', async () => {
+    const onSave = vi.fn(async (w: WeighIn) => saved(w))
+    const { rerender } = render(view(week, {}, onSave))
+    const dialog = await openRow('Sat 21 Nov')
+    rerender(view(week, { today: '2026-11-20' }, onSave))
+    const field = within(dialog).getByLabelText(text.weight('kg'))
+    await userEvent.clear(field)
+    await userEvent.type(field, '78.5')
+    await userEvent.click(within(dialog).getByRole('button', { name: text.save }))
+    expect(onSave).toHaveBeenCalledWith({ date: today, kg: 78.5 })
+  })
+
+  it('shows a weigh-in changed on another device while its sheet is open', async () => {
+    const { rerender } = render(view(week))
+    const dialog = await openRow('Sat 14 Nov')
+    rerender(view([{ date: '2026-11-14', kg: 81 }, week[1] ?? { date: today, kg: 79 }]))
+    expect(within(dialog).getByLabelText(text.weight('kg'))).toHaveValue('81')
+  })
+
+  it('closes the sheet when its weigh-in is removed on another device', async () => {
+    const onSave = vi.fn(async (w: WeighIn) => saved(w))
+    const { rerender } = render(view(week, {}, onSave))
+    await openRow('Sat 14 Nov')
+    rerender(view(week.slice(1), {}, onSave))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+    const [plus] = screen.getAllByRole('button', { name: text.add })
+    expect(plus).toHaveFocus()
+  })
+
   it('shows the edited weigh-in in the new unit when the unit changes', async () => {
     const { rerender } = render(view([{ date: today, kg: 81.65 }]))
-    await userEvent.click(screen.getByRole('button', { name: text.edit('Sat 21 Nov') }))
-    expect(screen.getByRole('dialog').querySelector('input')).toHaveValue('81.65')
+    const dialog = await openRow('Sat 21 Nov')
+    expect(within(dialog).getByLabelText(text.weight('kg'))).toHaveValue('81.65')
     rerender(view([{ date: today, kg: 81.65 }], { unit: 'lb' }))
-    expect(screen.getByRole('dialog').querySelector('input')).toHaveValue('180')
+    expect(within(dialog).getByLabelText(text.weight('lb'))).toHaveValue('180')
   })
 })

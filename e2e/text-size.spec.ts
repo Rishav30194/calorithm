@@ -273,6 +273,16 @@ test('progress and weight stack at large text, and keep naming each value', asyn
   await page.goto('./#/weight')
   await setRoot(page, '32px')
   expect(new Set(await rangeTops(page)).size).toBeGreaterThan(1)
+  // A weigh-in row puts its weight under its day (decision 0082), and its name keeps the day,
+  // the weight, and the trend.
+  const weighIn = page
+    .getByRole('region', { name: 'Weigh-ins' })
+    .getByRole('button', { name: /^\S.* \d.*kg Trend \d.*kg$/ })
+    .first()
+  const day = await weighIn.locator('.font-medium').first().boundingBox()
+  const weight = await weighIn.getByText(/kg$/).first().boundingBox()
+  if (!day || !weight) throw new Error('no day or weight in the weigh-in row')
+  expect(weight.y).toBeGreaterThanOrEqual(day.y + day.height - 1)
 })
 
 test('the tab labels give way to icons at large text, and keep naming the tabs', async ({
