@@ -1,9 +1,10 @@
 import { type ReactNode, useId, useState } from 'react'
 
 import type { SignOutControls } from '@/data/DataProvider'
+import type { ExportReminder } from '@/domain/backup'
 import { strings } from '@/strings'
-
 import { DeleteAccountDialog } from './DeleteAccountDialog'
+import { longDate } from './dates'
 import { BadgeDot } from './kit/BadgeDot'
 import { Button } from './kit/Button'
 import { IconLink } from './kit/IconButton'
@@ -48,6 +49,8 @@ type Props = {
   planScreen?: ReactNode
   // Whether a check-in is due, for the Plan tab's badge (decision 0083).
   checkinDue?: boolean
+  // Set while a backup is due, for the Your data row's detail (decision 0085).
+  backupDue?: ExportReminder | null | undefined
   progressScreen?: ReactNode
 }
 
@@ -55,8 +58,28 @@ const settingsHref = routeHref({ tab: 'settings', screen: 'settings' })
 const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'settings', screen: 'recipes' })
 
+const sectionDetail = (
+  section: SettingsSection,
+  email: string,
+  backupDue: ExportReminder | null | undefined,
+): string => {
+  if (section === 'account') return email
+  if (section === 'data' && backupDue) {
+    return backupDue.kind === 'never'
+      ? strings.exportReminder.rowNever
+      : strings.exportReminder.rowStale(longDate(backupDue.lastExportDay, navigator.language))
+  }
+  return strings.settings.sections[section].detail
+}
+
 // The library first (decision 0078), then the settings themselves; phase 36 groups the rest.
-const SettingsList = ({ email }: { email: string }) => {
+const SettingsList = ({
+  email,
+  backupDue,
+}: {
+  email: string
+  backupDue: ExportReminder | null | undefined
+}) => {
   const library = strings.settings.library
   const libraryId = useId()
   return (
@@ -79,7 +102,7 @@ const SettingsList = ({ email }: { email: string }) => {
           <LinkRow
             key={section}
             title={strings.settings.sections[section].title}
-            detail={section === 'account' ? email : strings.settings.sections[section].detail}
+            detail={sectionDetail(section, email, backupDue)}
             href={routeHref({ tab: 'settings', screen: 'setting', section })}
           />
         ))}
@@ -154,7 +177,7 @@ const screen = (route: Route, props: Props) => {
     case 'progress':
       return props.progressScreen ?? null
     case 'settings':
-      return <SettingsList email={props.email} />
+      return <SettingsList email={props.email} backupDue={props.backupDue} />
     case 'setting':
       return route.section === 'account' ? (
         <Account {...props} />

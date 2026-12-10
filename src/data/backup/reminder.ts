@@ -3,7 +3,7 @@ import { type ExportReminder, exportReminder } from '@/domain/backup'
 import type { LocalDb } from '../db'
 import { logEntriesSpec, type TableSpec, weightsSpec } from '../tables'
 
-// Kept apart from the export file code, so the check-in screen's chunk doesn't load it.
+// Kept apart from the export file code, so the shell's first load doesn't carry it.
 
 // The local day of this device's last export. Only this device knows it: the reminder is about
 // a file saved here, and another device's file may not be at hand.

@@ -136,8 +136,8 @@ they don't match the migrations.
 | Recipes | Build a recipe from foods and set how many servings it makes. Log a fraction of it, or swap it on the plate for its ingredients. Totals come from the ingredients. |
 | Weight | One weigh-in per day. The chart shows raw weigh-ins and a smoothed trend line. |
 | Targets | Daily kcal and protein targets with progress bars. You set a goal rate, for example −0.5 kg a week, within the safety limits, and a goal weight with a projected date; keeping a weight holds the trend inside a band around it (decision 0035). Higher-calorie days give chosen weekdays more kcal, with the same weekly total (decision 0033). |
-| Weekly check-in | Every 7 days the app estimates maintenance calories, shows how the estimate changed, and updates your targets. Shows a reminder when the last export is more than 30 days old. |
-| Export and import | Download all your data as JSON, as a backup that doesn't depend on Supabase, and restore it from that file. The file carries a format version, and a Zod schema checks it on import. |
+| Weekly check-in | Every 7 days the app estimates maintenance calories, shows how the estimate changed, and updates your targets. |
+| Export and import | Download all your data as JSON, as a backup that doesn't depend on Supabase, and restore it from that file. The file carries a format version, and a Zod schema checks it on import. Settings reminds you when the last export is more than 30 days old. |
 | Delete account | Deletes every row you own, your local database, and your sign-in account, after you enter your password to confirm. GDPR and Apple's App Store both require this. |
 | Updates | When a new version is deployed, the app shows an **Update available** prompt and never reloads on its own. Below the minimum supported version, the update is required. |
 

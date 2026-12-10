@@ -9,6 +9,7 @@ import {
   useSyncStatus,
   useUnits,
 } from '@/data/DataProvider'
+import { useExportReminder } from '@/data/exportReminderHooks'
 
 import { strings } from '@/strings'
 
@@ -128,7 +129,9 @@ type Props = {
 export const SignedIn = ({ email, onUpdate }: Props) => {
   const status = useSyncStatus()
   const signOut = useSignOut()
-  const checkinDue = useCheckinDue(useToday())
+  const today = useToday()
+  const checkinDue = useCheckinDue(today)
+  const backupDue = useExportReminder(today)
   const [FoodScreens, setFoodScreens] = useState(loadFoodScreens)
   const [LogScreen, setLogScreen] = useState(loadLogScreen)
   const [WeightScreen, setWeightScreen] = useState(loadWeightScreen)
@@ -156,6 +159,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
         </ScreenErrorBoundary>
       }
       checkinDue={checkinDue === true}
+      backupDue={backupDue}
       planScreen={
         <ScreenErrorBoundary onRetry={() => setCheckinScreen(() => loadCheckinScreen())}>
           <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>

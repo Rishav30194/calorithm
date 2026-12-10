@@ -1,5 +1,5 @@
 import { useCheckImportFile, useExportData, useImportData } from '@/data/backupHooks'
-import { useLastExportDay, useRecordExport } from '@/data/exportReminderHooks'
+import { useExportReminder, useLastExportDay, useRecordExport } from '@/data/exportReminderHooks'
 
 import { download } from '../download'
 import { useToday } from '../useToday'
@@ -10,6 +10,7 @@ import { BackupView } from './BackupView'
 export const BackupScreen = ({ locale }: { locale: string }) => {
   const today = useToday()
   const lastExportDay = useLastExportDay()
+  const reminder = useExportReminder(today)
   const exportData = useExportData()
   const recordExport = useRecordExport()
   const checkFile = useCheckImportFile()
@@ -17,6 +18,7 @@ export const BackupScreen = ({ locale }: { locale: string }) => {
   return (
     <BackupView
       lastExportDay={lastExportDay}
+      reminder={reminder}
       locale={locale}
       onExport={() => exportData(today)}
       onSave={async (file) => {
