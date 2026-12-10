@@ -166,10 +166,10 @@ export const DaySummary = ({
         <p className="text-caption text-muted">
           {strings.targets.none}{' '}
           <a
-            href={routeHref({ tab: 'checkin', screen: 'checkin' })}
+            href={routeHref({ tab: 'plan', screen: 'plan' })}
             className="font-medium text-text underline"
           >
-            {strings.targets.goToCheckin}
+            {strings.targets.goToPlan}
           </a>
         </p>
       )}

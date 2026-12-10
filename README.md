@@ -39,8 +39,9 @@ for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 32 are done, ph
   swings, charted over 1 week to all time with the average and change over the range, a
   chart you can tap, drag along, or step through a day at a time; every weigh-in listed by
   month, each opening the weigh-in sheet to change or remove it.
-- **Adaptive targets:** a weekly check-in estimates maintenance from your own data and adjusts
-  calorie and protein targets, within safety limits.
+- **Adaptive targets:** a weekly check-in on the Plan tab estimates maintenance from your own
+  data and adjusts calorie and protein targets, within safety limits; a dot on the tab says
+  when one is due.
 - **Goal weight:** losing or gaining heads for a goal weight, with the daily kcal, a
   projected date, and a line from where the goal began with today's trend on it; keeping a weight holds the trend within 1.5% of it and steers back slowly
   when it drifts out.

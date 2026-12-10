@@ -23,7 +23,7 @@ const screens: [string, string, (page: Page) => Locator][] = [
   // The intake chart shows only once the synced history has logged days in it.
   ['progress', './#/progress', (page) => page.getByRole('slider', { name: 'Day in the chart' })],
   ['weight', './#/weight', (page) => page.getByRole('slider', { name: 'Day in the chart' })],
-  ['check-in', './#/checkin', (page) => page.getByRole('heading', { name: 'Weekly check-in' })],
+  ['plan', './#/plan', (page) => page.getByRole('heading', { name: 'Weekly check-in' })],
   ['foods', './#/log/foods', (page) => page.getByRole('searchbox', { name: 'Search foods' })],
   ['new food', './#/log/foods/new', (page) => page.getByRole('textbox', { name: 'Name' })],
   ['settings', './#/settings', (page) => page.getByRole('link', { name: /^Profile/ })],

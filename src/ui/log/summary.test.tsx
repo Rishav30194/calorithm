@@ -132,9 +132,9 @@ describe('DaySummary', () => {
     expect(card()).not.toHaveTextContent(text.target('1,900 kcal'))
     expect(bars()).toHaveLength(0)
     expect(screen.queryByRole('radio')).toBeNull()
-    expect(screen.getByRole('link', { name: targetText.goToCheckin })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: targetText.goToPlan })).toHaveAttribute(
       'href',
-      '#/checkin',
+      '#/plan',
     )
   })
 

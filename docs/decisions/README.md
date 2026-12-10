@@ -102,3 +102,4 @@ change a decision, write a new record that supersedes the old one.
 | [0080](0080-amount-stepper-steps.md) | The amount steps by half a serving, 10 g or ml, or half an oz or fl oz | Accepted |
 | [0081](0081-weigh-in-sheet.md) | The weigh-in opens as a sheet from the header's + and a card for today | Accepted |
 | [0082](0082-weigh-ins-as-rows.md) | Weigh-ins are list rows that open the weigh-in sheet | Accepted |
+| [0083](0083-plan-tab-and-check-in-badge.md) | The Check-in tab becomes Plan, with a badge while a check-in is due | Accepted |

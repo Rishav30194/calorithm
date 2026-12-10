@@ -4,6 +4,7 @@ import type { SignOutControls } from '@/data/DataProvider'
 import { strings } from '@/strings'
 
 import { DeleteAccountDialog } from './DeleteAccountDialog'
+import { BadgeDot } from './kit/BadgeDot'
 import { Button } from './kit/Button'
 import { IconLink } from './kit/IconButton'
 import {
@@ -44,7 +45,9 @@ type Props = {
   // The day's log; a date of null is today.
   logScreen?: (date: string | null) => ReactNode
   weightScreen?: ReactNode
-  checkinScreen?: ReactNode
+  planScreen?: ReactNode
+  // Whether a check-in is due, for the Plan tab's badge (decision 0083).
+  checkinDue?: boolean
   progressScreen?: ReactNode
 }
 
@@ -146,8 +149,8 @@ const screen = (route: Route, props: Props) => {
       return props.foodScreens?.(route) ?? null
     case 'weight':
       return props.weightScreen ?? null
-    case 'checkin':
-      return props.checkinScreen ?? null
+    case 'plan':
+      return props.planScreen ?? null
     case 'progress':
       return props.progressScreen ?? null
     case 'settings':
@@ -164,7 +167,7 @@ const screen = (route: Route, props: Props) => {
 const tabIcons: Record<Tab, () => ReactNode> = {
   log: UtensilsIcon,
   weight: WeightIcon,
-  checkin: CalendarCheckIcon,
+  plan: CalendarCheckIcon,
   progress: ChartLineIcon,
   settings: SettingsIcon,
 }
@@ -221,7 +224,7 @@ const headerFor = (
       }
     case 'log':
     case 'weight':
-    case 'checkin':
+    case 'plan':
     case 'progress':
     case 'settings':
       return { title: strings.tabs[route.tab] }
@@ -266,19 +269,24 @@ export const Shell = (props: Props) => {
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((name) => {
             const TabIcon = tabIcons[name]
+            const due = name === 'plan' && props.checkinDue === true
             return (
               <li key={name}>
                 {/* The icon is hidden from screen readers, so the label alone names the tab. The
                     current tab's icon sits in a pill, so it's marked by more than color. At
                     large text the labels don't fit, so they're kept for screen readers only
-                    (decision 0061). */}
+                    (decision 0061). A due check-in puts a dot on Plan's icon and names the tab
+                    "Plan, check-in due" (decision 0083); a hidden span would join the label with
+                    a space, since the link's children are flex items. */}
                 <a
                   href={hrefFor(name)}
                   aria-current={name === tab ? 'page' : undefined}
+                  aria-label={due ? strings.planDue(strings.tabs[name]) : undefined}
                   className="group flex min-h-14 flex-col items-center justify-center gap-0.5 text-small text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
                 >
-                  <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current=page]:bg-surface">
+                  <span className="relative flex h-7 w-12 items-center justify-center rounded-full group-aria-[current=page]:bg-surface">
                     <TabIcon />
+                    {due && <BadgeDot />}
                   </span>
                   <span className="@max-[17.5rem]:sr-only">{strings.tabs[name]}</span>
                 </a>

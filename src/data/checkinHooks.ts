@@ -7,6 +7,7 @@ import type { DayProgress } from '@/domain/progress'
 
 import {
   type CheckinState,
+  checkinDue,
   checkinState,
   type GoalBasis,
   goalBasis,
@@ -24,6 +25,15 @@ import { profileSettings, readProfile } from './profile'
 export const useCheckinState = (today: string): CheckinState | undefined => {
   const { ctx, userId } = useData()
   return useLiveQuery(() => checkinState(ctx.db, userId, today), [ctx.db, userId, today])
+}
+
+// Whether a check-in is due, for the Plan tab's badge (decision 0083), without running the
+// check-in itself. Undefined while loading; a save clears it. The shell reads it above every
+// screen's error boundary, so a failed read hides the badge rather than throw; Plan's own
+// read shows the error with a retry.
+export const useCheckinDue = (today: string): boolean | undefined => {
+  const { ctx } = useData()
+  return useLiveQuery(() => checkinDue(ctx.db, today).catch(() => false), [ctx.db, today])
 }
 
 // A save asks sync to run a few seconds later, as other writes do.

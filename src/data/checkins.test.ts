@@ -7,6 +7,7 @@ import { activityLevels, type DayIntake } from '@/domain/maintenance'
 import type { WeighIn } from '@/domain/trend'
 
 import {
+  checkinDue,
   checkinRow,
   checkinState,
   fieldsFromRow,
@@ -198,6 +199,43 @@ describe('saveCheckin and latestCheckin', () => {
 
     expect(await latestCheckin(db)).toEqual(fields)
     expect(await db.outbox.where('table').equals('checkins').count()).toBe(2)
+  })
+})
+
+// Phase 35 (decision 0083): the Plan tab's badge reads only the latest check-in's date.
+describe('checkinDue', () => {
+  // As a finished pull of the checkins table leaves it.
+  const pulled = () =>
+    db.sync_state.put({ table: 'checkins', cursor: null, lastPullAt: 1, unreadable: [] })
+
+  beforeEach(pulled)
+
+  it('isn’t due until this device has pulled check-ins once', async () => {
+    await db.sync_state.clear()
+    expect(await checkinDue(db, today)).toBe(false)
+    await db.sync_state.put({ table: 'checkins', cursor: null, lastPullAt: null, unreadable: [] })
+    expect(await checkinDue(db, today)).toBe(false)
+    await pulled()
+    expect(await checkinDue(db, today)).toBe(true)
+  })
+
+  it('is due before the first check-in, and a save clears it', async () => {
+    expect(await checkinDue(db, today)).toBe(true)
+    await saveCheckin(db, time.clock, userId, fields)
+    expect(await checkinDue(db, today)).toBe(false)
+  })
+
+  it('is due again a week after the latest check-in', async () => {
+    await saveCheckin(db, time.clock, userId, fields)
+    expect(await checkinDue(db, addDays(today, 6))).toBe(false)
+    expect(await checkinDue(db, addDays(today, 7))).toBe(true)
+  })
+
+  it('agrees with the check-in screen, even when the check-in can’t run', async () => {
+    // No weigh-ins and no profile: the check-in is blocked but still due.
+    const state = await checkinState(db, userId, today)
+    expect(state.outcome).toEqual({ kind: 'blocked', reason: 'no_weigh_ins' })
+    expect(await checkinDue(db, today)).toBe(state.due)
   })
 })
 
