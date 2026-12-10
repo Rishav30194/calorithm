@@ -510,6 +510,10 @@ export const strings = {
     // formatted weight; weighIn is null for a day without one.
     readout: (day: string, weighIn: string | null, trend: string) =>
       `${day}: ${weighIn === null ? 'no weigh-in' : `weighed ${weighIn}`}, trend ${trend}`,
+    // The same day on one line over the chart (phase 34), such as "Wed, Dec 9 · 77 kg · trend
+    // 77.8 kg"; screen readers hear readout instead.
+    readoutLine: (day: string, weighIn: string | null, trend: string) =>
+      [day, weighIn, `trend ${trend}`].filter((part) => part !== null).join(' · '),
     legendWeighIns: 'Weigh-ins',
     legendTrend: 'Trend',
     history: 'Weigh-ins',

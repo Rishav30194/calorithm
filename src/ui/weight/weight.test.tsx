@@ -96,6 +96,16 @@ const openRow = async (day: string) => {
   return screen.getByRole('dialog', { name: text.editTitle(day) })
 }
 
+// The line over the chart, not the unseen ones under it that hold its height.
+const shownLine = () => {
+  const chart = screen.getByRole('region', { name: text.chartTitle })
+  const shown = [...chart.querySelectorAll('[aria-hidden="true"] > p')].filter(
+    (line) => !line.classList.contains('invisible'),
+  )
+  expect(shown).toHaveLength(1)
+  return shown[0]
+}
+
 // A week's steady loss: 80 on 11-14, then 79 on 11-21. Trend: 80, carried, then 79.9.
 const week: WeighIn[] = [
   { date: '2026-11-14', kg: 80 },
@@ -156,8 +166,11 @@ describe('WeightView', () => {
     await userEvent.keyboard('{Home}')
     expect(slider).toHaveAttribute('aria-valuenow', '1')
     expect(slider).toHaveAttribute('aria-valuetext', text.readout('Sat 14 Nov', '80 kg', '80 kg'))
-    // The same line shows over the chart for sighted users.
-    expect(screen.getByText(text.readout('Sat 14 Nov', '80 kg', '80 kg'))).toBeInTheDocument()
+    // The same day shows on one line over the chart for sighted users (phase 34).
+    expect(shownLine()).toHaveTextContent(/^Sat 14 Nov · 80 kg · trend 80 kg$/)
+    await userEvent.keyboard('{ArrowRight}')
+    expect(shownLine()).toHaveTextContent(/^Sun 15 Nov · trend 80 kg$/)
+    expect(screen.queryByText(text.readout('Sun 15 Nov', null, '80 kg'))).not.toBeInTheDocument()
   })
 
   it('starts on the latest weigh-in, not today, and reads in pounds', () => {
