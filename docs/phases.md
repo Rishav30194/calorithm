@@ -2891,11 +2891,8 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 
 ## Phase 34 — Weight
 
-**Status:** In progress. Plan approved 2026-12-09. PR 1 (the weigh-in sheet, 0.77.0, decision
-0081, #177) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (weigh-ins
-as list rows, editing in the same sheet, 0.78.0, decision 0082, #180) deployed 2026-12-09
-and passed the user's iPhone check that day. PR 3 (the chart's readout on one line, 0.79.0, #182)
-deployed 2026-12-09, waiting for the user's iPhone check.
+**Status:** Done (2026-12-09). PRs 1 to 3 (0.77.0 to 0.79.0, decisions 0081 and 0082, #177,
+#180, and #182) deployed 2026-12-09, and each passed the user's iPhone check that day.
 
 **Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
 
@@ -2910,7 +2907,7 @@ deployed 2026-12-09, waiting for the user's iPhone check.
 **Acceptance criteria:**
 - [x] Weighing in starts from the first screen without scrolling (PR 1, checked on the
   user's iPhone 2026-12-09).
-- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+- [x] `npm run check:full` passes, and the user's iPhone check passes (each PR, 2026-12-09).
 
 **Plan (approved 2026-12-09):** three PRs, one after another, from 0.76.0. The scope's range
 item was already met: the ranges have used the one-track `SegmentedControl` since phase 31.
@@ -2995,7 +2992,7 @@ still wrap more and move the chart during a drag.
 
 ## Phase 35 — Plan, the guided check-in, and Progress
 
-**Status:** Not started
+**Status:** Not started. Plan approved 2026-12-09; PR 1 is next.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3018,6 +3015,42 @@ at a time.
 - [ ] The check-in's numbers match today's check-in for the same data (unit tests).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes, including VoiceOver on
   the steps.
+
+**Plan (approved 2026-12-09):** five PRs, one after another, from 0.79.0. No schema change
+and no calculation change; the guided check-in reuses `src/domain/checkin.ts` as it is. Each
+PR: screenshots before and after, `/code-review`, `db:reset` and `check:full`, the user's
+approval to push, the deploy, and the user's iPhone check.
+1. **The Plan tab** (0.80.0, decision 0083): **Check-in** becomes **Plan** in the tab, the
+   header, and the strings. The route becomes `#/plan`, and `#/checkin` opens Plan with the
+   address replaced. While a check-in is due, the tab's icon shows a dot and its name is
+   "Plan, check-in due"; saving clears it. The shell works out "due" from the latest
+   check-in's date (`isCheckinDue`), not the whole check-in. The badge also shows while a
+   due check-in is blocked (no weigh-in or an incomplete profile), and Plan says what's
+   missing (the user's choice). Tests: route and redirect unit tests; the badge shown when
+   due and cleared after a save (the first criterion); a browser test of the badge and its
+   name, with axe.
+2. **The Plan overview** (0.81.0): one title (the header's **Plan**; the repeated "Weekly
+   check-in" heading goes), then cards for **Daily targets**, **Maintenance estimate** (with
+   "How this was worked out"), and **Goal** progress, and the last and next check-in dates.
+   While due, a card at the top says the check-in is ready, still showing the inline summary
+   and **Save** until PR 3; a blocked check-in says what's missing and links to it, as now.
+   Tests: each card and each state (not due, due, blocked, skipped week).
+3. **The guided check-in** (0.82.0, decision 0084): **Start check-in** opens a kit `Sheet` in
+   four steps: **Your week** (the trend change, average intake, and complete days counted),
+   **The new estimate** (maintenance and its change), **The new targets by day** (kcal and
+   protein, the targets by day, the goal line), and **Save** (a short summary with **Save**).
+   A skipped week says why, then shows the unchanged targets with **Save**. Progress dots
+   read as "Step 2 of 4"; **Back** is in the sheet's header and **Next** in its footer; on
+   each step, focus moves to the step's heading so VoiceOver reads it. Tests: each step's
+   numbers equal the domain's output, and what the summary shows, for the same synthetic
+   data (the second criterion); a browser test walks the steps to **Save** and checks the
+   badge goes, with axe on each step and the sheet in the large-text sweep.
+4. **Progress** (0.83.0): the "Last 30 days" summary and chart become one card.
+5. **The backup reminder in Settings** (0.84.0, decision 0085): the note leaves Plan. While a
+   backup is due, the Settings list's **Your data** row's detail says so (for example "Not
+   exported yet") in place of "Export and import", and the **Your data** screen shows the
+   full note above **Export data** (the user's choice of both places). Unit and browser
+   tests for both.
 
 ## Phase 36 — Settings
 
