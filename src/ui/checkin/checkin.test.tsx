@@ -1,4 +1,4 @@
-import { render as renderBare, screen } from '@testing-library/react'
+import { render as renderBare, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -360,5 +360,93 @@ describe('CheckinView goal under the floor or in a skipped week', () => {
   it('shows no goal section in a skipped week', () => {
     setup(due({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }))
     expect(screen.queryByRole('region', { name: text.goal })).not.toBeInTheDocument()
+  })
+})
+
+// Phase 35, PR 2: the header's Plan is the one title, and each part is a card with its own
+// level-2 heading.
+describe('Plan overview', () => {
+  const blocked = (reason: 'no_weigh_ins' | 'profile_incomplete'): CheckinState => ({
+    latest: null,
+    due: true,
+    unit: 'kg',
+    outcome: { kind: 'blocked', reason },
+    goalStart: null,
+  })
+  const goal: CheckinFields = { ...updated, goalMode: 'toward_goal', targetWeightKg: 75 }
+  const start = { date: '2026-10-03', trendWeightKg: 86 }
+  // The regions in order, each a card named by its own heading.
+  const cards = () =>
+    screen.getAllByRole('region').map((region) => {
+      expect(region).toHaveClass('bg-surface')
+      const heading = within(region).getByRole('heading', { level: 2 })
+      expect(region).toHaveAccessibleName(heading.textContent ?? '')
+      return heading.textContent
+    })
+
+  it('has no heading of its own above the cards', () => {
+    setup({ latest: updated, due: false, unit: 'kg', outcome: null, goalStart: null })
+    expect(screen.queryByRole('heading', { name: 'Weekly check-in' })).toBeNull()
+  })
+
+  it('shows the dates, then the targets, estimate, and goal as cards when not due', () => {
+    setup({ latest: goal, due: false, unit: 'kg', outcome: null, goalStart: start })
+    expect(cards()).toEqual([text.targets, text.estimate, text.goal])
+    const estimate = screen.getByRole('region', { name: text.estimate })
+    expect(estimate).toHaveTextContent(text.perDay('2,400 kcal'))
+    expect(within(estimate).getByText(text.howWorkedOut)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: text.goal })).toHaveTextContent(
+      text.towardGoal('75 kg', '0.5 kg'),
+    )
+    // The dates come first, before any card.
+    const last = screen.getByText(text.last('21 November 2026'))
+    const targets = screen.getByRole('region', { name: text.targets })
+    expect(last.compareDocumentPosition(targets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText(text.next('28 November 2026'))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.save })).toBeNull()
+  })
+
+  it('puts a ready card first while due, then the check-in’s cards and Save', () => {
+    setup(due(goal, start))
+    expect(cards()).toEqual([text.readyTitle, text.targets, text.estimate, text.goal])
+    expect(screen.getByRole('region', { name: text.readyTitle })).toHaveTextContent(text.readyBody)
+    expect(screen.queryByText(/^Last check-in/)).toBeNull()
+    expect(screen.getByRole('button', { name: text.save })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['no_weigh_ins', text.noWeighIns, text.goToWeight, '#/weight'],
+    ['profile_incomplete', text.profileIncomplete, text.goToProfile, '#/settings/profile'],
+  ] as const)(
+    'says what a check-in blocked by %s needs, in one card',
+    (reason, says, link, href) => {
+      setup(blocked(reason))
+      expect(cards()).toEqual([text.blockedTitle])
+      const card = screen.getByRole('region', { name: text.blockedTitle })
+      expect(card).toHaveTextContent(says)
+      expect(within(card).getByRole('link', { name: link })).toHaveAttribute('href', href)
+      expect(screen.queryByRole('button', { name: text.save })).toBeNull()
+    },
+  )
+
+  it('says why a skipped week keeps its targets, with no estimate or goal card', () => {
+    setup(due({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }, start))
+    expect(cards()).toEqual([text.readyTitle, text.targets])
+    const note = screen.getByText(text.skipped('2'))
+    expect(note).toHaveClass('bg-surface')
+    const targets = screen.getByRole('region', { name: text.targets })
+    expect(note.compareDocumentPosition(targets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows the targets by day as a card of their own', () => {
+    render(
+      <CheckinView
+        state={{ latest: updated, due: false, unit: 'kg', outcome: null, goalStart: null }}
+        locale="en-GB"
+        onSave={vi.fn(async () => {})}
+        calorieDays={{ days: 0b0100000, extraKcal: 200 }}
+      />,
+    )
+    expect(cards()).toEqual([text.targets, text.estimate, text.week])
   })
 })

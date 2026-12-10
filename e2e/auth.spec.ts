@@ -54,7 +54,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await signIn(page)
       for (const tab of ['Log', 'Weight', 'Plan', 'Settings']) {
         await page.getByRole('navigation').getByRole('link', { name: tab }).click()
-        // Exact, because a due check-in adds a "Weekly check-in" heading to the Plan tab.
+        // Exact, so a card's heading that contains the tab's name doesn't match too.
         await expect(page.getByRole('heading', { name: tab, exact: true })).toBeVisible()
         await expectNoAxeViolations(page)
       }

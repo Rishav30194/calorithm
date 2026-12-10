@@ -6,7 +6,7 @@ import { fromKg, type WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 
 import { longDate } from '../dates'
-import { Card } from '../kit/Card'
+import { Card, CardHeader } from '../kit/Card'
 import { Disclosure } from '../kit/Disclosure'
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from '../kit/icons'
 import { Stat } from '../kit/Stat'
@@ -122,8 +122,9 @@ const goalLines = (
   }
 }
 
-// A check-in's targets as the main card, then its estimate and how it changed, the goal, and
-// the targets by day; or, for a skipped week, why the targets stayed the same (decision 0055).
+// A check-in as cards: its targets, then its estimate and how it changed, the goal, and the
+// targets by day; for a skipped week, why the targets stayed the same first (decision 0055).
+// Each card's title is a level-2 heading under the header's Plan (phase 35).
 export const CheckinSummary = ({ checkin, unit, locale, calorieDays, goalStart = null }: Props) => {
   const text = strings.checkin
   const week = calorieDays
@@ -132,12 +133,12 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays, goalStart =
   const varies = week !== null && (week.extraKcal > 0 || week.trimmed)
   const goal = goalLines(checkin, goalStart, unit, locale)
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {checkin.status === 'skipped' && (
         <Card as="p">{text.skipped(count(checkin.completeDaysInWeek, locale))}</Card>
       )}
       <Card as="section" label={text.targets} className="flex flex-col gap-2">
-        <h3 className="font-semibold">{text.targets}</h3>
+        <CardHeader title={text.targets} level={2} />
         {/* Two columns while both fit; one under the other at large text sizes. */}
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
           <div>
@@ -165,18 +166,18 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays, goalStart =
         )}
       </Card>
       {checkin.status !== 'skipped' && (
-        <section aria-label={text.estimate} className="flex flex-col gap-1">
-          <h3 className="font-semibold">{text.estimate}</h3>
+        <Card as="section" label={text.estimate} className="flex flex-col gap-1">
+          <CardHeader title={text.estimate} level={2} />
           <Stat value={text.perDay(formatKcal(checkin.maintenanceKcal, locale))} />
           <ChangeLabel change={estimateChange(checkin, locale)} />
           <Disclosure summary={text.howWorkedOut}>
             <p className="text-caption">{howEstimated(checkin, unit, locale)}</p>
           </Disclosure>
-        </section>
+        </Card>
       )}
       {goal.length > 0 && checkin.goalMode !== null && checkin.targetWeightKg !== null && (
-        <section aria-label={text.goal} className="flex flex-col gap-2">
-          <h3 className="font-semibold">{text.goal}</h3>
+        <Card as="section" label={text.goal} className="flex flex-col gap-2">
+          <CardHeader title={text.goal} level={2} />
           <GoalLine
             mode={checkin.goalMode}
             startKg={goalStart?.trendWeightKg ?? null}
@@ -188,11 +189,11 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays, goalStart =
           {goal.map((line) => (
             <p key={line}>{line}</p>
           ))}
-        </section>
+        </Card>
       )}
       {varies && (
-        <section aria-label={text.week} className="flex flex-col gap-2">
-          <h3 className="font-semibold">{text.week}</h3>
+        <Card as="section" label={text.week} className="flex flex-col gap-2">
+          <CardHeader title={text.week} level={2} />
           {week.extraKcal === 0 ? (
             <p>{text.weekNone}</p>
           ) : (
@@ -202,7 +203,7 @@ export const CheckinSummary = ({ checkin, unit, locale, calorieDays, goalStart =
               {week.trimmed && <p>{text.weekTrimmed(formatKcal(week.extraKcal, locale))}</p>}
             </>
           )}
-        </section>
+        </Card>
       )}
     </div>
   )

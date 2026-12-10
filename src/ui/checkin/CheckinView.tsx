@@ -8,6 +8,7 @@ import { strings } from '@/strings'
 
 import { longDate } from '../dates'
 import { Button, ButtonLink } from '../kit/Button'
+import { Card, CardHeader } from '../kit/Card'
 import { useToast } from '../kit/Toast'
 import { routeHref } from '../routes'
 import { CheckinSummary } from './CheckinSummary'
@@ -45,7 +46,8 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
     if (outcome?.kind === 'blocked') {
       const noWeighIns = outcome.reason === 'no_weigh_ins'
       return (
-        <>
+        <Card as="section" label={text.blockedTitle} className="flex flex-col gap-3">
+          <CardHeader title={text.blockedTitle} level={2} />
           <p>{noWeighIns ? text.noWeighIns : text.profileIncomplete}</p>
           <ButtonLink
             href={routeHref(
@@ -57,13 +59,16 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
           >
             {noWeighIns ? text.goToWeight : text.goToProfile}
           </ButtonLink>
-        </>
+        </Card>
       )
     }
     if (outcome?.kind === 'ready') {
       return (
         <>
-          <p>{text.due}</p>
+          <Card as="section" label={text.readyTitle} className="flex flex-col gap-1">
+            <CardHeader title={text.readyTitle} level={2} />
+            <p>{text.readyBody}</p>
+          </Card>
           <CheckinSummary
             checkin={outcome.checkin}
             unit={unit}
@@ -100,9 +105,9 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
     )
   }
 
+  // The header's Plan is the screen's one title (phase 35); each part below is a card.
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-heading font-semibold">{text.title}</h2>
       {body()}
       {status === 'failed' && (
         <p role="alert" className="text-danger">
