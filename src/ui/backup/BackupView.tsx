@@ -16,7 +16,8 @@ import { ExportReminder } from './ExportReminder'
 type Props = {
   // Null when this device never exported; undefined while loading.
   lastExportDay: string | null | undefined
-  // Set while a backup is due; its note then takes the last-export line's place.
+  // Set while a backup is due; its note then takes the last-export line's place. Undefined
+  // while loading.
   reminder: Reminder | null | undefined
   locale: string
   onExport: () => Promise<ExportedFile>
@@ -149,9 +150,12 @@ export const BackupView = ({
   return (
     <section aria-label={text.title} className="flex flex-col gap-3">
       <p>{text.body}</p>
+      {/* Both wait for the reminder, so the last-export line doesn't show and then give way to
+          the note. */}
       {reminder ? (
         <ExportReminder reminder={reminder} locale={locale} />
       ) : (
+        reminder === null &&
         lastExportDay !== undefined && (
           <p className="text-muted">
             {lastExportDay === null

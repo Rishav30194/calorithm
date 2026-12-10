@@ -8,10 +8,16 @@ import { useData } from './DataProvider'
 
 // Apart from backupHooks.ts, so the shell doesn't load the export file code.
 
-// The backup reminder for the Settings list and the Your data screen (decision 0085);
-// undefined while loading. A failed read counts as none, since the shell that shows it sits
-// above every screen's error boundary.
+// The Your data screen's backup reminder (decision 0085); undefined while loading. A failed
+// read reaches the screen's error boundary.
 export const useExportReminder = (today: string): ExportReminder | null | undefined => {
+  const { ctx } = useData()
+  return useLiveQuery(() => exportReminderOn(ctx.db, today), [ctx.db, today])
+}
+
+// The same reminder for the Settings list's Your data row. A failed read counts as none, since
+// the shell sits above every screen's error boundary, as useCheckinDue does.
+export const useBackupDue = (today: string): ExportReminder | null | undefined => {
   const { ctx } = useData()
   return useLiveQuery(() => exportReminderOn(ctx.db, today).catch(() => null), [ctx.db, today])
 }

@@ -3,6 +3,7 @@ import { type ReactNode, useId, useState } from 'react'
 import type { SignOutControls } from '@/data/DataProvider'
 import type { ExportReminder } from '@/domain/backup'
 import { strings } from '@/strings'
+
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { longDate } from './dates'
 import { BadgeDot } from './kit/BadgeDot'

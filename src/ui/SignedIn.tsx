@@ -9,7 +9,7 @@ import {
   useSyncStatus,
   useUnits,
 } from '@/data/DataProvider'
-import { useExportReminder } from '@/data/exportReminderHooks'
+import { useBackupDue } from '@/data/exportReminderHooks'
 
 import { strings } from '@/strings'
 
@@ -131,7 +131,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
   const signOut = useSignOut()
   const today = useToday()
   const checkinDue = useCheckinDue(today)
-  const backupDue = useExportReminder(today)
+  const backupDue = useBackupDue(today)
   const [FoodScreens, setFoodScreens] = useState(loadFoodScreens)
   const [LogScreen, setLogScreen] = useState(loadLogScreen)
   const [WeightScreen, setWeightScreen] = useState(loadWeightScreen)

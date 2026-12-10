@@ -230,6 +230,12 @@ describe('the backup reminder', () => {
     expect(screen.queryByText(text.lastExport('2 October 2026'))).toBeNull()
   })
 
+  it('shows neither the line nor the note while the reminder loads', () => {
+    setup({ lastExportDay: null, reminder: undefined })
+    expect(screen.queryByText(text.neverExported)).toBeNull()
+    expect(screen.queryByText(strings.exportReminder.never)).toBeNull()
+  })
+
   it('shows only the last-export line when no backup is due', () => {
     setup({ lastExportDay: '2026-11-20', reminder: null })
     expect(screen.getByText(text.lastExport('20 November 2026'))).toBeVisible()

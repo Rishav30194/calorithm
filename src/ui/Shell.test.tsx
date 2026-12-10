@@ -325,7 +325,6 @@ describe('Shell header', () => {
   })
 })
 
-// Phase 35 (decision 0083): a due check-in badges the Plan tab, by a dot and by its name.
 // Decision 0085: the Settings list says when a backup is due.
 describe('Your data row', () => {
   const dataRow = (backupDue?: ExportReminder | null) => {
@@ -361,6 +360,7 @@ describe('Your data row', () => {
   })
 })
 
+// Phase 35 (decision 0083): a due check-in badges the Plan tab, by a dot and by its name.
 describe('Plan tab badge', () => {
   const nav = (checkinDue?: boolean) => {
     window.location.hash = '#/log'
