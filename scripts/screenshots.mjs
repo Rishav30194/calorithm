@@ -5,7 +5,8 @@
 // The PNGs land in screenshots/light and screenshots/dark, replaced on each run.
 //
 // It writes synthetic history for screens.user@calorithm.test, a seed user no test uses,
-// then signs in to a development server on its own port and saves that day's check-in.
+// then signs in to a development server on its own port and saves that day's check-in, once
+// for each theme.
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 
@@ -129,7 +130,9 @@ const run = async (browser, scheme) => {
   await page.getByRole('navigation').waitFor()
 
   // The history is new each run, so today's check-in is due; saving it sets the targets.
-  await open('#/checkin')
+  // Before that, the due check-in's badge on the Plan tab (decision 0083).
+  await shot('plan-due-first-screen', () => open('#/plan'), false)
+  await open('#/plan')
   const save = page.getByRole('button', { name: 'Save check-in' })
   if (await save.isVisible()) {
     await save.click()
@@ -144,7 +147,7 @@ const run = async (browser, scheme) => {
     ['recipes', '#/log/recipes'],
     ['recipe-edit', '#/log/recipes/e0000000-0000-4000-8000-000000000001'],
     ['weight', '#/weight'],
-    ['checkin', '#/checkin'],
+    ['plan', '#/plan'],
     ['progress', '#/progress'],
     ['settings', '#/settings'],
     ['settings-profile', '#/settings/profile'],
@@ -286,7 +289,7 @@ const run = async (browser, scheme) => {
     })
   for (const [name, hash] of [
     ['log', '#/log'],
-    ['checkin', '#/checkin'],
+    ['plan', '#/plan'],
     ['progress', '#/progress'],
     ['weight', '#/weight'],
     ['foods', '#/log/foods'],
@@ -357,12 +360,14 @@ const run = async (browser, scheme) => {
   await context.close()
 }
 
-writeHistory()
 rmSync(outDir, { recursive: true, force: true })
 const server = await startServer()
 const browser = await chromium.launch()
 try {
+  // New history for each theme, so each starts with today's check-in due and shows its badge.
+  writeHistory()
   await run(browser, 'light')
+  writeHistory()
   await run(browser, 'dark')
 } finally {
   await browser.close()

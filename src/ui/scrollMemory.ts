@@ -13,7 +13,7 @@ export const isTopScreen = (route: Route): boolean => {
     case 'log':
       return route.date === null
     case 'weight':
-    case 'checkin':
+    case 'plan':
     case 'progress':
     case 'settings':
       return true

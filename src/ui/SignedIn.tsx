@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 
+import { useCheckinDue } from '@/data/checkinHooks'
 import {
   useDiscard,
   useOutbox,
@@ -19,6 +20,7 @@ import { SyncBadge } from './SyncBadge'
 import { SyncPanel } from './SyncPanel'
 import { UnitsSetting } from './UnitsSetting'
 import { UpdateRequired } from './UpdateRequired'
+import { useToday } from './useToday'
 
 // Food and recipe screens load on first visit, keeping them out of the first-load bundle.
 // React caches a failed import, so a retry needs a new lazy component.
@@ -126,6 +128,7 @@ type Props = {
 export const SignedIn = ({ email, onUpdate }: Props) => {
   const status = useSyncStatus()
   const signOut = useSignOut()
+  const checkinDue = useCheckinDue(useToday())
   const [FoodScreens, setFoodScreens] = useState(loadFoodScreens)
   const [LogScreen, setLogScreen] = useState(loadLogScreen)
   const [WeightScreen, setWeightScreen] = useState(loadWeightScreen)
@@ -152,7 +155,8 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
           </Suspense>
         </ScreenErrorBoundary>
       }
-      checkinScreen={
+      checkinDue={checkinDue === true}
+      planScreen={
         <ScreenErrorBoundary onRetry={() => setCheckinScreen(() => loadCheckinScreen())}>
           <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>
             <CheckinScreen locale={navigator.language} />

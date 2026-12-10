@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { type ReactNode, useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { BadgeDot } from './BadgeDot'
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
 import { Choice, ChoiceGroup } from './ChoiceGroup'
@@ -1662,5 +1663,14 @@ describe('EmptyState', () => {
   it('shows its one line in the muted color', () => {
     render(<EmptyState message="No weigh-ins yet." />)
     expect(screen.getByText('No weigh-ins yet.')).toHaveClass('text-muted')
+  })
+})
+
+describe('BadgeDot', () => {
+  it('is an accent dot hidden from screen readers', () => {
+    const { container } = render(<BadgeDot />)
+    const dot = container.querySelector('[data-badge="due"]')
+    expect(dot).toHaveAttribute('aria-hidden', 'true')
+    expect(dot).toHaveClass('bg-accent', 'rounded-full')
   })
 })

@@ -146,7 +146,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       await page
         .getByRole('navigation', { name: 'Main' })
-        .getByRole('link', { name: 'Check-in' })
+        .getByRole('link', { name: /^Plan/ })
         .click()
       const reminder = page.getByRole('complementary', { name: 'Your data' })
       await expect(reminder).toContainText('You haven’t exported your data from this device yet.')

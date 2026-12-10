@@ -122,6 +122,15 @@ const newest = (checkins: readonly CheckinFields[]): CheckinFields | null =>
 export const latestCheckin = async (db: LocalDb): Promise<CheckinFields | null> =>
   newest(await readableCheckins(db))
 
+// Whether a check-in is due, from the latest one's date alone, as checkinState works it out.
+// Not until this device has pulled check-ins once: before that, an empty table on a new device
+// doesn't mean there are none (decision 0083).
+export const checkinDue = async (db: LocalDb, today: string): Promise<boolean> => {
+  const pulled = await db.sync_state.get(checkinsSpec.name)
+  if (pulled?.lastPullAt == null) return false
+  return isCheckinDue((await latestCheckin(db))?.date ?? null, today)
+}
+
 const checkinOn = async (db: LocalDb, day: string): Promise<CheckinFields | null> =>
   checkinInEffect(await readableCheckins(db), day)
 

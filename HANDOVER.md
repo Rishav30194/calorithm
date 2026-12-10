@@ -14,20 +14,21 @@ from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177),
 list rows that open the same sheet to change or remove them (0.78.0, decision 0082, #180),
 and the chart's day on one line (0.79.0, #182); each passed the user's iPhone check on
 2026-12-09.
-- **Next: phase 35 (Plan, the guided check-in, and Progress)**, plan approved by the user on
+- **Now: phase 35 (Plan, the guided check-in, and Progress)**, plan approved by the user on
   2026-12-09 and written in `docs/phases.md` under phase 35, "Plan". Five PRs, one after
   another: the **Plan** tab with its `#/plan` address and badge (0.80.0, decision 0083), the
   Plan overview cards (0.81.0), the guided check-in sheet (0.82.0, decision 0084), Progress's
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
-  0085). Start with **PR 1** in the next session: the plan is approved, so no new approval is
-  needed for its written scope; ask before anything outside it.
-- Where PR 1 starts: the tab list and `Route` in `src/ui/routes.ts` (`checkin` in `tabs`,
-  `parseRoute`, `routeHref`), the tab bar and `headerFor` in `src/ui/Shell.tsx` (the
-  `checkinScreen` prop and `tabIcons`), `strings.tabs` and `strings.checkin` in
-  `src/strings.ts`, `src/ui/checkin/screens.tsx`, and the browser tests and screenshot script
-  that open `#/checkin` (`grep -rn "checkin" e2e scripts`). The badge needs only whether a
-  check-in is due: `isCheckinDue` in `src/domain/checkin.ts` with the latest check-in's date,
-  not `useCheckinState`, which runs the whole check-in.
+  0085). **PR 1 is built on `feature/plan-tab`** (0.80.0, decision 0083; notes in
+  `docs/phases.md`), waiting for the user's approval to push and open the PR, then the deploy
+  and the user's iPhone check: the dot and "Plan, check-in due" in VoiceOver while due, gone
+  after **Save check-in**, and an old `#/checkin` bookmark opening Plan. Then PR 2 (the Plan
+  overview), whose written scope needs no new approval.
+- Warnings from PR 1: the badge stays hidden until this device has pulled check-ins once
+  (`sync_state.lastPullAt`), so Plan can say "due" while the tab doesn't on a new device that
+  hasn't synced. `bg-accent` is allowed only in `src/ui/kit/` (`theme.node.test.ts`), so the dot
+  is the kit's `BadgeDot`. The screenshot script now writes new history before each theme, so
+  the dark shots no longer carry over the light run's weigh-in.
 - Warnings from phase 34: React's `autoFocus` does nothing in a field present when a kit
   `Sheet` first opens (it runs while the dialog is still shut), so focus such a field in the
   owner's own effect, as `WeighInForm` does. axe refuses an `aria-label` that differs from a

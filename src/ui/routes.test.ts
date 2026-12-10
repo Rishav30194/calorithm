@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   hrefFor,
+  movedHash,
   parseRoute,
   parseTab,
   type Route,
@@ -21,6 +22,13 @@ describe('parseTab', () => {
     expect(parseTab('')).toBe('log')
     expect(parseTab('#/')).toBe('log')
     expect(parseTab('#/nowhere')).toBe('log')
+  })
+
+  // Phase 35 (decision 0083): Check-in became Plan, and saved links to it still open.
+  it('opens Plan from the check-in’s old address', () => {
+    expect(parseTab('#/plan')).toBe('plan')
+    expect(parseRoute('#/checkin')).toEqual({ tab: 'plan', screen: 'plan' })
+    expect(parseRoute('#/checkin/')).toEqual({ tab: 'plan', screen: 'plan' })
   })
 
   it('ignores a trailing slash and a query', () => {
@@ -53,7 +61,7 @@ describe('parseRoute', () => {
       { tab: 'settings', screen: 'recipe', id: null },
       { tab: 'settings', screen: 'recipe', id },
       { tab: 'weight', screen: 'weight' },
-      { tab: 'checkin', screen: 'checkin' },
+      { tab: 'plan', screen: 'plan' },
       { tab: 'progress', screen: 'progress' },
       { tab: 'settings', screen: 'settings' },
       ...settingsSections.map(
@@ -99,5 +107,27 @@ describe('parseRoute', () => {
   it('treats an id that isn’t a UUID as an unknown screen', () => {
     expect(parseRoute('#/log/foods/<script>')).toEqual({ tab: 'log', screen: 'log', date: null })
     expect(parseRoute('#/log/elsewhere')).toEqual({ tab: 'log', screen: 'log', date: null })
+  })
+})
+
+describe('movedHash', () => {
+  it('gives the new address for the check-in’s old one', () => {
+    expect(movedHash('#/checkin')).toBe('#/plan')
+    expect(movedHash('#/checkin/')).toBe('#/plan')
+    expect(movedHash('#checkin')).toBe('#/plan')
+  })
+
+  it('leaves every other address alone', () => {
+    for (const hash of [
+      '',
+      '#/',
+      '#/plan',
+      '#/log',
+      '#/log/checkin',
+      '#/checkin/x',
+      '#/constructor',
+    ]) {
+      expect(movedHash(hash)).toBeNull()
+    }
   })
 })

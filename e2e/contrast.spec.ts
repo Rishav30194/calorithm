@@ -23,7 +23,7 @@ const expected = {
 const screens = [
   ['./#/log', 'Today', undefined],
   ['./#/progress', 'This week', 2],
-  ['./#/checkin', 'Weekly check-in', undefined],
+  ['./#/plan', 'Weekly check-in', undefined],
   ['./#/weight', 'Weight', 1],
 ] as const
 

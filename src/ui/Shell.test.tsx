@@ -189,7 +189,7 @@ describe('Shell header', () => {
   it.each([
     ['#/log', strings.tabs.log],
     ['#/weight', strings.tabs.weight],
-    ['#/checkin', strings.tabs.checkin],
+    ['#/plan', strings.tabs.plan],
     ['#/progress', strings.tabs.progress],
     ['#/settings', strings.tabs.settings],
   ])('names the tab %s with no back control', (hash, title) => {
@@ -320,5 +320,61 @@ describe('Shell header', () => {
       'aria-current',
       'page',
     )
+  })
+})
+
+// Phase 35 (decision 0083): a due check-in badges the Plan tab, by a dot and by its name.
+describe('Plan tab badge', () => {
+  const nav = (checkinDue?: boolean) => {
+    window.location.hash = '#/log'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        {...(checkinDue !== undefined && { checkinDue })}
+      />,
+    )
+    return screen.getByRole('navigation', { name: strings.navigation })
+  }
+
+  it('names the tab as due and shows a dot while a check-in is due', () => {
+    const tab = within(nav(true)).getByRole('link', {
+      name: strings.planDue(strings.tabs.plan),
+    })
+    expect(tab).toHaveAttribute('href', '#/plan')
+    expect(tab.querySelector('[data-badge="due"]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-badge]')).toHaveLength(1)
+  })
+
+  it.each([false, undefined])('shows no badge when due is %s', (due) => {
+    const tab = within(nav(due)).getByRole('link', { name: strings.tabs.plan })
+    expect(tab.querySelector('[data-badge]')).toBeNull()
+  })
+
+  it('opens Plan from the check-in’s old address and replaces it', () => {
+    window.history.replaceState(null, '', '/#/log')
+    window.history.pushState(null, '', '/#/checkin')
+    const length = window.history.length
+    renderShell(controls({ step: 'idle' }))
+    expect(window.location.hash).toBe('#/plan')
+    expect(window.history.length).toBe(length)
+    const banner = screen.getByRole('banner')
+    expect(
+      within(banner).getByRole('heading', { level: 1, name: strings.tabs.plan }),
+    ).toBeInTheDocument()
+  })
+
+  it('replaces the old address when a link opens it', () => {
+    window.location.hash = '#/log'
+    renderShell(controls({ step: 'idle' }))
+    window.history.pushState(null, '', '/#/checkin')
+    fireEvent(window, new HashChangeEvent('hashchange'))
+    expect(window.location.hash).toBe('#/plan')
+    expect(
+      within(screen.getByRole('banner')).getByRole('heading', {
+        level: 1,
+        name: strings.tabs.plan,
+      }),
+    ).toBeInTheDocument()
   })
 })

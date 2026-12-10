@@ -52,9 +52,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test('every shell tab has no axe violations', async ({ page }) => {
       await signIn(page)
-      for (const tab of ['Log', 'Weight', 'Check-in', 'Settings']) {
+      for (const tab of ['Log', 'Weight', 'Plan', 'Settings']) {
         await page.getByRole('navigation').getByRole('link', { name: tab }).click()
-        // Exact, because a due check-in adds a "Weekly check-in" heading to the Check-in tab.
+        // Exact, because a due check-in adds a "Weekly check-in" heading to the Plan tab.
         await expect(page.getByRole('heading', { name: tab, exact: true })).toBeVisible()
         await expectNoAxeViolations(page)
       }

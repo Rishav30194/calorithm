@@ -4,7 +4,7 @@ import { z } from 'zod/mini'
 import { EARLIEST_DAY, isDay } from '@/domain/dates'
 
 // Hash routes (#/weight): GitHub Pages serves one file, so a refresh on any screen still works.
-export const tabs = ['log', 'weight', 'checkin', 'progress', 'settings'] as const
+export const tabs = ['log', 'weight', 'plan', 'progress', 'settings'] as const
 
 export type Tab = (typeof tabs)[number]
 
@@ -42,7 +42,7 @@ export type Route =
   | { tab: 'log'; screen: 'log'; date: string | null }
   | FoodRoute
   | { tab: 'weight'; screen: 'weight' }
-  | { tab: 'checkin'; screen: 'checkin' }
+  | { tab: 'plan'; screen: 'plan' }
   | { tab: 'progress'; screen: 'progress' }
   | { tab: 'settings'; screen: 'settings' }
   | { tab: 'settings'; screen: 'setting'; section: SettingsSection }
@@ -87,17 +87,30 @@ const parseSettings = ([slug]: string[]): Route => {
     : { tab: 'settings', screen: 'setting', section }
 }
 
+// Tabs whose address moved; each old address opens the new one (decision 0083).
+const movedTabs = new Map<string, Tab>([['checkin', 'plan']])
+
+const movedTab = ([only, ...rest]: string[]): Tab | undefined =>
+  only !== undefined && rest.length === 0 ? movedTabs.get(only) : undefined
+
+// The new address for an old one, to replace it in the address bar; null for any other.
+export const movedHash = (hash: string): string | null => {
+  const moved = movedTab(segmentsOf(hash))
+  return moved === undefined ? null : hrefFor(moved)
+}
+
 export const parseRoute = (hash: string): Route => {
-  const [first, ...rest] = segmentsOf(hash)
-  const parsed = tabSchema.safeParse(first)
+  const segments = segmentsOf(hash)
+  const [first, ...rest] = segments
+  const parsed = tabSchema.safeParse(movedTab(segments) ?? first)
   const tab = parsed.success ? parsed.data : 'log'
   switch (tab) {
     case 'log':
       return parseLog(rest)
     case 'weight':
       return { tab, screen: 'weight' }
-    case 'checkin':
-      return { tab, screen: 'checkin' }
+    case 'plan':
+      return { tab, screen: 'plan' }
     case 'progress':
       return { tab, screen: 'progress' }
     case 'settings':
@@ -128,10 +141,21 @@ export const hrefFor = (tab: Tab): string => `#/${tab}`
 
 export const parseTab = (hash: string): Tab => parseRoute(hash).tab
 
+// An old address is replaced, not added, so back doesn't return to it.
+const replaceMoved = () => {
+  const moved = movedHash(window.location.hash)
+  if (moved === null) return
+  const { pathname, search } = window.location
+  window.history.replaceState(window.history.state, '', `${pathname}${search}${moved}`)
+}
+
 // `shouldStay` is asked on each change of address; true keeps the screen shown, as when a form
 // with unsaved changes asks first (decision 0051).
 export const useRoute = (shouldStay?: (hash: string) => boolean): Route => {
-  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
+  const [route, setRoute] = useState<Route>(() => {
+    replaceMoved()
+    return parseRoute(window.location.hash)
+  })
   const stay = useRef(shouldStay)
   const shown = useRef(window.location.hash)
 
@@ -149,8 +173,9 @@ export const useRoute = (shouldStay?: (hash: string) => boolean): Route => {
         window.history.pushState(null, '', `${pathname}${search}${shown.current}`)
         return
       }
-      shown.current = hash
-      setRoute(parseRoute(hash))
+      replaceMoved()
+      shown.current = window.location.hash
+      setRoute(parseRoute(window.location.hash))
     }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)

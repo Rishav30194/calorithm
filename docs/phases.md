@@ -2992,7 +2992,8 @@ still wrap more and move the chart during a drag.
 
 ## Phase 35 — Plan, the guided check-in, and Progress
 
-**Status:** Not started. Plan approved 2026-12-09; PR 1 is next.
+**Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083) is built,
+waiting for the user's approval to push.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3051,6 +3052,30 @@ approval to push, the deploy, and the user's iPhone check.
    exported yet") in place of "Export and import", and the **Your data** screen shows the
    full note above **Export data** (the user's choice of both places). Unit and browser
    tests for both.
+
+**PR 1 notes:** `tabs` in `src/ui/routes.ts` has `plan` in place of `checkin`, and the route
+is `{ tab: 'plan', screen: 'plan' }`. `movedHash` maps a bare `#/checkin` to `#/plan`
+(a `Map`, so `#/constructor` maps to nothing), `parseRoute` opens Plan for it, and `useRoute`
+replaces the address with `history.replaceState` when it first reads it and on each
+`hashchange`. The shell takes `planScreen` and `checkinDue`; `SignedIn` fills `checkinDue`
+from `useCheckinDue(useToday())`, which runs `checkinDue` in `src/data/checkins.ts`: false
+until `sync_state` has a `lastPullAt` for `checkins` (from `/code-review`: a new device
+otherwise said "due" before its first pull), then `isCheckinDue` on the latest readable
+check-in's date. The hook catches a failed read as false (from `/code-review`: the shell sits
+above every screen's error boundary). The dot is the kit's new `BadgeDot`, since
+`theme.node.test.ts` keeps `bg-accent` in the kit, and while due the link's `aria-label` is
+`strings.planDue` ("Plan, check-in due"): a visually hidden suffix read as "Plan , check-in
+due" in Chrome, since the link's children are flex items. `strings.tabs.checkin` became `plan`, the log's link
+reads "Go to Plan" (`strings.targets.goToPlan`), and the trimmed-days note says "Plan shows
+each day". The check-in screen itself is unchanged, its "Weekly check-in" heading included,
+until PR 2. Tests: route, redirect, and `movedHash` unit tests; `checkinDue` before the first
+pull, due before the first check-in and cleared by a save, due again after 7 days, and equal
+to `checkinState`'s `due` for a blocked check-in; shell tests for the badge's name and dot,
+none when not due, and the old address replaced on load and on `hashchange`; `BadgeDot` in the
+kit tests; browser tests of the badge's name and dot before a save and gone after (the first
+criterion), the badge on Settings, and `#/checkin` landing on `#/plan` with Plan current, with
+axe. The gallery writes new history for each theme, so both start with the check-in due, and
+gains `plan-due-first-screen`; `checkin` shots are now `plan`.
 
 ## Phase 36 — Settings
 

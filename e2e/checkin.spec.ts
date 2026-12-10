@@ -93,6 +93,10 @@ const markComplete = async (page: Page, day: string) => {
   await expect(complete).toBeEnabled()
 }
 
+// The Plan tab, by its exact name: "Plan, check-in due" while its badge shows (decision 0083).
+const planTab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })
+
 const targetsShown = (page: Page) =>
   page.getByRole('region', { name: 'Daily targets' }).getByRole('definition').first()
 
@@ -107,8 +111,11 @@ test.describe('the weekly check-in', () => {
     await weighIn(page, today)
     for (let days = 1; days <= 4; days++) await markComplete(page, addDays(today, -days))
 
-    await page.goto('./#/checkin')
+    await page.goto('./#/plan')
     await expect(page.getByText('Your check-in is ready.', { exact: false })).toBeVisible()
+    // Phase 35's first criterion: a due check-in badges its tab, and saving it clears the badge.
+    await expect(planTab(page, 'Plan, check-in due')).toBeVisible()
+    await expect(page.locator('[data-badge="due"]')).toBeVisible()
     await expectNoAxeViolations(page)
     const kcal = (await targetsShown(page).textContent()) ?? ''
     await page.getByRole('button', { name: 'Save check-in' }).click()
@@ -116,6 +123,8 @@ test.describe('the weekly check-in', () => {
       'Saved. Your targets are updated.',
     )
     await expect(page.getByText(/^Next check-in/)).toBeVisible()
+    await expect(planTab(page, 'Plan')).toBeVisible()
+    await expect(page.locator('[data-badge]')).toHaveCount(0)
 
     await page.goto('./#/log')
     // Phase 25: the summary card holds the targets.
@@ -137,9 +146,11 @@ test.describe('the weekly check-in', () => {
   test('a week with too few complete days keeps the targets and says why', async ({ page }) => {
     const today = await openOnDueDay(page)
     await page.emulateMedia({ colorScheme: 'dark' })
+    // The badge shows on any screen while a check-in is due, here Settings.
+    await expect(planTab(page, 'Plan, check-in due')).toBeVisible()
     await weighIn(page, today)
 
-    await page.goto('./#/checkin')
+    await page.goto('./#/plan')
     await expect(
       page.getByText(
         'Skipped this week: only 0 of the last 7 days are marked complete, and the check-in needs at least 4. Your targets stay the same.',
@@ -166,7 +177,7 @@ test.describe('the weekly check-in', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('main').getByRole('status').first()).toHaveText('Saved.')
 
-    await page.goto('./#/checkin')
+    await page.goto('./#/plan')
     const goal = page.getByRole('region', { name: 'Goal' })
     await expect(goal).toContainText('is between 78.8 kg and 81.2 kg')
     await expectNoAxeViolations(page)
@@ -183,7 +194,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     // Reads only, so it runs in both projects.
     test('has no axe violations, nor does the log screen’s target area', async ({ page }) => {
       await signInAs(page, checkinUser)
+      // Phase 35 (decision 0083): the old address opens Plan, and the address bar shows the new.
       await page.goto('./#/checkin')
+      await expect(page).toHaveURL(/#\/plan$/)
+      await expect(planTab(page, 'Plan').or(planTab(page, 'Plan, check-in due'))).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
       await expect(page.getByRole('heading', { name: 'Weekly check-in' })).toBeVisible()
       await expectNoAxeViolations(page)
       await page.goto('./#/log')

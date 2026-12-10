@@ -38,10 +38,12 @@ export const strings = {
   tabs: {
     log: 'Log',
     weight: 'Weight',
-    checkin: 'Check-in',
+    plan: 'Plan',
     progress: 'Progress',
     settings: 'Settings',
   },
+  // The Plan tab's name while its badge shows (decision 0083); it starts with the visible label.
+  planDue: (tab: string) => `${tab}, check-in due`,
   navigation: 'Main',
 
   // Asked before leaving a form with unsaved changes (decision 0051).
@@ -612,9 +614,9 @@ export const strings = {
     // Phase 30: protein at or past its target, beside the Protein label (decision 0067).
     met: 'Target met',
     none: 'Save a weekly check-in to set your daily targets.',
-    goToCheckin: 'Go to Check-in',
+    goToPlan: 'Go to Plan',
     trimmed:
-      'Your calorie floor leaves less for your higher-calorie days this week than you set. Check-in shows each day.',
+      'Your calorie floor leaves less for your higher-calorie days this week than you set. Plan shows each day.',
   },
 
   profile: {
