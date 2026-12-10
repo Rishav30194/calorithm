@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.77.0** (tag `v0.77.0`, #177). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.78.0** (tag `v0.78.0`, #180). Phases 1 to
 11 and 13 to 29 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription; phases 30 to 33 are done (2026-12-09). **Phase 33 (adding food)
 is done**: the picker's title switches the meal (0.74.0, decision 0079, #172), − and + step
@@ -17,11 +17,11 @@ with fat (0.76.0, #175); each passed the user's iPhone check on 2026-12-09.
 `docs/phases.md`). **PR 1** (the weigh-in sheet, 0.77.0, decision 0081, #177) is deployed
 and passed the user's iPhone check (2026-12-09); the phase's first criterion is ticked.
 - **Now: PR 2** (weigh-ins as list rows, and editing in the same sheet, 0.78.0, decision
-  0082) is built and committed on `feature/weigh-ins-as-rows` (2026-12-09): `/code-review`
-  findings fixed (notes in `docs/phases.md`), `db:reset` and `check:full` passed (2,296 unit,
-  291 database, 233 browser tests). Next: the user approves the push and PR, merges, and
-  checks 0.78.0 on the iPhone: the rows, editing and **Remove** from a row, and the rows at
-  large text (the value moves under the day). Scope, as approved and built:
+  0082, #180) is merged and deployed (2026-12-09; the live bundle reports 0.78.0):
+  `/code-review` findings fixed (notes in `docs/phases.md`), `db:reset` and `check:full`
+  passed (2,296 unit, 291 database, 233 browser tests). Next: the user's iPhone check of
+  0.78.0: the rows, editing and **Remove** from a row, focus back on the row or the +, and
+  the rows at large text (the value moves under the day). Scope, as approved and built:
   - In `src/ui/weight/WeightView.tsx`, each month's `<table>` (in `Month`) becomes list
     rows: the day, the weight, the trend in muted text, and a chevron, in place of the
     underlined date buttons. The kit's `ListRow` (`src/ui/kit/ListRow.tsx`) has `title`,
@@ -81,7 +81,7 @@ it; and after tapping a week strip day, a browser test waits for the new day's f
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.77.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.78.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.

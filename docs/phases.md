@@ -2893,8 +2893,8 @@ so kcal's label sits 8 pixels above its input against Name's 4; the food form ha
 
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (the weigh-in sheet, 0.77.0, decision
 0081, #177) deployed 2026-12-09 and passed the user's iPhone check that day. PR 2 (weigh-ins
-as list rows, editing in the same sheet, 0.78.0, decision 0082) built 2026-12-09, waiting for
-its PR, deploy, and the user's iPhone check; then PR 3 (0.79.0).
+as list rows, editing in the same sheet, 0.78.0, decision 0082, #180) deployed 2026-12-09,
+waiting for the user's iPhone check; then PR 3 (0.79.0).
 
 **Goal:** the daily weigh-in takes one tap to start, from the top of the screen.
 
