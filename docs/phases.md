@@ -2993,7 +2993,8 @@ still wrap more and move the chart during a drag.
 ## Phase 35 — Plan, the guided check-in, and Progress
 
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083, #185) is
-deployed, waiting for the user's iPhone check.
+deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0) is built, waiting for
+the user's approval to push.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3076,6 +3077,22 @@ kit tests; browser tests of the badge's name and dot before a save and gone afte
 criterion), the badge on Settings, and `#/checkin` landing on `#/plan` with Plan current, with
 axe. The gallery writes new history for each theme, so both start with the check-in due, and
 gains `plan-due-first-screen`; `checkin` shots are now `plan`.
+
+**PR 2 notes:** `CheckinView` loses its "Weekly check-in" heading (`strings.checkin.title`),
+so the header's **Plan** is the screen's one title. Not due, the last and next check-in dates
+are a muted line at the top, then `CheckinSummary`'s parts as kit `Card` sections, each named
+by a `CardHeader` at level 2: **Daily targets**, **Maintenance estimate** (with "How this was
+worked out" inside), **Goal**, and **By day** when the profile has higher-calorie days. While
+due, a "Your check-in is ready" card comes first (`readyTitle` and `readyBody` in place of
+`due`), then the same cards and **Save check-in** under them, until PR 3's sheet. A blocked
+check-in is one "Your check-in is due" card (`blockedTitle`) with what's missing and its link.
+A skipped week's note stays a card above the targets, with no estimate or goal card. The
+export reminder stays under the cards until PR 5. Tests: unit tests of the cards in order and
+named by their headings for each state (not due, due, blocked by either reason, skipped week,
+and with higher-calorie days), and no "Weekly check-in" heading. The browser tests that
+waited for that heading wait for Plan's first card (`/^(Daily targets|Your check-in is)/`,
+with `.first()`, since a due check-in has both; from `/code-review`, the contrast test lacked
+it). The gallery's Plan shots change; no other screen does.
 
 ## Phase 36 — Settings
 

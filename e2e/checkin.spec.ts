@@ -112,7 +112,9 @@ test.describe('the weekly check-in', () => {
     for (let days = 1; days <= 4; days++) await markComplete(page, addDays(today, -days))
 
     await page.goto('./#/plan')
-    await expect(page.getByText('Your check-in is ready.', { exact: false })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Your check-in is ready' }),
+    ).toBeVisible()
     // Phase 35's first criterion: a due check-in badges its tab, and saving it clears the badge.
     await expect(planTab(page, 'Plan, check-in due')).toBeVisible()
     await expect(page.locator('[data-badge="due"]')).toBeVisible()
@@ -201,7 +203,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
         'aria-current',
         'page',
       )
-      await expect(page.getByRole('heading', { name: 'Weekly check-in' })).toBeVisible()
+      // Phase 35: the targets, or a due check-in's card, as Plan's first card.
+      await expect(
+        page.getByRole('heading', { level: 2, name: /^(Daily targets|Your check-in is)/ }).first(),
+      ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.goto('./#/log')
       await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()

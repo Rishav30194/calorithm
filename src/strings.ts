@@ -543,8 +543,10 @@ export const strings = {
   },
 
   checkin: {
-    title: 'Weekly check-in',
-    due: 'Your check-in is ready. Save it to update your targets.',
+    // Phase 35: the card at the top of Plan while a check-in is due.
+    readyTitle: 'Your check-in is ready',
+    readyBody: 'Look over this week’s numbers, then save them to update your targets.',
+    blockedTitle: 'Your check-in is due',
     save: 'Save check-in',
     saving: 'Saving…',
     saved: 'Saved. Your targets are updated.',

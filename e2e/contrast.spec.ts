@@ -23,7 +23,8 @@ const expected = {
 const screens = [
   ['./#/log', 'Today', undefined],
   ['./#/progress', 'This week', 2],
-  ['./#/plan', 'Weekly check-in', undefined],
+  // Plan's first card: the targets, or a due check-in's card (phase 35).
+  ['./#/plan', /^(Daily targets|Your check-in is)/, 2],
   ['./#/weight', 'Weight', 1],
 ] as const
 
@@ -40,8 +41,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       for (const [path, heading, level] of screens) {
         await page.goto(path)
+        // First, since a due check-in's card and the targets both match Plan's pattern.
         await expect(
-          page.getByRole('heading', { name: heading, ...(level === undefined ? {} : { level }) }),
+          page
+            .getByRole('heading', { name: heading, ...(level === undefined ? {} : { level }) })
+            .first(),
         ).toBeVisible()
         await expectNoAxeViolations(page)
       }
