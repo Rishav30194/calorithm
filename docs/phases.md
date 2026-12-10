@@ -2995,8 +2995,8 @@ still wrap more and move the chart during a drag.
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083, #185) is
 deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is deployed
 and passed the user's iPhone check (2026-12-09). PR 3 (0.82.0, decision 0084, #189) is
-deployed and passed the user's iPhone check (2026-12-09). PR 4 (0.83.0, #192) is open,
-waiting for the merge.
+deployed and passed the user's iPhone check (2026-12-09). PR 4 (0.83.0, #192) is
+deployed, waiting for the user's iPhone check.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
