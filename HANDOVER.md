@@ -19,12 +19,22 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   another: the **Plan** tab with its `#/plan` address and badge (0.80.0, decision 0083), the
   Plan overview cards (0.81.0), the guided check-in sheet (0.82.0, decision 0084), Progress's
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
-  0085). PRs 1 and 2 are deployed and passed the user's iPhone check (0.80.0 and 0.81.0,
-  #185 and #187, 2026-12-09). **PR 3 is deployed** (0.82.0, decision 0084, #189; notes in
-  `docs/phases.md`), waiting for the user's iPhone check: **Start check-in**, the steps with **Back**,
-  **Next**, and **Save**, VoiceOver reading each step's heading and "Step 2 of 4", and the badge
-  gone after the save. Then PR 4 (Progress's "Last 30 days" as one card), whose written scope
-  needs no new approval.
+  0085). PRs 1 to 3 are deployed and passed the user's iPhone check (0.80.0 to 0.82.0, #185,
+  #187, and #189, 2026-12-09), so both acceptance criteria are met; VoiceOver on the steps
+  passed in PR 3's check. **Next, in the next session: PR 4** (0.83.0): Progress's "Last 30
+  days" summary and chart become one card. Its written scope needs no new approval; ask before
+  anything outside it. Then PR 5 (the backup reminder in Settings, 0.84.0, decision 0085), after
+  which phase 35 is done.
+- Where PR 4 starts: `src/ui/progress/IntakeView.tsx` and `IntakeBars.tsx` (the "Last 30 days"
+  summary and chart), `screens.tsx`, `progress.test.tsx`, `e2e/progress.spec.ts`, and the
+  gallery's `progress` shots. Plan's cards
+  (`CheckinSummary`) and the kit `Card` with `CardHeader` at level 2 are the pattern to match.
+- Warnings from PR 3: Plan's cards and the guided steps share `src/ui/checkin/parts.tsx`; change
+  a check-in's wording there, not in one place. Two kit buttons at the same spot in a ternary are
+  one DOM button to React, so give them keys when a quick second tap must not reach the other.
+  The guided sheet holds the check-in it opened with and closes when that check-in stops being
+  the due one. An adaptive first check-in reads "First estimate" while its text says it came from
+  intake (on Plan's card and step 2); not changed yet.
 - Warnings from PR 1: the badge stays hidden until this device has pulled check-ins once
   (`sync_state.lastPullAt`), so Plan can say "due" while the tab doesn't on a new device that
   hasn't synced. `bg-accent` is allowed only in `src/ui/kit/` (`theme.node.test.ts`), so the dot

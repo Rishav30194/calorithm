@@ -2995,7 +2995,7 @@ still wrap more and move the chart during a drag.
 **Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083, #185) is
 deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is deployed
 and passed the user's iPhone check (2026-12-09). PR 3 (0.82.0, decision 0084, #189) is
-deployed, waiting for the user's iPhone check.
+deployed and passed the user's iPhone check (2026-12-09). PR 4 is next.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3014,8 +3014,9 @@ at a time.
 - **Export reminder:** moves to Settings, **Your data**.
 
 **Acceptance criteria:**
-- [ ] A due check-in shows a badge on its tab, and saving it clears the badge.
-- [ ] The check-in's numbers match today's check-in for the same data (unit tests).
+- [x] A due check-in shows a badge on its tab, and saving it clears the badge (PR 1, checked
+  on the user's iPhone 2026-12-09).
+- [x] The check-in's numbers match today's check-in for the same data (unit tests; PR 3).
 - [ ] `npm run check:full` passes, and the user's iPhone check passes, including VoiceOver on
   the steps.
 
