@@ -2992,8 +2992,8 @@ still wrap more and move the chart during a drag.
 
 ## Phase 35 — Plan, the guided check-in, and Progress
 
-**Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083) is built,
-waiting for the user's approval to push.
+**Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083, #185) is
+deployed, waiting for the user's iPhone check.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.

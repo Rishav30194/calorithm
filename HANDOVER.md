@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-09): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.79.0** (tag `v0.79.0`, #182). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.80.0** (tag `v0.80.0`, #185). Phases 1 to
 11 and 13 to 34 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -19,9 +19,8 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   another: the **Plan** tab with its `#/plan` address and badge (0.80.0, decision 0083), the
   Plan overview cards (0.81.0), the guided check-in sheet (0.82.0, decision 0084), Progress's
   "Last 30 days" as one card (0.83.0), and the backup reminder in Settings (0.84.0, decision
-  0085). **PR 1 is built on `feature/plan-tab`** (0.80.0, decision 0083; notes in
-  `docs/phases.md`), waiting for the user's approval to push and open the PR, then the deploy
-  and the user's iPhone check: the dot and "Plan, check-in due" in VoiceOver while due, gone
+  0085). **PR 1 is deployed** (0.80.0, decision 0083, #185; notes in
+  `docs/phases.md`), waiting for the user's iPhone check: the dot and "Plan, check-in due" in VoiceOver while due, gone
   after **Save check-in**, and an old `#/checkin` bookmark opening Plan. Then PR 2 (the Plan
   overview), whose written scope needs no new approval.
 - Warnings from PR 1: the badge stays hidden until this device has pulled check-ins once
@@ -64,7 +63,7 @@ it; and after tapping a week strip day, a browser test waits for the new day's f
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.79.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.80.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.
