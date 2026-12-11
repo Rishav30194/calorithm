@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useState } from 'react'
 
 import type { SignOutControls } from '@/data/DataProvider'
+import type { ProfileView } from '@/data/profileHooks'
 import type { ExportReminder } from '@/domain/backup'
 import { strings } from '@/strings'
 
@@ -21,13 +22,13 @@ import { LinkRow } from './kit/ListRow'
 import { HeaderSlotProvider, ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
 import { LeaveGuardProvider, useLeaveGuards } from './leaveGuard'
+import { type SettingsValues, settingsValues } from './profile/summary'
 import {
   type FoodRoute,
   hrefFor,
   type Route,
   routeHref,
   type SettingsSection,
-  settingsSections,
   type Tab,
   tabs,
   useRoute,
@@ -52,6 +53,9 @@ type Props = {
   checkinDue?: boolean
   // Set while a backup is due, for the Your data row's detail (decision 0085).
   backupDue?: ExportReminder | null | undefined
+  // This device's copy of the profile, for the Settings list's values (decision 0087);
+  // undefined while it's read, null when this device has none yet.
+  profile?: ProfileView | null | undefined
   progressScreen?: ReactNode
 }
 
@@ -73,41 +77,86 @@ const sectionDetail = (
   return strings.settings.sections[section].detail
 }
 
-// The library first (decision 0078), then the settings themselves; phase 36 groups the rest.
+// The settings after the library, in their groups (decision 0087).
+const settingsGroups: readonly {
+  title: keyof typeof strings.settings.groups
+  sections: readonly SettingsSection[]
+}[] = [
+  { title: 'plan', sections: ['profile', 'goal', 'higherDays'] },
+  { title: 'app', sections: ['units', 'sync', 'data'] },
+  { title: 'account', sections: ['account'] },
+]
+
+// The row's value, where it has one and this device has the profile; the row shows its detail
+// in place of a value.
+const sectionValue = (
+  section: SettingsSection,
+  values: SettingsValues | null,
+): string | undefined => {
+  switch (section) {
+    case 'profile':
+    case 'goal':
+    case 'higherDays':
+    case 'units':
+      return values?.[section]
+    case 'sync':
+    case 'data':
+    case 'account':
+      return undefined
+  }
+}
+
+// A titled group of rows: a region named by its heading.
+const SettingsGroup = ({ title, children }: { title: string; children: ReactNode }) => {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-1">
+      <h2 id={id} className="text-heading font-semibold">
+        {title}
+      </h2>
+      <ul className="flex flex-col divide-y divide-divider">{children}</ul>
+    </section>
+  )
+}
+
+// The library first (decision 0078), then the settings in their groups, each with its current
+// value where it has one (decision 0087).
 const SettingsList = ({
   email,
   backupDue,
+  profile,
 }: {
   email: string
   backupDue: ExportReminder | null | undefined
+  profile: ProfileView | null | undefined
 }) => {
   const library = strings.settings.library
-  const libraryId = useId()
+  const values = profile ? settingsValues(profile, navigator.language) : null
   return (
     <div className="flex flex-col gap-6">
-      <section aria-labelledby={libraryId} className="flex flex-col gap-1">
-        <h2 id={libraryId} className="text-heading font-semibold">
-          {library.title}
-        </h2>
-        <ul className="flex flex-col divide-y divide-divider">
-          <LinkRow title={library.foods.title} detail={library.foods.detail} href={foodsHref} />
-          <LinkRow
-            title={library.recipes.title}
-            detail={library.recipes.detail}
-            href={recipesHref}
-          />
-        </ul>
-      </section>
-      <ul className="flex flex-col divide-y divide-divider">
-        {settingsSections.map((section) => (
-          <LinkRow
-            key={section}
-            title={strings.settings.sections[section].title}
-            detail={sectionDetail(section, email, backupDue)}
-            href={routeHref({ tab: 'settings', screen: 'setting', section })}
-          />
-        ))}
-      </ul>
+      <SettingsGroup title={library.title}>
+        <LinkRow title={library.foods.title} detail={library.foods.detail} href={foodsHref} />
+        <LinkRow title={library.recipes.title} detail={library.recipes.detail} href={recipesHref} />
+      </SettingsGroup>
+      {settingsGroups.map((group) => (
+        <SettingsGroup key={group.title} title={strings.settings.groups[group.title]}>
+          {group.sections.map((section) => {
+            const value = sectionValue(section, values)
+            const href = routeHref({ tab: 'settings', screen: 'setting', section })
+            const title = strings.settings.sections[section].title
+            return value === undefined ? (
+              <LinkRow
+                key={section}
+                title={title}
+                detail={sectionDetail(section, email, backupDue)}
+                href={href}
+              />
+            ) : (
+              <LinkRow key={section} title={title} value={value} href={href} stack />
+            )
+          })}
+        </SettingsGroup>
+      ))}
     </div>
   )
 }
@@ -178,7 +227,9 @@ const screen = (route: Route, props: Props) => {
     case 'progress':
       return props.progressScreen ?? null
     case 'settings':
-      return <SettingsList email={props.email} backupDue={props.backupDue} />
+      return (
+        <SettingsList email={props.email} backupDue={props.backupDue} profile={props.profile} />
+      )
     case 'setting':
       return route.section === 'account' ? (
         <Account {...props} />

@@ -15,8 +15,11 @@ const WEEK = [0, 1, 2, 3, 4, 5, 6] as const
 
 const isHigher = (days: number, weekday: number): boolean => (days & (1 << weekday)) !== 0
 
-export const higherDayCount = (days: number): number =>
-  WEEK.filter((weekday) => isHigher(days, weekday)).length
+// The chosen weekdays, Monday as 0, in order.
+export const higherWeekdays = (days: number): number[] =>
+  WEEK.filter((weekday) => isHigher(days, weekday))
+
+export const higherDayCount = (days: number): number => higherWeekdays(days).length
 
 // The most each higher day can get while every lower day stays at or above the floor.
 export const maxExtraKcal = (targetKcal: number, floorKcal: number, count: number): number =>

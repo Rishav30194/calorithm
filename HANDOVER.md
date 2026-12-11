@@ -21,12 +21,16 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   lists with values, sync in its row, and **About**). The user chose option A (values on the
   Settings list's rows; the section screens stay forms) and a short factual privacy note in
   **About**, not a legal policy. PR 1 (0.85.0, #196) is deployed and passed the user's
-  iPhone check (2026-12-10): Units and the goal type as segmented controls. **PR 2 (0.86.0,
-  decision 0086, #199) is deployed** (2026-12-10) and waits for the user's iPhone check: the
-  higher-calorie days as seven weekday chips (the kit's `ChipGroup`), four and three at the
-  largest text sizes. The check also confirms VoiceOver reads a chip as "Saturday, on" and
-  whether the repeated letters at large text confuse. Then PR 3 (0.87.0, decision 0087; PR 2
-  took 0086): Settings as grouped lists with values.
+  iPhone check (2026-12-10): Units and the goal type as segmented controls. PR 2 (0.86.0,
+  decision 0086, #199) is deployed and passed the user's iPhone check (2026-12-10): the
+  higher-calorie days as seven weekday chips. **PR 3 (0.87.0, decision 0087) is built on
+  `feature/settings-grouped-values`**: the Settings list in groups (Library, Your plan, App,
+  Account) with each plan setting's value and the unit on its row, from this device's copy of
+  the profile. Next: `/code-review`, the user's approval to push and open the PR, the deploy,
+  and the user's iPhone check. Then PR 4 (0.88.0, decision 0088): Sync in its row.
+- Warnings from PR 3: the Settings values read only this device's profile
+  (`useLocalProfile`); a device that hasn't pulled one shows the old descriptions. A new
+  setting in a plan section needs its value in `src/ui/profile/summary.ts`.
 - Warnings from PR 2: browser tests set a chip with `setChip` (`e2e/helpers.ts`), never
   `check()`. `SegmentedControl`'s selected segment has no visible focus outline (its text
   color on the page); fix it as `ChipGroup` does when a change touches it. The page's padding

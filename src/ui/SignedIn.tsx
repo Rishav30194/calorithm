@@ -10,6 +10,7 @@ import {
   useUnits,
 } from '@/data/DataProvider'
 import { useBackupDue } from '@/data/exportReminderHooks'
+import { useLocalProfile } from '@/data/profileHooks'
 
 import { strings } from '@/strings'
 
@@ -132,6 +133,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
   const today = useToday()
   const checkinDue = useCheckinDue(today)
   const backupDue = useBackupDue(today)
+  const profile = useLocalProfile()
   const [FoodScreens, setFoodScreens] = useState(loadFoodScreens)
   const [LogScreen, setLogScreen] = useState(loadLogScreen)
   const [WeightScreen, setWeightScreen] = useState(loadWeightScreen)
@@ -160,6 +162,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
       }
       checkinDue={checkinDue === true}
       backupDue={backupDue}
+      profile={profile}
       planScreen={
         <ScreenErrorBoundary onRetry={() => setCheckinScreen(() => loadCheckinScreen())}>
           <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>

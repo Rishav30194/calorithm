@@ -106,3 +106,4 @@ change a decision, write a new record that supersedes the old one.
 | [0084](0084-guided-check-in.md) | The weekly check-in is a guided sheet in four steps | Accepted |
 | [0085](0085-backup-reminder-in-settings.md) | The backup reminder lives in Settings, on the Your data row and screen | Accepted |
 | [0086](0086-weekday-chips.md) | Higher-calorie days are weekday chips that wrap as four and three | Accepted |
+| [0087](0087-settings-groups-and-values.md) | Settings are grouped lists that show each plan setting's value | Accepted |

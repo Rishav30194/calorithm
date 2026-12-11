@@ -5,6 +5,7 @@ import {
   type CalorieDays,
   dayTargets,
   higherDayCount,
+  higherWeekdays,
   kcalTargetOn,
   MAX_HIGHER_DAYS,
   MAX_HIGHER_DAYS_MASK,
@@ -92,6 +93,25 @@ describe('higherDayCount', () => {
     expect(higherDayCount(0)).toBe(0)
     expect(higherDayCount(127)).toBe(7)
     expect(MAX_HIGHER_DAYS).toBe(6)
+  })
+})
+
+// Phase 36 (decision 0087): the Settings list names the chosen days.
+describe('higherWeekdays', () => {
+  it('gives the chosen weekdays, Monday as 0, in order', () => {
+    expect(higherWeekdays(weekend.days)).toEqual([5, 6])
+    expect(higherWeekdays(0)).toEqual([])
+    expect(higherWeekdays(0b0010101)).toEqual([0, 2, 4])
+  })
+
+  it('agrees with the count for any stored setting', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: MAX_HIGHER_DAYS_MASK }), (days) => {
+        const weekdays = higherWeekdays(days)
+        expect(weekdays).toHaveLength(higherDayCount(days))
+        expect(weekdays.reduce((mask, weekday) => mask | (1 << weekday), 0)).toBe(days)
+      }),
+    )
   })
 })
 
