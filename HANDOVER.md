@@ -20,10 +20,17 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   `docs/phases.md` under phase 36, "Plan": five PRs (segmented controls, weekday chips, grouped
   lists with values, sync in its row, and **About**). The user chose option A (values on the
   Settings list's rows; the section screens stay forms) and a short factual privacy note in
-  **About**, not a legal policy. **PR 1 (0.85.0) is deployed** (2026-12-10): Units and the goal type as segmented
-  controls. `/code-review` found one failure and four nits, all fixed. Merged as #196.
-  **Next:** the user's iPhone check of **Units** and **Goal and targets**, then PR 2 (the
-  weekday chips, 0.86.0).
+  **About**, not a legal policy. PR 1 (0.85.0, #196) is deployed and passed the user's
+  iPhone check (2026-12-10): Units and the goal type as segmented controls. **Next, in the
+  next session: PR 2** (0.86.0): the higher-calorie days' seven weekday checkboxes become
+  seven chips in one row. Its written scope needs no new approval;
+  post its plan and ask before anything outside it.
+- Where PR 2 starts: `src/ui/profile/HigherDaysForm.tsx` (the `ChoiceGroup` of weekday
+  checkboxes and `toggleDay`), its tests in `src/ui/profile/profile.test.tsx` (`HigherDaysForm`),
+  `e2e/profile.spec.ts` (it ticks weekday checkboxes by role `checkbox`), the large-text
+  sweep in `e2e/text-size.spec.ts`, and the gallery's `settings-higher-days` shots. The week
+  strip's short and one-letter day names at large text (decision 0061) are the pattern for the
+  chips.
 - Warnings from phase 36 PR 1: browser tests pick a kit segment with `pickSegment`
   (`e2e/helpers.ts`), never `check()`. The screenshot script's history depends on the time of
   day, so compare only the shots a change touches when before and after span the evening.
@@ -77,7 +84,7 @@ it; and after tapping a week strip day, a browser test waits for the new day's f
 (`not.toHaveValue`) before using it, since the old day's screen lingers. For VoiceOver
 checks, the user drives it by touch, swipes, and double-tap; Siri only turns it on and off.
 The hosted project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
-The README matches 0.82.0 and `docs/architecture.md` 0.66.0 (checked 2026-12-09; nothing
+The README matches 0.85.0 and `docs/architecture.md` 0.84.0 (checked 2026-12-10; nothing
 since changes it); update them when a phase changes what users get. Foods from a barcode
 scan or a nutrition label log one serving without the amount step (decision 0031); the user
 is fine with that.
