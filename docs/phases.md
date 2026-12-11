@@ -3153,8 +3153,8 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 
 ## Phase 36 — Settings
 
-**Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is open, waiting for
-the merge.
+**Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is deployed, waiting
+for the user's iPhone check.
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
