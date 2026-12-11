@@ -57,7 +57,8 @@ for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 32 are done, ph
   for text and controls, with stronger colors when the device asks for more contrast.
 - **Offline first:** everything works without a connection and syncs between devices when one
   returns.
-- **Your data:** export everything as JSON, import it back, or delete your account.
+- **Your data:** export everything as JSON, with a reminder in Settings once the last export is
+  over 30 days old, import it back, or delete your account.
 
 ## Tech stack
 
