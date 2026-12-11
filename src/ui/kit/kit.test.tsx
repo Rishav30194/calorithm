@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { BadgeDot } from './BadgeDot'
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
+import { ChipGroup } from './ChipGroup'
 import { Choice, ChoiceGroup } from './ChoiceGroup'
 import { Disclosure, DisclosureRow } from './Disclosure'
 import { EmptyState } from './EmptyState'
@@ -944,6 +945,78 @@ describe('SwitchRow', () => {
     expect(toggle).toBeDisabled()
     await userEvent.click(screen.getByText('Day complete'))
     expect(toggle).toBeChecked()
+  })
+})
+
+const days = [
+  { name: 'Monday', short: 'Mon', letter: 'M' },
+  { name: 'Tuesday', short: 'Tue', letter: 'T' },
+  { name: 'Wednesday', short: 'Wed', letter: 'W' },
+] as const
+
+// Chips that turn on and off, with Wednesday held off.
+const Days = () => {
+  const [on, setOn] = useState([true, false, false])
+  return (
+    <ChipGroup
+      legend="Days that get more"
+      hint="The other days get less."
+      chips={days.map((day, index) => ({
+        ...day,
+        checked: on[index] ?? false,
+        disabled: index === 2,
+      }))}
+      onToggle={(index) => setOn((was) => was.map((value, at) => (at === index ? !value : value)))}
+    />
+  )
+}
+
+describe('ChipGroup', () => {
+  it('is a named, described group of switches named by the full name', () => {
+    render(<Days />)
+    const group = screen.getByRole('group', { name: 'Days that get more' })
+    expect(group).toHaveAccessibleDescription('The other days get less.')
+    expect(within(group).getAllByRole('switch')).toHaveLength(3)
+    expect(screen.getByRole('switch', { name: 'Monday' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Tuesday' })).not.toBeChecked()
+  })
+
+  it('shows the short name, the full name in a wide row, and one letter in a tight one', () => {
+    render(<Days />)
+    const chip = screen.getByRole('switch', { name: 'Tuesday' }).closest('label')
+    if (chip === null) throw new Error('The chip has no label')
+    const shown = [...chip.querySelectorAll('[aria-hidden="true"]')]
+    expect(shown.map((part) => [part.textContent, part.className])).toEqual([
+      ['Tuesday', 'hidden @min-[36rem]:inline'],
+      ['Tue', '@min-[36rem]:hidden @min-[320px]:@max-[18rem]:hidden'],
+      ['T', 'hidden @min-[320px]:@max-[18rem]:inline'],
+    ])
+    hasTarget(chip)
+    // The outline is the accent, set off from the chip: in the chip's own text color it would
+    // vanish on the page around an "on" chip.
+    expect(chip.className).toMatch(/has-focus-visible:outline-accent\b/)
+    expect(chip.className).toMatch(/has-focus-visible:outline-offset-2\b/)
+  })
+
+  it('turns a chip on and off with a tap on it, and from the keyboard', async () => {
+    const user = userEvent.setup()
+    render(<Days />)
+    const tuesday = screen.getByRole('switch', { name: 'Tuesday' })
+    await user.click(screen.getByText('Tue'))
+    expect(tuesday).toBeChecked()
+    await user.click(screen.getByText('Tue'))
+    expect(tuesday).not.toBeChecked()
+    tuesday.focus()
+    await user.keyboard(' ')
+    expect(tuesday).toBeChecked()
+  })
+
+  it('ignores taps on a disabled chip', async () => {
+    render(<Days />)
+    const wednesday = screen.getByRole('switch', { name: 'Wednesday' })
+    expect(wednesday).toBeDisabled()
+    await userEvent.click(screen.getByText('Wed'))
+    expect(wednesday).not.toBeChecked()
   })
 })
 

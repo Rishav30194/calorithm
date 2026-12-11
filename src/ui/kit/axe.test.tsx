@@ -7,6 +7,7 @@ import { expectNoAxeViolations } from '@/test/axe'
 
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
+import { ChipGroup } from './ChipGroup'
 import { Choice, ChoiceGroup } from './ChoiceGroup'
 import { Disclosure, DisclosureRow } from './Disclosure'
 import { EmptyState } from './EmptyState'
@@ -268,6 +269,21 @@ const pieces: [string, () => ReactNode][] = [
           <SwitchRow title="Sync" checked onChange={noop} disabled />
         </li>
       </ul>
+    ),
+  ],
+  [
+    'weekday chips, on, off, and disabled, with a hint',
+    () => (
+      <ChipGroup
+        legend="Days that get more"
+        hint="The other days get less."
+        chips={[
+          { name: 'Monday', short: 'Mon', letter: 'M', checked: true },
+          { name: 'Tuesday', short: 'Tue', letter: 'T', checked: false },
+          { name: 'Wednesday', short: 'Wed', letter: 'W', checked: false, disabled: true },
+        ]}
+        onToggle={noop}
+      />
     ),
   ],
 ]

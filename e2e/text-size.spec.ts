@@ -32,6 +32,12 @@ const screens: [string, string, (page: Page) => Locator][] = [
   ['new food', './#/log/foods/new', (page) => page.getByRole('textbox', { name: 'Name' })],
   ['settings', './#/settings', (page) => page.getByRole('link', { name: /^Profile/ })],
   ['profile', './#/settings/profile', (page) => page.getByLabel('Height (cm)')],
+  // The weekday chips go to one letter at large text and wrap rather than overflow.
+  [
+    'higher-calorie days',
+    './#/settings/higher-days',
+    (page) => page.getByRole('switch', { name: 'Saturday' }),
+  ],
   ['account', './#/settings/account', (page) => page.getByRole('button', { name: 'Sign out' })],
   ['data', './#/settings/data', (page) => page.getByRole('button', { name: 'Export data' })],
 ]

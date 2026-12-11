@@ -12,7 +12,7 @@ import type { ProfileSettings } from '@/domain/profile'
 import { strings } from '@/strings'
 
 import { weekdayNames } from '../dates'
-import { Choice, ChoiceGroup } from '../kit/ChoiceGroup'
+import { ChipGroup } from '../kit/ChipGroup'
 import { TextField } from '../kit/TextField'
 import { WeekTargets } from '../WeekTargets'
 import { SectionActions, type SectionProps, useSectionForm } from './useSectionForm'
@@ -67,6 +67,9 @@ export const HigherDaysForm = ({ plan, ...props }: Props) => {
         : text.errors.calorieDaysMax(formatKcal(daysLimit, locale))
     : undefined
   const chosen = higherDayCount(values.higherDays)
+  const names = weekdayNames(locale)
+  const shortNames = weekdayNames(locale, 'short')
+  const letters = weekdayNames(locale, 'narrow')
 
   return (
     <form
@@ -78,22 +81,22 @@ export const HigherDaysForm = ({ plan, ...props }: Props) => {
       noValidate
       className="flex flex-col gap-4"
     >
-      <ChoiceGroup legend={text.higherDays} hint={text.higherDaysHint}>
-        {weekdayNames(locale).map((name, weekday) => {
+      <ChipGroup
+        legend={text.higherDays}
+        hint={text.higherDaysHint}
+        chips={names.map((name, weekday) => {
           const checked = (values.higherDays & (1 << weekday)) !== 0
-          return (
-            <Choice
-              key={name}
-              type="checkbox"
-              label={name}
-              checked={checked}
-              // At least one day must give, so the seventh can't be picked.
-              disabled={!checked && chosen >= MAX_HIGHER_DAYS}
-              onChange={() => toggleDay(weekday)}
-            />
-          )
+          return {
+            name,
+            short: shortNames[weekday] ?? name,
+            letter: letters[weekday] ?? name,
+            checked,
+            // At least one day must give, so the seventh can't be picked.
+            disabled: !checked && chosen >= MAX_HIGHER_DAYS,
+          }
         })}
-      </ChoiceGroup>
+        onToggle={toggleDay}
+      />
       {values.higherDays !== 0 && (
         <>
           <TextField
