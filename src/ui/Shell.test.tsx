@@ -8,6 +8,7 @@ import { strings } from '@/strings'
 
 import { longDate } from './dates'
 import { HeaderAction } from './kit/ScreenHeader'
+import { routeHref, settingsSections } from './routes'
 import { Shell } from './Shell'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
@@ -38,31 +39,44 @@ describe('Shell settings', () => {
     window.location.hash = '#/settings/account'
   })
 
-  it('lists the library, then every section, with the email under Account', () => {
+  it('lists the library, then every section in its group, with the email under Account', () => {
     window.location.hash = '#/settings'
     renderShell(controls({ step: 'idle' }))
     const main = screen.getByRole('main')
     const sections = strings.settings.sections
     const library = strings.settings.library
-    const names = within(main)
-      .getAllByRole('link')
-      .map((link) => link.textContent)
-    expect(names).toEqual([
+    const groups = strings.settings.groups
+    const links = (name: string) =>
+      within(within(main).getByRole('region', { name }))
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    // Phase 36 (decision 0087): Library, Your plan, App, and Account, in that order.
+    expect(
+      within(main)
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([library.title, groups.plan, groups.app, groups.account])
+    expect(links(library.title)).toEqual([
       `${library.foods.title}${library.foods.detail}`,
       `${library.recipes.title}${library.recipes.detail}`,
+    ])
+    // Without this device's copy of the profile, the rows keep their details.
+    expect(links(groups.plan)).toEqual([
       `${sections.profile.title}${sections.profile.detail}`,
       `${sections.goal.title}${sections.goal.detail}`,
       `${sections.higherDays.title}${sections.higherDays.detail}`,
+    ])
+    expect(links(groups.app)).toEqual([
       `${sections.units.title}${sections.units.detail}`,
       `${sections.sync.title}${sections.sync.detail}`,
       `${sections.data.title}${sections.data.detail}`,
-      `${sections.account.title}seed.user@calorithm.test`,
     ])
+    expect(links(groups.account)).toEqual([`${sections.account.title}seed.user@calorithm.test`])
     expect(within(main).getByRole('link', { name: /^Higher-calorie days/ })).toHaveAttribute(
       'href',
       '#/settings/higher-days',
     )
-    // Phase 32 (decision 0078): Foods and Recipes in a Library group of their own.
+    // Phase 32 (decision 0078): Foods and Recipes go to their screens in the Settings tab.
     const group = within(main).getByRole('region', { name: library.title })
     expect(within(group).getByRole('link', { name: /^Foods/ })).toHaveAttribute(
       'href',
@@ -72,8 +86,48 @@ describe('Shell settings', () => {
       'href',
       '#/log/recipes',
     )
-    expect(within(group).getAllByRole('link')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: strings.deleteAccount.open })).toBeNull()
+    // Every section has a row in one of the groups, so a new section can't be left off.
+    const hrefs = within(main)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+    for (const section of settingsSections) {
+      expect(hrefs).toContain(routeHref({ tab: 'settings', screen: 'setting', section }))
+    }
+  })
+
+  // Phase 36 (decision 0087): this device's copy of the profile gives each row its value.
+  it('shows each plan setting and the unit as its row value, in place of its detail', () => {
+    window.location.hash = '#/settings'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        profile={{
+          settings: {
+            heightCm: 180,
+            birthDate: '1990-04-12',
+            sex: 'female',
+            activityLevel: 'light',
+            goalRateKgPerWeek: -0.5,
+            proteinGPerKg: 1.8,
+            calorieFloorKcal: 1200,
+            calorieDays: { days: 96, extraKcal: 300 },
+            targetWeightKg: 70,
+          },
+          unit: 'kg',
+        }}
+      />,
+    )
+    const main = screen.getByRole('main')
+    const sections = strings.settings.sections
+    const link = (title: string) =>
+      within(main).getByRole('link', { name: new RegExp(`^${title}`) })
+    expect(link(sections.profile.title)).toHaveAccessibleName('Profile 180 cm, Light')
+    expect(link(sections.goal.title)).toHaveAccessibleName('Goal and targets Lose 0.5 kg a week')
+    expect(link(sections.higherDays.title)).toHaveAccessibleName('Higher-calorie days Sat and Sun')
+    expect(link(sections.units.title)).toHaveAccessibleName('Units kg')
+    expect(link(sections.sync.title)).toHaveTextContent(sections.sync.detail)
   })
 
   it('draws each other section from the signed-in app', () => {

@@ -85,6 +85,7 @@ export const LinkRow = ({
   value,
   href,
   oneLine = false,
+  stack = false,
 }: {
   title: string
   detail?: ReactNode
@@ -92,28 +93,49 @@ export const LinkRow = ({
   value?: ReactNode
   href: string
   oneLine?: boolean
+  // Where the link is narrower than 18rem, as at large text, the value moves under the title
+  // and starts at the left, as in ListRow (decisions 0082 and 0087).
+  stack?: boolean
 }) => (
   <li>
-    <a href={href} className="flex min-h-14 items-center gap-2 py-2">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className={oneLine ? 'truncate font-medium' : 'font-medium'}>{title}</span>
-        {detail !== undefined && (
-          <span
-            className={
-              oneLine ? 'truncate text-caption text-muted' : 'text-caption text-muted wrap-anywhere'
-            }
-          >
-            {detail}
-          </span>
+    <a href={href} className={`flex min-h-14 items-center gap-2 py-2 ${stack ? '@container' : ''}`}>
+      {/* Only a stacked row needs the wrapper; without it the value's half is the whole link's,
+          as before stacking existed. */}
+      <span
+        className={
+          stack
+            ? 'flex min-w-0 flex-1 items-center gap-2 @max-[18rem]:flex-col @max-[18rem]:items-start @max-[18rem]:gap-0'
+            : 'contents'
+        }
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className={oneLine ? 'truncate font-medium' : 'font-medium'}>{title}</span>
+          {detail !== undefined && (
+            <span
+              className={
+                oneLine
+                  ? 'truncate text-caption text-muted'
+                  : 'text-caption text-muted wrap-anywhere'
+              }
+            >
+              {detail}
+            </span>
+          )}
+        </span>
+        {/* The space keeps the title and value apart in the link's name; at most half the row. */}
+        {value !== undefined && (
+          <>
+            {' '}
+            <span
+              className={`max-w-1/2 text-right text-muted wrap-anywhere ${
+                stack ? '@max-[18rem]:max-w-none @max-[18rem]:text-left' : ''
+              }`}
+            >
+              {value}
+            </span>
+          </>
         )}
       </span>
-      {/* The space keeps the title and value apart in the link's name; at most half the row. */}
-      {value !== undefined && (
-        <>
-          {' '}
-          <span className="max-w-1/2 text-right text-muted wrap-anywhere">{value}</span>
-        </>
-      )}
       <span className="text-muted">
         <ChevronRightIcon />
       </span>

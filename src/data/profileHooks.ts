@@ -68,10 +68,22 @@ export const useProfileView = (): ProfileViewState => {
     }
     shown = load.row
   }
-  return {
-    kind: 'ready',
-    view: { settings: profileSettings(shown), unit: shown?.units === 'imperial' ? 'lb' : 'kg' },
-  }
+  return { kind: 'ready', view: viewOf(shown) }
+}
+
+const viewOf = (row: ProfileRow | null): ProfileView => ({
+  settings: profileSettings(row),
+  unit: row?.units === 'imperial' ? 'lb' : 'kg',
+})
+
+// This device's copy of the profile alone, never the server's, for the Settings list's values
+// (decision 0087), so they show offline. Undefined while it's read; null when this device has
+// none yet, where defaults could contradict the server's copy. The shell sits above every
+// screen's error boundary, so a failed read counts as none, as useBackupDue does.
+export const useLocalProfile = (): ProfileView | null | undefined => {
+  const { ctx, userId } = useData()
+  const row = useLiveQuery(() => readProfile(ctx.db, userId).catch(() => null), [ctx.db, userId])
+  return row === undefined || row === null ? row : viewOf(row)
 }
 
 // A save asks sync to run a few seconds later, as other writes do.

@@ -111,6 +111,15 @@ test.describe('the profile form', () => {
     await expect(page.getByRole('switch', { name: day })).toBeChecked()
     await expect(page.getByRole('switch', { checked: true })).toHaveCount(1)
     await expect(page.getByLabel('Extra kcal on each of these days')).toHaveValue(extra)
+
+    // Phase 36 (decision 0087): the Settings list names the day, by its short name.
+    await page.goto('./#/settings')
+    await expect(
+      page
+        .getByRole('main')
+        .getByRole('region', { name: 'Your plan' })
+        .getByRole('link', { name: `Higher-calorie days ${day.slice(0, 3)}`, exact: true }),
+    ).toBeVisible()
   })
 
   test('a new device shows the saved profile, not defaults', async ({ page, browser }) => {

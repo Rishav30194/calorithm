@@ -722,6 +722,20 @@ describe('LinkRow', () => {
     expect(screen.getByText('Units').className).not.toMatch(/\btruncate\b/)
   })
 
+  // Phase 36 (decision 0087): as ListRow's stack (decision 0082), measured on the link.
+  it('moves its value under the title in a narrow row when asked', () => {
+    render(
+      <ul>
+        <LinkRow title="Goal and targets" value="Lose 0.5 kg a week" href="#/settings/goal" stack />
+      </ul>,
+    )
+    const row = screen.getByRole('link', { name: 'Goal and targets Lose 0.5 kg a week' })
+    expect(row.className).toMatch(/@container/)
+    const value = screen.getByText('Lose 0.5 kg a week')
+    expect(value.className).toMatch(/@max-\[18rem\]:text-left/)
+    expect(value.parentElement?.className).toMatch(/@max-\[18rem\]:flex-col/)
+  })
+
   it('keeps each line to one when asked, with the full text still in its name', () => {
     const long = 'A very long food name that would wrap at 360 pixels wide'
     render(

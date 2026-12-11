@@ -3155,7 +3155,8 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 
 **Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is deployed and
 passed the user's iPhone check (2026-12-10). PR 2 (0.86.0, #199) is deployed
-and waits for the user's iPhone check.
+and passed the user's iPhone check (2026-12-10). PR 3 (0.87.0, #201)
+is merged and waits for the user's iPhone check.
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
@@ -3236,6 +3237,23 @@ themes with six days on, and at roots from 17 to 32 pixels. From `/code-review`:
 outline was the chip's text color and vanished on the page, so it's the accent with an offset,
 as in `SwitchRow` (`SegmentedControl`'s selected segment has the same gap, left for later); a
 helper comment in the wrong place; and the decision record above.
+
+**PR 3 notes:** the Settings list is four groups after the Library, each a region named by
+its heading: **Your plan** (Profile, Goal and targets, Higher-calorie days), **App** (Units,
+Sync, Your data), and **Account**. The plan rows and Units show a value in place of their
+description (decision 0087), from `settingsValues` in `src/ui/profile/summary.ts`: height and
+activity or "Incomplete", the goal and its rate or weight to keep, "Off", up to three short day
+names, or a count, and "kg" or "lb". `useLocalProfile` in `src/data/profileHooks.ts` reads only
+this device's copy, so the values show offline; without one, the rows keep their descriptions,
+and a failed read counts as none, since the shell is above the screens' error boundaries.
+`LinkRow` gains `stack`, as `ListRow`'s, so at large text a value moves under its title. Tests:
+`summary.test.ts` (each value, written first), the shell's groups and values, `LinkRow`'s
+stack, and the browser test that saves higher-calorie days now finds the day's short name on
+the Settings row. Checked at 360 pixels in both themes and at 200% text. From `/code-review`: a rate
+under 0.05 lb a week read as "Lose 0 lb", so it shows two decimals of the stored rate; a test
+that every section has a row, since the groups list them by hand; the days come from the
+domain's new `higherWeekdays`, not a second copy of the bit order; `LinkRow` without `stack`
+keeps its old layout (the wrapper is `display: contents`); and the decision's pound example.
 
 ## Phase 37 — First-run setup
 
