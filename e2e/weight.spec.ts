@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import {
   expectNoAxeViolations,
+  pickSegment,
   signInAs,
   unitsUser,
   weighInThroughSheet,
@@ -312,7 +313,7 @@ test.describe('units', () => {
 
   const chooseUnits = async (page: Page, name: 'Metric (kg)' | 'Imperial (lb)') => {
     await page.goto('./#/settings/units')
-    await page.getByRole('radio', { name }).check()
+    await pickSegment(page, name)
     await expect(page.getByRole('radio', { name })).toBeChecked()
     await page.goto('./#/weight')
     // The radio shows the choice before it's stored; the weight screen reads the stored unit,

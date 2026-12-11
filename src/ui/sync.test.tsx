@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -201,6 +201,16 @@ describe('UnitsSetting', () => {
 
     expect(onChange).toHaveBeenCalledWith('imperial')
     expect(screen.getByRole('radio', { name: strings.units.imperial })).toBeChecked()
+  })
+
+  // Phase 36: a segmented control, named for screen readers by the hidden legend.
+  it('draws the choice as one segmented control', () => {
+    render(<UnitsSetting units="metric" onChange={async () => ({ ok: true })} />)
+    const group = screen.getByRole('group', { name: strings.units.legend })
+    for (const radio of within(group).getAllByRole('radio')) {
+      expect(radio).toHaveClass('sr-only')
+      expect(radio.closest('label')).toHaveClass('rounded-segment')
+    }
   })
 
   it('goes back to the saved units and explains when the change can’t be made offline', async () => {

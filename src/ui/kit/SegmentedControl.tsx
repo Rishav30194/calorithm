@@ -1,11 +1,15 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 
 // label: the option's text, or markup with a shorter visible text than its spoken name.
 type Option<Value extends string> = { readonly value: Value; readonly label: ReactNode }
 
 type Props<Value extends string> = {
-  // Names the group for screen readers; not shown.
+  // Names the group; shown only with showLegend.
   legend: string
+  // Shows the legend over the track, as a form's choice does (phase 36).
+  showLegend?: boolean
+  // A line under the legend that describes the choice.
+  hint?: string
   // The radios' shared name, unique on the page.
   name: string
   options: readonly Option<Value>[]
@@ -24,6 +28,8 @@ type Props<Value extends string> = {
 // move between options and screen readers announce the choice.
 export const SegmentedControl = <Value extends string>({
   legend,
+  showLegend = false,
+  hint,
   name,
   options,
   value,
@@ -32,10 +38,16 @@ export const SegmentedControl = <Value extends string>({
   layout,
 }: Props<Value>) => {
   const custom = layout !== undefined && layout !== ''
+  const hintId = `${useId()}-hint`
   return (
     // The fieldset keeps the browser's minimum, its widest segment, so a row can't squeeze it.
-    <fieldset className={className}>
-      <legend className="sr-only">{legend}</legend>
+    <fieldset className={className} aria-describedby={hint ? hintId : undefined}>
+      <legend className={showLegend ? 'mb-1 font-medium' : 'sr-only'}>{legend}</legend>
+      {hint && (
+        <p id={hintId} className="mb-1 text-caption text-muted">
+          {hint}
+        </p>
+      )}
       <div
         className={`gap-0.5 rounded-control border border-control p-0.5 ${custom ? layout : 'flex flex-wrap'}`}
       >

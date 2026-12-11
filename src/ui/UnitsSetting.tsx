@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import type { SetUnitsResult, Units } from '@/data/profile'
 import { strings } from '@/strings'
 
+import { SegmentedControl } from './kit/SegmentedControl'
+
 type Props = { units: Units; onChange: (units: Units) => Promise<SetUnitsResult> }
 
 const options: { value: Units; label: string }[] = [
@@ -32,27 +34,20 @@ export const UnitsSetting = ({ units, onChange }: Props) => {
   }
 
   return (
-    <fieldset className="flex flex-col gap-2">
-      {/* The screen's title already reads Units; the legend still names the choice. */}
-      <legend className="sr-only">{strings.units.legend}</legend>
-      {options.map(({ value, label }) => (
-        <label key={value} className="flex min-h-11 items-center gap-3">
-          <input
-            type="radio"
-            name="units"
-            value={value}
-            checked={selected === value}
-            onChange={() => void choose(value)}
-            className="size-5 accent-accent"
-          />
-          {label}
-        </label>
-      ))}
+    <div className="flex flex-col gap-2">
+      {/* The screen's title already reads Units; the hidden legend still names the choice. */}
+      <SegmentedControl
+        legend={strings.units.legend}
+        name="units"
+        options={options}
+        value={selected}
+        onChange={(value) => void choose(value)}
+      />
       {error && (
         <p role="alert" className="text-danger">
           {error}
         </p>
       )}
-    </fieldset>
+    </div>
   )
 }

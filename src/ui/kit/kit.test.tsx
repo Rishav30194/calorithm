@@ -1006,6 +1006,40 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: '1 week' })).toBeChecked()
   })
 
+  // Phase 36: a form's choice shows its legend and a hint, as ChoiceGroup does.
+  it('shows its legend and a hint when asked, and describes the group by the hint', () => {
+    render(
+      <SegmentedControl
+        legend="Goal"
+        showLegend
+        hint="Capped at 1% a week."
+        name="goal"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    const group = screen.getByRole('group', { name: 'Goal' })
+    expect(group).toHaveAccessibleDescription('Capped at 1% a week.')
+    expect(group.querySelector('legend')).not.toHaveClass('sr-only')
+    expect(screen.getByText('Capped at 1% a week.')).toBeVisible()
+  })
+
+  it('hides its legend by default, with no description', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    const group = screen.getByRole('group', { name: 'Show' })
+    expect(group.querySelector('legend')).toHaveClass('sr-only')
+    expect(group).not.toHaveAttribute('aria-describedby')
+  })
+
   it('gives each option a 44-pixel target', () => {
     render(
       <SegmentedControl
