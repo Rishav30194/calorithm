@@ -7,8 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-10): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.87.0** (tag `v0.87.0`, #201) once its
-deploy finishes. Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.87.0** (tag `v0.87.0`, #201). Phases 1 to
 11 and 13 to 35 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -24,11 +23,23 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   **About**, not a legal policy. PR 1 (0.85.0, #196) is deployed and passed the user's
   iPhone check (2026-12-10): Units and the goal type as segmented controls. PR 2 (0.86.0,
   decision 0086, #199) is deployed and passed the user's iPhone check (2026-12-10): the
-  higher-calorie days as seven weekday chips. **PR 3 (0.87.0, decision 0087, #201) is merged
-  and deploys as 0.87.0** (2026-12-10): the Settings list in groups (Library, Your plan, App,
-  Account) with each plan setting's value and the unit on its row, from this device's copy of
-  the profile. Next: the user's iPhone check of 0.87.0, then PR 4 (0.88.0, decision 0088):
-  Sync in its row.
+  higher-calorie days as seven weekday chips. PR 3 (0.87.0, decision 0087, #201) is
+  deployed and passed the user's iPhone check (2026-12-10): the Settings list in groups
+  (Library, Your plan, App, Account) with each plan setting's value and the unit on its row,
+  from this device's copy of the profile. **Next, in the next session: PR 4** (0.88.0, decision
+  0088): Sync's row shows the status ("Synced 5 minutes ago", "3 waiting", "Offline") and
+  opens the Sync screen only while there's a problem (refused changes, an unreadable outbox,
+  or signed out); otherwise it's a plain row, and `#/settings/sync` still works. Its written
+  scope needs no new approval; post its plan and ask before anything outside it.
+- Where PR 4 starts: the Sync row in `SettingsList` (`src/ui/Shell.tsx`, `sectionValue` and
+  `sectionDetail`), the Sync screen `src/ui/SyncPanel.tsx` and the header badge
+  `src/ui/SyncBadge.tsx` with their tests in `src/ui/sync.test.tsx`, `useSyncStatus` in
+  `src/data/DataProvider.tsx` (read in `src/ui/SignedIn.tsx`), and `formatAgo` in
+  `src/domain/format.ts`. A plain row needs a non-link row in the list; the kit has `ListRow`
+  (a button) and `LinkRow`.
+- Warning for every PR: don't end a turn while `check:full` runs in the background. The stop
+  hook's own `check:fast` then collides with it on Vitest's coverage folder and reports a
+  failure that isn't one.
 - Warnings from PR 3: the Settings values read only this device's profile
   (`useLocalProfile`); a device that hasn't pulled one shows the old descriptions. A new
   setting in a plan section needs its value in `src/ui/profile/summary.ts`.
