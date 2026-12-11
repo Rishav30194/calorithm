@@ -2992,12 +2992,9 @@ still wrap more and move the chart during a drag.
 
 ## Phase 35 — Plan, the guided check-in, and Progress
 
-**Status:** In progress. Plan approved 2026-12-09. PR 1 (0.80.0, decision 0083, #185) is
-deployed and passed the user's iPhone check (2026-12-09). PR 2 (0.81.0, #187) is deployed
-and passed the user's iPhone check (2026-12-09). PR 3 (0.82.0, decision 0084, #189) is
-deployed and passed the user's iPhone check (2026-12-09). PR 4 (0.83.0, #192) is
-deployed and passed the user's iPhone check (2026-12-10). PR 5 (0.84.0, decision 0085) is
-deployed as #194, waiting for the user's iPhone check.
+**Status:** Done (2026-12-10). PRs 1 to 5 (0.80.0 to 0.84.0, decisions 0083 to 0085, #185,
+#187, #189, #192, and #194) deployed 2026-12-09 and 2026-12-10, and each passed the user's
+iPhone check; VoiceOver on the guided steps passed in PR 3's check.
 
 **Goal:** the weekly check-in is announced when due and walks through its result one step
 at a time.
@@ -3019,8 +3016,8 @@ at a time.
 - [x] A due check-in shows a badge on its tab, and saving it clears the badge (PR 1, checked
   on the user's iPhone 2026-12-09).
 - [x] The check-in's numbers match today's check-in for the same data (unit tests; PR 3).
-- [ ] `npm run check:full` passes, and the user's iPhone check passes, including VoiceOver on
-  the steps.
+- [x] `npm run check:full` passes, and the user's iPhone check passes, including VoiceOver on
+  the steps (PRs 1 to 5, the last checked 2026-12-10).
 
 **Plan (approved 2026-12-09):** five PRs, one after another, from 0.79.0. No schema change
 and no calculation change; the guided check-in reuses `src/domain/checkin.ts` as it is. Each
@@ -3156,7 +3153,8 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 
 ## Phase 36 — Settings
 
-**Status:** Not started
+**Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is open, waiting for
+the merge.
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
@@ -3176,6 +3174,47 @@ the credits.
   opening a field.
 - [ ] The data-source credits are reachable from Settings.
 - [ ] `npm run check:full` passes, and the user's iPhone check passes.
+
+**Plan (approved 2026-12-10):** five PRs, one after another, from 0.84.0. No schema change.
+Each PR: screenshots before and after, `/code-review`, `db:reset` and `check:full`, the user's
+approval to push, the deploy, and the user's iPhone check.
+1. **Segmented controls** (0.85.0): the Units screen's radios and the goal type (lose, keep, or
+   gain) become the kit `SegmentedControl`. Tests: the choice, saving, and errors, with axe.
+2. **Higher-calorie days** (0.86.0): the seven weekday checkboxes become seven chips in one
+   row, each a toggle read as "Saturday, on", that shorten to short names and then one letter
+   at large text and wrap rather than overflow.
+3. **Settings as grouped lists with values** (0.87.0, decision 0086): groups **Library**
+   (Foods, Recipes), **Your plan** (Profile, Goal and targets, Higher-calorie days), **App**
+   (Units, Sync, Your data, About), and **Account**. Each row shows its current value on the
+   trailing side where it has one, from this device's copy of the profile, so it works
+   offline. The section screens stay forms (the user's choice of option A over lists that open
+   a sheet per value).
+4. **Sync in its row** (0.88.0, decision 0087): the row shows the status ("Synced 5 minutes
+   ago", "3 waiting", "Offline") and opens the Sync screen only while there's a problem
+   (refused changes, an unreadable outbox, or signed out); otherwise it's a plain row.
+   `#/settings/sync` still works.
+5. **About** (0.89.0, decision 0088): `#/settings/about` with the version, the USDA FoodData
+   Central (CC0 1.0), CoFID 2021 (Open Government Licence v3.0), and Open Food Facts (ODbL)
+   credits with their licences, and a short factual privacy note (the user's choice): where data
+   is stored, no analytics or tracking, only a scanned barcode sent to Open Food Facts, and
+   export and deletion in Settings, each claim checked against the code. It isn't a legal
+   privacy policy. The picker's **Sources** note links to **About**.
+
+**PR 1 notes:** the kit `SegmentedControl` gains `showLegend` (the legend over the track, as
+`ChoiceGroup` draws it) and `hint` (a caption under it that describes the group); without them
+it's as before. The Units screen is one segmented control with the hidden "Units" legend, and
+a failed change still goes back with its alert. The goal is a segmented control with "Goal" and
+its hint in view; each segment shows a short word (`goalShort`: Lose, Keep, Gain) inside its
+spoken name ("Lose weight", "Keep my weight", "Gain weight"), as the weight ranges do. Tests:
+the kit's legend and hint, an axe case, the Units and goal controls as segments; the goal tests
+find radios by name, since a label's text now holds both words. Browser tests pick a segment
+through `pickSegment` in `e2e/helpers.ts`, which taps its label, since `check()` times out on a
+visually hidden radio. The gallery's Units and Goal shots change; the screenshot script's
+history depends on the time of day, so other shots taken in the evening differ too. From
+`/code-review`: `e2e/session.spec.ts` still checked the Units radios (fixed with
+`pickSegment`); `SegmentedControl` gains `error`, an alert under the track that also describes
+the group, which Units uses for a change that didn't take; `hint` is drawn only with
+`showLegend`; a duplicate check and a comment's wording.
 
 ## Phase 37 — First-run setup
 

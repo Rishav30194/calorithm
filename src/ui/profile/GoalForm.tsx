@@ -14,7 +14,7 @@ import {
 import { strings } from '@/strings'
 
 import { longDate } from '../dates'
-import { Choice, ChoiceGroup } from '../kit/ChoiceGroup'
+import { SegmentedControl } from '../kit/SegmentedControl'
 import { SelectField } from '../kit/SelectField'
 import { TextField } from '../kit/TextField'
 import { targetWeightText, typedGoal } from './parse'
@@ -27,6 +27,8 @@ type Props = SectionProps & {
   // The latest estimate and today's trend weight, for the goal preview (decision 0035).
   basis: GoalBasis
 }
+
+const directions = ['lose', 'maintain', 'gain'] as const
 
 // The Goal and targets section: the goal, protein, and the calorie floor.
 export const GoalForm = ({ plan, basis, ...props }: Props) => {
@@ -160,19 +162,23 @@ export const GoalForm = ({ plan, basis, ...props }: Props) => {
       noValidate
       className="flex flex-col gap-4"
     >
-      <ChoiceGroup legend={text.goal} hint={text.goalHint}>
-        {(['lose', 'maintain', 'gain'] as const).map((direction) => (
-          <Choice
-            key={direction}
-            type="radio"
-            name="goal"
-            value={direction}
-            label={text[direction]}
-            checked={values.goalDirection === direction}
-            onChange={() => setGoalDirection(direction)}
-          />
-        ))}
-      </ChoiceGroup>
+      <SegmentedControl
+        legend={text.goal}
+        showLegend
+        hint={text.goalHint}
+        name="goal"
+        options={directions.map((direction) => ({
+          value: direction,
+          label: (
+            <>
+              <span aria-hidden="true">{text.goalShort[direction]}</span>
+              <span className="sr-only">{text[direction]}</span>
+            </>
+          ),
+        }))}
+        value={values.goalDirection}
+        onChange={setGoalDirection}
+      />
       {values.goalDirection !== 'maintain' && (
         <TextField
           label={text.goalAmount(unit)}

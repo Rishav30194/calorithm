@@ -1,6 +1,12 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
-import { checkinUser, expectNoAxeViolations, signInAs, weighInThroughSheet } from './helpers'
+import {
+  checkinUser,
+  expectNoAxeViolations,
+  pickSegment,
+  signInAs,
+  weighInThroughSheet,
+} from './helpers'
 
 // Check-ins can't be deleted, and the local database keeps them between runs, so each test
 // moves the clock 7 days past the latest stored check-in: a check-in is then always due.
@@ -199,7 +205,7 @@ test.describe('the weekly check-in', () => {
     // Enough complete days that the week updates, not skips, and takes the new mode.
     for (let days = 1; days <= 4; days++) await markComplete(page, addDays(today, -days))
     await page.goto('./#/settings/goal')
-    await page.getByRole('radio', { name: 'Keep my weight' }).check()
+    await pickSegment(page, 'Keep my weight')
     // Every weigh-in is 80 kg, so the trend is too.
     await expect(page.getByLabel('Weight to keep (kg)')).toHaveValue('80')
     await page.getByRole('button', { name: 'Save', exact: true }).click()

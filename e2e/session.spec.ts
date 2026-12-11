@@ -5,6 +5,7 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   expectNoAxeViolations,
   openSettingsSection,
+  pickSegment,
   secondUser,
   seedUser,
   signInAs,
@@ -112,7 +113,7 @@ test.describe('unsent changes at sign-out', () => {
     // goes out online first. The stored row proves the write, and its outbox entry, landed;
     // the Sync screen may already show it sent, since a fast machine can send it before the
     // screen opens (CI did on 2026-12-05).
-    await page.getByRole('radio', { name: other }).check()
+    await pickSegment(page, other)
     await expect
       .poll(() => storedUnits(page, secondUser))
       .toBe(other === 'Metric (kg)' ? 'metric' : 'imperial')
@@ -120,7 +121,7 @@ test.describe('unsent changes at sign-out', () => {
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
     await page.context().setOffline(true)
     await openSettingsSection(page, 'Units')
-    await page.getByRole('radio', { name: current }).check()
+    await pickSegment(page, current)
     await openSync(page)
     await expect(page.getByText('1 change waiting to sync')).toBeVisible()
     await openAccount(page)

@@ -1006,6 +1006,72 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: '1 week' })).toBeChecked()
   })
 
+  // Phase 36: a form's choice shows its legend and a hint, as ChoiceGroup does.
+  it('shows its legend and a hint when asked, and describes the group by the hint', () => {
+    render(
+      <SegmentedControl
+        legend="Goal"
+        showLegend
+        hint="Capped at 1% a week."
+        name="goal"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    const group = screen.getByRole('group', { name: 'Goal' })
+    expect(group).toHaveAccessibleDescription('Capped at 1% a week.')
+    expect(group.querySelector('legend')).not.toHaveClass('sr-only')
+    expect(screen.getByText('Capped at 1% a week.')).toBeVisible()
+  })
+
+  it('draws a hint only under a shown legend', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        hint="Not shown."
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    expect(screen.queryByText('Not shown.')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Show' })).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('says why a pick didn’t take, as an alert that describes the group', () => {
+    render(
+      <SegmentedControl
+        legend="Units"
+        error="Could not save that."
+        name="units"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not save that.')
+    expect(screen.getByRole('group', { name: 'Units' })).toHaveAccessibleDescription(
+      'Could not save that.',
+    )
+  })
+
+  it('hides its legend by default, with no description', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    const group = screen.getByRole('group', { name: 'Show' })
+    expect(group.querySelector('legend')).toHaveClass('sr-only')
+    expect(group).not.toHaveAttribute('aria-describedby')
+  })
+
   it('gives each option a 44-pixel target', () => {
     render(
       <SegmentedControl

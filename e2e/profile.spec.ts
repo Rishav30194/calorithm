@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { expectNoAxeViolations, profileUser, signInAs } from './helpers'
+import { expectNoAxeViolations, pickSegment, profileUser, signInAs } from './helpers'
 
 const sectionTitles = {
   profile: 'Profile',
@@ -68,7 +68,7 @@ test.describe('the profile form', () => {
     await saved(page)
 
     await openSection(page, 'goal', false)
-    await page.getByRole('radio', { name: 'Lose weight' }).check()
+    await pickSegment(page, 'Lose weight')
     await page.getByLabel('Amount a week (kg)').fill('0.4')
     await page.getByLabel('Goal weight (kg)').fill(goal)
     await page.getByLabel('Protein (g per kg of body weight)').selectOption('2')

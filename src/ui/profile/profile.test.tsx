@@ -1,4 +1,4 @@
-import { render as renderBare, screen, waitFor } from '@testing-library/react'
+import { render as renderBare, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -211,7 +211,7 @@ describe('GoalForm', () => {
     const { onSave, user } = setupGoal({
       settings: { ...defaults, heightCm: 180, calorieDays: { days: 96, extraKcal: 300 } },
     })
-    await user.click(screen.getByLabelText(text.lose))
+    await user.click(screen.getByRole('radio', { name: text.lose }))
     await user.type(screen.getByLabelText(text.goalAmount('kg')), '0.4')
     await user.type(screen.getByLabelText(text.goalWeight('kg')), '70')
     await user.selectOptions(screen.getByLabelText(text.protein), '2')
@@ -225,16 +225,34 @@ describe('GoalForm', () => {
     )
   })
 
+  // Phase 36: the goal is a segmented control with its legend and hint in view, and a short
+  // visible word in each segment that its spoken name contains.
+  it('chooses the goal from a segmented control', () => {
+    setupGoal({ settings: defaults })
+    const group = screen.getByRole('group', { name: text.goal })
+    expect(group).toHaveAccessibleDescription(text.goalHint)
+    const radios = within(group).getAllByRole('radio')
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
+      `${text.goalShort.lose}${text.lose}`,
+      `${text.goalShort.maintain}${text.maintain}`,
+      `${text.goalShort.gain}${text.gain}`,
+    ])
+    for (const radio of radios) expect(radio.closest('label')).toHaveClass('rounded-segment')
+    for (const direction of ['lose', 'maintain', 'gain'] as const) {
+      expect(text[direction]).toContain(text.goalShort[direction])
+    }
+  })
+
   it('hides the amount while keeping the weight', async () => {
     const { user } = setupGoal({ settings: { ...defaults, goalRateKgPerWeek: 0.25 } })
     expect(screen.getByLabelText(text.goalAmount('kg'))).toHaveValue('0.25')
-    await user.click(screen.getByLabelText(text.maintain))
+    await user.click(screen.getByRole('radio', { name: text.maintain }))
     expect(screen.queryByLabelText(text.goalAmount('kg'))).toBeNull()
   })
 
   it('names each field the database would refuse, and saves nothing', async () => {
     const { onSave, user } = setupGoal()
-    await user.click(screen.getByLabelText(text.gain))
+    await user.click(screen.getByRole('radio', { name: text.gain }))
     await user.clear(screen.getByLabelText(text.calorieFloor))
     await user.type(screen.getByLabelText(text.calorieFloor), '800')
     await user.click(save())
@@ -372,7 +390,7 @@ describe('HigherDaysForm', () => {
 describe('GoalForm goal weight', () => {
   it('needs a goal weight to lose, and refuses one above the trend', async () => {
     const { onSave, user } = setupGoal({ basis })
-    await user.click(screen.getByLabelText(text.lose))
+    await user.click(screen.getByRole('radio', { name: text.lose }))
     await user.type(screen.getByLabelText(text.goalAmount('kg')), '0.5')
     await user.click(save())
     expect(screen.getByLabelText(text.goalWeight('kg'))).toHaveAccessibleDescription(
@@ -391,7 +409,7 @@ describe('GoalForm goal weight', () => {
   // 21 November 2026, 30 January 2027; at 0.25 kg a week, 140 days, 10 April 2027.
   it('shows the daily kcal and the projected date as the goal changes', async () => {
     const { onSave, user } = setupGoal({ basis })
-    await user.click(screen.getByLabelText(text.lose))
+    await user.click(screen.getByRole('radio', { name: text.lose }))
     await user.type(screen.getByLabelText(text.goalAmount('kg')), '0.5')
     await user.type(screen.getByLabelText(text.goalWeight('kg')), '75')
     const outlook = screen.getByRole('region', { name: text.goalPreview })
@@ -412,7 +430,7 @@ describe('GoalForm goal weight', () => {
       settings: { ...defaults, goalRateKgPerWeek: -0.5, targetWeightKg: 75 },
       basis,
     })
-    await user.click(screen.getByLabelText(text.maintain))
+    await user.click(screen.getByRole('radio', { name: text.maintain }))
     expect(screen.getByLabelText(text.keepWeight('kg'))).toHaveValue('80')
     const outlook = screen.getByRole('region', { name: text.goalPreview })
     expect(outlook).toHaveTextContent(text.previewKcal('2,500 kcal'))
@@ -435,8 +453,8 @@ describe('GoalForm goal weight', () => {
       settings: { ...defaults, goalRateKgPerWeek: -0.5, targetWeightKg: 75 },
       basis,
     })
-    await user.click(screen.getByLabelText(text.maintain))
-    await user.click(screen.getByLabelText(text.lose))
+    await user.click(screen.getByRole('radio', { name: text.maintain }))
+    await user.click(screen.getByRole('radio', { name: text.lose }))
     expect(screen.getByLabelText(text.goalWeight('kg'))).toHaveValue('75')
   })
 
@@ -447,7 +465,7 @@ describe('GoalForm goal weight', () => {
       unit: 'lb',
       basis: { ...basis, trendWeightKg: 80.14 },
     })
-    await user.click(screen.getByLabelText(text.maintain))
+    await user.click(screen.getByRole('radio', { name: text.maintain }))
     expect(screen.getByLabelText(text.keepWeight('lb'))).toHaveValue('176.7')
     await user.click(save())
     expect(onSave).toHaveBeenCalledWith({ goalRateKgPerWeek: 0, targetWeightKg: 80.14 }, today)
@@ -468,7 +486,7 @@ describe('GoalForm goal weight', () => {
 
   it('says what the preview needs', async () => {
     const { user } = setupGoal({ basis })
-    await user.click(screen.getByLabelText(text.lose))
+    await user.click(screen.getByRole('radio', { name: text.lose }))
     expect(screen.getByRole('region', { name: text.goalPreview })).toHaveTextContent(
       text.previewIncomplete,
     )
@@ -540,12 +558,12 @@ describe('leaving a settings section', () => {
 
   it('asks when a field changed, and again after a save and another change', async () => {
     const user = renderSection()
-    await user.click(screen.getByLabelText(text.lose))
+    await user.click(screen.getByRole('radio', { name: text.lose }))
     await user.click(weightTab())
     expect(dialog()).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: strings.leave.stay }))
 
-    await user.click(screen.getByLabelText(text.maintain))
+    await user.click(screen.getByRole('radio', { name: text.maintain }))
     await user.click(save())
     await screen.findByText(text.saved)
     await user.selectOptions(screen.getByLabelText(text.protein), '2')

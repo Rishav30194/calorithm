@@ -128,3 +128,11 @@ export const weighInThroughSheet = async (page: Page, day: string | null, weight
   await expect(sheet).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
 }
+
+// A kit SegmentedControl's radio is visually hidden, so check() can't click it: tap the
+// segment, its label, and wait for the radio to be checked.
+export const pickSegment = async (page: Page, name: string) => {
+  const radio = page.getByRole('radio', { name, exact: true })
+  await page.locator('label').filter({ has: radio }).click()
+  await expect(radio).toBeChecked()
+}

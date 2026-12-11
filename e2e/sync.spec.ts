@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
-import { openSettingsSection, signIn } from './helpers'
+import { openSettingsSection, pickSegment, signIn } from './helpers'
 
 // The phone project skips this file (playwright.config.ts): both tests change the seed
 // user's profile, and the two projects run in parallel.
@@ -34,7 +34,7 @@ test('a change on one device reaches another', async ({ browser }) => {
   const laptop = await newDevice(browser)
   const unit = await otherUnit(phone.page)
 
-  await phone.page.getByRole('radio', { name: unit }).check()
+  await pickSegment(phone.page, unit)
   // Wait for the change to queue and then go out; "Everything is synced" alone was already
   // showing from the first sync. A write waits 3 seconds before it's sent, so the Sync screen
   // still shows it waiting.
@@ -59,7 +59,7 @@ test('a change made offline reaches the server once the connection returns', asy
   const unit = await otherUnit(phone.page)
 
   await phone.context.setOffline(true)
-  await phone.page.getByRole('radio', { name: unit }).check()
+  await pickSegment(phone.page, unit)
   await expect(phone.page.getByRole('banner').getByRole('status')).toHaveText(
     'Offline · 1 waiting',
     {

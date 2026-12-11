@@ -195,6 +195,23 @@ const pieces: [string, () => ReactNode][] = [
     ),
   ],
   [
+    'a segmented control with its legend and a hint',
+    () => (
+      <SegmentedControl
+        legend="Goal"
+        showLegend
+        hint="Capped at 1% a week."
+        name="goal"
+        options={[
+          { value: 'lose', label: 'Lose' },
+          { value: 'gain', label: 'Gain' },
+        ]}
+        value="lose"
+        onChange={noop}
+      />
+    ),
+  ],
+  [
     'a select with a hint and an error',
     () => (
       <SelectField
