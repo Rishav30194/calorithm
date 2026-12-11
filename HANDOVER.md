@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-10): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.84.0** (tag `v0.84.0`, #194). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.85.0** (tag `v0.85.0`, #196). Phases 1 to
 11 and 13 to 35 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -20,10 +20,10 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   `docs/phases.md` under phase 36, "Plan": five PRs (segmented controls, weekday chips, grouped
   lists with values, sync in its row, and **About**). The user chose option A (values on the
   Settings list's rows; the section screens stay forms) and a short factual privacy note in
-  **About**, not a legal policy. **PR 1 (0.85.0) is built on
-  `feature/settings-segmented-controls`** (2026-12-10): Units and the goal type as segmented
-  controls. `/code-review` found one failure and four nits, all fixed. PR #196 is open.
-  **Next:** the merge, the deploy, and the user's iPhone check.
+  **About**, not a legal policy. **PR 1 (0.85.0) is deployed** (2026-12-10): Units and the goal type as segmented
+  controls. `/code-review` found one failure and four nits, all fixed. Merged as #196.
+  **Next:** the user's iPhone check of **Units** and **Goal and targets**, then PR 2 (the
+  weekday chips, 0.86.0).
 - Warnings from phase 36 PR 1: browser tests pick a kit segment with `pickSegment`
   (`e2e/helpers.ts`), never `check()`. The screenshot script's history depends on the time of
   day, so compare only the shots a change touches when before and after span the evening.
