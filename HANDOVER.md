@@ -22,8 +22,8 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   Settings list's rows; the section screens stay forms) and a short factual privacy note in
   **About**, not a legal policy. **PR 1 (0.85.0) is built on
   `feature/settings-segmented-controls`** (2026-12-10): Units and the goal type as segmented
-  controls. `/code-review` found one failure and four nits, all fixed. **Next:** the user's
-  approval to push and open the PR, then the merge, the deploy, and the iPhone check.
+  controls. `/code-review` found one failure and four nits, all fixed. PR #196 is open.
+  **Next:** the merge, the deploy, and the user's iPhone check.
 - Warnings from phase 36 PR 1: browser tests pick a kit segment with `pickSegment`
   (`e2e/helpers.ts`), never `check()`. The screenshot script's history depends on the time of
   day, so compare only the shots a change touches when before and after span the evening.
