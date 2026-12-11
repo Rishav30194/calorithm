@@ -672,7 +672,8 @@ export const strings = {
     lose: 'Lose weight',
     maintain: 'Keep my weight',
     gain: 'Gain weight',
-    // Each goal's segment shows a short word its spoken name above contains (WCAG 2.5.3).
+    // Each goal's segment shows a short word that `lose`, `maintain`, or `gain` contains
+    // (WCAG 2.5.3).
     goalShort: { lose: 'Lose', maintain: 'Keep', gain: 'Gain' },
     goalAmount: (unit: string) => `Amount a week (${unit})`,
     goalHint: 'The check-in caps the rate at 1% of your trend weight a week.',

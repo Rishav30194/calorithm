@@ -221,6 +221,9 @@ describe('UnitsSetting', () => {
     await userEvent.setup().click(screen.getByRole('radio', { name: strings.units.imperial }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(strings.units.offline)
+    expect(screen.getByRole('group', { name: strings.units.legend })).toHaveAccessibleDescription(
+      strings.units.offline,
+    )
     expect(screen.getByRole('radio', { name: strings.units.metric })).toBeChecked()
   })
 

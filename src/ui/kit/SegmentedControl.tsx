@@ -8,8 +8,11 @@ type Props<Value extends string> = {
   legend: string
   // Shows the legend over the track, as a form's choice does (phase 36).
   showLegend?: boolean
-  // A line under the legend that describes the choice.
+  // A line under the shown legend that describes the choice; drawn only with showLegend.
   hint?: string
+  // Why a pick didn't take, under the track. A pick takes effect at once, so it's an alert
+  // as well as the group's description.
+  error?: string | null
   // The radios' shared name, unique on the page.
   name: string
   options: readonly Option<Value>[]
@@ -30,6 +33,7 @@ export const SegmentedControl = <Value extends string>({
   legend,
   showLegend = false,
   hint,
+  error,
   name,
   options,
   value,
@@ -38,14 +42,18 @@ export const SegmentedControl = <Value extends string>({
   layout,
 }: Props<Value>) => {
   const custom = layout !== undefined && layout !== ''
-  const hintId = `${useId()}-hint`
+  const id = useId()
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
+  const shownHint = showLegend ? hint : undefined
+  const describedBy = [shownHint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ')
   return (
     // The fieldset keeps the browser's minimum, its widest segment, so a row can't squeeze it.
-    <fieldset className={className} aria-describedby={hint ? hintId : undefined}>
+    <fieldset className={className} aria-describedby={describedBy || undefined}>
       <legend className={showLegend ? 'mb-1 font-medium' : 'sr-only'}>{legend}</legend>
-      {hint && (
+      {shownHint && (
         <p id={hintId} className="mb-1 text-caption text-muted">
-          {hint}
+          {shownHint}
         </p>
       )}
       <div
@@ -77,6 +85,11 @@ export const SegmentedControl = <Value extends string>({
           )
         })}
       </div>
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-danger">
+          {error}
+        </p>
+      )}
     </fieldset>
   )
 }

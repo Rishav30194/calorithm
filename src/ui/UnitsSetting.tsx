@@ -34,20 +34,14 @@ export const UnitsSetting = ({ units, onChange }: Props) => {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      {/* The screen's title already reads Units; the hidden legend still names the choice. */}
-      <SegmentedControl
-        legend={strings.units.legend}
-        name="units"
-        options={options}
-        value={selected}
-        onChange={(value) => void choose(value)}
-      />
-      {error && (
-        <p role="alert" className="text-danger">
-          {error}
-        </p>
-      )}
-    </div>
+    // The screen's title already reads Units; the hidden legend still names the choice.
+    <SegmentedControl
+      legend={strings.units.legend}
+      name="units"
+      options={options}
+      value={selected}
+      onChange={(value) => void choose(value)}
+      error={error}
+    />
   )
 }

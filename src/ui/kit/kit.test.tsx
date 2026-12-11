@@ -1025,6 +1025,38 @@ describe('SegmentedControl', () => {
     expect(screen.getByText('Capped at 1% a week.')).toBeVisible()
   })
 
+  it('draws a hint only under a shown legend', () => {
+    render(
+      <SegmentedControl
+        legend="Show"
+        hint="Not shown."
+        name="view"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    expect(screen.queryByText('Not shown.')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Show' })).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('says why a pick didn’t take, as an alert that describes the group', () => {
+    render(
+      <SegmentedControl
+        legend="Units"
+        error="Could not save that."
+        name="units"
+        options={options}
+        value="eaten"
+        onChange={() => {}}
+      />,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not save that.')
+    expect(screen.getByRole('group', { name: 'Units' })).toHaveAccessibleDescription(
+      'Could not save that.',
+    )
+  })
+
   it('hides its legend by default, with no description', () => {
     render(
       <SegmentedControl

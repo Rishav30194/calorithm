@@ -3210,7 +3210,11 @@ the kit's legend and hint, an axe case, the Units and goal controls as segments;
 find radios by name, since a label's text now holds both words. Browser tests pick a segment
 through `pickSegment` in `e2e/helpers.ts`, which taps its label, since `check()` times out on a
 visually hidden radio. The gallery's Units and Goal shots change; the screenshot script's
-history depends on the time of day, so other shots taken in the evening differ too.
+history depends on the time of day, so other shots taken in the evening differ too. From
+`/code-review`: `e2e/session.spec.ts` still checked the Units radios (fixed with
+`pickSegment`); `SegmentedControl` gains `error`, an alert under the track that also describes
+the group, which Units uses for a change that didn't take; `hint` is drawn only with
+`showLegend`; a duplicate check and a comment's wording.
 
 ## Phase 37 — First-run setup
 
