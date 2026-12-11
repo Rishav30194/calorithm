@@ -3154,7 +3154,7 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 ## Phase 36 — Settings
 
 **Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is deployed and
-passed the user's iPhone check (2026-12-10). PR 2 is next.
+passed the user's iPhone check (2026-12-10). PR 2 (0.86.0) is built and waits for its PR.
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
@@ -3180,20 +3180,20 @@ Each PR: screenshots before and after, `/code-review`, `db:reset` and `check:ful
 approval to push, the deploy, and the user's iPhone check.
 1. **Segmented controls** (0.85.0): the Units screen's radios and the goal type (lose, keep, or
    gain) become the kit `SegmentedControl`. Tests: the choice, saving, and errors, with axe.
-2. **Higher-calorie days** (0.86.0): the seven weekday checkboxes become seven chips in one
+2. **Higher-calorie days** (0.86.0, decision 0086): the seven weekday checkboxes become seven chips in one
    row, each a toggle read as "Saturday, on", that shorten to short names and then one letter
    at large text and wrap rather than overflow.
-3. **Settings as grouped lists with values** (0.87.0, decision 0086): groups **Library**
+3. **Settings as grouped lists with values** (0.87.0, decision 0087): groups **Library**
    (Foods, Recipes), **Your plan** (Profile, Goal and targets, Higher-calorie days), **App**
    (Units, Sync, Your data, About), and **Account**. Each row shows its current value on the
    trailing side where it has one, from this device's copy of the profile, so it works
    offline. The section screens stay forms (the user's choice of option A over lists that open
    a sheet per value).
-4. **Sync in its row** (0.88.0, decision 0087): the row shows the status ("Synced 5 minutes
+4. **Sync in its row** (0.88.0, decision 0088): the row shows the status ("Synced 5 minutes
    ago", "3 waiting", "Offline") and opens the Sync screen only while there's a problem
    (refused changes, an unreadable outbox, or signed out); otherwise it's a plain row.
    `#/settings/sync` still works.
-5. **About** (0.89.0, decision 0088): `#/settings/about` with the version, the USDA FoodData
+5. **About** (0.89.0, decision 0089): `#/settings/about` with the version, the USDA FoodData
    Central (CC0 1.0), CoFID 2021 (Open Government Licence v3.0), and Open Food Facts (ODbL)
    credits with their licences, and a short factual privacy note (the user's choice): where data
    is stored, no analytics or tracking, only a scanned barcode sent to Open Food Facts, and
@@ -3215,6 +3215,26 @@ history depends on the time of day, so other shots taken in the evening differ t
 `pickSegment`); `SegmentedControl` gains `error`, an alert under the track that also describes
 the group, which Units uses for a change that didn't take; `hint` is drawn only with
 `showLegend`; a duplicate check and a comment's wording.
+
+**PR 2 notes:** the kit gains `ChipGroup`, toggles under a legend and hint drawn as chips,
+each a visually hidden checkbox with `role="switch"` as in `SwitchRow`, so a chip reads as
+"Saturday, on" (unverified with VoiceOver until the iPhone check). Decision 0086 records the
+sizes, names, and wrapping, so PRs 3 to 5 take 0087 to 0089. Each chip shows the short name,
+the full name where the row is at least 36rem, and one letter where it's under 18rem, the
+point where seven short names stop fitting inside their borders (the week strip's 16rem was too
+tight for bordered chips at 19-pixel text). Chips are at least 44 pixels wide with a 2-pixel
+gap, fixed in pixels, so seven fit a 320-pixel row. The page's padding grows with the text, so
+from a 21-pixel root the row is under 320 pixels; the grid then turns to four columns (Monday to
+Thursday, then Friday to Sunday) with short names again, rather than leaving Sunday alone on a
+row. The form keeps its six-day limit (the seventh chip is disabled) and everything under the
+days. Tests: the kit's group, names, widths' classes, toggling by tap and keyboard, the disabled
+chip, and an axe case; the form's tests find days by role `switch`; browser tests set a chip
+through `setChip` in `e2e/helpers.ts`, which taps its label; the large-text sweep in
+`e2e/text-size.spec.ts` gains the higher-calorie days screen. Checked at 360 pixels in both
+themes with six days on, and at roots from 17 to 32 pixels. From `/code-review`: a focused "on" chip's
+outline was the chip's text color and vanished on the page, so it's the accent with an offset,
+as in `SwitchRow` (`SegmentedControl`'s selected segment has the same gap, left for later); a
+helper comment in the wrong place; and the decision record above.
 
 ## Phase 37 — First-run setup
 

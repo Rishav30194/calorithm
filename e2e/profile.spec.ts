@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { expectNoAxeViolations, pickSegment, profileUser, signInAs } from './helpers'
+import { expectNoAxeViolations, pickSegment, profileUser, setChip, signInAs } from './helpers'
 
 const sectionTitles = {
   profile: 'Profile',
@@ -100,16 +100,16 @@ test.describe('the profile form', () => {
     const extra = String(100 + Math.floor(Math.random() * 800))
     await openSection(page, 'higher-days')
 
-    for (const name of days) await page.getByRole('checkbox', { name }).uncheck()
-    await page.getByRole('checkbox', { name: day }).check()
+    for (const name of days) await setChip(page, name, false)
+    await setChip(page, day, true)
     await page.getByLabel('Extra kcal on each of these days').fill(extra)
     await saveButton(page).click()
     await saved(page)
     await waitForSync(page)
 
     await page.reload()
-    await expect(page.getByRole('checkbox', { name: day })).toBeChecked()
-    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
+    await expect(page.getByRole('switch', { name: day })).toBeChecked()
+    await expect(page.getByRole('switch', { checked: true })).toHaveCount(1)
     await expect(page.getByLabel('Extra kcal on each of these days')).toHaveValue(extra)
   })
 
@@ -184,8 +184,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('heading', { name: 'Higher-calorie days', level: 1 }),
       ).toBeVisible()
-      const saturday = page.getByRole('checkbox', { name: 'Saturday' })
-      if (!(await saturday.isChecked())) await saturday.check()
+      await setChip(page, 'Saturday', true)
       await page.getByLabel('Extra kcal on each of these days').fill('9999')
       await saveButton(page).click()
       await expect(page.getByText('Enter a whole number from 1 to 5000.')).toBeVisible()

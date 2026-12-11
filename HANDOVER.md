@@ -21,16 +21,17 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   lists with values, sync in its row, and **About**). The user chose option A (values on the
   Settings list's rows; the section screens stay forms) and a short factual privacy note in
   **About**, not a legal policy. PR 1 (0.85.0, #196) is deployed and passed the user's
-  iPhone check (2026-12-10): Units and the goal type as segmented controls. **Next, in the
-  next session: PR 2** (0.86.0): the higher-calorie days' seven weekday checkboxes become
-  seven chips in one row. Its written scope needs no new approval;
-  post its plan and ask before anything outside it.
-- Where PR 2 starts: `src/ui/profile/HigherDaysForm.tsx` (the `ChoiceGroup` of weekday
-  checkboxes and `toggleDay`), its tests in `src/ui/profile/profile.test.tsx` (`HigherDaysForm`),
-  `e2e/profile.spec.ts` (it ticks weekday checkboxes by role `checkbox`), the large-text
-  sweep in `e2e/text-size.spec.ts`, and the gallery's `settings-higher-days` shots. The week
-  strip's short and one-letter day names at large text (decision 0061) are the pattern for the
-  chips.
+  iPhone check (2026-12-10): Units and the goal type as segmented controls. **PR 2 (0.86.0)
+  is built on `feature/higher-days-chips`**: the higher-calorie days as seven weekday chips
+  (the kit's `ChipGroup`), four and three at the largest text sizes. Next: `/code-review`,
+  the user's approval to push and open the PR, the deploy, and the user's iPhone check, which
+  also confirms VoiceOver reads a chip as "Saturday, on". Then PR 3 (0.87.0, decision 0087; PR 2 took 0086):
+  Settings as grouped lists with values.
+- Warnings from PR 2: browser tests set a chip with `setChip` (`e2e/helpers.ts`), never
+  `check()`. `SegmentedControl`'s selected segment has no visible focus outline (its text
+  color on the page); fix it as `ChipGroup` does when a change touches it. The page's padding
+  is in rem, so the content is under 328 pixels wide at large text (318 at a 21-pixel root);
+  fixed-pixel layouts must fit that, not 328.
 - Warnings from phase 36 PR 1: browser tests pick a kit segment with `pickSegment`
   (`e2e/helpers.ts`), never `check()`. The screenshot script's history depends on the time of
   day, so compare only the shots a change touches when before and after span the evening.

@@ -320,8 +320,8 @@ describe('GoalForm', () => {
 describe('HigherDaysForm', () => {
   it('previews the week and saves the chosen days and extra, and nothing else', async () => {
     const { onSave, user } = setupDays({ settings: { ...defaults, heightCm: 180 }, plan })
-    await user.click(screen.getByRole('checkbox', { name: 'Saturday' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Sunday' }))
+    await user.click(screen.getByRole('switch', { name: 'Saturday' }))
+    await user.click(screen.getByRole('switch', { name: 'Sunday' }))
     await user.type(screen.getByLabelText(text.higherExtra), '400')
 
     const week = screen.getByRole('region', { name: text.week })
@@ -334,8 +334,8 @@ describe('HigherDaysForm', () => {
 
   it('refuses more extra than the calorie floor allows, and says how much it can be', async () => {
     const { onSave, user } = setupDays({ plan })
-    await user.click(screen.getByRole('checkbox', { name: 'Saturday' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Sunday' }))
+    await user.click(screen.getByRole('switch', { name: 'Saturday' }))
+    await user.click(screen.getByRole('switch', { name: 'Sunday' }))
     const extra = screen.getByLabelText(text.higherExtra)
     // Five days with 800 kcal above the floor give 4000, shared by two days.
     await user.type(extra, '2001')
@@ -347,7 +347,7 @@ describe('HigherDaysForm', () => {
 
   it('drops the limit from the message once the extra is refused for another reason', async () => {
     const { user } = setupDays({ plan })
-    await user.click(screen.getByRole('checkbox', { name: 'Saturday' }))
+    await user.click(screen.getByRole('switch', { name: 'Saturday' }))
     const extra = screen.getByLabelText(text.higherExtra)
     // Six days with 800 kcal above the floor give 4,800 to the one day.
     await user.type(extra, '5000')
@@ -362,8 +362,8 @@ describe('HigherDaysForm', () => {
 
   it('says how much the floor allows while the extra is typed', async () => {
     const { user } = setupDays({ plan })
-    await user.click(screen.getByRole('checkbox', { name: 'Saturday' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Sunday' }))
+    await user.click(screen.getByRole('switch', { name: 'Saturday' }))
+    await user.click(screen.getByRole('switch', { name: 'Sunday' }))
     await user.type(screen.getByLabelText(text.higherExtra), '3000')
 
     expect(screen.getByRole('region', { name: text.week })).toHaveTextContent(
@@ -374,14 +374,14 @@ describe('HigherDaysForm', () => {
   it('keeps the seventh day from being picked', async () => {
     const { user } = setupDays({ plan })
     for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']) {
-      await user.click(screen.getByRole('checkbox', { name: day }))
+      await user.click(screen.getByRole('switch', { name: day }))
     }
-    expect(screen.getByRole('checkbox', { name: 'Sunday' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Sunday' })).toBeDisabled()
   })
 
   it('says the week shows after the first check-in', async () => {
     const { user } = setupDays()
-    await user.click(screen.getByRole('checkbox', { name: 'Saturday' }))
+    await user.click(screen.getByRole('switch', { name: 'Saturday' }))
     expect(screen.getByRole('region', { name: text.week })).toHaveTextContent(text.weekLater)
   })
 })

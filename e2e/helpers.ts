@@ -129,6 +129,15 @@ export const weighInThroughSheet = async (page: Page, day: string | null, weight
   await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved.')
 }
 
+// Turns a kit chip on or off. Its switch is visually hidden, so this taps the chip's label, as
+// pickSegment does; check() and uncheck() time out on it.
+export const setChip = async (page: Page, name: string, on: boolean) => {
+  const chip = page.getByRole('switch', { name, exact: true })
+  if ((await chip.isChecked()) !== on) await page.locator('label').filter({ has: chip }).click()
+  if (on) await expect(chip).toBeChecked()
+  else await expect(chip).not.toBeChecked()
+}
+
 // A kit SegmentedControl's radio is visually hidden, so check() can't click it: tap the
 // segment, its label, and wait for the radio to be checked.
 export const pickSegment = async (page: Page, name: string) => {
