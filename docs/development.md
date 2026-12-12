@@ -128,3 +128,81 @@ and service-role keys are never used by the app.
   target bars on any later day.
 - **Auth settings:** `supabase/config.toml` turns sign-ups off and requires passwords of at
   least 12 characters with upper case, lower case, and digits, matching the hosted project.
+
+## Working notes
+
+Lessons from earlier phases that still apply.
+
+### Git and pull requests
+
+- **Pushing:** git has no stored GitHub credentials, and the global git config stays
+  untouched, so push and fetch with
+  `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push` (or
+  `fetch`). Push in a command of its own: the Bash guard reads a space and a plus after a
+  push as a forced refspec.
+- **Committing:** the commit hook checks the whole command before it runs, so a command that
+  edits files and then commits runs nothing when the hook blocks. Edit in one command, and
+  commit in the next.
+- **Before a PR:** run `npm run db:reset`, then `check:full`, on each branch. The browser
+  tests' random days collide after many local runs, and `check:full` compares the generated
+  types and the pgTAP tests with the branch's migrations.
+- **Waiting for checks:** don't end a turn while `check:full` runs in the background. The
+  stop hook's own `check:fast` then collides with it on Vitest's coverage folder and reports
+  a failure that isn't one.
+- **Stacked PRs:** build each PR on its own branch on top of the last, and open and merge
+  them in order. After each squash merge, rebase the next branch with
+  `git rebase --onto main OLD_TIP NEXT_BRANCH`. `OLD_TIP` is the commit the next branch was
+  built on: `gh pr merge --delete-branch` deletes the local branch, so note each branch's tip
+  with `git log --oneline` before starting. Once a branch is rebased, the branch after it
+  still sits on its old tip; rebasing onto the wrong one replays the earlier PRs and
+  conflicts everywhere.
+- **After a merge:** the newest run in `gh run list` can still be the previous deploy; wait
+  for the run titled with the merged PR.
+- **`/security-review`** needs `origin/HEAD`; in a fresh clone, run
+  `git remote set-head origin main`.
+
+### Hosted Supabase
+
+- **Migrations:** a PR with a migration waits until the user applies it to the hosted
+  project (`docs/production.md`, step 6, with the VPN off). The user runs the commands Claude
+  gives, from the branch that holds the migration, since every push to `main` deploys.
+- **Checking an applied migration:** read the columns through the public API with the
+  publishable key (the URL and key are in the live bundle). A missing column returns 42703
+  ("does not exist"), and an existing one 42501 (permission denied for anonymous requests).
+  A migration that only changes a constraint can't be confirmed this way; rely on the user's
+  `migration list --remote`.
+- **The CLI targets local by default:** Supabase CLI 3.x commands such as `db push` and
+  `migration list` act on the local database unless given `--remote`, even with a project
+  linked. The first hosted push (2026-11-21) went to local Docker for this reason.
+- **Keys:** local Supabase accepts a wrong publishable key, and hosted refuses it with
+  `Invalid API key` (checked 2026-11-21). Test key handling against hosted.
+- **The hosted test account** (the user knows which) holds the user's phone entries and a
+  few test foods. Never delete it or its data without the user's approval.
+
+### Local environment
+
+- **Service workers:** another project's service worker at `localhost:4173/` can take over
+  the page. Use a private window, or unregister it in the browser's developer tools.
+- **React's development double-run** isn't covered by the browser tests, which run a
+  production build. After changing `DataProvider`, also check `npm run dev` for console
+  errors.
+- **Open Food Facts** allows 15 product reads a minute per IP address; probing it by hand
+  hits that quickly.
+- **npm 11** holds back `fsevents`'s install script; it's optional and not needed.
+
+### Screenshots
+
+`npm run screenshots` shoots every screen into `screenshots/`:
+- It writes `screens.user`'s history through `docker exec` by the database's UTC date, so
+  runs either side of UTC midnight differ in data. Compare before and after on the same UTC
+  day, and only the shots a change touches.
+- It runs a development server on port 5199 from the live source, so don't edit while it
+  runs; for before shots on a branch, stash the changes first. It refuses to run while
+  something serves that port, and stops the server on exit and on Ctrl+C.
+- It empties `screenshots/` first, even when it stops early. A failed shot is reported, and
+  the rest still run.
+- The history has no day over its target, no day past its protein target, and no check-ins
+  before today, and the gallery's goal line always sits at its start. To check such states,
+  insert synthetic rows for `screens.user` on the device's local date through
+  `docker exec supabase_db_calorithm psql`, then shoot from a development server on another
+  port with a scratch Playwright script. The next `npm run screenshots` rewrites those rows.

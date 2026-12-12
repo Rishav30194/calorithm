@@ -378,15 +378,12 @@ Phases 15 and 16, decision 0034.
   play a keyframe from `src/index.css` when they appear, and leave at once. Every animation
   and transition class sits behind `motion-safe:`, so reduced motion turns them all off;
   `src/ui/theme.node.test.ts` checks every class, and `e2e/motion.spec.ts` checks that the
-  entrances play, and that nothing starts with reduced motion on. Browser tests that measure
-  a size or run axe wait for `entrancesDone` first, since a dialog mid-entrance is scaled
-  down and a panel part transparent.
+  entrances play, and that nothing starts with reduced motion on.
 - **Kit:** `src/ui/kit/` holds the shared components: `Button`, `ButtonLink`, and
   `TileButton`, `IconButton` and `IconLink`, `Card` (with `CardHeader`), `SectionHeader`,
   `ListRow`, `SegmentedControl`, `ProgressBar`, `Stat`, `ScreenHeader` (with
   `HeaderAction`), `Menu` (a disclosure, decision 0048), `Sheet` (with `SheetBack`; a modal
-  `<dialog>`, full height on phones, that returns focus to its opener, decision 0049; the
-  food picker uses it, other dialogs still use `src/ui/Modal.tsx`), `Disclosure` (detail
+  `<dialog>`, full height on phones, that returns focus to its opener, decision 0049), `Disclosure` (detail
   behind a line that opens it), `Toast`, `Skeleton` (shapes in place of content still
   loading, shown after 150 ms) and `EmptyState` (decision 0059), the form
   pieces (`TextField` with `FieldRow`, `SelectField`, `ChoiceGroup` with `Choice`, and
@@ -406,6 +403,61 @@ Phases 15 and 16, decision 0034.
   the session, and inner screens open at the top. It also holds the leave guards
   (`src/ui/leaveGuard.tsx`, decision 0051): a form with unsaved changes asks before a link,
   browser back or forward, or a reload takes you away.
+
+### Interface conventions
+
+Rules that the kit and the theme tests don't enforce by themselves:
+- **Sizes:** Tailwind's own text sizes (`text-sm` and the rest) don't exist; use the type
+  scale. `src/index.css` carries a Biome suppression for the `--text-*: initial` reset that
+  removes them. The page's padding is in rem, so content is under 328 pixels wide at large
+  text (318 at a 21-pixel root); a fixed-pixel layout must fit that.
+- **Colors:** `bg-accent` is allowed only in `src/ui/kit/`, and `variant="danger"` only for
+  confirming what can't be undone. Red is for errors and destructive buttons, never for
+  food (decision 0066).
+- **Dialogs:**
+  - A dialog that holds a flow is the kit's `Sheet`. Pass it an `opener`, since Safari
+    doesn't focus a tapped button, and a `view`, so focus moves to its title when a view
+    change removes the focused control. Other dialogs still use `src/ui/Modal.tsx`, which
+    has Chrome's second-Escape gap until they move.
+  - React's `autoFocus` does nothing in a field present when a `Sheet` first opens, since it
+    runs while the dialog is still shut. Focus such a field in the owner's effect, as
+    `WeighInForm` does.
+  - When an action takes the opener away, move focus in the owner's effect once the sheet is
+    shut, as `WeightView` does after a remove.
+- **Feedback and menus:** confirm a success with `useToast().show(...)`, and keep errors
+  inline (decision 0047). A menu is the kit's `Menu`. Copy an icon from Lucide into
+  `src/ui/kit/icons.tsx` when a screen first needs it (decision 0045).
+- **Overlays:** axe's target-size rule (axe-core 4.14) keeps `position: fixed` elements in a
+  grid apart from the page's, so a fixed layer doesn't count as covering what's under it.
+  Keep an overlay and its panel both fixed, as the kit's `Menu` does (decision 0048).
+- **Names:** axe refuses an `aria-label` that differs from a button's visible text. New text
+  follows decision 0064's verb table.
+- **Keys:** two kit buttons at the same spot in a ternary are one DOM button to React, so
+  give them keys when a quick second tap must not reach the other.
+- **Forms:** a form that stays shown after its save runs it through
+  `guardSave(save, { staysShown: true })` (decision 0052). The profile and units saves go to
+  the server, so they return `offline` or `signed_out`; the weigh-in and check-in saves are
+  local.
+- **Settings values** read only this device's profile (`useLocalProfile`), so a device that
+  hasn't pulled one shows the old descriptions. A new setting in a plan section needs its
+  value in `src/ui/profile/summary.ts`.
+- **The check-in:** Plan's cards and the guided steps share `src/ui/checkin/parts.tsx`, so
+  change a check-in's wording there. The guided sheet holds the check-in it opened with, and
+  closes once that check-in stops being the due one. The **Plan** tab's dot stays hidden
+  until this device has pulled check-ins once (`sync_state.lastPullAt`).
+- **Backup reminder:** the shell reads it through `useBackupDue`, which catches errors, and
+  the backup screen through `useExportReminder`, which doesn't.
+- **The picker:** its links that leave it (**Manage foods**, **About**) show only while the
+  plate is empty.
+- **Claims in text:** each line of `strings.about.privacy` is a claim about the code. A
+  change that sends data somewhere new, adds a script, or changes export, sign-out, or
+  deletion must change it (decision 0089). CoFID's Open Government Licence needs its
+  attribution statement wherever its values show; the picker and the food editor carry it.
+- **First load:** the budget is 250 kB (decision 0044), and `npm run bundle:check` reports
+  what's used. A new screen of any size loads on demand, as the log, food, and backup screens, the barcode scanner, and
+  the built-in food list do.
+- **Known limit:** at a reached goal, the switch to maintenance writes the whole local
+  profile row, as every profile save does (phase 18).
 
 ## Hosting and environments
 

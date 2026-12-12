@@ -129,6 +129,9 @@ they don't match the migrations.
 
 ## Features
 
+The user's scope: macros only (kcal, protein, carbs, and fat), no AI logging, no bulk food
+database, and Indian foods with no beef or pork.
+
 | Area | What it does |
 |---|---|
 | Food log | Add foods with kcal, protein, carbs, and fat per serving, and log them by serving or by weight. Re-log from **Recent**, **Most used**, and what you usually eat for the meal. Build a meal on a plate and log it at once, or quick add a one-off meal by its numbers. Copy a whole meal from an earlier day. Mark a day complete. |

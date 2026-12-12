@@ -17,6 +17,14 @@ behind them.
 5. **Context lives in the repository.** Plans, decisions, and handovers are files, so any
    session, or any person, starts from the same facts.
 
+## Working with the user
+
+- **Asking:** the user often asks for a push, a PR, and its merge in one message. In a
+  question, they usually pick the recommended option.
+- **The iPhone check:** the user checks each deployed change on their iPhone, and a phase is
+  done only after it passes. For VoiceOver checks, the user drives it by touch, swipes, and
+  double-tap; Siri only turns it on and off.
+
 ## Layers of control
 
 | Layer | When it runs | What it catches |
