@@ -20,6 +20,8 @@
 --                                history each run; no test uses it)
 --   layout.user@calorithm.test   d0000000-0000-4000-8000-000000000011 (the log screen's fit
 --                                test; one check-in, so today shows its target bars)
+--   setup.user@calorithm.test    d0000000-0000-4000-8000-000000000012 (the first-run setup
+--                                tests; no profile and no check-in, so the setup opens)
 --
 -- Sign-ups are off, so the user is written straight into the auth schema. Auth needs the
 -- matching auth.identities row to sign in, and empty strings rather than nulls in the token
@@ -176,6 +178,20 @@ values
     'authenticated',
     'authenticated',
     'layout.user@calorithm.test',
+    extensions.crypt('Local-Seed-Pass-2026', extensions.gen_salt('bf')),
+    now(),
+    '{"provider": "email", "providers": ["email"]}',
+    '{}',
+    now(),
+    now(),
+    '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    'd0000000-0000-4000-8000-000000000012',
+    'authenticated',
+    'authenticated',
+    'setup.user@calorithm.test',
     extensions.crypt('Local-Seed-Pass-2026', extensions.gen_salt('bf')),
     now(),
     '{"provider": "email", "providers": ["email"]}',

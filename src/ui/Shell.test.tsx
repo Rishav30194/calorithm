@@ -131,6 +131,22 @@ describe('Shell settings', () => {
     expect(link(sections.sync.title)).toHaveTextContent(sections.sync.detail)
   })
 
+  // Phase 37: the setup reopens from the top of Settings until the first check-in is saved.
+  it('offers the setup first while it’s needed, and not otherwise', () => {
+    window.location.hash = '#/settings'
+    const { rerender } = render(
+      <Shell email="seed.user@calorithm.test" signOut={controls({ step: 'idle' })} setupNeeded />,
+    )
+    const links = screen.getAllByRole('link').filter((link) => !link.closest('nav'))
+    expect(links[0]).toHaveTextContent(`${strings.setup.row.title}${strings.setup.row.detail}`)
+    expect(links[0]).toHaveAttribute('href', '#/setup')
+
+    rerender(<Shell email="seed.user@calorithm.test" signOut={controls({ step: 'idle' })} />)
+    expect(
+      screen.queryByRole('link', { name: new RegExp(strings.setup.row.title) }),
+    ).not.toBeInTheDocument()
+  })
+
   // Phase 36 (decision 0088): the signed-in app's row, with the live sync status, in Sync's place.
   it('draws Sync’s row from the signed-in app, in its place in the App group', () => {
     window.location.hash = '#/settings'
@@ -451,6 +467,21 @@ describe('Shell header', () => {
       )
     },
   )
+
+  // Phase 37 (decision 0090): the setup is a full screen with its own header and no tab bar.
+  it('draws the setup alone, without the header or the tab bar', () => {
+    window.location.hash = '#/setup'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        setupScreen={<h1>Setup</h1>}
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Setup' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
 
   it('names each tab by its label alone', () => {
     header('#/log')

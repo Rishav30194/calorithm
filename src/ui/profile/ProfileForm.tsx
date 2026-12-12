@@ -2,20 +2,34 @@ import { useId } from 'react'
 
 import { addDays } from '@/domain/dates'
 import { activityLevels } from '@/domain/maintenance'
-import { EARLIEST_BIRTH_DATE } from '@/domain/profile'
+import { EARLIEST_BIRTH_DATE, type ProfileSettings } from '@/domain/profile'
 import { strings } from '@/strings'
 
 import { Choice, ChoiceGroup } from '../kit/ChoiceGroup'
 import { FieldRow, TextField } from '../kit/TextField'
+import { missingBody } from './parse'
 import { SectionActions, type SectionProps, useSectionForm } from './useSectionForm'
+
+type Props = SectionProps & {
+  // In the first-run setup: the step's button, and what follows a save. Every field is then
+  // required, since the first check-in needs them all.
+  next?: { label: string; onDone: () => void }
+}
 
 // The Profile section: what the check-in's first estimate reads. The parent remounts it with a
 // `key` when the unit changes, since typed text means something else in another unit.
-export const ProfileForm = (props: SectionProps) => {
+export const ProfileForm = ({ next, ...props }: Props) => {
   const text = strings.profile
-  const { unit, today } = props
+  const { unit, today, settings } = props
   const heightErrorId = useId()
-  const { values, set, errors, status, submit } = useSectionForm({ ...props, section: 'profile' })
+  const { values, set, errors, status, submit } = useSectionForm({
+    ...props,
+    section: 'profile',
+    next: next?.onDone,
+  })
+  const check = next
+    ? { check: (changes: Partial<ProfileSettings>) => missingBody({ ...settings, ...changes }) }
+    : {}
 
   const heightError = errors.height
     ? unit === 'kg'
@@ -24,7 +38,11 @@ export const ProfileForm = (props: SectionProps) => {
     : undefined
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
+    <form
+      onSubmit={(event) => void submit(event, check)}
+      noValidate
+      className="flex flex-col gap-4"
+    >
       <p className="text-muted">{text.intro}</p>
       {unit === 'kg' ? (
         <TextField
@@ -75,7 +93,12 @@ export const ProfileForm = (props: SectionProps) => {
         error={errors.birthDate ? text.errors.birthDate : undefined}
       />
 
-      <ChoiceGroup legend={text.sex} hint={text.sexHint} inline>
+      <ChoiceGroup
+        legend={text.sex}
+        hint={text.sexHint}
+        error={errors.sex ? text.errors.sex : undefined}
+        inline
+      >
         {(['female', 'male'] as const).map((sex) => (
           <Choice
             key={sex}
@@ -89,7 +112,10 @@ export const ProfileForm = (props: SectionProps) => {
         ))}
       </ChoiceGroup>
 
-      <ChoiceGroup legend={text.activity}>
+      <ChoiceGroup
+        legend={text.activity}
+        error={errors.activity ? text.errors.activity : undefined}
+      >
         {activityLevels.map((level) => (
           <Choice
             key={level}
@@ -103,7 +129,7 @@ export const ProfileForm = (props: SectionProps) => {
         ))}
       </ChoiceGroup>
 
-      <SectionActions status={status} />
+      <SectionActions status={status} nextLabel={next?.label} />
     </form>
   )
 }

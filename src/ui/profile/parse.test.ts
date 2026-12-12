@@ -1,7 +1,10 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import type { ProfileSettings } from '@/domain/profile'
+
 import {
+  missingBody,
   type ProfileFormValues,
   type ProfileSection,
   parseProfileForm,
@@ -380,5 +383,47 @@ describe('typedGoal', () => {
     expect(typedGoal({ ...metric, goalAmount: '' }, 'kg')).toBeNull()
     expect(typedGoal({ ...metric, goalAmount: '3' }, 'kg')).toBeNull()
     expect(typedGoal({ ...metric, targetWeight: '500' }, 'kg')).toBeNull()
+  })
+})
+
+describe('missingBody', () => {
+  const complete: ProfileSettings = {
+    heightCm: 180,
+    birthDate: '1996-06-01',
+    sex: 'male',
+    activityLevel: 'moderate',
+    goalRateKgPerWeek: -0.5,
+    proteinGPerKg: 1.8,
+    calorieFloorKcal: 1200,
+    calorieDays: null,
+    targetWeightKg: null,
+  }
+
+  it('finds nothing missing in a complete profile', () => {
+    expect(missingBody(complete)).toBeNull()
+  })
+
+  it('marks each field the first estimate needs and lacks', () => {
+    expect(
+      missingBody({ ...complete, heightCm: null, birthDate: null, sex: null, activityLevel: null }),
+    ).toEqual({ height: true, birthDate: true, sex: true, activity: true })
+    expect(missingBody({ ...complete, sex: null })).toEqual({ sex: true })
+  })
+
+  it('is null exactly when every body field is set', () => {
+    fc.assert(
+      fc.property(
+        fc.option(fc.constant(170), { nil: null }),
+        fc.option(fc.constant('1990-01-01'), { nil: null }),
+        fc.option(fc.constant<'female'>('female'), { nil: null }),
+        fc.option(fc.constant<'light'>('light'), { nil: null }),
+        (heightCm, birthDate, sex, activityLevel) => {
+          const settings = { ...complete, heightCm, birthDate, sex, activityLevel }
+          const all =
+            heightCm !== null && birthDate !== null && sex !== null && activityLevel !== null
+          expect(missingBody(settings) === null).toBe(all)
+        },
+      ),
+    )
   })
 })

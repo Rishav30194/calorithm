@@ -28,8 +28,11 @@ export type SyncState = {
   unreadable: string[]
 }
 
-// Local-only settings for this device, never synced.
-export type MetaEntry = { key: 'lastExportDay'; value: string }
+// Local-only settings for this device, never synced. Each value is a local day.
+export type MetaEntry =
+  | { key: 'lastExportDay'; value: string }
+  // The day the first-run setup was skipped here (decision 0091).
+  | { key: 'setupSkipped'; value: string }
 
 export type SchemaVersion = {
   version: number

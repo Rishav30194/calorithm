@@ -9,6 +9,24 @@ import { HigherDaysForm } from './HigherDaysForm'
 import { ProfileForm } from './ProfileForm'
 import type { ProfileSection } from './parse'
 
+// Why the profile can't be shown, with a retry; the setup's profile step shows it too.
+export const ProfileUnavailable = ({
+  reason,
+  retry,
+}: {
+  reason: 'offline' | 'signed_out'
+  retry: () => void
+}) => (
+  <div className="flex flex-col gap-2">
+    <p role="alert">
+      {reason === 'offline' ? strings.profile.unavailable : strings.sync.signedOut}
+    </p>
+    <Button onClick={retry} className="self-start">
+      {strings.profile.retry}
+    </Button>
+  </div>
+)
+
 // Loaded on demand from a settings section, keeping the forms out of the first-load bundle.
 export const ProfileSettingsScreen = ({
   section,
@@ -27,16 +45,7 @@ export const ProfileSettingsScreen = ({
     case 'loading':
       return loading
     case 'unavailable':
-      return (
-        <div className="flex flex-col gap-2">
-          <p role="alert">
-            {state.reason === 'offline' ? strings.profile.unavailable : strings.sync.signedOut}
-          </p>
-          <Button onClick={state.retry} className="self-start">
-            {strings.profile.retry}
-          </Button>
-        </div>
-      )
+      return <ProfileUnavailable reason={state.reason} retry={state.retry} />
     case 'ready': {
       // A unit change remounts the form, so text typed in the old unit is dropped.
       const key = state.view.unit

@@ -6,7 +6,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
-Where things stand (2026-12-11): the app is live at
+Where things stand (2026-12-12): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.89.0** (tag `v0.89.0`, #205). Phases 1 to
 11 and 13 to 36 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
@@ -20,18 +20,30 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   0086 to 0089, #196 to #205) each passed the user's iPhone check: segmented controls for
   Units and the goal, weekday chips, the Settings list in groups with values, Sync's status in
   its row, and **About** with the version, the data credits, and a short privacy note.
-- **Next: phase 37 (first-run setup), PR 1** (0.90.0, decisions 0090 and 0091). The plan was
-  approved by the user on 2026-12-12 with all five recommended choices, and is written in
-  `docs/phases.md` under phase 37, "Plan". Three PRs: frame, units, and profile; weigh-in and
-  goal; first targets and the dead ends. Its written scope needs no new approval; post PR 1's
-  detailed plan (files, tests) and ask before anything outside it.
-- Where PR 1 starts: routes in `src/ui/routes.ts` (a route outside the tab screens, with the
-  tab bar hidden in `src/ui/Shell.tsx`); the device-only `meta` table, as
-  `src/data/backup/reminder.ts` uses it for `lastExportDay`; `UnitsSetting`
-  (`src/ui/UnitsSetting.tsx`); the profile forms' state in `src/ui/profile/useSectionForm.tsx`
-  (its `SectionActions` is the sticky **Save** the setup replaces with **Next**) and the
-  loading in `src/ui/profile/screens.tsx`; and `useCheckinState` in `src/data/checkinHooks.ts`
-  (its `latest` is null before the first check-in, which is "setup needed").
+- **Phase 37 (first-run setup), PR 1 is built** (2026-12-12) on `feature/setup-frame`, two
+  commits, in PR #209: the `#/setup` frame (Back, dots, Skip, sync badge, no tab bar), the units
+  and profile steps, opening once per start after that start's first pull, the skip in `meta`,
+  and the **Set up Calorithm** row in Settings (0.90.0, decisions 0090 and 0091). `check:full`
+  passed after `db:reset` (2,431 unit tests, 242 browser tests, first load 211.8 kB of 250).
+  `/code-review` found 4 important and 4 minor findings, all fixed in the second commit:
+  a skip is remembered only once the setup is left (Keep editing in the leave dialog remembers
+  nothing), opening counts only this start's pull, never opens over an open dialog, and the
+  open, Skip, and Done replace the history entry; Done also stops the setup opening by itself
+  until PR 3; the sync badge shows in the setup's header; a unit change clearing the profile
+  step is now written in decision 0090. No `/security-review`: nothing touches auth,
+  row-level security, sync, or import.
+- **Next: merging PR #209** (pushed and opened 2026-12-12 with the user's approval;
+  `check:full` passed in the PR hook; CI is paused until phase 37 is deployed), then the deploy
+  and the user's iPhone check with a **new account on the hosted project**, which the user
+  creates (the user's own account has check-ins, so it never sees the setup). Then PR 2
+  (weigh-in and goal, 0.91.0, decision 0092).
+- Warnings from PR 1: browser tests sign in with `signInAs`, which now waits for the app's
+  setup decision and skips the setup; pass `{ setup: 'keep' }` for the setup's own tests and
+  for a sign-in meant to fail (`signIn` with a wrong password does this itself). The setup
+  user (`setup.user@calorithm.test`, `…000012`) is emptied by `resetSetupUser` before each of
+  its tests; its tests run in the desktop project only. The log screen's 360 by 780 fit test
+  failed once in a full browser run (Breakfast 37 pixels lower) and passed 16 times alone and
+  in every later full run; watch for it.
 - Facts from planning: the profile and units saves go to the server (`offline` and
   `signed_out` results), the weigh-in and check-in saves are local. `checkinState` gives a
   `ready` first check-in once the profile is complete and there's one weigh-in; it's

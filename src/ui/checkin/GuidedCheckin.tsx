@@ -10,6 +10,7 @@ import { strings } from '@/strings'
 import { Button } from '../kit/Button'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { Stat } from '../kit/Stat'
+import { StepDots } from '../kit/StepDots'
 import {
   ChangeLabel,
   count,
@@ -204,17 +205,7 @@ export const GuidedCheckin = ({
       opener={opener}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2">
-            <span className="sr-only">{position}</span>
-            {steps.map((name, at) => (
-              <span
-                key={name}
-                aria-hidden="true"
-                data-step-dot={at === index ? 'current' : 'other'}
-                className={`size-2 rounded-full ${at === index ? 'bg-text' : 'bg-track'}`}
-              />
-            ))}
-          </p>
+          <StepDots count={steps.length} current={index} label={position} />
           {last ? (
             // Keys keep Save a new button, so a quick second tap on Next can't land on it.
             <Button

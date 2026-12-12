@@ -48,7 +48,8 @@ test.describe('deleting the account', () => {
     expect(serverRowsOf(deleteMeUser.id)).toBe(0)
     expect(await localDatabases(page)).not.toContain(`calorithm-${deleteMeUser.id}`)
 
-    await signInAs(page, deleteMeUser)
+    // The account is gone, so sign-in fails and no setup opens.
+    await signInAs(page, deleteMeUser, { setup: 'keep' })
     await expect(page.getByRole('alert')).toContainText('don’t match')
   })
 })

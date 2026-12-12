@@ -66,16 +66,91 @@ export const layoutUser = {
   password: 'Local-Seed-Pass-2026',
 }
 
+// The setup tests only (phase 37): an empty profile and no check-in, so the first-run setup
+// opens at sign-in. Its profile and units change in the desktop project only.
+export const setupUser = {
+  id: 'd0000000-0000-4000-8000-000000000012',
+  email: 'setup.user@calorithm.test',
+  password: 'Local-Seed-Pass-2026',
+}
+
 type SeedUser = typeof seedUser
 
+// A wrong password never reaches the app, so there's no setup to wait for.
 export const signIn = (page: Page, password = seedUser.password) =>
-  signInAs(page, { ...seedUser, password })
+  signInAs(
+    page,
+    { ...seedUser, password },
+    { setup: password === seedUser.password ? 'skip' : 'keep' },
+  )
 
-export const signInAs = async (page: Page, user: SeedUser) => {
+// The first-run setup opens about a second after sign-in for a user with no check-in (phase
+// 37). Unless a test asks to keep it, sign-in waits for that and skips it, so every other test
+// starts on the log as before.
+export const signInAs = async (
+  page: Page,
+  user: SeedUser,
+  { setup = 'skip' }: { setup?: 'skip' | 'keep' } = {},
+) => {
   await page.goto('./')
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Password').fill(user.password)
   await page.getByRole('button', { name: 'Sign in' }).click()
+  if (setup === 'skip') await skipSetup(page, user.id)
+}
+
+export const setupHeading = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: 'Set up Calorithm' })
+
+// Whether this device has pulled check-ins and holds a live one: then the app has decided not to
+// open the setup, as useOpenSetup does. Read from the device's own database, so the test agrees
+// with the app even while another test saves a check-in on the server. indexedDB.open would
+// create a database that doesn't exist yet, so it's looked for first.
+const keepsSetupClosed = (page: Page, userId: string): Promise<boolean> =>
+  page.evaluate(async (name) => {
+    const names = (await indexedDB.databases()).map((db) => db.name)
+    if (!names.includes(name)) return false
+    return new Promise<boolean>((resolve) => {
+      const request = indexedDB.open(name)
+      request.onerror = () => resolve(false)
+      request.onsuccess = () => {
+        const db = request.result
+        const done = (value: boolean) => {
+          db.close()
+          resolve(value)
+        }
+        if (
+          !db.objectStoreNames.contains('sync_state') ||
+          !db.objectStoreNames.contains('checkins')
+        ) {
+          done(false)
+          return
+        }
+        const tx = db.transaction(['sync_state', 'checkins'], 'readonly')
+        const state = tx.objectStore('sync_state').get('checkins')
+        const rows = tx.objectStore('checkins').getAll()
+        tx.oncomplete = () =>
+          done(
+            state.result?.lastPullAt != null &&
+              rows.result.some((row: { deleted_at: unknown }) => row.deleted_at === null),
+          )
+        tx.onerror = () => done(false)
+      }
+    })
+  }, `calorithm-${userId}`)
+
+// Waits until the app has decided about the setup, and skips it if it opened.
+export const skipSetup = async (page: Page, userId: string) => {
+  const heading = setupHeading(page)
+  await expect
+    .poll(async () => (await heading.isVisible()) || (await keepsSetupClosed(page, userId)), {
+      timeout: 15_000,
+    })
+    .toBe(true)
+  if (await heading.isVisible()) {
+    await page.getByRole('button', { name: 'Skip', exact: true }).click()
+    await expect(heading).toBeHidden()
+  }
 }
 
 // Waits for menus, dialogs, and sheets to finish their entrance (decision 0060): mid-way, a

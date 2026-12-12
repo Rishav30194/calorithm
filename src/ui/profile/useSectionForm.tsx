@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 
 import type { SaveProfileResult } from '@/data/profile'
 import type { ProfileSettings } from '@/domain/profile'
@@ -36,6 +36,9 @@ type Options = SectionProps & {
   trendWeightKg?: number | null
   // The values the form opens with, when they differ from the saved ones.
   opening?: (shown: ProfileFormValues) => ProfileFormValues
+  // In the first-run setup: called once saved, in place of the toast. With nothing changed
+  // there's nothing to send, so it's called without a save.
+  next?: (() => void) | undefined
 }
 
 type Submit = {
@@ -55,6 +58,7 @@ export const useSectionForm = ({
   onSave,
   trendWeightKg = null,
   opening,
+  next,
 }: Options) => {
   // What the form showed when opened or last saved; only fields that differ from it are saved.
   const [shown, setShown] = useState<ProfileFormValues>(() =>
@@ -67,6 +71,14 @@ export const useSectionForm = ({
   const [status, setStatus] = useState<Status>('idle')
   const toast = useToast()
   const { guardSave } = useLeaveGuard(sectionChanged(values, start, section))
+  // Set by a save in the setup: moving on waits for the save's values to be applied, so the
+  // leave guard no longer counts them as changes.
+  const [advancing, setAdvancing] = useState(false)
+  useEffect(() => {
+    if (!advancing) return
+    setAdvancing(false)
+    next?.()
+  }, [advancing, next])
 
   // An edit clears the last save's outcome, but Save stays off while a save runs: the fields
   // stay open, since the section stays shown.
@@ -94,12 +106,18 @@ export const useSectionForm = ({
       return
     }
     setErrors({})
+    const changes = prepare?.(parsed.changes) ?? parsed.changes
+    if (next && Object.keys(changes).length === 0) {
+      setStatus('idle')
+      next()
+      return
+    }
     setStatus('busy')
     const saved = values
     try {
       const done = await guardSave(
         async () => {
-          const result = await onSave(prepare?.(parsed.changes) ?? parsed.changes, today)
+          const result = await onSave(changes, today)
           if (!result.ok)
             setStatus(
               result.reason === 'offline' || result.reason === 'signed_out'
@@ -115,7 +133,8 @@ export const useSectionForm = ({
       setShown(saved)
       setStart(saved)
       setStatus('saved')
-      toast.show(strings.profile.saved)
+      if (next) setAdvancing(true)
+      else toast.show(strings.profile.saved)
     } catch {
       setStatus('failed')
     }
@@ -124,13 +143,20 @@ export const useSectionForm = ({
   return { values, setValues, set, edited, shown, errors, status, submit }
 }
 
-// The save button, kept in view above the tab bar, and why a save didn't happen.
-export const SectionActions = ({ status }: { status: Status }) => {
+// The save button, kept in view above the tab bar, and why a save didn't happen. In the setup,
+// which has no tab bar, it's the step's Next (or Done) at the form's end.
+export const SectionActions = ({
+  status,
+  nextLabel,
+}: {
+  status: Status
+  nextLabel?: string | undefined
+}) => {
   const text = strings.profile
   return (
-    <FormActions sticky>
+    <FormActions sticky={nextLabel === undefined}>
       <Button type="submit" disabled={status === 'busy'} variant="primary">
-        {text.save}
+        {nextLabel ?? text.save}
       </Button>
       {(status === 'failed' || status === 'offline' || status === 'signed_out') && (
         <p role="alert" className="text-danger">

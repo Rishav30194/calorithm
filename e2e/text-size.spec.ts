@@ -217,6 +217,14 @@ for (const size of sizes) {
       await check(`check-in step ${step}`)
       if (step < 4) await checkin.getByRole('button', { name: 'Next' }).click()
     }
+    // Phase 37: each step of the first-run setup, opened by its address; nothing is saved.
+    await page.goto('./#/setup')
+    await setRoot(page, size)
+    await expect(page.getByRole('heading', { level: 2, name: 'Units' })).toBeVisible()
+    await check('setup units')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByLabel('Height (cm)')).toBeVisible()
+    await check('setup profile')
     expect(found).toEqual([])
   })
 }

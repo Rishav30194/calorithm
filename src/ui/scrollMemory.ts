@@ -22,6 +22,7 @@ export const isTopScreen = (route: Route): boolean => {
     case 'food':
     case 'recipe':
     case 'setting':
+    case 'setup':
       return false
   }
 }
