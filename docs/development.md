@@ -18,6 +18,7 @@ Commands, database changes, branches, PRs, releases, and working notes.
 | `npm ci` | Install exact dependency versions from the lockfile |
 | `npm run screenshots` | Every screen and main dialog at 360 pixels in both themes, into `screenshots/`, for reviewing UI changes ("Screenshots", under "Working notes") |
 | `node scripts/make-icons.mjs` | Render the PNG app icons from `public/icon.svg` |
+| `npm run typecheck` | `tsc -b` across every project config; a bare `tsc -p .` checks nothing, since the root `tsconfig.json` only lists references |
 
 ## Adding a database change
 
