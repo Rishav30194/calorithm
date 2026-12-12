@@ -48,13 +48,24 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   `v0.91.0`, and the live site serves 0.91.0.
 - **0.91.0 passed the user's iPhone check** (2026-12-12) with a new account on the hosted
   project, so phase 37 PR 2 is done.
-- **Next session: phase 37 PR 3** (first targets and the dead ends, 0.92.0): post its detailed plan
-  before code.
-- Warnings from PR 2: the weigh-in step's empty field keeps the latest weigh-in only with no
-  day picked. The screenshot user has a complete profile and weigh-ins, so the script walks
-  the setup's four steps without saving; the browser tests' axe and large-text sweeps do the
-  same with the layout user, whose complete profile comes from `writeLayoutHistory` (the seed
-  gives it none). Keep that true when PR 3 adds the targets step.
+- **Phase 37 PR 3 is built** (2026-12-12) on `feature/setup-first-targets`, not pushed: a
+  fifth step, "Your first targets", whose **Save targets** saves the first check-in and opens
+  Log, which ends the setup; and **Continue setup** in Log's and Plan's three dead ends while
+  the setup is needed (0.92.0, decision 0093, the user's option A: it starts at Units).
+  `/code-review` found 7 minor findings, all fixed in the second commit: the targets by day,
+  no "already set" flash after a save, a failed save's alert cleared once the targets change,
+  no skip remembered after a kept Skip, the unused last-step labels, decision 0093, and this
+  handover. No `/security-review`: nothing touches auth, row-level security, sync, or import.
+  Next: `db:reset` and `check:full`, the user's approval to push and open the PR, the merge,
+  the deploy, and the iPhone check with a new account; then phase 37 is done once its
+  criteria are ticked in `docs/phases.md`.
+- Warnings from PRs 2 and 3: the weigh-in step's empty field keeps the latest weigh-in only
+  with no day picked. The screenshot user has a complete profile and weigh-ins but no
+  check-in, so the script walks the setup's five steps without saving and shoots the real
+  first targets, then skips. The browser tests' axe and large-text sweeps walk them with the
+  layout user, whose complete profile comes from `writeLayoutHistory` (the seed gives it
+  none) and whose check-in shows the last step as "already set"; the setup user's full pass
+  runs axe on the real targets step.
 - Warnings from PR 1: browser tests sign in with `signInAs`, which now waits for the app's
   setup decision and skips the setup; pass `{ setup: 'keep' }` for the setup's own tests and
   for a sign-in meant to fail (`signIn` with a wrong password does this itself). The setup

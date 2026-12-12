@@ -1,14 +1,29 @@
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 
-import { useCheckinState, useGoalBasis, useSaveCheckin, useWeekPlan } from '@/data/checkinHooks'
+import {
+  useCalorieDays,
+  useCheckinState,
+  useGoalBasis,
+  useSaveCheckin,
+  useWeekPlan,
+} from '@/data/checkinHooks'
 import { useSetUnits, useUnits } from '@/data/DataProvider'
 import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { useSkipSetup } from '@/data/setupHooks'
 import { useWeighIns, useWeightActions, useWeightUnit } from '@/data/weightHooks'
+import type { CheckinFields } from '@/domain/checkin'
 import { formatKcal } from '@/domain/format'
 import { strings } from '@/strings'
 
-import { ChangeLabel, GoalProgress, hasGoal, howEstimated, TargetNumbers } from '../checkin/parts'
+import {
+  ChangeLabel,
+  GoalProgress,
+  hasGoal,
+  howEstimated,
+  TargetNumbers,
+  WeekByDay,
+  weekByDay,
+} from '../checkin/parts'
 import { Button } from '../kit/Button'
 import { FormActions } from '../kit/FormActions'
 import { headerBar, ScreenHeader } from '../kit/ScreenHeader'
@@ -159,13 +174,21 @@ const TargetsStep = ({ locale, onDone }: { locale: string; onDone: () => void })
   const checkinText = strings.checkin
   const today = useToday()
   const state = useCheckinState(today)
+  const calorieDays = useCalorieDays()
   const save = useSaveCheckin()
-  const [status, setStatus] = useState<'idle' | 'busy' | 'failed'>('idle')
-  if (state === undefined) return <Skeleton layout="form" label={strings.loading} />
+  // The check-in being saved, or saved: shown until Log opens, since the saved row ends the
+  // due state a moment before the address changes.
+  const [saving, setSaving] = useState<CheckinFields | null>(null)
+  // The check-in whose save failed. The alert belongs to that one, so targets worked out
+  // again, after going back to change the goal, show without it.
+  const [failed, setFailed] = useState<CheckinFields | null>(null)
+  if (state === undefined || calorieDays === undefined) {
+    return <Skeleton layout="form" label={strings.loading} />
+  }
   const { latest, outcome, unit } = state
 
   // Saved meanwhile, as on another device: the setup is already done.
-  if (latest !== null) {
+  if (saving === null && latest !== null) {
     return (
       <>
         <p>{text.targetsSet}</p>
@@ -177,32 +200,37 @@ const TargetsStep = ({ locale, onDone }: { locale: string; onDone: () => void })
       </>
     )
   }
+  const checkin = saving ?? (outcome?.kind === 'ready' ? outcome.checkin : null)
   // The steps before leave neither reason, but another device's change can; Back and Skip stay.
-  if (outcome === null || outcome.kind === 'blocked') {
+  if (checkin === null) {
     return (
       <p role="alert">
-        {outcome?.reason === 'no_weigh_ins'
+        {outcome?.kind === 'blocked' && outcome.reason === 'no_weigh_ins'
           ? checkinText.noWeighIns
           : checkinText.profileIncomplete}
       </p>
     )
   }
 
-  const { checkin } = outcome
   const saveTargets = async () => {
-    setStatus('busy')
+    setSaving(checkin)
+    setFailed(null)
     try {
       await save(checkin)
       onDone()
     } catch {
-      setStatus('failed')
+      setSaving(null)
+      setFailed(checkin)
     }
   }
 
+  // Higher-calorie days set before the setup, as from Settings after a skip, split the week.
+  const week = weekByDay(checkin, calorieDays)
   return (
     <>
       <p className="text-muted">{text.targetsIntro}</p>
       <TargetNumbers checkin={checkin} unit={unit} locale={locale} />
+      {week && <WeekByDay week={week} locale={locale} />}
       <section aria-label={checkinText.estimate} className="flex flex-col gap-1">
         <h3 className="font-medium">{checkinText.estimate}</h3>
         <Stat value={checkinText.perDay(formatKcal(checkin.maintenanceKcal, locale))} />
@@ -217,10 +245,10 @@ const TargetsStep = ({ locale, onDone }: { locale: string; onDone: () => void })
         </section>
       )}
       <FormActions>
-        <Button variant="primary" onClick={() => void saveTargets()} disabled={status === 'busy'}>
-          {status === 'busy' ? checkinText.saving : text.saveTargets}
+        <Button variant="primary" onClick={() => void saveTargets()} disabled={saving !== null}>
+          {saving === null ? text.saveTargets : checkinText.saving}
         </Button>
-        {status === 'failed' && (
+        {failed === checkin && (
           <p role="alert" className="text-danger">
             {checkinText.failed}
           </p>
@@ -284,23 +312,27 @@ export const SetupScreen = ({
 
   const logHref = routeHref({ tab: 'log', screen: 'log', date: null })
   // With the first check-in saved the setup is done, so no skip is remembered.
-  const finish = () => replaceHash(logHref)
+  const finish = () => {
+    // A Skip the leave guard kept here set this; finishing isn't skipping.
+    leavingFor.current = null
+    replaceHash(logHref)
+  }
   const onSkip = () => leave(logHref)
 
+  // Every step but the last moves on with Next; the first targets end the setup.
   const body = (step: SetupStep, at: number): ReactNode => {
-    const last = at === setupSteps.length - 1
-    const onNext = last ? finish : () => goTo(at + 1)
+    const onNext = () => goTo(at + 1)
     switch (step) {
-      case 'targets':
-        return <TargetsStep locale={locale} onDone={finish} />
       case 'units':
         return <UnitsStep onNext={onNext} />
       case 'profile':
-        return <ProfileStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+        return <ProfileStep label={text.next} onNext={onNext} locale={locale} />
       case 'weighIn':
-        return <WeighInStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+        return <WeighInStep label={text.next} onNext={onNext} locale={locale} />
       case 'goal':
-        return <GoalStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+        return <GoalStep label={text.next} onNext={onNext} locale={locale} />
+      case 'targets':
+        return <TargetsStep locale={locale} onDone={finish} />
     }
   }
 
