@@ -19,14 +19,13 @@ steps. The rest waits in the checklists under "Growth checklists".
   iOS they open in Safari, which doesn't share storage with the installed app.
 - **Development database:** local Supabase in Docker through the Supabase CLI, run with `npx`.
   Schema changes are SQL migrations in `supabase/migrations/`.
-- **Food data:** you enter your own foods and recipes. No built-in food database or barcode
-  scanner. A shared catalog is in the checklist for customers.
+- **Food data:** your own foods and recipes, a small built-in list (`docs/catalog.md`),
+  barcodes looked up on Open Food Facts, and labels read with Live Text. A shared catalog is
+  in the checklist for customers.
 - **Units:** kilograms and kilocalories, with pounds available as a setting.
 - **Text and formats:** all interface text lives in one file, and numbers and dates are
   formatted with `Intl`, so translation can be added later without touching every screen.
 - **Accessibility:** every screen meets WCAG 2.2 AA, checked by axe in the browser tests.
-- **Decisions:** each significant choice gets a short record in `docs/decisions/`.
-- **Git:** work on `feature/` branches and merge through PRs.
 
 ## Front-end libraries
 
@@ -42,54 +41,12 @@ steps. The rest waits in the checklists under "Growth checklists".
 
 TypeScript runs with `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes`.
 
-## Code layout
-
-- **`src/domain/`:** the calculations and their rules (trend, maintenance, targets, safety
-  limits). No React and no browser APIs, so a Supabase Edge Function (TypeScript on Deno), a
-  native app, or a reports job can reuse the same code.
-- **`src/data/`:** the Dexie database, the sync, and the Supabase client.
-- **`src/ui/`:** React screens and components.
-- **`src/strings.ts`:** all interface text.
-
 ## Local-first sync
 
 The app reads and writes only the local Dexie database, so every screen works the same online
-or offline. A background sync moves changes between Dexie and Supabase:
-
-1. **Push:** each local write also adds a row to an outbox table. The sync sends outbox rows to
-   Supabase as upserts and removes each one after Supabase confirms it.
-2. **Pull:** the sync asks Supabase for rows whose `updated_at` is later than the saved pull
-   position, minus one minute, in pages ordered by `updated_at` and then `id`. A trigger sets
-   `updated_at` to the transaction's start time, so a slow transaction can commit after a pull
-   has passed its timestamp; the overlap fetches it on the next pull. Upserts are idempotent,
-   so a row fetched twice is harmless.
-3. **Conflicts:** each row also carries `client_updated_at`, the device's time of the edit. A
-   trigger ignores an incoming update older than the stored row, so the most recent edit wins
-   even when an older one syncs later. With one user, conflicts are rare.
-4. **When it runs:** on app start, when the connection returns, when the app comes back to the
-   foreground, and after each local write.
-
-Every row has an ID created on the device, so resending a row never makes a duplicate. On
-start, the app calls `navigator.storage.persist()` so the browser doesn't evict the local data.
-
-**One local database per user.** The Dexie database name includes the user ID, and signing out
-deletes that user's local database. A second person signing in on the same phone never sees or
-syncs the first person's data. Sign-out syncs first; if unsent changes remain, it warns that
-they'll be lost and offers an export before going ahead.
-
-**Long-offline devices.** Soft-deleted rows are removed for good after 90 days. A device whose
-last pull is older than that pushes its outbox, pulls every row, and then removes local rows
-the server no longer has, except rows with an unsent change. Nothing is removed before the
-pull succeeds, so an offline device never shows an empty app.
-
-**Schema versions.** A phone can stay offline for weeks and still hold outbox rows in an old
-shape. To handle that:
-
-- Each row the app sends carries a `schema_version`.
-- Schema changes ship in two releases: the first adds the new columns and accepts both shapes,
-  and the second removes the old columns once no client sends the old shape.
-- An `app_config` table holds the minimum supported app version. An older app shows a
-  required **Update** screen and stops syncing until it updates.
+or offline, and a background sync moves changes to and from Supabase. Each user has their own
+local database, deleted at sign-out. `docs/architecture.md`, "Sync", explains the outbox,
+pulls, conflicts, deletes, and schema versions.
 
 ## Data model
 
@@ -135,7 +92,7 @@ database, and Indian foods with no beef or pork.
 | Area | What it does |
 |---|---|
 | Food log | Add foods with kcal, protein, carbs, and fat per serving, and log them by serving or by weight. Re-log from **Recent**, **Most used**, and what you usually eat for the meal. Build a meal on a plate and log it at once, or quick add a one-off meal by its numbers. Copy a whole meal from an earlier day. Mark a day complete. |
-| Finding foods | A built-in list of Indian home foods, gym staples, groceries, and spices (USDA FoodData Central and CoFID). Barcode scanning with Open Food Facts. Nutrition labels read from pasted text or a photo, on the device. |
+| Finding foods | A built-in list of Indian home foods, gym staples, groceries, and spices (USDA FoodData Central and CoFID). Barcode scanning with Open Food Facts. Nutrition labels copied with the iPhone's Live Text and pasted in. |
 | Recipes | Build a recipe from foods and set how many servings it makes. Log a fraction of it, or swap it on the plate for its ingredients. Totals come from the ingredients. |
 | Weight | One weigh-in per day. The chart shows raw weigh-ins and a smoothed trend line. |
 | Targets | Daily kcal and protein targets with progress bars. You set a goal rate, for example −0.5 kg a week, within the safety limits, and a goal weight with a projected date; keeping a weight holds the trend inside a band around it (decision 0035). Higher-calorie days give chosen weekdays more kcal, with the same weekly total (decision 0033). |
@@ -170,25 +127,6 @@ database, and Indian foods with no beef or pork.
 All calculations live in `src/domain/` as plain TypeScript functions. The database stores
 inputs and results; it doesn't run the calculation.
 
-## Testing
-
-- **Unit tests:** Vitest for the calculations, the sync, and components.
-- **Calculation tests:** made-up histories where the right answer is known, plus property tests
-  with fast-check. For example: the estimate never moves more than 150 kcal in a week, a flat
-  trend with steady intake gives maintenance equal to intake, a week with too few complete
-  days changes nothing, and no input produces a target below the floor.
-- **Sync tests:** offline writes reach Supabase once the connection returns, a resent row makes
-  no duplicate, the most recent edit wins a conflict even when it syncs first, a soft delete
-  reaches the other device, a row committed late is still pulled, a row in the previous schema
-  version is accepted, and signing out leaves no local data behind. The full list is in
-  `docs/testing.md`.
-- **Database tests:** pgTAP for row-level security (one user can't read or write another
-  user's rows), the `CHECK` constraints, and account deletion removing every owned row.
-- **Browser tests:** Playwright for logging food, adding a weigh-in, the weekly check-in, and
-  deleting an account, run against local Supabase. Each screen also gets an axe scan.
-- **CI:** GitHub Actions runs typecheck, Biome, Vitest, `supabase test db`, Playwright with
-  axe, the generated-types check, and a bundle size budget on every PR.
-
 ## Free-plan safeguards
 
 - **Pausing:** a free Supabase project pauses after a week with no requests. The app keeps
@@ -196,47 +134,6 @@ inputs and results; it doesn't run the calculation.
   weekly GitHub Actions job that reads one row keeps the project awake.
 - **Backups:** check in the Supabase dashboard whether the free plan gives you downloadable
   backups. Until that's confirmed, the JSON export and its reminder are the backup.
-
-## Build order
-
-Each phase's scope, acceptance criteria, status, and implementation notes are in
-[the phase plan](docs/phases.md).
-
-1. Set up the project, CI, `docs/decisions/`, local Supabase, the schema with sync columns,
-   database checks, and row-level security, generated types, and sign-in.
-2. The Dexie database per user and the sync (outbox push, pull with overlap, conflicts, soft
-   deletes, schema versions, and the minimum version check).
-3. Foods, recipes, and the daily log with quick re-logging and the day complete flag.
-4. Weight entry and the trend chart.
-5. Targets, the maintenance calculation with safety limits, and the weekly check-in.
-6. JSON export and import, the export reminder, account deletion, and the update prompt.
-7. Create the hosted Supabase project, add the keep-awake job, deploy to GitHub Pages, and check
-   it on a phone: install, offline use, sync between two devices, and the update prompt.
-8. Carbs and fat on every food, recipe, and log entry, beside kcal and protein.
-9. Recent and frequent foods in the log picker.
-10. A built-in list of common Indian home foods and gym staples, loaded on demand.
-11. Barcode scanning, with lookup in your foods and then Open Food Facts.
-12. A review against a month of MacroFactor, which becomes the next phases.
-13. Nutrition labels, read from pasted text or a photo on the device.
-14. Logging by weight, and built-in foods in recipes and on the Foods screen.
-15. A plate for logging a meal at once, foods usual for each meal, and grouped search.
-16. Quick add, and recipes logged as their ingredients.
-17. A week strip, eaten and left, selecting entries, and copying a day.
-18. A goal weight with a projected date, and maintenance mode.
-19. Higher-calorie days.
-20. Progress views: the week, intake against targets and maintenance, habits, and weight ranges.
-
-## Related documents
-
-| Document | Covers |
-|---|---|
-| [docs/architecture.md](docs/architecture.md) | Layers, sync, auth, offline, and failure modes |
-| [docs/decisions/](docs/decisions/) | Why each major choice was made |
-| [docs/testing.md](docs/testing.md) | The required test cases for each layer |
-| [docs/security.md](docs/security.md) | Threats, controls, and data handling |
-| [docs/development.md](docs/development.md) | Commands, branches, PRs, and releases |
-| [docs/production.md](docs/production.md) | Hosted setup, deployment, and the live checks |
-| [docs/ai-workflow.md](docs/ai-workflow.md) | How AI-assisted work is planned, checked, and reviewed |
 
 ## Growth checklists
 
@@ -279,13 +176,4 @@ These aren't built now. Each one can be added without changing the data model.
 Teams, sharing between users, an admin panel, a feature-flag service, microservices, and a
 custom backend. Supabase with Edge Functions handles thousands of users.
 
-## Status
-
-Plan updated 2026-11-19: Supabase chosen for storage; local-first sync, stricter types and
-tests, iOS fixes, free-plan safeguards, and the day complete flag added; then built for growth
-with one local database per user, schema versions in sync, database checks, safety limits,
-account deletion, accessibility checks, and the growth checklists. Development guardrails
-(Claude Code hooks), `CLAUDE.md`, `README.md`, `HANDOVER.md`, and `docs/` added the same day.
-Phases 1 to 11, 14 to 16, and 19 were built from 2026-11-20 to 2026-11-23; phases 15 to 20 were
-added on 2026-11-22 from a first look at MacroFactor, and 17, 18, and 20 are next. Each phase's
-status is in [the phase plan](docs/phases.md).
+Build phases and their status are in `docs/phases.md`; the README lists every other document.

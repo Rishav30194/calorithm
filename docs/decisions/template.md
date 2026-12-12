@@ -6,20 +6,23 @@
 
 ## Context
 
-The problem, the constraints, and what forces the decision now.
+The problem, the constraints, and what forces the decision now, in two to four sentences.
 
 ## Decision
 
-What was chosen, stated in one or two sentences.
+What was chosen, in one or two sentences, then at most a few bullets for its parts.
 
 ## Alternatives
 
 | Option | Why not |
 |---|---|
-| Alternative A | Reason |
+| Alternative A | One line |
 
 ## Consequences
 
 - What gets easier.
 - What gets harder, and what it costs.
 - What makes this decision worth revisiting.
+
+Two to four bullets. Keep the whole record under about 30 lines; details of how it was built
+belong in the code and the PR.

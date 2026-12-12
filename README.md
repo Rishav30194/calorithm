@@ -55,6 +55,11 @@ for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 32 are done, ph
 - **Clear to use:** every screen names itself and has a way back, the tabs keep their
   place, saves and copies confirm with a short message, and both themes meet WCAG contrast
   for text and controls, with stronger colors when the device asks for more contrast.
+- **Getting started:** a first-run setup walks a new account through units, profile, a
+  first weigh-in, a goal, and the first targets. It can be skipped, and reopens from
+  Settings.
+- **Settings:** grouped lists that show each setting's value, the food library, sync status,
+  and **About** with the version, the data credits, and a short privacy note.
 - **Offline first:** everything works without a connection and syncs between devices when one
   returns.
 - **Your data:** export everything as JSON, with a reminder in Settings once the last export is

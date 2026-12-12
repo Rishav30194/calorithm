@@ -66,6 +66,14 @@ Postgres tables with the same names and columns, plus three local-only tables:
 
 Dexie's database name is `calorithm-<user_id>`. Signing out deletes it.
 
+- **References include `user_id`:** foreign keys are on `(id, user_id)`, since Postgres
+  checks foreign keys without row-level security, so a key on `id` alone would let a row
+  point at another user's food or recipe. The keys have no `on delete` action, so a cleanup
+  of old deleted rows must skip foods and recipes that live rows still reference.
+- **Log entries copy values:** an entry copies its food or recipe's name and values when
+  written, so later edits never change a past day.
+- **Future dates:** `days` and `log_entries` accept them, for logging ahead.
+
 ## Sync
 
 ### Writing
@@ -210,8 +218,13 @@ checked by the table's Zod schema. It turns off the library's own read retries (
 `src/data/DataProvider.tsx` opens the signed-in user's database and runs the engine. Screens
 use its hooks (`useSyncStatus`, `useOutbox`, `useUnits`, `useSetUnits`, `useDiscard`) and the
 food hooks in `src/data/foodHooks.ts`, and never see Dexie or the Supabase client. The header shows a sync badge when something needs
-attention; Settings' **Sync** section shows the last sync, changes waiting, and refused changes
-with **Discard**.
+attention. Settings' **Sync** row shows the status (`src/ui/SyncRow.tsx`, decision 0088), and
+the section shows the last sync, changes waiting, and refused changes with **Discard**.
+
+The first-run setup (`#/setup`, decisions 0090 to 0093) opens once per start, after that
+start's first pull, while the device holds no check-in and the user hasn't skipped it. The
+rule is `src/domain/setup.ts`; `src/data/setup.ts` keeps the skip in `meta`; and
+`src/ui/setup/useOpenSetup.ts` opens it only from today's log with no dialog open.
 
 ### Schema versions
 
@@ -223,6 +236,9 @@ A phone can stay offline for weeks with outbox entries in an old shape. To stay 
    shape.
    A nullable column a version adds is listed in its table's `addedColumns`; push never
    sends it as null, so a device that hasn't set it keeps the server's value (decision 0025).
+   Versions up to 0.5.0 dropped columns they didn't know from pulled rows, so a Dexie upgrade
+   that adds a column also clears that table's pull cursor, and the next pull reads every row
+   again without counting as a resync.
 3. The `app_config` table holds `min_app_version`. A client below it shows a required
    **Update** screen and stops syncing, so it can't send a shape the server no longer accepts.
 4. Dexie's own schema version upgrades the local tables, with an upgrade test for each version.
@@ -379,17 +395,13 @@ Phases 15 and 16, decision 0034.
   and transition class sits behind `motion-safe:`, so reduced motion turns them all off;
   `src/ui/theme.node.test.ts` checks every class, and `e2e/motion.spec.ts` checks that the
   entrances play, and that nothing starts with reduced motion on.
-- **Kit:** `src/ui/kit/` holds the shared components: `Button`, `ButtonLink`, and
-  `TileButton`, `IconButton` and `IconLink`, `Card` (with `CardHeader`), `SectionHeader`,
-  `ListRow`, `SegmentedControl`, `ProgressBar`, `Stat`, `ScreenHeader` (with
-  `HeaderAction`), `Menu` (a disclosure, decision 0048), `Sheet` (with `SheetBack`; a modal
-  `<dialog>`, full height on phones, that returns focus to its opener, decision 0049), `Disclosure` (detail
-  behind a line that opens it), `Toast`, `Skeleton` (shapes in place of content still
-  loading, shown after 150 ms) and `EmptyState` (decision 0059), the form
-  pieces (`TextField` with `FieldRow`, `SelectField`, `ChoiceGroup` with `Choice`, and
-  `FormActions`, one label, hint, and error pattern), and `icons.tsx`
-  (copied from Lucide with its licences, decision 0045). Components are added when a screen
-  first needs one.
+- **Kit:** `src/ui/kit/` holds the shared components, one file each: buttons, cards, rows,
+  segmented controls, chips, switches, steppers, search, menus (a disclosure, decision
+  0048), the `Sheet` (a modal `<dialog>`, full height on phones, decision 0049), toasts,
+  skeletons and empty states (decision 0059), the form pieces (one label, hint, and error
+  pattern, decision 0051), and `icons.tsx` (copied from Lucide with its licences, decision
+  0045). `kit.test.tsx` and `axe.test.tsx` cover every piece. A component is added when a
+  screen first needs one.
 - **Charts:** `src/ui/chart/` holds what the charts share (decision 0057): `ticks` for round
   gridline values (with a minimum step), and `useChartReadout` with `indexForKey`, `slotAt`
   (equal slots, for bars), and `nearestAt` (points from edge to edge, for a line), which make
@@ -437,7 +449,11 @@ Rules that the kit and the theme tests don't enforce by themselves:
 - **Forms:** a form that stays shown after its save runs it through
   `guardSave(save, { staysShown: true })` (decision 0052). The profile and units saves go to
   the server, so they return `offline` or `signed_out`; the weigh-in and check-in saves are
-  local.
+  local. A profile form saves only the fields it changed, merged onto the stored row, so an
+  older open form can't undo another device's change; a device without a profile fetches the
+  server's copy before showing the form (`loadProfile`), since a form started from defaults
+  would overwrite it. Birth dates stop at yesterday, because the database checks them against
+  the server's UTC date.
 - **Settings values** read only this device's profile (`useLocalProfile`), so a device that
   hasn't pulled one shows the old descriptions. A new setting in a plan section needs its
   value in `src/ui/profile/summary.ts`.
