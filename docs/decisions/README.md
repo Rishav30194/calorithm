@@ -111,3 +111,4 @@ change a decision, write a new record that supersedes the old one.
 | [0089](0089-about-screen.md) | About holds the version, the data credits, and a short privacy note | Accepted |
 | [0090](0090-first-run-setup-screen.md) | The first-run setup is a full screen that opens once after the first pull | Accepted |
 | [0091](0091-setup-done-and-skip.md) | The setup is done at the first check-in, and a skip stays on the device | Accepted |
+| [0092](0092-setup-weigh-in-before-goal.md) | The setup asks for a weigh-in before the goal, and only the goal's own fields | Accepted |

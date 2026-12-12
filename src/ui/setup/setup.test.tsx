@@ -4,9 +4,12 @@ import { lightFormat } from 'date-fns'
 import type { ReactElement } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { SetUnitsResult, Units } from '@/data/profile'
+import type { GoalBasis } from '@/data/checkins'
+import type { SaveProfileResult, SetUnitsResult, Units } from '@/data/profile'
 import type { ProfileViewState } from '@/data/profileHooks'
+import type { SetWeighInResult } from '@/data/weights'
 import type { ProfileSettings } from '@/domain/profile'
+import type { WeighIn } from '@/domain/trend'
 import { strings } from '@/strings'
 
 import { ToastProvider } from '../kit/Toast'
@@ -18,8 +21,29 @@ const data = vi.hoisted(() => ({
   units: 'metric' as Units,
   setUnits: vi.fn(async (_units: Units): Promise<SetUnitsResult> => ({ ok: true })),
   profile: { kind: 'loading' } as ProfileViewState,
-  saveProfile: vi.fn(async () => ({ ok: true as const })),
+  saveProfile: vi.fn(
+    async (_changes: Partial<ProfileSettings>, _today: string): Promise<SaveProfileResult> => ({
+      ok: true,
+    }),
+  ),
   skip: vi.fn(async (_today: string) => {}),
+  weighIns: [] as WeighIn[],
+  setWeighIn: vi.fn(
+    async (weighIn: WeighIn): Promise<SetWeighInResult> => ({
+      ok: true,
+      row: {
+        id: 'w1',
+        user_id: 'u1',
+        date: weighIn.date,
+        weight_kg: weighIn.kg,
+        updated_at: '',
+        client_updated_at: '',
+        deleted_at: null,
+        schema_version: 1,
+      },
+    }),
+  ),
+  basis: { maintenanceKcal: null, trendWeightKg: 80, floorKcal: 1200 } as GoalBasis,
 }))
 
 vi.mock('@/data/DataProvider', () => ({
@@ -31,6 +55,15 @@ vi.mock('@/data/profileHooks', () => ({
   useSaveProfile: () => data.saveProfile,
 }))
 vi.mock('@/data/setupHooks', () => ({ useSkipSetup: () => data.skip }))
+vi.mock('@/data/weightHooks', () => ({
+  useWeightUnit: () => 'kg',
+  useWeighIns: () => data.weighIns,
+  useWeightActions: () => ({ set: data.setWeighIn, remove: vi.fn() }),
+}))
+vi.mock('@/data/checkinHooks', () => ({
+  useWeekPlan: () => null,
+  useGoalBasis: () => data.basis,
+}))
 
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: ToastProvider })
 
@@ -84,8 +117,33 @@ const fillProfile = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const localDay = () => lightFormat(new Date(), 'yyyy-MM-dd')
 
+const complete: ProfileSettings = {
+  ...empty,
+  heightCm: 175,
+  birthDate: '1990-04-12',
+  sex: 'female',
+  activityLevel: 'light',
+  targetWeightKg: 80,
+}
+
 const button = (name: string) => screen.getByRole('button', { name })
 const stepHeading = () => screen.getByRole('heading', { level: 2 })
+const weightField = () => screen.getByLabelText(strings.weight.weight('kg'))
+
+// Units, then the profile filled in and saved, to the weigh-in.
+const toWeighIn = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(button(text.next))
+  await fillProfile(user)
+  await user.click(button(text.next))
+  await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.weighIn))
+}
+
+// On from the weigh-in, which keeps the latest one saved.
+const toGoal = async (user: ReturnType<typeof userEvent.setup>) => {
+  await toWeighIn(user)
+  await user.click(button(text.next))
+  await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+}
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
 beforeAll(() => {
@@ -104,6 +162,9 @@ beforeEach(() => {
   data.setUnits.mockClear()
   data.saveProfile.mockClear()
   data.skip.mockClear()
+  data.weighIns = []
+  data.setWeighIn.mockClear()
+  data.basis = { maintenanceKcal: null, trendWeightKg: 80, floorKcal: 1200 }
 })
 
 describe('SetupScreen', () => {
@@ -112,7 +173,7 @@ describe('SetupScreen', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text.title)
     expect(stepHeading()).toHaveTextContent(text.steps.units)
     expect(stepHeading()).toHaveFocus()
-    expect(screen.getByText(text.step('1', '2'))).toBeInTheDocument()
+    expect(screen.getByText(text.step('1', '4'))).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.back })).not.toBeInTheDocument()
     expect(button(text.skip)).toBeInTheDocument()
   })
@@ -128,7 +189,7 @@ describe('SetupScreen', () => {
     await user.click(button(text.next))
     expect(stepHeading()).toHaveTextContent(text.steps.profile)
     expect(stepHeading()).toHaveFocus()
-    expect(screen.getByText(text.step('2', '2'))).toBeInTheDocument()
+    expect(screen.getByText(text.step('2', '4'))).toBeInTheDocument()
 
     await user.click(button(text.back))
     expect(stepHeading()).toHaveTextContent(text.steps.units)
@@ -145,20 +206,164 @@ describe('SetupScreen', () => {
     expect(screen.getByLabelText(strings.profile.heightCm)).toHaveValue('175')
   })
 
+  it('needs a weight while none is saved', async () => {
+    const user = open()
+    await toWeighIn(user)
+    expect(stepHeading()).toHaveFocus()
+    expect(screen.getByText(text.step('3', '4'))).toBeInTheDocument()
+    await user.click(button(text.next))
+    expect(weightField()).toHaveAccessibleDescription(/Enter a weight between/)
+    expect(stepHeading()).toHaveTextContent(text.steps.weighIn)
+    expect(data.setWeighIn).not.toHaveBeenCalled()
+  })
+
+  it('saves a weight without a toast, moves to the goal, and clears the field', async () => {
+    const user = open()
+    await toWeighIn(user)
+    await user.type(weightField(), '80.4')
+    await user.click(button(text.next))
+
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    expect(data.setWeighIn).toHaveBeenCalledWith({ date: localDay(), kg: 80.4 })
+    expect(screen.queryByText(strings.weight.saved)).not.toBeInTheDocument()
+    await user.click(button(text.back))
+    expect(weightField()).toHaveValue('')
+  })
+
+  it('names the latest weigh-in, and keeps it when the field is left empty', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 81.2 }]
+    const user = open()
+    await toWeighIn(user)
+    expect(weightField()).toHaveAccessibleDescription(/^Latest weigh-in: 81\.2 kg, /)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    expect(data.setWeighIn).not.toHaveBeenCalled()
+  })
+
+  it('needs a weight for a picked day, even with one saved', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toWeighIn(user)
+    await user.click(
+      screen.getByRole('button', { name: `${strings.weight.day} ${strings.weight.today}` }),
+    )
+    await user.clear(screen.getByLabelText(strings.weight.day))
+    await user.type(screen.getByLabelText(strings.weight.day), '2026-01-04')
+    await user.click(button(text.next))
+    expect(weightField()).toHaveAccessibleDescription(/Enter a weight between/)
+    expect(stepHeading()).toHaveTextContent(text.steps.weighIn)
+  })
+
+  it('asks before leaving a weight typed after the step’s save', async () => {
+    const user = openInShell()
+    await toWeighIn(user)
+    await user.type(weightField(), '80')
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    await user.click(button(text.back))
+    await user.type(weightField(), '79')
+    await user.click(button(text.skip))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/setup')
+  })
+
+  it('starts Keep at a new trend after the weigh-in is changed', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toGoal(user)
+    expect(screen.getByLabelText(strings.profile.keepWeight('kg'))).toHaveValue('80')
+    await user.click(button(text.back))
+    data.basis = { maintenanceKcal: null, trendWeightKg: 85, floorKcal: 1200 }
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    expect(screen.getByLabelText(strings.profile.keepWeight('kg'))).toHaveValue('85')
+  })
+
+  it('says a weight replaces today’s only once one is typed', async () => {
+    data.weighIns = [{ date: localDay(), kg: 80 }]
+    const user = open()
+    await toWeighIn(user)
+    expect(weightField()).toHaveAccessibleDescription(/^Latest weigh-in: 80 kg, today\./)
+    expect(screen.queryByText(strings.weight.replaces)).not.toBeInTheDocument()
+    await user.type(weightField(), '79')
+    expect(screen.getByText(strings.weight.replaces)).toBeInTheDocument()
+  })
+
+  it('shows only the goal’s own fields, with Keep at the trend weight', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toGoal(user)
+    expect(stepHeading()).toHaveFocus()
+    expect(screen.getByText(text.step('4', '4'))).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: strings.profile.maintain })).toBeChecked()
+    expect(screen.getByLabelText(strings.profile.keepWeight('kg'))).toHaveValue('80')
+    expect(screen.queryByLabelText(strings.profile.protein)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(strings.profile.calorieFloor)).not.toBeInTheDocument()
+    expect(screen.queryByText(strings.profile.goalPreview)).not.toBeInTheDocument()
+  })
+
+  it('refuses a goal weight behind the trend', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toGoal(user)
+    await user.click(screen.getByRole('radio', { name: strings.profile.lose }))
+    await user.type(screen.getByLabelText(strings.profile.goalAmount('kg')), '0.5')
+    await user.type(screen.getByLabelText(strings.profile.goalWeight('kg')), '85')
+    await user.click(button(text.done))
+    expect(screen.getByLabelText(strings.profile.goalWeight('kg'))).toHaveAccessibleDescription(
+      /below your trend weight/,
+    )
+    expect(data.saveProfile).toHaveBeenCalledOnce()
+  })
+
+  it('stays on the goal offline, and keeps Skip', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toGoal(user)
+    data.saveProfile.mockResolvedValueOnce({ ok: false, reason: 'offline' })
+    await user.click(button(text.done))
+    expect(await screen.findByRole('alert')).toHaveTextContent(strings.profile.offline)
+    expect(stepHeading()).toHaveTextContent(text.steps.goal)
+    expect(button(text.skip)).toBeInTheDocument()
+  })
+
   // Until the setup ends in the first targets (phase 37, PR 3), Done also stops it opening by
   // itself, as Skip does.
-  it('saves the profile with Done, then opens Plan without asking to leave', async () => {
+  it('saves each step, then opens Plan with Done without asking to leave', async () => {
     const user = openInShell()
+    await toWeighIn(user)
+    await user.type(weightField(), '80')
     await user.click(button(text.next))
-    await fillProfile(user)
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
     const entries = window.history.length
     await user.click(button(text.done))
 
     await waitFor(() => expect(window.location.hash).toBe('#/plan'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(data.saveProfile).toHaveBeenCalledOnce()
+    expect(data.saveProfile).toHaveBeenCalledTimes(2)
+    expect(data.saveProfile).toHaveBeenLastCalledWith(
+      { goalRateKgPerWeek: 0, targetWeightKg: 80 },
+      localDay(),
+    )
+    expect(data.setWeighIn).toHaveBeenCalledOnce()
     expect(data.skip).toHaveBeenCalledWith(localDay())
     expect(window.history.length).toBe(entries)
+  })
+
+  it('moves on without saving what’s already saved', async () => {
+    data.profile = { kind: 'ready', view: { settings: complete, unit: 'kg' } }
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = openInShell()
+    await user.click(button(text.next))
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.weighIn))
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    await user.click(button(text.done))
+
+    await waitFor(() => expect(window.location.hash).toBe('#/plan'))
+    expect(data.saveProfile).not.toHaveBeenCalled()
+    expect(data.setWeighIn).not.toHaveBeenCalled()
   })
 
   it('says why the profile can’t be shown, and keeps Skip', async () => {

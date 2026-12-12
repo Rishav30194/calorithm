@@ -23,10 +23,13 @@ type Props = {
   // Days that already have a weigh-in, so the form can say a save replaces it.
   savedDays: ReadonlySet<string>
   onSave: (weighIn: WeighIn) => Promise<SetWeighInResult>
-  // After a save, and from Close or Escape.
+  // After a save, and in the sheet from Close or Escape.
   onClose: () => void
   // The button that opened the sheet, which gets focus back.
   opener: HTMLElement | null
+  // In the first-run setup: the form without its sheet, whose button saves without the toast
+  // and moves on. With a weigh-in saved, an empty field keeps it and moves on too.
+  next?: { label: string; latest: WeighIn | null } | undefined
   // A saved weigh-in to change: its weight filled in, its day fixed, and Remove, which calls
   // onRemove and then onClose. Without it, the sheet adds a weigh-in.
   editing?: { weighIn: WeighIn; onRemove: () => Promise<void> } | undefined
@@ -59,11 +62,13 @@ export const WeighInForm = ({
   onClose,
   opener,
   editing,
+  next,
 }: Props) => {
   const text = strings.weight
   const id = useId()
   const dayPanelId = `${id}-day`
   const replacesId = `${id}-replaces`
+  const latestId = `${id}-latest`
   // Null until a day is picked, so the field follows today across midnight.
   const [picked, setPicked] = useState<string | null>(null)
   const day = editing?.weighIn.date ?? picked ?? today
@@ -79,7 +84,8 @@ export const WeighInForm = ({
   const toast = useToast()
   // The sheet covers the tab bar, but browser back can still leave the screen.
   const { guardSave } = useLeaveGuard(weight.trim() !== initial)
-  const replaces = !editing && savedDays.has(day)
+  // In the setup, an empty field keeps the saved weigh-in, so nothing is replaced yet.
+  const replaces = !editing && savedDays.has(day) && (!next || weight.trim() !== '')
   let dayLabel: string = text.day
   if (day === today) dayLabel = text.today
   else if (DAY.test(day)) dayLabel = formatDay(day, locale)
@@ -97,9 +103,11 @@ export const WeighInForm = ({
 
   // The weight field takes focus as the sheet opens. The sheet opens its dialog in its own
   // effect, which runs before this one; React's autoFocus runs earlier still, while the dialog
-  // is shut, and a shut dialog's fields can't take focus.
+  // is shut, and a shut dialog's fields can't take focus. In the setup, the step's heading
+  // takes focus instead.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only as the sheet opens
   useEffect(() => {
-    form.current?.querySelector('input')?.focus()
+    if (!next) form.current?.querySelector('input')?.focus()
   }, [])
 
   // The keypad can cover the field as it opens; jsdom has no scrollIntoView.
@@ -110,6 +118,12 @@ export const WeighInForm = ({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (editing && weight.trim() === initial) {
+      onClose()
+      return
+    }
+    // A picked day with no weight is a weigh-in left unfinished, so it gets the weight's error.
+    if (next?.latest && weight.trim() === '' && picked === null) {
+      setErrors({})
       onClose()
       return
     }
@@ -126,13 +140,23 @@ export const WeighInForm = ({
     setErrors({})
     setBusy(true)
     setFailed(false)
-    const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok).catch(() => false)
+    // The setup's step stays mounted after a save, so leaving asks again about a later change.
+    const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok, {
+      staysShown: next !== undefined,
+    }).catch(() => false)
     setBusy(false)
     if (!ok) {
       setFailed(true)
       return
     }
-    toast.show(text.saved)
+    if (next) {
+      // Cleared, so going back shows the latest line and moving on again saves nothing.
+      setWeight('')
+      setPicked(null)
+      setDayOpen(false)
+    } else {
+      toast.show(text.saved)
+    }
     onClose()
   }
 
@@ -149,6 +173,90 @@ export const WeighInForm = ({
     else setFailed(true)
   }
 
+  const described =
+    [next?.latest ? latestId : null, replaces ? replacesId : null].filter(Boolean).join(' ') ||
+    undefined
+
+  const body = (
+    <form
+      ref={form}
+      onSubmit={(event) => void submit(event)}
+      noValidate
+      className="flex flex-col gap-3"
+    >
+      <TextField
+        label={text.weight(unit)}
+        value={weight}
+        onChange={(value) => {
+          setWeight(value)
+          setFailed(false)
+        }}
+        inputMode="decimal"
+        error={errors.weight ? weightRangeError(unit, locale) : undefined}
+        describedBy={described}
+      />
+      {next?.latest && (
+        <p id={latestId} className="text-caption text-muted">
+          {text.latest(
+            formatWeight(next.latest.kg, unit, locale),
+            next.latest.date === today ? null : formatDay(next.latest.date, locale),
+          )}
+        </p>
+      )}
+      {/* An edit's day is in the title and doesn't change. */}
+      {!editing && (
+        <DisclosureRow
+          label={text.day}
+          value={dayLabel}
+          open={dayOpen}
+          controls={dayPanelId}
+          onToggle={() => {
+            // A closed field hides its error, which would otherwise come back on reopening.
+            if (dayOpen) clearDayError()
+            setDayOpen(!dayOpen)
+          }}
+        />
+      )}
+      {!editing && dayOpen && (
+        <div id={dayPanelId} ref={dayPanel}>
+          <TextField
+            label={text.day}
+            type="date"
+            min={EARLIEST_DAY}
+            max={today}
+            value={day}
+            onChange={(value) => {
+              setPicked(value)
+              clearDayError()
+            }}
+            error={errors.day ? text.errors.day : undefined}
+            describedBy={replaces ? replacesId : undefined}
+          />
+        </div>
+      )}
+      {replaces && (
+        <p id={replacesId} className="text-caption text-muted">
+          {text.replaces}
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="text-danger">
+          {text.failed}
+        </p>
+      )}
+      <Button type="submit" disabled={busy} variant="primary">
+        {next?.label ?? text.save}
+      </Button>
+      {editing && (
+        <Button disabled={busy} tone="danger" onClick={() => void remove()}>
+          {text.remove}
+        </Button>
+      )}
+    </form>
+  )
+
+  if (next) return body
+
   return (
     // Close and Escape wait for a save to finish, so its result reaches this sheet: a late save
     // would otherwise close a sheet opened again, or fail without a word.
@@ -160,73 +268,7 @@ export const WeighInForm = ({
       }}
       opener={opener}
     >
-      <form
-        ref={form}
-        onSubmit={(event) => void submit(event)}
-        noValidate
-        className="flex flex-col gap-3"
-      >
-        <TextField
-          label={text.weight(unit)}
-          value={weight}
-          onChange={(value) => {
-            setWeight(value)
-            setFailed(false)
-          }}
-          inputMode="decimal"
-          error={errors.weight ? weightRangeError(unit, locale) : undefined}
-          describedBy={replaces ? replacesId : undefined}
-        />
-        {/* An edit's day is in the title and doesn't change. */}
-        {!editing && (
-          <DisclosureRow
-            label={text.day}
-            value={dayLabel}
-            open={dayOpen}
-            controls={dayPanelId}
-            onToggle={() => {
-              // A closed field hides its error, which would otherwise come back on reopening.
-              if (dayOpen) clearDayError()
-              setDayOpen(!dayOpen)
-            }}
-          />
-        )}
-        {!editing && dayOpen && (
-          <div id={dayPanelId} ref={dayPanel}>
-            <TextField
-              label={text.day}
-              type="date"
-              min={EARLIEST_DAY}
-              max={today}
-              value={day}
-              onChange={(value) => {
-                setPicked(value)
-                clearDayError()
-              }}
-              error={errors.day ? text.errors.day : undefined}
-              describedBy={replaces ? replacesId : undefined}
-            />
-          </div>
-        )}
-        {replaces && (
-          <p id={replacesId} className="text-caption text-muted">
-            {text.replaces}
-          </p>
-        )}
-        {failed && (
-          <p role="alert" className="text-danger">
-            {text.failed}
-          </p>
-        )}
-        <Button type="submit" disabled={busy} variant="primary">
-          {text.save}
-        </Button>
-        {editing && (
-          <Button disabled={busy} tone="danger" onClick={() => void remove()}>
-            {text.remove}
-          </Button>
-        )}
-      </form>
+      {body}
     </Sheet>
   )
 }
