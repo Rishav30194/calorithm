@@ -19,7 +19,7 @@ What each test layer covers, and the cases that must exist. A phase's acceptance
 
 ## Rules
 
-`CLAUDE.md`, "Tests" and "Grounding", hold the rules: test first, synthetic data only, and
+`CLAUDE.md`, "Workflow", "Tests", and "Grounding", hold the rules: test first, synthetic data only, and
 never weaken a failing test. Beyond those, unit tests make no real network calls: sync tests
 use `fake-indexeddb` for Dexie and a stub of the Supabase client, and browser tests use local
 Supabase.

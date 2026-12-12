@@ -55,7 +55,7 @@ Commands, database changes, branches, PRs, releases, and working notes.
 
 ## Releases
 
-- Every merge to `main` deploys to GitHub Pages; while CI runs, only after it passes. The hosted setup is in
+- Every merge to `main` deploys to GitHub Pages. Once CI is back on and `deploy.yml` uses its `workflow_run` trigger, a deploy waits for CI to pass. The hosted setup is in
   `docs/production.md`.
 - The user applies hosted migrations before merging a PR that needs them, and only migrations
   that work with the app version already deployed. See `docs/architecture.md`, "Schema

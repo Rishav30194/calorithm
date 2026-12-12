@@ -395,9 +395,10 @@ Phases 15 and 16, decision 0034.
   and transition class sits behind `motion-safe:`, so reduced motion turns them all off;
   `src/ui/theme.node.test.ts` checks every class, and `e2e/motion.spec.ts` checks that the
   entrances play, and that nothing starts with reduced motion on.
-- **Kit:** `src/ui/kit/` holds the shared components, one file each: buttons, cards, rows,
-  segmented controls, chips, switches, steppers, search, menus (a disclosure, decision
-  0048), the `Sheet` (a modal `<dialog>`, full height on phones, decision 0049), toasts,
+- **Kit:** `src/ui/kit/` holds the shared components: buttons, cards, rows, the screen
+  header (`ScreenHeader` with `HeaderAction`), section headers, disclosures, progress bars,
+  stats, badges, step dots, segmented controls, chips, switches, steppers, search, menus (a
+  disclosure, decision 0048), the `Sheet` (a modal `<dialog>`, full height on phones, decision 0049), toasts,
   skeletons and empty states (decision 0059), the form pieces (one label, hint, and error
   pattern, decision 0051), and `icons.tsx` (copied from Lucide with its licences, decision
   0045). `kit.test.tsx` and `axe.test.tsx` cover every piece. A component is added when a

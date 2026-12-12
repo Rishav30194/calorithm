@@ -43,10 +43,8 @@ and panel with **Discard**, and the **Units** setting. PR #2 and the live wiring
 
 Foods, recipes, and the daily log, with one-tap re-logging from Today, Yesterday, and Most
 used, copying a meal, and marking a day complete. Decisions 0018 and 0019.
-- Log entries copy the food or recipe's name and values when written, unrounded per serving,
-  so later edits never change a past day and changing servings rescales exactly. Copies are
-  logged a millisecond apart to keep a meal's order.
-- `days` and `log_entries` accept future dates, for logging ahead.
+- Log entries store unrounded per-serving values, so changing servings rescales exactly.
+  Copies are logged a millisecond apart to keep a meal's order.
 
 ## Phase 4 — Weight and the trend chart
 
@@ -85,8 +83,6 @@ password sign-in, and the **Update available** prompt. Decisions 0022 and 0023.
 
 The hosted Supabase project, the deploy to GitHub Pages, the keep-awake job, and release
 tags from 0.2.0. Decision 0024 (public repository).
-- The hosted project grants nothing on new tables, so every creating migration grants
-  explicitly, and local Supabase runs with `auto_expose_new_tables = false` to match.
 
 ## Phase 8 — Carbs and fat
 
@@ -117,7 +113,6 @@ copied into your foods on first use (0.5.0). Decision 0027; `docs/catalog.md` li
 
 Scanning and typing barcodes, looked up in your foods and then Open Food Facts (0.6.0 and
 0.7.0). Decisions 0028 and 0029.
-- The camera and decoder load on demand; the 947 kB WebAssembly is precached.
 - Open Food Facts is pinned to API v3.4, since v3.5 and v3.6 mix label values with estimates.
 - Browser tests replay recorded Open Food Facts responses (`src/data/openFoodFacts/fixtures`).
 
@@ -161,8 +156,6 @@ the food form (0.29.0 and 0.30.0, #80 and #81). Reading photos in the app with `
 0030 and 0039 to 0041.
 - On the user's 7 label photos, `tesseract.js` read about half the values; Live Text's own
   transcript read 35 of 35 once the parser learned its layouts.
-- The app still deletes the old `label-reader` cache at start (`RETIRED_CACHES` in
-  `src/ui/pwa.ts`).
 
 ## Phase 14 — Logging by weight, and built-in groceries everywhere
 
@@ -170,9 +163,6 @@ the food form (0.29.0 and 0.30.0, #80 and #81). Reading photos in the app with `
 
 An amount step in g or ml beside servings, built-in foods in the recipe picker and on Foods,
 and groceries and spices from CoFID (0.10.0 to 0.12.0). Decisions 0031 and 0032.
-- Log entries copy the food's serving size and unit (nullable, in `addedColumns`). Dexie
-  version 9 cleared the `log_entries` pull cursor, since older versions dropped the new
-  columns from rows they pulled.
 - `searchCatalog` matches word starts, so "hing" doesn't find "jhinga".
 
 ## Phase 15 — A plate, and smarter suggestions
@@ -219,8 +209,7 @@ check-in (0.19.0, #64 to #66). Decision 0035; `min_app_version` raised to 0.19.0
 
 Chosen weekdays get a fixed kcal extra, with the same weekly total, worked out when shown
 (0.13.0). Decision 0033.
-- The columns are nullable rather than 0, so a device that never had them can't clear
-  another's setting. No days chosen saves as `0` and `0`.
+- No days chosen saves as `0` and `0`; never set stays null (decision 0025).
 
 ## Phase 20 — Progress views
 
@@ -291,8 +280,7 @@ The picker as a kit sheet with search first, rows with amount, kcal, and protein
 as a bar, and one amount field with a unit choice (0.44.0 to 0.46.0, #102 to #104).
 Decisions 0049 and 0050.
 - A visually hidden comma inside a flex or block element reads as a stray "items , 300" in
-  Chromium, and an `aria-label` that differs from visible text fails axe; name such controls
-  by their visible content.
+  Chromium, so a control with several lines is named by its visible content.
 
 ## Phase 27 — Forms, foods, and settings
 
@@ -413,7 +401,6 @@ ends offer **Continue setup** (0.90.0 to 0.92.0, #209, #212, and #215). Decision
 - **Done** means the first check-in is saved, worked out from the data. **Skip** is
   remembered in the device-only `meta` table, the user's exception to the redesign's "no new
   stored data" rule.
-- The profile and units saves go to the server, so those steps can't move on offline.
 - The user's own account already has check-ins, so it never sees the setup; an iPhone check
   needs a new hosted account.
 
@@ -468,11 +455,11 @@ Rules for every phase here:
   folder isn't a git repository, so this is a direct edit with no PR.
 
 **Acceptance criteria:**
-- [ ] `HANDOVER.md` holds only next steps, open questions, and warnings that still apply.
-- [ ] Each finished phase in `docs/phases.md` is a short summary, and the file links to the
+- [x] `HANDOVER.md` holds only next steps, open questions, and warnings that still apply.
+- [x] Each finished phase in `docs/phases.md` is a short summary, and the file links to the
       full old text.
-- [ ] No rule or description appears in two docs.
-- [ ] The session-start hook still reads every phase's **Status** line.
+- [x] No rule or description appears in two docs.
+- [x] The session-start hook still reads every phase's **Status** line.
 
 **Plan (approved 2026-12-12):** two docs PRs, with no version bump. Each PR lists every
 warning and note it moved or dropped, and where it went or why it went.

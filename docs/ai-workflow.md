@@ -77,8 +77,8 @@ name. Besides the user's approval (`CLAUDE.md`), every dependency:
 
 `CLAUDE.md` holds these rules: synthetic data only, no real logs or exports in a session,
 `.env` files blocked, and changes to `.claude/` approved by the user, with
-`.claude/hooks/test-hooks.sh` passing. Loosening a rule also needs a decision record
-explaining why.
+`.claude/hooks/test-hooks.sh` passing. A hook change also adds test cases there for its new
+behavior, and loosening a rule needs a decision record explaining why.
 
 ## Traceability
 
