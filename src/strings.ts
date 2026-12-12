@@ -749,6 +749,9 @@ export const strings = {
       heightCm: 'Enter a height from 100 to 250 cm.',
       heightImperial: 'Enter a height from 3 ft 4 in to 8 ft 2 in, in whole feet and inches.',
       birthDate: 'Pick a date from 1900 up to yesterday.',
+      // The setup asks for every body field (phase 37).
+      sex: 'Choose one.',
+      activity: 'Choose one.',
       goalRate: {
         kg: 'Enter an amount above 0, up to 2 kg a week.',
         lb: 'Enter an amount above 0, up to 4.4 lb a week.',
@@ -836,6 +839,19 @@ export const strings = {
     later: 'Later',
   },
 
+  // Phase 37: the first-run setup, a full screen without the tab bar.
+  setup: {
+    title: 'Set up Calorithm',
+    // The row at the top of Settings until the first check-in is saved.
+    row: { title: 'Set up Calorithm', detail: 'Your profile and first targets' },
+    back: 'Previous step',
+    skip: 'Skip',
+    next: 'Next',
+    done: 'Done',
+    step: (step: string, of: string) => `Step ${step} of ${of}`,
+    steps: { units: 'Units', profile: 'About you' },
+    unitsIntro: 'For your weight and height. You can change this later in Settings.',
+  },
   settings: {
     // Each section is its own screen (phase 27); the account's detail is the email.
     sections: {

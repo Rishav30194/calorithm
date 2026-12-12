@@ -11,6 +11,7 @@ import {
 } from '@/data/DataProvider'
 import { useBackupDue } from '@/data/exportReminderHooks'
 import { useLocalProfile } from '@/data/profileHooks'
+import { useSetupStatus } from '@/data/setupHooks'
 
 import { strings } from '@/strings'
 
@@ -21,6 +22,7 @@ import { type DataSection, Shell } from './Shell'
 import { SyncBadge } from './SyncBadge'
 import { SyncPanel } from './SyncPanel'
 import { SyncRow } from './SyncRow'
+import { useOpenSetup } from './setup/useOpenSetup'
 import { UnitsSetting } from './UnitsSetting'
 import { UpdateRequired } from './UpdateRequired'
 import { useToday } from './useToday'
@@ -43,6 +45,8 @@ const loadProfileScreen = () =>
   lazy(() =>
     import('./profile/screens').then((module) => ({ default: module.ProfileSettingsScreen })),
   )
+const loadSetupScreen = () =>
+  lazy(() => import('./setup/SetupScreen').then((module) => ({ default: module.SetupScreen })))
 
 // Re-renders every 30 seconds so "Last synced 5 minutes ago" stays current.
 const useNow = (): number => {
@@ -141,6 +145,9 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
   const checkinDue = useCheckinDue(today)
   const backupDue = useBackupDue(today)
   const profile = useLocalProfile()
+  const setup = useSetupStatus()
+  useOpenSetup(setup)
+  const [SetupScreen, setSetupScreen] = useState(loadSetupScreen)
   const [FoodScreens, setFoodScreens] = useState(loadFoodScreens)
   const [LogScreen, setLogScreen] = useState(loadLogScreen)
   const [WeightScreen, setWeightScreen] = useState(loadWeightScreen)
@@ -175,6 +182,14 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
         <ScreenErrorBoundary onRetry={() => setCheckinScreen(() => loadCheckinScreen())}>
           <Suspense fallback={<Skeleton layout="screen" label={strings.loading} />}>
             <CheckinScreen locale={navigator.language} />
+          </Suspense>
+        </ScreenErrorBoundary>
+      }
+      setupNeeded={setup?.kind === 'needed'}
+      setupScreen={
+        <ScreenErrorBoundary onRetry={() => setSetupScreen(() => loadSetupScreen())}>
+          <Suspense fallback={<Skeleton layout="form" label={strings.loading} />}>
+            <SetupScreen locale={navigator.language} />
           </Suspense>
         </ScreenErrorBoundary>
       }

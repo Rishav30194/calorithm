@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 
-import { deleteMeUser } from './helpers'
+import { deleteMeUser, setupUser } from './helpers'
 
 // Local Supabase's database container, named after project_id in supabase/config.toml. Only
 // the local stack is ever touched: the test signs up no one, and the hosted project is never
@@ -171,5 +171,18 @@ export const writeLayoutHistory = (userId: string): void => {
     commit;
     `,
     { id: userId, today },
+  )
+}
+
+// Puts the setup user back as supabase/seed.sql creates it, with no profile and no check-in,
+// so the setup opens with empty fields on every run.
+export const resetSetupUser = (): void => {
+  void runSql(
+    `
+    delete from public.checkins where user_id = :'id';
+    delete from public.weights where user_id = :'id';
+    delete from public.profile where user_id = :'id';
+    `,
+    { id: setupUser.id },
   )
 }

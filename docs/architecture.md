@@ -62,7 +62,7 @@ Postgres tables with the same names and columns, plus three local-only tables:
 |---|---|
 | `outbox` | One row per pending write: table name, row ID, operation, payload, schema version, attempt count. |
 | `sync_state` | Per table: the last pull position and the rows it couldn't read. |
-| `meta` | This device's settings that never sync: the local day of its last export. |
+| `meta` | This device's settings that never sync: the local day of its last export, and of a skipped first-run setup (decision 0091). |
 
 Dexie's database name is `calorithm-<user_id>`. Signing out deletes it.
 

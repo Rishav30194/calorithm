@@ -156,6 +156,19 @@ const run = async (browser, scheme) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
   await page.getByRole('navigation', { name: 'Main' }).waitFor()
 
+  // The history has no check-in, so the first-run setup opens after the first pull (phase
+  // 37): each of its steps, then Skip, which this device remembers.
+  const setup = page.getByRole('heading', { level: 1, name: 'Set up Calorithm' })
+  await setup.waitFor({ timeout: 15_000 })
+  await page.waitForLoadState('networkidle')
+  await shot('setup-units', async () => {}, false)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByLabel('Height (cm)').waitFor()
+  await shot('setup-profile-first-screen', async () => {}, false)
+  await shot('setup-profile', async () => {})
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await setup.waitFor({ state: 'hidden' })
+
   // The history is new each run, so today's check-in is due; saving it sets the targets.
   // Before that, the due check-in's badge on the Plan tab (decision 0083).
   // Then each step of the guided check-in (decision 0084), saved from its last.

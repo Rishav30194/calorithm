@@ -3289,7 +3289,7 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
-**Status:** In progress. Plan approved 2026-12-12; no PR started.
+**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091) built 2026-12-12 on `feature/setup-frame`, waiting for review and the user's approval to push.
 
 **Goal:** a new user reaches their first targets in one guided pass, before friends join.
 
@@ -3362,6 +3362,21 @@ Tests: setup needed or not; the skip flag; each step's save and next with its er
 refused); **Back** and **Skip**; the Settings row only while needed; the dead ends' **Continue
 setup**. Browser tests: the full pass for the new seed user, skip then reopen from Settings,
 axe on each step in both themes, and the large-text sweep.
+
+Notes from PR 1 (2026-12-12):
+- The rule is `src/domain/setup.ts` (`setupStatus`, `opensSetup`); `src/data/setup.ts` reads it
+  from the device and keeps the skip; `src/ui/setup/useOpenSetup.ts` opens the setup once per
+  start, only from today's log. The route is `{ tab: 'settings', screen: 'setup' }`.
+- The setup draws its own header (the kit's `ScreenHeader` takes a back button as well as a
+  link) and shares `StepDots` with the guided check-in. Seen steps stay mounted, hidden.
+- `ProfileForm`'s `next` option saves with the step's button, requires every body field
+  (`missingBody` in `parse.ts`), and moves on in an effect after the save is applied, since
+  the leave guard otherwise still counts the saved values as changes.
+- Browser tests: `signInAs` waits for the app's decision (the setup's heading, or this device
+  holding a pulled check-in, read from its IndexedDB) and skips the setup; pass
+  `{ setup: 'keep' }` to keep it, and for a sign-in meant to fail. `resetSetupUser` in
+  `e2e/database.ts` empties the setup user before each of its tests. The screenshot script
+  shoots both steps, then skips.
 
 Risks: the profile and units saves go to the server, so those steps can't move on offline;
 they show the forms' offline message and keep **Skip**. The user's iPhone check needs a new

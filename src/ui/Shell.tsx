@@ -20,7 +20,7 @@ import {
   WeightIcon,
 } from './kit/icons'
 import { LinkRow } from './kit/ListRow'
-import { HeaderSlotProvider, ScreenHeader } from './kit/ScreenHeader'
+import { HeaderSlotProvider, headerBar, ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
 import { LeaveGuardProvider, useLeaveGuards } from './leaveGuard'
 import { type SettingsValues, settingsValues } from './profile/summary'
@@ -61,6 +61,10 @@ type Props = {
   // undefined while it's read, null when this device has none yet.
   profile?: ProfileView | null | undefined
   progressScreen?: ReactNode
+  // The first-run setup (phase 37), loaded on demand; drawn without the tab bar.
+  setupScreen?: ReactNode
+  // While the setup is needed, Settings offers it at the top of its list.
+  setupNeeded?: boolean
 }
 
 // The settings sections the signed-in app draws; the shell draws the rest.
@@ -69,6 +73,7 @@ export type DataSection = Exclude<SettingsSection, 'account' | 'about'>
 const settingsHref = routeHref({ tab: 'settings', screen: 'settings' })
 const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'settings', screen: 'recipes' })
+const setupHref = routeHref({ tab: 'settings', screen: 'setup' })
 
 const sectionDetail = (
   section: SettingsSection,
@@ -131,23 +136,34 @@ const SettingsGroup = ({ title, children }: { title: string; children: ReactNode
   )
 }
 
-// The library first (decision 0078), then the settings in their groups, each with its current
-// value where it has one (decision 0087).
+// The setup while it's needed (phase 37), then the library (decision 0078), then the settings
+// in their groups, each with its current value where it has one (decision 0087).
 const SettingsList = ({
   email,
   backupDue,
   profile,
   syncRow,
+  setupNeeded,
 }: {
   email: string
   backupDue: ExportReminder | null | undefined
   profile: ProfileView | null | undefined
   syncRow: ReactNode
+  setupNeeded: boolean
 }) => {
   const library = strings.settings.library
   const values = profile ? settingsValues(profile, navigator.language) : null
   return (
     <div className="flex flex-col gap-6">
+      {setupNeeded && (
+        <ul>
+          <LinkRow
+            title={strings.setup.row.title}
+            detail={strings.setup.row.detail}
+            href={setupHref}
+          />
+        </ul>
+      )}
       <SettingsGroup title={library.title}>
         <LinkRow title={library.foods.title} detail={library.foods.detail} href={foodsHref} />
         <LinkRow title={library.recipes.title} detail={library.recipes.detail} href={recipesHref} />
@@ -250,6 +266,7 @@ const screen = (route: Route, props: Props) => {
           backupDue={props.backupDue}
           profile={props.profile}
           syncRow={props.syncRow}
+          setupNeeded={props.setupNeeded === true}
         />
       )
     case 'setting':
@@ -261,6 +278,9 @@ const screen = (route: Route, props: Props) => {
         default:
           return props.settings?.(route.section) ?? null
       }
+    // The shell draws the setup apart, without its header and tab bar.
+    case 'setup':
+      return null
   }
 }
 
@@ -322,6 +342,9 @@ const headerFor = (
         title: strings.settings.sections[route.section].title,
         back: { href: settingsHref, label: strings.settings.back },
       }
+    // Drawn by the setup itself.
+    case 'setup':
+      return { title: strings.setup.title }
     case 'log':
     case 'weight':
     case 'plan':
@@ -342,10 +365,20 @@ export const Shell = (props: Props) => {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const ownsAction = route.screen === 'log' || route.screen === 'weight'
   const headerAction = ownsAction ? <div ref={setSlot} /> : action
+  // The setup is a full screen with its own header and no tab bar (decision 0090).
+  if (route.screen === 'setup') {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <ToastProvider>
+          <LeaveGuardProvider guards={guards}>{props.setupScreen ?? null}</LeaveGuardProvider>
+        </ToastProvider>
+      </div>
+    )
+  }
   return (
     <div className="flex min-h-dvh flex-col">
       {/* The sync badge, when there's one, gets its own row, so it never squeezes the title. */}
-      <header className="flex flex-col items-start gap-2 border-b border-divider px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 [.update-banner_&]:pt-3">
+      <header className={headerBar}>
         <div className="self-stretch">
           <ScreenHeader
             title={title}

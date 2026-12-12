@@ -64,6 +64,7 @@ describe('parseRoute', () => {
       { tab: 'plan', screen: 'plan' },
       { tab: 'progress', screen: 'progress' },
       { tab: 'settings', screen: 'settings' },
+      { tab: 'settings', screen: 'setup' },
       ...settingsSections.map(
         (section): Route => ({ tab: 'settings', screen: 'setting', section }),
       ),
@@ -108,6 +109,14 @@ describe('parseRoute', () => {
     })
     expect(parseRoute('#/settings/higherDays')).toEqual({ tab: 'settings', screen: 'settings' })
     expect(parseRoute('#/settings/elsewhere')).toEqual({ tab: 'settings', screen: 'settings' })
+  })
+
+  it('reads the first-run setup outside the tabs, at its own address', () => {
+    expect(parseRoute('#/setup')).toEqual({ tab: 'settings', screen: 'setup' })
+    expect(parseRoute('#/setup/')).toEqual({ tab: 'settings', screen: 'setup' })
+    expect(routeHref({ tab: 'settings', screen: 'setup' })).toBe('#/setup')
+    // No step in the address: the setup always starts at its first step.
+    expect(parseRoute('#/setup/2')).toEqual({ tab: 'log', screen: 'log', date: null })
   })
 
   it('treats an id that isn’t a UUID as an unknown screen', () => {

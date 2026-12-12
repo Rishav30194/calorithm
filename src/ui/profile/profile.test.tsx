@@ -206,6 +206,87 @@ describe('ProfileForm', () => {
   })
 })
 
+// Phase 37: the setup's profile step saves with Next and moves on, and needs every field.
+describe('ProfileForm in the setup', () => {
+  const setupStep = ({
+    settings = defaults,
+    result = { ok: true },
+  }: {
+    settings?: ProfileSettings
+    result?: SaveProfileResult
+  } = {}) => {
+    const onSave = saver(result)
+    const onDone = vi.fn()
+    render(
+      <ProfileForm
+        settings={settings}
+        unit="kg"
+        today={today}
+        locale="en-GB"
+        onSave={onSave}
+        next={{ label: strings.setup.next, onDone }}
+      />,
+    )
+    return { onSave, onDone, user: userEvent.setup() }
+  }
+  const next = () => screen.getByRole('button', { name: strings.setup.next })
+  const complete: ProfileSettings = {
+    ...defaults,
+    heightCm: 180,
+    birthDate: '1990-04-12',
+    sex: 'male',
+    activityLevel: 'moderate',
+  }
+
+  it('saves with Next, then moves on without a toast', async () => {
+    const { onSave, onDone, user } = setupStep()
+    expect(screen.queryByRole('button', { name: text.save })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText(text.heightCm), '172.5')
+    await user.type(screen.getByLabelText(text.birthDate), '1990-04-12')
+    await user.click(screen.getByLabelText(text.female))
+    await user.click(screen.getByLabelText(text.activityLevels.light))
+    await user.click(next())
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(onSave).toHaveBeenCalledWith(
+      { heightCm: 172.5, birthDate: '1990-04-12', sex: 'female', activityLevel: 'light' },
+      today,
+    )
+    expect(screen.queryByText(text.saved)).not.toBeInTheDocument()
+  })
+
+  it('names every missing field, and neither saves nor moves on', async () => {
+    const { onSave, onDone, user } = setupStep()
+    await user.type(screen.getByLabelText(text.heightCm), '180')
+    await user.click(next())
+
+    expect(screen.getByLabelText(text.heightCm)).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(text.birthDate)).toHaveAccessibleDescription(text.errors.birthDate)
+    // Sex and activity share the message.
+    expect(screen.getAllByText(text.errors.sex)).toHaveLength(2)
+    expect(onSave).not.toHaveBeenCalled()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('moves on without saving when a complete profile is unchanged', async () => {
+    const { onSave, onDone, user } = setupStep({ settings: complete })
+    await user.click(next())
+    expect(onDone).toHaveBeenCalledOnce()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('stays on the step offline, and says why', async () => {
+    const { onDone, user } = setupStep({
+      settings: { ...complete, heightCm: null },
+      result: { ok: false, reason: 'offline' },
+    })
+    await user.type(screen.getByLabelText(text.heightCm), '180')
+    await user.click(next())
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.offline)
+    expect(onDone).not.toHaveBeenCalled()
+  })
+})
+
 describe('GoalForm', () => {
   it('saves the goal, protein, and floor, and nothing else', async () => {
     const { onSave, user } = setupGoal({

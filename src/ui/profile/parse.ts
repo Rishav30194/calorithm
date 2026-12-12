@@ -79,10 +79,24 @@ export type ProfileFormErrors = Partial<
     | 'calorieFloor'
     // A new floor that leaves the saved higher-calorie days' extra too large.
     | 'calorieFloorDays'
-    | 'calorieDays',
+    | 'calorieDays'
+    // Not chosen where the setup asks for every body field.
+    | 'sex'
+    | 'activity',
     true
   >
 >
+
+// The body fields the first estimate needs and the profile lacks; null when none is missing.
+// The setup asks for all of them, since the first check-in can't be worked out without them.
+export const missingBody = (settings: ProfileSettings): ProfileFormErrors | null => {
+  const errors: ProfileFormErrors = {}
+  if (settings.heightCm === null) errors.height = true
+  if (settings.birthDate === null) errors.birthDate = true
+  if (settings.sex === null) errors.sex = true
+  if (settings.activityLevel === null) errors.activity = true
+  return Object.keys(errors).length > 0 ? errors : null
+}
 
 export type ProfileFormResult =
   | { ok: true; changes: Partial<ProfileSettings> }

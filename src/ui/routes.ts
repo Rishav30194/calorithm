@@ -48,6 +48,8 @@ export type Route =
   | { tab: 'progress'; screen: 'progress' }
   | { tab: 'settings'; screen: 'settings' }
   | { tab: 'settings'; screen: 'setting'; section: SettingsSection }
+  // The first-run setup (phase 37): a full screen without the tab bar, reopened from Settings.
+  | { tab: 'settings'; screen: 'setup' }
 
 const tabSchema = z.enum(tabs)
 const idSchema = z.uuid()
@@ -104,6 +106,11 @@ export const movedHash = (hash: string): string | null => {
 export const parseRoute = (hash: string): Route => {
   const segments = segmentsOf(hash)
   const [first, ...rest] = segments
+  if (first === 'setup') {
+    return rest.length === 0
+      ? { tab: 'settings', screen: 'setup' }
+      : { tab: 'log', screen: 'log', date: null }
+  }
   const parsed = tabSchema.safeParse(movedTab(segments) ?? first)
   const tab = parsed.success ? parsed.data : 'log'
   switch (tab) {
@@ -134,6 +141,8 @@ export const routeHref = (route: Route): string => {
       return route.date ? `#/log/day/${route.date}` : '#/log'
     case 'setting':
       return `#/settings/${sectionSlugs[route.section]}`
+    case 'setup':
+      return '#/setup'
     default:
       return `#/${route.tab}`
   }

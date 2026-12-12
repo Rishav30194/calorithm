@@ -109,3 +109,5 @@ change a decision, write a new record that supersedes the old one.
 | [0087](0087-settings-groups-and-values.md) | Settings are grouped lists that show each plan setting's value | Accepted |
 | [0088](0088-sync-status-in-its-row.md) | Sync's Settings row shows the status and opens the screen only for a problem | Accepted |
 | [0089](0089-about-screen.md) | About holds the version, the data credits, and a short privacy note | Accepted |
+| [0090](0090-first-run-setup-screen.md) | The first-run setup is a full screen that opens once after the first pull | Accepted |
+| [0091](0091-setup-done-and-skip.md) | The setup is done at the first check-in, and a skip stays on the device | Accepted |
