@@ -3289,7 +3289,9 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
-**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) done and checked on the user's iPhone with a new account (2026-12-12). PR 2 (weigh-in and goal; 0.91.0, decision 0092, #212) done and checked on the user's iPhone with a new account (2026-12-12). PR 3 (first targets and the dead ends; 0.92.0, decision 0093, #215) deployed 2026-12-12, waiting for the user's iPhone check.
+**Status:** Done (2026-12-12). Plan approved 2026-12-12. PRs 1 to 3 (0.90.0 to 0.92.0,
+decisions 0090 to 0093, #209, #212, and #215) are deployed, and each passed the user's iPhone
+check with a new account on 2026-12-12.
 
 **Goal:** a new user reaches their first targets in one guided pass, before friends join.
 
@@ -3303,9 +3305,9 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 - **Afterwards:** the three dead-end messages point to the setup until it's done.
 
 **Acceptance criteria:**
-- [ ] A new seed user reaches saved targets through the setup alone (browser test).
-- [ ] Skipping leaves the app usable, and the setup reopens from Settings.
-- [ ] `npm run check:full` passes, and the user's iPhone check passes with a new test account.
+- [x] A new seed user reaches saved targets through the setup alone (browser test).
+- [x] Skipping leaves the app usable, and the setup reopens from Settings.
+- [x] `npm run check:full` passes, and the user's iPhone check passes with a new test account.
 
 **Plan (approved 2026-12-12):** three PRs, one after another, from 0.89.0. No schema change.
 Each PR: screenshots before and after, `/code-review`, `db:reset` and `check:full`, the user's

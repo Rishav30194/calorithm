@@ -59,10 +59,12 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   `check:full` passed after `db:reset` (2,453 unit tests, 242 browser tests, first load
   213.2 kB of 250). PR #215 squash-merged as `cc51c66` with the user's approval, the Deploy
   run passed and tagged `v0.92.0`, and the live site serves 0.92.0.
-- **Next: the user's iPhone check of 0.92.0** with a new account on the hosted project: the
-  five steps, **Save targets** to Log with the targets shown, the Settings row gone; and, with
-  another new account that skips, **Continue setup** on Log and Plan. Once it passes, tick
-  phase 37's criteria and mark it done in `docs/phases.md`.
+- **0.92.0 passed the user's iPhone check** (2026-12-12) with new accounts on the hosted
+  project, so **phase 37 (first-run setup) is done**, and with it the redesign phases 30 to 37.
+- **Next session:** no phase is planned past 37. Phase 12 (MacroFactor review) waits for the
+  user's subscription; package updates are next due in March 2027 (decision 0038). CI on pull
+  requests was paused until phases 30 to 37 were deployed (#146); they now are, so ask the
+  user whether to turn it back on (a `.github/workflows/` change, which needs approval).
 - Warnings from PRs 2 and 3: the weigh-in step's empty field keeps the latest weigh-in only
   with no day picked. The screenshot user has a complete profile and weigh-ins but no
   check-in, so the script walks the setup's five steps without saving and shoots the real
