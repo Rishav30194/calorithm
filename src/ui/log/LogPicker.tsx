@@ -513,9 +513,7 @@ export const LogPicker = ({
       }
     >
       {amountFor ? (
-        // Keyed, so the amount fields never carry over between the two forms.
         <AmountStep
-          key="amount"
           title={amountFor.name}
           backLabel={strings.log.label.back}
           onBack={() => {
@@ -546,7 +544,6 @@ export const LogPicker = ({
         />
       ) : editing ? (
         <AmountStep
-          key="edit"
           title={editing.row.name}
           backLabel={strings.log.plate.back}
           onBack={() => setEditing(null)}
