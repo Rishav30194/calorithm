@@ -3427,3 +3427,139 @@ they show the forms' offline message and keep **Skip**. The user's iPhone check 
 account on the hosted project, which the user creates. The user's own account already has
 check-ins, so it never sees the setup.
 
+
+## Cleanup phases (38 to 41)
+
+After phase 37, the code was in good shape, but the docs and tests had grown faster than the
+code. Measured on 2026-12-12 at 0.92.0:
+- **Source:** about 23,000 lines. The domain, data, and interface layers still hold: no
+  screen imports Dexie or Supabase, and every screen but the shell loads on demand.
+- **Docs:** `docs/phases.md` is 3,429 lines and `HANDOVER.md` is 472, mostly the history of
+  finished work.
+- **Tests:** 32,800 lines: 2,431 unit tests, 106 browser tests run at both phone and desktop
+  size (242 runs), and 18 pgTAP files.
+- **Large files:** `src/ui/log/LogPicker.tsx` (847 lines, one component), `src/data/log.ts`
+  (779 lines, 25 exports), and `src/ui/Shell.tsx`, which holds the whole Settings list.
+
+The user approved this plan on 2026-12-12, after a second pass that dropped these ideas:
+- **Rewriting the 93 decision records.** They aren't on the read-first list,
+  `docs/decisions/README.md` already indexes them, and accepted records aren't edited.
+- **Splitting `src/strings.ts`.** One developer's PRs land one at a time, so it causes no
+  merge conflicts.
+- **Mutation testing**, and a decision record for the cleanup.
+
+Rules for every phase here:
+- **No change users can see.** No schema change and no new stored data.
+- **Workflow:** `/code-review` and `check:full` on each PR, and the user's approval to push.
+- **Deletes and renames:** only the ones this plan names.
+- **Phase 12** stays where it is, waiting for the user's MacroFactor subscription.
+
+## Phase 38 — Docs
+
+**Status:** Not started
+
+**Goal:** a session starts from short, current docs, with each fact in one place.
+
+**Scope:**
+- **`HANDOVER.md`:**
+  - **Next:** this section is 335 lines. It shrinks to what's next.
+  - **Watch out for:** each of its 42 warnings stays if it still applies, moves to
+    `CLAUDE.md` or `docs/development.md` if it's a permanent rule, or goes if it's resolved.
+- **`docs/phases.md`:**
+  - **Finished phases:** each becomes a short summary: what it delivered, versions, PRs,
+    decisions, and any lesson still worth knowing. Notes that are still true move to
+    `docs/architecture.md`.
+  - **Old text:** the file links to the last commit with the full old text.
+- **Other docs:** remove what's repeated across `CLAUDE.md`, `docs/ai-workflow.md`,
+  `docs/testing.md`, `docs/development.md`, `PLAN.md`, and `docs/architecture.md`, and fix
+  anything out of date.
+- **`docs/decisions/template.md`:** shortened, so new records come out shorter. Existing
+  records stay as they are.
+- **Parent `Projects/CLAUDE.md`:** the calorithm row becomes one line that points here. That
+  folder isn't a git repository, so this is a direct edit with no PR.
+
+**Acceptance criteria:**
+- [ ] `HANDOVER.md` holds only next steps, open questions, and warnings that still apply.
+- [ ] Each finished phase in `docs/phases.md` is a short summary, and the file links to the
+      full old text.
+- [ ] No rule or description appears in two docs.
+- [ ] The session-start hook still reads every phase's **Status** line.
+
+**Plan:** two docs PRs, with no version bump.
+1. `HANDOVER.md` and the parent `CLAUDE.md` row.
+2. `docs/phases.md`, the overlap between the other docs, and the template.
+
+## Phase 39 — Code structure
+
+**Status:** Not started
+
+**Goal:** the three largest files split along the jobs they already do, with no change in
+behavior.
+
+**Scope:**
+- **`src/data/log.ts`:** splits into flat files beside it, matching the rest of `src/data/`:
+  - logging and reading entries
+  - selection: copy, move, remove, a recipe from entries, and copying a day
+  - the plate and quick add
+
+  `src/data/log.test.ts` splits to match.
+- **`src/ui/log/LogPicker.tsx`:** the plate and the amount step become their own components.
+  The state stays in `LogPicker`. `src/ui/log/log.test.tsx` (2,641 lines) splits to match.
+- **`src/ui/Shell.tsx`:** the Settings list and the account section move to
+  `src/ui/settings/`.
+
+**Acceptance criteria:**
+- [ ] Screenshots match before and after each PR.
+- [ ] No test is weakened. Tests move with the code they cover.
+- [ ] `npm run check:full` passes on each PR, and the user's iPhone check passes after PR 2.
+
+**Plan:** three PRs, in the order of the scope list. No version bump until PR 3, which bumps
+to 0.92.1 so the finished refactor has a tag; `v0.92.0` stays the rollback point. The deploys
+of PRs 1 and 2 have no tag, and their runs show the expected warning.
+
+## Phase 40 — Tests for domain, data, sync, and the database
+
+**Status:** Not started
+
+**Goal:** fewer and clearer tests, with the same protection.
+
+**Scope:**
+- **Sorting:** read each test in `src/domain/`, `src/data/` (with `src/data/sync/`), and
+  `supabase/tests/`, and mark it keep, merge, or delete.
+- **Merging:** near-identical tests merge into one table-driven test (`it.each`).
+- **Deleting:** a test goes only when another named test checks the same behavior.
+
+**Acceptance criteria:**
+- [ ] Each PR lists every removed test and the test that covers it.
+- [ ] Coverage per file across `src/` doesn't drop, for lines or branches. It's measured
+      before and after with `--coverage.include` and `--coverage.reporter=json-summary`, with
+      no config change.
+- [ ] Every sync case in `docs/testing.md` and every property test still has its test.
+- [ ] Each PR reports test counts, lines, and runtime before and after.
+
+**Plan:** two PRs, with no version bump: one for domain, and one for data, sync, and the
+database.
+
+## Phase 41 — Screen tests and browser tests
+
+**Status:** Not started
+
+**Goal:** screen tests check how things are connected and shown, and browser tests check
+journeys, each without repeating a lower layer.
+
+**Scope:**
+- **Same method as phase 40**, for `src/ui/` and `e2e/`.
+- **Layer rule:** calculations are tested in `src/domain/`. Screen tests check wiring and
+  what's shown, not the arithmetic. Browser tests check user journeys and run the axe scans,
+  not field validation that a screen test already covers.
+- **Desktop size:** whether every browser test needs to run at desktop size too, since the
+  app is built for phones first. The evidence goes to the user first, because changing
+  `playwright.config.ts` needs their approval.
+
+**Acceptance criteria:**
+- [ ] The same criteria as phase 40.
+- [ ] Every screen keeps its axe scan in both themes, and every journey in `docs/testing.md`
+      keeps a browser test.
+
+**Plan:** two or three PRs, with no version bump: the log screen's tests; the kit, theme, and
+other screens; and the browser tests.
