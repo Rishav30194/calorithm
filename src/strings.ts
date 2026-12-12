@@ -771,6 +771,13 @@ export const strings = {
       signedOut: 'Sync paused',
       unknown: 'Sync status unknown',
     },
+    // Sync's row in Settings while all is well (decision 0088); its problems use the badge's.
+    row: {
+      synced: (ago: string) => `Synced ${ago}`,
+      // Under a minute, where the time would read "now" and the row "Synced now", like a command.
+      justSynced: 'Synced just now',
+      waiting: (count: string) => `${count} waiting`,
+    },
   },
 
   update: {

@@ -75,6 +75,22 @@ export const ListRow = ({
   </li>
 )
 
+// One row of a list that only shows a value, with nothing to tap and no chevron, such as Sync's
+// status while all is well (decision 0088). Render it inside a <ul>; it's the <li>. It stacks
+// as a LinkRow with `stack` does, so it lines up with the rows around it.
+export const InfoRow = ({ title, value }: { title: string; value: ReactNode }) => (
+  <li>
+    <div className="@container flex min-h-14 items-center py-2">
+      <span className="flex min-w-0 flex-1 items-center gap-2 @max-[18rem]:flex-col @max-[18rem]:items-start @max-[18rem]:gap-0">
+        <span className="min-w-0 flex-1 font-medium">{title}</span>{' '}
+        <span className="max-w-1/2 text-right text-muted wrap-anywhere @max-[18rem]:max-w-none @max-[18rem]:text-left">
+          {value}
+        </span>
+      </span>
+    </div>
+  </li>
+)
+
 // One row of a list that goes to another screen, with a chevron at its end. Render it inside
 // a <ul>; it's the <li>. `oneLine` cuts the title and the detail short with an ellipsis, so the
 // row is never taller than two lines (phase 27); the link's name keeps the full text. Without

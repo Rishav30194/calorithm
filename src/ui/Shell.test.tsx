@@ -130,6 +130,30 @@ describe('Shell settings', () => {
     expect(link(sections.sync.title)).toHaveTextContent(sections.sync.detail)
   })
 
+  // Phase 36 (decision 0088): the signed-in app's row, with the live sync status, in Sync's place.
+  it('draws Sync’s row from the signed-in app, in its place in the App group', () => {
+    window.location.hash = '#/settings'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        syncRow={<li>Sync status row</li>}
+      />,
+    )
+    const group = within(screen.getByRole('main')).getByRole('region', {
+      name: strings.settings.groups.app,
+    })
+    expect(
+      within(group)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual([
+      `${strings.settings.sections.units.title}${strings.settings.sections.units.detail}`,
+      'Sync status row',
+      `${strings.settings.sections.data.title}${strings.settings.sections.data.detail}`,
+    ])
+  })
+
   it('draws each other section from the signed-in app', () => {
     window.location.hash = '#/settings/units'
     render(

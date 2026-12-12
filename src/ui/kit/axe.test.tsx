@@ -14,7 +14,7 @@ import { EmptyState } from './EmptyState'
 import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
 import { PlusIcon, ZapIcon } from './icons'
-import { LinkRow, ListRow } from './ListRow'
+import { InfoRow, LinkRow, ListRow } from './ListRow'
 import { Menu, MenuButton, MenuLink } from './Menu'
 import { ProgressBar } from './ProgressBar'
 import { ScreenHeader } from './ScreenHeader'
@@ -143,6 +143,7 @@ const pieces: [string, () => ReactNode][] = [
         <ListRow title="Wed, Dec 9" value="77 kg" onClick={noop} chevron />
         <LinkRow title="Units" detail="Kilograms or pounds" value="Metric" href="#/settings" />
         <LinkRow title="Banana" detail="1 medium" href="#/log/foods/1" oneLine />
+        <InfoRow title="Sync" value="Synced 5 minutes ago" />
       </ul>
     ),
   ],

@@ -13,7 +13,7 @@ import { EmptyState } from './EmptyState'
 import { FormActions } from './FormActions'
 import { IconButton, IconLink } from './IconButton'
 import { ChevronRightIcon, PlusIcon, ZapIcon } from './icons'
-import { LinkRow, ListRow } from './ListRow'
+import { InfoRow, LinkRow, ListRow } from './ListRow'
 import { Menu, MenuButton, MenuLink } from './Menu'
 import { meterBar, ProgressBar } from './ProgressBar'
 import { HeaderAction, HeaderSlotProvider, ScreenHeader } from './ScreenHeader'
@@ -688,6 +688,36 @@ describe('ListRow', () => {
     const row = screen.getByRole('button', { name: 'Rice 80 kg' })
     await userEvent.click(row)
     expect(target).toBe(row)
+  })
+})
+
+// Phase 36 (decision 0088): a row that only shows a value, such as Sync's status while all is well.
+describe('InfoRow', () => {
+  it('is a 56-pixel list item with its title and value, and nothing to tap', () => {
+    render(
+      <ul>
+        <InfoRow title="Sync" value="Synced 5 minutes ago" />
+      </ul>,
+    )
+    const row = screen.getByRole('listitem')
+    expect(row).toHaveTextContent('Sync Synced 5 minutes ago')
+    expect(row.querySelector('.min-h-14')).not.toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(row.querySelector('svg')).toBeNull()
+    expect(screen.getByText('Synced 5 minutes ago')).toHaveClass('text-muted')
+  })
+
+  it('moves its value under the title in a narrow row, as LinkRow does', () => {
+    render(
+      <ul>
+        <InfoRow title="Sync" value="Offline · 3 waiting" />
+      </ul>,
+    )
+    const value = screen.getByText('Offline · 3 waiting')
+    expect(value.className).toMatch(/@max-\[18rem\]:text-left/)
+    expect(value.parentElement?.className).toMatch(/@max-\[18rem\]:flex-col/)
+    expect(value.parentElement?.parentElement?.className).toMatch(/@container/)
   })
 })
 

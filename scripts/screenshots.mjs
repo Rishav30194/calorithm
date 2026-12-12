@@ -91,7 +91,7 @@ const run = async (browser, scheme) => {
   const open = async (hash) => {
     await page.goto('about:blank')
     await page.goto(`${base}${hash}`)
-    await page.getByRole('navigation').waitFor()
+    await page.getByRole('navigation', { name: 'Main' }).waitFor()
     await page.waitForLoadState('networkidle')
   }
   const shot = async (name, action, fullPage = true) => {
@@ -127,7 +127,7 @@ const run = async (browser, scheme) => {
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Password').fill(user.password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.getByRole('navigation').waitFor()
+  await page.getByRole('navigation', { name: 'Main' }).waitFor()
 
   // The history is new each run, so today's check-in is due; saving it sets the targets.
   // Before that, the due check-in's badge on the Plan tab (decision 0083).

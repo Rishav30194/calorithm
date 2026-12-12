@@ -20,6 +20,7 @@ import { ScreenErrorBoundary } from './ScreenErrorBoundary'
 import { Shell } from './Shell'
 import { SyncBadge } from './SyncBadge'
 import { SyncPanel } from './SyncPanel'
+import { SyncRow } from './SyncRow'
 import { UnitsSetting } from './UnitsSetting'
 import { UpdateRequired } from './UpdateRequired'
 import { useToday } from './useToday'
@@ -57,6 +58,14 @@ const Badge = () => {
   const status = useSyncStatus()
   const outbox = useOutbox()
   return <SyncBadge status={status} outbox={outbox} locale={navigator.language} />
+}
+
+// Its own component, so the 30-second clock re-renders only this row.
+const SettingsSyncRow = () => {
+  const status = useSyncStatus()
+  const outbox = useOutbox()
+  const now = useNow()
+  return <SyncRow status={status} outbox={outbox} now={now} locale={navigator.language} />
 }
 
 // The lists load as rows, the editors as fields.
@@ -145,6 +154,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
       email={email}
       signOut={signOut}
       badge={<Badge />}
+      syncRow={<SettingsSyncRow />}
       settings={(section) => <SectionScreen key={section} section={section} />}
       logScreen={(date) => (
         <ScreenErrorBoundary onRetry={() => setLogScreen(() => loadLogScreen())}>

@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from 'react'
+import { Fragment, type ReactNode, useId, useState } from 'react'
 
 import type { SignOutControls } from '@/data/DataProvider'
 import type { ProfileView } from '@/data/profileHooks'
@@ -41,6 +41,9 @@ type Props = {
   signOut: SignOutControls
   // Filled by the signed-in app with live sync state; empty in tests of the shell alone.
   badge?: ReactNode
+  // Sync's row in the Settings list, with its status (decision 0088); without it, the row
+  // links to the Sync screen with its description.
+  syncRow?: ReactNode
   // Every settings section but the account's, which the shell draws itself.
   settings?: (section: Exclude<SettingsSection, 'account'>) => ReactNode
   // The food and recipe screens, loaded on demand by the signed-in app.
@@ -125,10 +128,12 @@ const SettingsList = ({
   email,
   backupDue,
   profile,
+  syncRow,
 }: {
   email: string
   backupDue: ExportReminder | null | undefined
   profile: ProfileView | null | undefined
+  syncRow: ReactNode
 }) => {
   const library = strings.settings.library
   const values = profile ? settingsValues(profile, navigator.language) : null
@@ -141,6 +146,9 @@ const SettingsList = ({
       {settingsGroups.map((group) => (
         <SettingsGroup key={group.title} title={strings.settings.groups[group.title]}>
           {group.sections.map((section) => {
+            if (section === 'sync' && syncRow !== undefined) {
+              return <Fragment key={section}>{syncRow}</Fragment>
+            }
             const value = sectionValue(section, values)
             const href = routeHref({ tab: 'settings', screen: 'setting', section })
             const title = strings.settings.sections[section].title
@@ -228,7 +236,12 @@ const screen = (route: Route, props: Props) => {
       return props.progressScreen ?? null
     case 'settings':
       return (
-        <SettingsList email={props.email} backupDue={props.backupDue} profile={props.profile} />
+        <SettingsList
+          email={props.email}
+          backupDue={props.backupDue}
+          profile={props.profile}
+          syncRow={props.syncRow}
+        />
       )
     case 'setting':
       return route.section === 'account' ? (
