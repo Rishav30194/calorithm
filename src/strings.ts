@@ -534,6 +534,9 @@ export const strings = {
     save: 'Save',
     saved: 'Saved.',
     replaces: 'This replaces the weigh-in already saved for this day.',
+    // In the first-run setup's weigh-in step (phase 37); the day is null for today.
+    latest: (weight: string, day: string | null) =>
+      `Latest weigh-in: ${weight}, ${day ?? 'today'}. Leave the field empty to keep it.`,
     failed: 'Couldn’t save that. Try again.',
     errors: {
       day: 'Pick a day from 2000 up to today.',
@@ -849,8 +852,10 @@ export const strings = {
     next: 'Next',
     done: 'Done',
     step: (step: string, of: string) => `Step ${step} of ${of}`,
-    steps: { units: 'Units', profile: 'About you' },
+    steps: { units: 'Units', profile: 'About you', weighIn: 'Your weight', goal: 'Your goal' },
     unitsIntro: 'For your weight and height. You can change this later in Settings.',
+    weighInIntro: 'Your weigh-ins make a trend, which your targets follow.',
+    goalIntro: 'You can set protein and the calorie floor in Settings, Goal and targets.',
   },
   settings: {
     // Each section is its own screen (phase 27); the account's detail is the email.

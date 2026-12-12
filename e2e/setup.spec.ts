@@ -33,23 +33,23 @@ test.describe('the first-run setup', () => {
     resetSetupUser()
   })
 
-  test('opens at sign-in, goes through units and profile, and ends on Plan', async ({ page }) => {
+  test('opens at sign-in, goes through every step, and ends on Plan', async ({ page }) => {
     await signInAs(page, setupUser, { setup: 'keep' })
     await expect(setupHeading(page)).toBeVisible()
     await expect(page).toHaveURL(/#\/setup$/)
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
     await expect(stepHeading(page)).toHaveText('Units')
-    await expect(page.getByText('Step 1 of 2')).toBeAttached()
+    await expect(page.getByText('Step 1 of 4')).toBeAttached()
 
     // Units save as they're chosen, as in Settings.
     await pickSegment(page, 'Imperial (lb)')
     await pickSegment(page, 'Metric (kg)')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(stepHeading(page)).toHaveText('About you')
-    await expect(page.getByText('Step 2 of 2')).toBeAttached()
+    await expect(page.getByText('Step 2 of 4')).toBeAttached()
 
     // Every field is needed for the first targets.
-    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByText('Choose one.')).toHaveCount(2)
     await expect(page).toHaveURL(/#\/setup$/)
 
@@ -61,6 +61,29 @@ test.describe('the first-run setup', () => {
     await expect(page.getByLabel('Height (cm)')).toHaveValue('172')
 
     await fillProfile(page)
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(stepHeading(page)).toHaveText('Your weight')
+    await expect(page.getByText('Step 3 of 4')).toBeAttached()
+
+    // The trend needs a weigh-in, so the first can't be left empty.
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByText(/^Enter a weight between/)).toBeVisible()
+    await page.getByLabel('Weight (kg)').fill('79.5')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(stepHeading(page)).toHaveText('Your goal')
+    await expect(page.getByText('Step 4 of 4')).toBeAttached()
+
+    // Back shows the saved weigh-in, which an empty field keeps.
+    await page.getByRole('button', { name: 'Previous step' }).click()
+    await expect(page.getByText(/^Latest weigh-in: 79\.5 kg, today\./)).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+
+    // Only the goal's own fields; Keep starts at the trend weight.
+    await expect(page.getByLabel('Weight to keep (kg)')).toHaveValue('79.5')
+    await expect(page.getByLabel(/^Protein/)).toHaveCount(0)
+    await pickSegment(page, 'Lose weight')
+    await page.getByLabel('Amount a week (kg)').fill('0.5')
+    await page.getByLabel('Goal weight (kg)').fill('74')
     await page.getByRole('button', { name: 'Done' }).click()
     await expect(page).toHaveURL(/#\/plan$/)
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
@@ -70,6 +93,13 @@ test.describe('the first-run setup', () => {
     await expect(page.getByRole('link', { name: /^Set up Calorithm/ })).toBeVisible()
     await page.goto('./#/settings/profile')
     await expect(page.getByLabel('Height (cm)')).toHaveValue('172')
+
+    // The weigh-in and the goal are saved too.
+    await page.goto('./#/settings/goal')
+    await expect(page.getByLabel('Goal weight (kg)')).toHaveValue('74')
+    await expect(page.getByLabel('Amount a week (kg)')).toHaveValue('0.5')
+    await page.goto('./#/weight')
+    await expect(page.getByText('79.5 kg').first()).toBeVisible()
   })
 
   test('can be skipped, stays closed, and reopens from Settings', async ({ page }) => {
@@ -98,13 +128,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     // Opened by its address for the layout user, whose check-in keeps the setup from opening
     // by itself, so these run beside the tests above; nothing is saved.
-    test('has no axe violations on either step', async ({ page }) => {
+    // The layout user's profile is complete and it has weigh-ins, so Next moves on without a
+    // save; the goal's Done isn't pressed.
+    test('has no axe violations on any step', async ({ page }) => {
       await signInAs(page, layoutUser)
       await page.goto('./#/setup')
       await expect(stepHeading(page)).toHaveText('Units')
       await expectNoAxeViolations(page)
       await page.getByRole('button', { name: 'Next' }).click()
       await expect(page.getByLabel('Height (cm)')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', { name: 'Next' }).click()
+      await expect(stepHeading(page)).toHaveText('Your weight')
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', { name: 'Next' }).click()
+      await expect(stepHeading(page)).toHaveText('Your goal')
       await expectNoAxeViolations(page)
     })
   })

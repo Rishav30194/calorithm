@@ -26,12 +26,16 @@ type Props = SectionProps & {
   plan: WeekPlan | null
   // The latest estimate and today's trend weight, for the goal preview (decision 0035).
   basis: GoalBasis
+  // In the first-run setup: the step's button, and what follows a save. Only the goal's own
+  // fields show (decision 0092); protein and the floor keep their values, and the first
+  // targets follow as the next step, so there's no preview.
+  next?: { label: string; onDone: () => void } | undefined
 }
 
 const directions = ['lose', 'maintain', 'gain'] as const
 
 // The Goal and targets section: the goal, protein, and the calorie floor.
-export const GoalForm = ({ plan, basis, ...props }: Props) => {
+export const GoalForm = ({ plan, basis, next, ...props }: Props) => {
   const text = strings.profile
   const { settings, unit, today, locale } = props
   // Keeping a weight with none saved (a profile from before phase 18) starts at today's trend
@@ -40,6 +44,7 @@ export const GoalForm = ({ plan, basis, ...props }: Props) => {
     ...props,
     section: 'goal',
     trendWeightKg: basis.trendWeightKg,
+    next: next?.onDone,
     opening: (saved) =>
       saved.goalDirection === 'maintain' &&
       saved.targetWeight === '' &&
@@ -196,51 +201,55 @@ export const GoalForm = ({ plan, basis, ...props }: Props) => {
         inputMode="decimal"
         error={targetError}
       />
-      <section aria-label={text.goalPreview} className="flex flex-col gap-1">
-        <h2 className="font-medium">{text.goalPreview}</h2>
-        {basis.maintenanceKcal === null ? (
-          <p className="text-caption text-muted">{text.previewLater}</p>
-        ) : outlook === null ? (
-          <p className="text-caption text-muted">
-            {basis.trendWeightKg === null ? text.previewNoTrend : text.previewIncomplete}
-          </p>
-        ) : (
-          <>
-            <p>{text.previewKcal(formatKcal(outlook.kcal, locale))}</p>
-            {outlook.projectedDate !== null && goal !== null && (
-              <p>
-                {text.previewDate(
-                  weight(goal.targetWeightKg),
-                  longDate(outlook.projectedDate, locale),
-                )}
+      {!next && (
+        <>
+          <section aria-label={text.goalPreview} className="flex flex-col gap-1">
+            <h2 className="font-medium">{text.goalPreview}</h2>
+            {basis.maintenanceKcal === null ? (
+              <p className="text-caption text-muted">{text.previewLater}</p>
+            ) : outlook === null ? (
+              <p className="text-caption text-muted">
+                {basis.trendWeightKg === null ? text.previewNoTrend : text.previewIncomplete}
               </p>
+            ) : (
+              <>
+                <p>{text.previewKcal(formatKcal(outlook.kcal, locale))}</p>
+                {outlook.projectedDate !== null && goal !== null && (
+                  <p>
+                    {text.previewDate(
+                      weight(goal.targetWeightKg),
+                      longDate(outlook.projectedDate, locale),
+                    )}
+                  </p>
+                )}
+                {band && <p>{text.previewBand(weight(band.lowKg), weight(band.highKg))}</p>}
+              </>
             )}
-            {band && <p>{text.previewBand(weight(band.lowKg), weight(band.highKg))}</p>}
-          </>
-        )}
-      </section>
+          </section>
 
-      <SelectField
-        label={text.protein}
-        value={values.proteinGPerKg}
-        onChange={(value) => set('proteinGPerKg', value)}
-        options={proteinOptions.map((option) => ({
-          value: String(option),
-          label: decimal.format(option),
-        }))}
-        error={errors.protein ? text.errors.protein : undefined}
-      />
+          <SelectField
+            label={text.protein}
+            value={values.proteinGPerKg}
+            onChange={(value) => set('proteinGPerKg', value)}
+            options={proteinOptions.map((option) => ({
+              value: String(option),
+              label: decimal.format(option),
+            }))}
+            error={errors.protein ? text.errors.protein : undefined}
+          />
 
-      <TextField
-        label={text.calorieFloor}
-        hint={text.calorieFloorHint}
-        value={values.calorieFloorKcal}
-        onChange={(value) => set('calorieFloorKcal', value)}
-        inputMode="numeric"
-        error={floorError}
-      />
+          <TextField
+            label={text.calorieFloor}
+            hint={text.calorieFloorHint}
+            value={values.calorieFloorKcal}
+            onChange={(value) => set('calorieFloorKcal', value)}
+            inputMode="numeric"
+            error={floorError}
+          />
+        </>
+      )}
 
-      <SectionActions status={status} />
+      <SectionActions status={status} nextLabel={next?.label} />
     </form>
   )
 }

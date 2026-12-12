@@ -3289,7 +3289,7 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
-**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) done and checked on the user's iPhone with a new account (2026-12-12). Next: PR 2 (weigh-in and goal).
+**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) done and checked on the user's iPhone with a new account (2026-12-12). PR 2 (weigh-in and goal; 0.91.0, decision 0092) in progress on `feature/setup-weigh-in-goal`.
 
 **Goal:** a new user reaches their first targets in one guided pass, before friends join.
 
@@ -3381,6 +3381,22 @@ Notes from PR 1 (2026-12-12):
   `{ setup: 'keep' }` to keep it, and for a sign-in meant to fail. `resetSetupUser` in
   `e2e/database.ts` empties the setup user before each of its tests. The screenshot script
   shoots both steps, then skips.
+
+Plan for PR 2 (approved 2026-12-12; 0.91.0, decision 0092, recording choices 3 and 5):
+- Four steps: units, profile, weigh-in, goal. The goal step's button reads **Done**, and opens
+  Plan as a skip until PR 3.
+- The weigh-in step is `WeighInForm` without its sheet, through a `next` option: its button
+  saves (locally, so offline too) without the toast and moves on. With a weigh-in saved, a line
+  names the latest, and an empty field keeps it; with none, an empty field is an error. A save
+  clears the field, so going back and on again doesn't save twice.
+- The goal step is `GoalForm` with a `next` option: only the goal type, goal weight, and rate.
+  Protein, the calorie floor, and the preview are hidden; **Keep** starts at the trend weight,
+  and the save goes to the server, so offline it stays with the offline message.
+- Tests: the setup's unit tests for both steps (errors, offline, nothing changed, the latest
+  line); the sheet's and Settings' tests unchanged; the browser test's full pass through four
+  steps, axe on each, and the large-text sweep; the screenshot script shoots the new steps.
+- Risk: the goal step stays mounted, so a weigh-in changed after reaching it leaves **Keep**'s
+  filled-in weight at the old trend; the check always uses the current trend.
 
 Risks: the profile and units saves go to the server, so those steps can't move on offline;
 they show the forms' offline message and keep **Skip**. The user's iPhone check needs a new

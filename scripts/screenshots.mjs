@@ -166,6 +166,13 @@ const run = async (browser, scheme) => {
   await page.getByLabel('Height (cm)').waitFor()
   await shot('setup-profile-first-screen', async () => {}, false)
   await shot('setup-profile', async () => {})
+  // The history's profile is complete and it has weigh-ins, so Next moves on without a save.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('heading', { level: 2, name: 'Your weight' }).waitFor()
+  await shot('setup-weigh-in', async () => {}, false)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('heading', { level: 2, name: 'Your goal' }).waitFor()
+  await shot('setup-goal', async () => {}, false)
   await page.getByRole('button', { name: 'Skip', exact: true }).click()
   await setup.waitFor({ state: 'hidden' })
 

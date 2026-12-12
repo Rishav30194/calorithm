@@ -225,6 +225,12 @@ for (const size of sizes) {
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByLabel('Height (cm)')).toBeVisible()
     await check('setup profile')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Your weight' })).toBeVisible()
+    await check('setup weigh-in')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Your goal' })).toBeVisible()
+    await check('setup goal')
     expect(found).toEqual([])
   })
 }

@@ -1,8 +1,10 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 
+import { useGoalBasis, useWeekPlan } from '@/data/checkinHooks'
 import { useSetUnits, useUnits } from '@/data/DataProvider'
 import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { useSkipSetup } from '@/data/setupHooks'
+import { useWeighIns, useWeightActions, useWeightUnit } from '@/data/weightHooks'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'
@@ -10,16 +12,20 @@ import { FormActions } from '../kit/FormActions'
 import { headerBar, ScreenHeader } from '../kit/ScreenHeader'
 import { Skeleton } from '../kit/Skeleton'
 import { StepDots } from '../kit/StepDots'
+import { GoalForm } from '../profile/GoalForm'
 import { ProfileForm } from '../profile/ProfileForm'
 import { ProfileUnavailable } from '../profile/screens'
 import { routeHref } from '../routes'
 import { UnitsSetting } from '../UnitsSetting'
 import { useToday } from '../useToday'
+import { WeighInForm } from '../weight/WeighInForm'
 import { replaceHash } from './useOpenSetup'
 
-export type SetupStep = 'units' | 'profile'
+export type SetupStep = 'units' | 'profile' | 'weighIn' | 'goal'
 
-export const setupSteps: readonly SetupStep[] = ['units', 'profile']
+// The weigh-in comes before the goal, whose weight is checked against today's trend and whose
+// Keep starts at it (decision 0092).
+export const setupSteps: readonly SetupStep[] = ['units', 'profile', 'weighIn', 'goal']
 
 const count = (value: number, locale: string) => new Intl.NumberFormat(locale).format(value)
 
@@ -71,6 +77,72 @@ const ProfileStep = ({
           onSave={save}
           next={{ label, onDone: onNext }}
         />
+      )
+  }
+}
+
+type StepProps = { label: string; onNext: () => void; locale: string }
+
+// The weigh-in sheet's form on the page; it saves on this device, so it moves on offline too.
+const WeighInStep = ({ label, onNext, locale }: StepProps) => {
+  const today = useToday()
+  const unit = useWeightUnit()
+  const weighIns = useWeighIns()
+  const { set } = useWeightActions()
+  const savedDays = useMemo(() => new Set(weighIns?.map((weighIn) => weighIn.date)), [weighIns])
+  if (unit === undefined || weighIns === undefined) {
+    return <Skeleton layout="form" label={strings.loading} />
+  }
+  return (
+    <>
+      <p className="text-muted">{strings.setup.weighInIntro}</p>
+      <WeighInForm
+        today={today}
+        unit={unit}
+        locale={locale}
+        savedDays={savedDays}
+        onSave={set}
+        onClose={onNext}
+        opener={null}
+        next={{ label, latest: weighIns.at(-1) ?? null }}
+      />
+    </>
+  )
+}
+
+// The goal form with only the goal's fields (decision 0092); it saves to the server, so it
+// can't move on offline, but Skip stays.
+const GoalStep = ({ label, onNext, locale }: StepProps) => {
+  const today = useToday()
+  const state = useProfileView()
+  const save = useSaveProfile()
+  const plan = useWeekPlan()
+  const basis = useGoalBasis(today)
+  const loading = <Skeleton layout="form" label={strings.loading} />
+  switch (state.kind) {
+    case 'loading':
+      return loading
+    case 'unavailable':
+      return <ProfileUnavailable reason={state.reason} retry={state.retry} />
+    case 'ready':
+      return plan === undefined || basis === undefined ? (
+        loading
+      ) : (
+        <>
+          <p className="text-muted">{strings.setup.goalIntro}</p>
+          {/* A unit change remounts the form, so text typed in the old unit is dropped. */}
+          <GoalForm
+            key={state.view.unit}
+            settings={state.view.settings}
+            unit={state.view.unit}
+            today={today}
+            locale={locale}
+            onSave={save}
+            plan={plan}
+            basis={basis}
+            next={{ label, onDone: onNext }}
+          />
+        </>
       )
   }
 }
@@ -140,6 +212,10 @@ export const SetupScreen = ({
         return <UnitsStep onNext={onNext} />
       case 'profile':
         return <ProfileStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+      case 'weighIn':
+        return <WeighInStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+      case 'goal':
+        return <GoalStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
     }
   }
 
