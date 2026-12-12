@@ -6,6 +6,7 @@ import {
   expectNoAxeViolations,
   importUser,
   openSettingsSection,
+  openSyncScreen,
   signInAs,
   weighInThroughSheet,
 } from './helpers'
@@ -27,7 +28,7 @@ test.describe('deleting the account', () => {
       .getByRole('link', { name: 'Weight' })
       .click()
     await weighInThroughSheet(page, null, '80')
-    await openSettingsSection(page, 'Sync')
+    await openSyncScreen(page)
     await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
     expect(serverRowsOf(deleteMeUser.id)).toBeGreaterThan(1)
 

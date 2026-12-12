@@ -6,6 +6,7 @@ import {
   expectNoAxeViolations,
   importUser,
   openSettingsSection,
+  openSyncScreen,
   seedUser,
   signInAs,
   weighInThroughSheet,
@@ -78,7 +79,7 @@ test('an export imported into another account brings its data across (phase 6 cr
     .click()
   await expect(yourData(other).getByRole('status')).toContainText('Imported.')
   // The import's rows are already waiting in the outbox, so this can't show before they go.
-  await openSettingsSection(other, 'Sync')
+  await openSyncScreen(other)
   await expect(other.getByText('Everything is synced')).toBeVisible({ timeout: 30_000 })
 
   await openFoods(other)

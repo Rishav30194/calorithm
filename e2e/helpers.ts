@@ -99,6 +99,15 @@ export const expectNoAxeViolations = async (page: Page) => {
   expect(results.violations).toEqual([])
 }
 
+// The Sync screen, which its Settings row opens only while there's a problem (decision 0088).
+// A hash change, not a reload, so the app keeps its state and its sync in flight.
+export const openSyncScreen = async (page: Page) => {
+  await page.evaluate(() => {
+    window.location.hash = '#/settings/sync'
+  })
+  await expect(page.getByRole('heading', { level: 1, name: 'Sync' })).toBeVisible()
+}
+
 // Settings is a list of sections, each its own screen (phase 27). Opens one from the tab bar,
 // through the list, by its title.
 export const openSettingsSection = async (page: Page, title: string) => {

@@ -26,17 +26,15 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   higher-calorie days as seven weekday chips. PR 3 (0.87.0, decision 0087, #201) is
   deployed and passed the user's iPhone check (2026-12-10): the Settings list in groups
   (Library, Your plan, App, Account) with each plan setting's value and the unit on its row,
-  from this device's copy of the profile. **Next, in the next session: PR 4** (0.88.0, decision
-  0088): Sync's row shows the status ("Synced 5 minutes ago", "3 waiting", "Offline") and
-  opens the Sync screen only while there's a problem (refused changes, an unreadable outbox,
-  or signed out); otherwise it's a plain row, and `#/settings/sync` still works. Its written
-  scope needs no new approval; post its plan and ask before anything outside it.
-- Where PR 4 starts: the Sync row in `SettingsList` (`src/ui/Shell.tsx`, `sectionValue` and
-  `sectionDetail`), the Sync screen `src/ui/SyncPanel.tsx` and the header badge
-  `src/ui/SyncBadge.tsx` with their tests in `src/ui/sync.test.tsx`, `useSyncStatus` in
-  `src/data/DataProvider.tsx` (read in `src/ui/SignedIn.tsx`), and `formatAgo` in
-  `src/domain/format.ts`. A plain row needs a non-link row in the list; the kit has `ListRow`
-  (a button) and `LinkRow`.
+  from this device's copy of the profile. **PR 4** (0.88.0, decision 0088) is built on
+  `feature/sync-row-status` and waits for the user's approval to push and open its PR: Sync's
+  row shows the status and links to the Sync screen only for refused changes, an expired
+  session, or an unreadable outbox. After it deploys and passes the iPhone check: **PR 5**
+  (**About**, 0.89.0, decision 0089), from its written scope in `docs/phases.md`.
+- Warnings from PR 4: browser tests open the Sync screen with `openSyncScreen`
+  (`e2e/helpers.ts`), since the row is a link only for a problem; wait for a finished sync
+  by the row reading "Synced", as `expectSynced` in `e2e/sync.spec.ts` does. For the iPhone
+  check: the row is plain while all is well, and "Synced just now" under a minute.
 - Warning for every PR: don't end a turn while `check:full` runs in the background. The stop
   hook's own `check:fast` then collides with it on Vitest's coverage folder and reports a
   failure that isn't one.

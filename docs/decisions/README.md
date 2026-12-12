@@ -107,3 +107,4 @@ change a decision, write a new record that supersedes the old one.
 | [0085](0085-backup-reminder-in-settings.md) | The backup reminder lives in Settings, on the Your data row and screen | Accepted |
 | [0086](0086-weekday-chips.md) | Higher-calorie days are weekday chips that wrap as four and three | Accepted |
 | [0087](0087-settings-groups-and-values.md) | Settings are grouped lists that show each plan setting's value | Accepted |
+| [0088](0088-sync-status-in-its-row.md) | Sync's Settings row shows the status and opens the screen only for a problem | Accepted |

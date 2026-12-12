@@ -5,13 +5,14 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   expectNoAxeViolations,
   openSettingsSection,
+  openSyncScreen,
   pickSegment,
   secondUser,
   seedUser,
   signInAs,
 } from './helpers'
 
-const openSync = (page: Page) => openSettingsSection(page, 'Sync')
+const openSync = openSyncScreen
 const openAccount = (page: Page) => openSettingsSection(page, 'Account')
 
 const localDatabases = (page: Page): Promise<string[]> =>

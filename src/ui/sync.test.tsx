@@ -10,6 +10,7 @@ import { strings } from '@/strings'
 
 import { SyncBadge } from './SyncBadge'
 import { SyncPanel } from './SyncPanel'
+import { SyncRow } from './SyncRow'
 import { UnitsSetting } from './UnitsSetting'
 import { UpdateRequired } from './UpdateRequired'
 
@@ -54,6 +55,99 @@ describe('SyncBadge', () => {
   it('shows nothing until the outbox loads, rather than a count it doesn’t have', () => {
     const { container } = render(<SyncBadge status={offline} outbox={loading} locale="en-GB" />)
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+// Phase 36 (decision 0088): Sync's row in Settings shows the status, and opens the Sync screen
+// only while there's a problem.
+describe('SyncRow', () => {
+  const renderRow = (status: SyncStatus, outbox: OutboxView) =>
+    render(
+      <ul>
+        <SyncRow status={status} outbox={outbox} now={now} locale="en-US" />
+      </ul>,
+    )
+  const plain = (text: string) => {
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByRole('listitem')).toHaveTextContent(`Sync ${text}`)
+  }
+  const opens = (name: string) =>
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '#/settings/sync')
+
+  it('says when it last synced, as a plain row', () => {
+    renderRow(synced, box(0))
+    plain('Synced 5 minutes ago')
+  })
+
+  it('says it synced just now for under a minute, never "Synced now"', () => {
+    renderRow({ ...synced, lastSyncedAt: now - 59_000 }, box(0))
+    plain('Synced just now')
+  })
+
+  it('says when nothing has synced yet', () => {
+    renderRow({ state: 'idle', lastSyncedAt: null, problem: null }, box(0))
+    plain('Not synced yet')
+  })
+
+  it('counts the changes waiting until they go, even while a sync sends them', () => {
+    const { unmount } = renderRow(synced, box(3))
+    plain('3 waiting')
+    unmount()
+    renderRow({ ...synced, state: 'syncing' }, box(3))
+    plain('3 waiting')
+  })
+
+  it('says it’s syncing while a sync runs with nothing waiting', () => {
+    renderRow({ ...synced, state: 'syncing' }, box(0))
+    plain('Syncing…')
+  })
+
+  it('says it’s offline, with any changes waiting', () => {
+    const { unmount } = renderRow(offline, box(0))
+    plain('Offline')
+    unmount()
+    renderRow(offline, box(2))
+    plain('Offline · 2 waiting')
+  })
+
+  it('opens the Sync screen for refused changes, ahead of being offline', () => {
+    renderRow(offline, box(2, [refused]))
+    opens('Sync 1 sync problem')
+  })
+
+  it('opens the Sync screen when the session expired', () => {
+    renderRow({ ...synced, problem: 'signed_out' }, box(0))
+    opens('Sync Sync paused')
+  })
+
+  it('opens the Sync screen when the changes waiting couldn’t be read', () => {
+    renderRow(synced, { state: 'failed', retry: vi.fn() })
+    opens('Sync Sync status unknown')
+  })
+
+  it('says offline, as the badge does, when offline and the changes waiting couldn’t be read', () => {
+    renderRow(offline, { state: 'failed', retry: vi.fn() })
+    opens('Sync Offline')
+  })
+
+  it('claims neither a count nor a finished sync until the changes waiting load', () => {
+    const { unmount } = renderRow(synced, loading)
+    plain('Checking…')
+    unmount()
+    const offlineRow = renderRow(offline, loading)
+    plain('Offline')
+    offlineRow.unmount()
+    renderRow({ ...synced, state: 'syncing' }, loading)
+    plain('Syncing…')
+  })
+
+  it('formats the count with the locale’s digits and grouping', () => {
+    render(
+      <ul>
+        <SyncRow status={synced} outbox={box(1200)} now={now} locale="de-DE" />
+      </ul>,
+    )
+    plain('1.200 waiting')
   })
 })
 
