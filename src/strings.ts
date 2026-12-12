@@ -852,10 +852,21 @@ export const strings = {
     next: 'Next',
     done: 'Done',
     step: (step: string, of: string) => `Step ${step} of ${of}`,
-    steps: { units: 'Units', profile: 'About you', weighIn: 'Your weight', goal: 'Your goal' },
+    steps: {
+      units: 'Units',
+      profile: 'About you',
+      weighIn: 'Your weight',
+      goal: 'Your goal',
+      targets: 'Your first targets',
+    },
     unitsIntro: 'For your weight and height. You can change this later in Settings.',
     weighInIntro: 'Your weigh-ins make a trend, which your targets follow.',
     goalIntro: 'You can set protein and the calorie floor in Settings, Goal and targets.',
+    targetsIntro: 'From your profile, weight, and goal. Each weekly check-in updates them.',
+    saveTargets: 'Save targets',
+    targetsSet: 'Your targets are already set.',
+    // Phase 37: in place of the links to Plan, Weight, and Profile until the first check-in.
+    continue: 'Continue setup',
   },
   settings: {
     // Each section is its own screen (phase 27); the account's detail is the email.

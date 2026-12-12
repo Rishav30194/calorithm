@@ -173,6 +173,12 @@ const run = async (browser, scheme) => {
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('heading', { level: 2, name: 'Your goal' }).waitFor()
   await shot('setup-goal', async () => {}, false)
+  // The history has no check-in, so the last step shows the first targets; Skip leaves them
+  // unsaved for the check-in shots that follow.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('heading', { level: 2, name: 'Your first targets' }).waitFor()
+  await shot('setup-targets-first-screen', async () => {}, false)
+  await shot('setup-targets', async () => {})
   await page.getByRole('button', { name: 'Skip', exact: true }).click()
   await setup.waitFor({ state: 'hidden' })
 

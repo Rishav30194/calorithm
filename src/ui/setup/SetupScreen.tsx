@@ -1,16 +1,19 @@
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 
-import { useGoalBasis, useWeekPlan } from '@/data/checkinHooks'
+import { useCheckinState, useGoalBasis, useSaveCheckin, useWeekPlan } from '@/data/checkinHooks'
 import { useSetUnits, useUnits } from '@/data/DataProvider'
 import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { useSkipSetup } from '@/data/setupHooks'
 import { useWeighIns, useWeightActions, useWeightUnit } from '@/data/weightHooks'
+import { formatKcal } from '@/domain/format'
 import { strings } from '@/strings'
 
+import { ChangeLabel, GoalProgress, hasGoal, howEstimated, TargetNumbers } from '../checkin/parts'
 import { Button } from '../kit/Button'
 import { FormActions } from '../kit/FormActions'
 import { headerBar, ScreenHeader } from '../kit/ScreenHeader'
 import { Skeleton } from '../kit/Skeleton'
+import { Stat } from '../kit/Stat'
 import { StepDots } from '../kit/StepDots'
 import { GoalForm } from '../profile/GoalForm'
 import { ProfileForm } from '../profile/ProfileForm'
@@ -21,11 +24,11 @@ import { useToday } from '../useToday'
 import { WeighInForm } from '../weight/WeighInForm'
 import { replaceHash } from './useOpenSetup'
 
-export type SetupStep = 'units' | 'profile' | 'weighIn' | 'goal'
+export type SetupStep = 'units' | 'profile' | 'weighIn' | 'goal' | 'targets'
 
 // The weigh-in comes before the goal, whose weight is checked against today's trend and whose
-// Keep starts at it (decision 0092).
-export const setupSteps: readonly SetupStep[] = ['units', 'profile', 'weighIn', 'goal']
+// Keep starts at it (decision 0092). The first targets end it.
+export const setupSteps: readonly SetupStep[] = ['units', 'profile', 'weighIn', 'goal', 'targets']
 
 const count = (value: number, locale: string) => new Intl.NumberFormat(locale).format(value)
 
@@ -148,6 +151,85 @@ const GoalStep = ({ label, onNext, locale }: StepProps) => {
   }
 }
 
+// The first check-in's targets, estimate, and goal, as the guided check-in shows them, and Save
+// targets, which saves it on this device (so offline too) and ends the setup: a check-in marks
+// it done (decision 0091).
+const TargetsStep = ({ locale, onDone }: { locale: string; onDone: () => void }) => {
+  const text = strings.setup
+  const checkinText = strings.checkin
+  const today = useToday()
+  const state = useCheckinState(today)
+  const save = useSaveCheckin()
+  const [status, setStatus] = useState<'idle' | 'busy' | 'failed'>('idle')
+  if (state === undefined) return <Skeleton layout="form" label={strings.loading} />
+  const { latest, outcome, unit } = state
+
+  // Saved meanwhile, as on another device: the setup is already done.
+  if (latest !== null) {
+    return (
+      <>
+        <p>{text.targetsSet}</p>
+        <FormActions>
+          <Button variant="primary" onClick={onDone}>
+            {text.done}
+          </Button>
+        </FormActions>
+      </>
+    )
+  }
+  // The steps before leave neither reason, but another device's change can; Back and Skip stay.
+  if (outcome === null || outcome.kind === 'blocked') {
+    return (
+      <p role="alert">
+        {outcome?.reason === 'no_weigh_ins'
+          ? checkinText.noWeighIns
+          : checkinText.profileIncomplete}
+      </p>
+    )
+  }
+
+  const { checkin } = outcome
+  const saveTargets = async () => {
+    setStatus('busy')
+    try {
+      await save(checkin)
+      onDone()
+    } catch {
+      setStatus('failed')
+    }
+  }
+
+  return (
+    <>
+      <p className="text-muted">{text.targetsIntro}</p>
+      <TargetNumbers checkin={checkin} unit={unit} locale={locale} />
+      <section aria-label={checkinText.estimate} className="flex flex-col gap-1">
+        <h3 className="font-medium">{checkinText.estimate}</h3>
+        <Stat value={checkinText.perDay(formatKcal(checkin.maintenanceKcal, locale))} />
+        <ChangeLabel checkin={checkin} locale={locale} />
+        <p className="text-caption">{howEstimated(checkin, unit, locale)}</p>
+      </section>
+      {hasGoal(checkin, unit, locale) && (
+        <section aria-label={checkinText.goal} className="flex flex-col gap-1">
+          <h3 className="font-medium">{checkinText.goal}</h3>
+          {/* The goal starts at this check-in, which isn't saved yet, so no "started from". */}
+          <GoalProgress checkin={checkin} unit={unit} locale={locale} goalStart={null} />
+        </section>
+      )}
+      <FormActions>
+        <Button variant="primary" onClick={() => void saveTargets()} disabled={status === 'busy'}>
+          {status === 'busy' ? checkinText.saving : text.saveTargets}
+        </Button>
+        {status === 'failed' && (
+          <p role="alert" className="text-danger">
+            {checkinText.failed}
+          </p>
+        )}
+      </FormActions>
+    </>
+  )
+}
+
 // The first-run setup (phase 37, decision 0090): one step at a time on a full screen, Back in
 // the header to the step before, Skip to leave it for the app. Each step's heading takes focus
 // so a screen reader reads where it is. Steps already seen stay mounted, hidden, so going back
@@ -200,15 +282,17 @@ export const SetupScreen = ({
     replaceHash(href)
   }
 
-  // Until the setup ends in the first targets (phase 37, PR 3), its last step leads to Plan,
-  // and stops the setup opening by itself, as Skip does.
-  const finish = () => leave(routeHref({ tab: 'plan', screen: 'plan' }))
-  const onSkip = () => leave(routeHref({ tab: 'log', screen: 'log', date: null }))
+  const logHref = routeHref({ tab: 'log', screen: 'log', date: null })
+  // With the first check-in saved the setup is done, so no skip is remembered.
+  const finish = () => replaceHash(logHref)
+  const onSkip = () => leave(logHref)
 
   const body = (step: SetupStep, at: number): ReactNode => {
     const last = at === setupSteps.length - 1
     const onNext = last ? finish : () => goTo(at + 1)
     switch (step) {
+      case 'targets':
+        return <TargetsStep locale={locale} onDone={finish} />
       case 'units':
         return <UnitsStep onNext={onNext} />
       case 'profile':

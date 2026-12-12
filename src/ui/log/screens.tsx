@@ -15,6 +15,7 @@ import {
 } from '@/data/logHooks'
 import type { Units } from '@/data/profile'
 import { useUnits } from '@/data/profileHooks'
+import { useSetupStatus } from '@/data/setupHooks'
 import { addDays, EARLIEST_DAY, isDay } from '@/domain/dates'
 import { formatCount } from '@/domain/format'
 import { type Meal, meals } from '@/domain/nutrition'
@@ -190,6 +191,7 @@ const CopyDay = ({
 const Day = ({ date, today, locale }: { date: string; today: string; locale: string }) => {
   const day = useDay(date)
   const targets = useTargets(date)
+  const setup = useSetupStatus()
   const week = useWeekSummary(date)
   const [targetView, setTargetView] = useTargetView()
   const actions = useLogActions()
@@ -250,6 +252,7 @@ const Day = ({ date, today, locale }: { date: string; today: string; locale: str
         targets={targets}
         week={week}
         locale={locale}
+        setupNeeded={setup?.kind === 'needed'}
         units={units}
         onAdd={(meal, opener) => setDialog({ kind: 'add', meal, opener })}
         onCopy={(meal) => setDialog({ kind: 'copy', meal })}

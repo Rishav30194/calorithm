@@ -138,6 +138,16 @@ describe('DaySummary', () => {
     )
   })
 
+  // Phase 37: until the first check-in, the setup sets the targets.
+  it('points to the setup instead while it’s needed', () => {
+    render(<DaySummary total={total} targets={null} locale="en-GB" setupNeeded />)
+    expect(screen.getByRole('link', { name: strings.setup.continue })).toHaveAttribute(
+      'href',
+      '#/setup',
+    )
+    expect(screen.queryByRole('link', { name: targetText.goToPlan })).toBeNull()
+  })
+
   it('shows only the totals on a day that isn’t measured', () => {
     render(<DaySummary total={total} locale="en-GB" />)
     expect(within(card()).getByText('950 kcal')).toBeInTheDocument()
