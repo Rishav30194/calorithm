@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-12): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.91.0** (tag `v0.91.0`, #212). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`, #215). Phases 1 to
 11 and 13 to 36 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -48,7 +48,7 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   `v0.91.0`, and the live site serves 0.91.0.
 - **0.91.0 passed the user's iPhone check** (2026-12-12) with a new account on the hosted
   project, so phase 37 PR 2 is done.
-- **Phase 37 PR 3 is built** (2026-12-12) on `feature/setup-first-targets`, not pushed: a
+- **Phase 37 PR 3 is built and deployed** (2026-12-12): a
   fifth step, "Your first targets", whose **Save targets** saves the first check-in and opens
   Log, which ends the setup; and **Continue setup** in Log's and Plan's three dead ends while
   the setup is needed (0.92.0, decision 0093, the user's option A: it starts at Units).
@@ -56,9 +56,13 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   no "already set" flash after a save, a failed save's alert cleared once the targets change,
   no skip remembered after a kept Skip, the unused last-step labels, decision 0093, and this
   handover. No `/security-review`: nothing touches auth, row-level security, sync, or import.
-  Next: `db:reset` and `check:full`, the user's approval to push and open the PR, the merge,
-  the deploy, and the iPhone check with a new account; then phase 37 is done once its
-  criteria are ticked in `docs/phases.md`.
+  `check:full` passed after `db:reset` (2,453 unit tests, 242 browser tests, first load
+  213.2 kB of 250). PR #215 squash-merged as `cc51c66` with the user's approval, the Deploy
+  run passed and tagged `v0.92.0`, and the live site serves 0.92.0.
+- **Next: the user's iPhone check of 0.92.0** with a new account on the hosted project: the
+  five steps, **Save targets** to Log with the targets shown, the Settings row gone; and, with
+  another new account that skips, **Continue setup** on Log and Plan. Once it passes, tick
+  phase 37's criteria and mark it done in `docs/phases.md`.
 - Warnings from PRs 2 and 3: the weigh-in step's empty field keeps the latest weigh-in only
   with no day picked. The screenshot user has a complete profile and weigh-ins but no
   check-in, so the script walks the setup's five steps without saving and shoots the real
