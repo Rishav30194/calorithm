@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-12): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.89.0** (tag `v0.89.0`, #205). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.91.0** (tag `v0.91.0`, #212). Phases 1 to
 11 and 13 to 36 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -46,10 +46,9 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   commit fixed the test data, and the PR hook's `check:full` then passed. PR #212
   squash-merged as `f291584` with the user's approval, the Deploy run passed and tagged
   `v0.91.0`, and the live site serves 0.91.0.
-- **Next: the user's iPhone check of 0.91.0** with a new account on the hosted project: units,
-  profile, a weigh-in (empty **Next** refused), a goal, **Done** to Plan; then Weight shows the
-  weigh-in and Settings, **Goal and targets**, the goal. Record the result in `docs/phases.md`.
-- **Then phase 37 PR 3** (first targets and the dead ends, 0.92.0): post its detailed plan
+- **0.91.0 passed the user's iPhone check** (2026-12-12) with a new account on the hosted
+  project, so phase 37 PR 2 is done.
+- **Next session: phase 37 PR 3** (first targets and the dead ends, 0.92.0): post its detailed plan
   before code.
 - Warnings from PR 2: the weigh-in step's empty field keeps the latest weigh-in only with no
   day picked. The screenshot user has a complete profile and weigh-ins, so the script walks
