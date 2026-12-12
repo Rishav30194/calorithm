@@ -12,8 +12,8 @@ Where things stand (2026-12-12): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41** come next; their status is in `docs/phases.md`. Phase 38's two
-  PRs meet its criteria; mark it done once both merge. The README and
+- **Cleanup phases 38 to 41:** phase 38 (docs) is done; phase 39 (code structure) is next and
+  needs its plan approved first. Status is in `docs/phases.md`. The README and
   `docs/architecture.md` match 0.92.0 (checked 2026-12-12); update them when a change alters
   what users get. The
   session-start hook names phase 12 as current, since it's the first phase not done, so

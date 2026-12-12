@@ -432,7 +432,7 @@ Rules for every phase here:
 
 ## Phase 38 — Docs
 
-**Status:** In progress
+**Status:** Done (2026-12-12). PR 1 (#219) and PR 2, docs only, no version bump.
 
 **Goal:** a session starts from short, current docs, with each fact in one place.
 
