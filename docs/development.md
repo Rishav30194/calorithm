@@ -1,6 +1,6 @@
 # Development
 
-Commands, branches, commits, PRs, and releases.
+Commands, database changes, branches, PRs, releases, and working notes.
 
 ## Prerequisites
 
@@ -11,21 +11,12 @@ Commands, branches, commits, PRs, and releases.
 
 ## Commands
 
+`CLAUDE.md`, "Commands", lists the package scripts the hooks and CI rely on. Beyond those:
+
 | Command | Does |
 |---|---|
 | `npm ci` | Install exact dependency versions from the lockfile |
-| `npm run dev` | Start the app at `http://localhost:5173/calorithm/` against local Supabase |
-| `npm run build:local` | Production build with the local Supabase keys, for the end-to-end tests |
-| `npm run db:start` | Start local Supabase in Docker |
-| `npm run db:stop` | Stop it |
-| `npm run db:reset` | Rebuild the local database from migrations and `seed.sql` |
-| `npm run db:types` | Regenerate `src/data/database.types.ts` |
-| `npm run test` | Unit tests |
-| `npm run test:db` | pgTAP database tests |
-| `npm run test:e2e` | Playwright end-to-end tests with axe |
-| `npm run check:fast` | Type check, `biome ci`, and unit tests: run before each commit |
-| `npm run check:full` | Everything, plus the build and bundle size check: run before each PR |
-| `npm run screenshots` | Every screen and main dialog at 360 pixels in both themes, into `screenshots/`, for reviewing UI changes (local Supabase must be running) |
+| `npm run screenshots` | Every screen and main dialog at 360 pixels in both themes, into `screenshots/`, for reviewing UI changes ("Screenshots", under "Working notes") |
 | `node scripts/make-icons.mjs` | Render the PNG app icons from `public/icon.svg` |
 
 ## Adding a database change
@@ -53,27 +44,18 @@ Commands, branches, commits, PRs, and releases.
 
 6. Add the table to the Dexie schema with a new Dexie version and an upgrade test.
 
-Never edit a migration that's on `main`. Fix it with a new one.
+## Branches, commits, and pull requests
 
-## Branches and commits
-
-- Branch from `main` as `feature/`, `fix/`, or `chore/` plus a short slug.
-- Commit messages are a short imperative sentence with no period, for example
-  `Add pull overlap to sync`.
-- Each commit passes `npm run check:fast`.
-
-## Pull requests
-
+- Branch and commit names follow `CLAUDE.md`, "Git". Each commit passes `npm run check:fast`;
+  the hook runs it.
 - One PR is one phase or a clear part of one, ideally under 400 changed lines excluding
-  generated files and lockfiles.
-- Fill in `.github/pull_request_template.md`.
-- `npm run check:full` must pass; the hook runs it before the PR opens. CI is paused during
-  the redesign phases (see `.github/workflows/ci.yml`); when it's on, it must pass too. The
-  user reviews and squash-merges.
+  generated files and lockfiles. Fill in `.github/pull_request_template.md`.
+- `npm run check:full` must pass; the hook runs it before the PR opens. When CI runs, it must
+  pass too; `HANDOVER.md` says whether it's paused. The user reviews and squash-merges.
 
 ## Releases
 
-- Every merge to `main` deploys to GitHub Pages; once CI is back on, only after CI passes. The hosted setup is in
+- Every merge to `main` deploys to GitHub Pages. Once CI is back on and `deploy.yml` uses its `workflow_run` trigger, a deploy waits for CI to pass. The hosted setup is in
   `docs/production.md`.
 - The user applies hosted migrations before merging a PR that needs them, and only migrations
   that work with the app version already deployed. See `docs/architecture.md`, "Schema

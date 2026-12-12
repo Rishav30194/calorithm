@@ -12,7 +12,10 @@ Where things stand (2026-12-12): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41** come next; their status is in `docs/phases.md`. The
+- **Cleanup phases 38 to 41:** phase 38 (docs) is done; phase 39 (code structure) is next and
+  needs its plan approved first. Status is in `docs/phases.md`. The README and
+  `docs/architecture.md` match 0.92.0 (checked 2026-12-12); update them when a change alters
+  what users get. The
   session-start hook names phase 12 as current, since it's the first phase not done, so
   look up the first cleanup phase not done instead.
 - **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
@@ -23,8 +26,6 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 - **Packages** (decision 0038): the next routine update is early March 2027. The monthly
   `npm audit --omit=dev` is next due early January 2027; the baseline on 2026-11-29 was 0
   vulnerabilities.
-- **Out-of-date docs:** the README describes 0.85.0 and `docs/architecture.md` 0.84.0
-  (checked 2026-12-10); phase 38's second PR brings both up to 0.92.0.
 - **Phase 12** (review against MacroFactor) waits for the user's subscription.
 - **Optional iPhone check:** **Export changes** in the sign-out warning. It shows only when
   signing out with changes that haven't synced: log an entry offline, then sign out.

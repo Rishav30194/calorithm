@@ -43,25 +43,19 @@ behind them.
 
 ## The loop for a phase
 
+`CLAUDE.md`, "Workflow", holds the rules: plan first, test first, small steps, proof, review,
+and decision records. Around them, a phase runs:
+
 1. **Start.** Read `HANDOVER.md`, the phase in `docs/phases.md`, and the parts of `PLAN.md` and
    `docs/architecture.md` it touches.
-2. **Plan.** Claude writes a short plan: files, approach, tests, risks, and any decision that
-   needs a record. The user approves or corrects it. Plan mode suits this step.
-3. **Branch.** `feature/<phase-slug>` from `main`.
-4. **Test first** for domain and sync code. Write the test, run it, and see it fail for the
-   right reason. Then write the code until it passes.
-5. **Build in small commits.** Each commit passes `check:fast`; the hook makes sure.
-6. **Self-review.** Run `/code-review` on the branch. When the change touches auth,
-   row-level security, sync, import, or account deletion, also run `/security-review`. Fix
-   findings or explain them in the PR.
-7. **Verify in the app.** Run the app and use the feature, not only the tests. For screens,
+2. **Plan, then build** on a branch from `main`, as `CLAUDE.md` says. Plan mode suits the plan.
+3. **Verify in the app.** Run the app and use the feature, not only the tests. For screens,
    check both themes and a 360-pixel-wide viewport.
-8. **Open the PR** with the template, after the user approves. The hook runs `check:full`
+4. **Open the PR** with the template, after the user approves. The hook runs `check:full`
    first.
-9. **Human review and merge.** The user reads the diff, CI must be green, and the user
-   squash-merges.
-10. **Close out.** Update the phase's status and implementation notes, and the next steps in
-    `HANDOVER.md`. Don't copy git or CI state into it; the session-start hook reads that live.
+5. **Human review and merge.** The user reads the diff, and squash-merges once the checks pass.
+6. **Close out.** Update the phase's status in `docs/phases.md` and the next steps in
+   `HANDOVER.md`. Don't copy git or CI state into it; the session-start hook reads that live.
 
 ## Writing good prompts for this repository
 
@@ -73,28 +67,18 @@ behind them.
 ## Dependencies and supply chain
 
 AI tools can suggest packages that don't exist, or that someone registered under a plausible
-name. Every dependency:
+name. Besides the user's approval (`CLAUDE.md`), every dependency:
 
-- Needs the user's approval, with its purpose and bundle cost stated.
 - Is checked on the registry for its maintainer, download count, and last release.
 - Is installed at an exact version, with `package-lock.json` committed and `npm ci` in CI.
 - Gets `npm audit` in CI. Dependabot comes with the "Before friends join" checklist.
 
-## Data and privacy in prompts
+## Data, secrets, and guardrails
 
-- Use only synthetic data in tests, seeds, fixtures, and prompts.
-- Never paste exported data, real logs, or database dumps into a session.
-- `.env` files are blocked from both reading and writing; secrets reach the app only through
-  local environment files and GitHub Actions secrets set by the user.
-
-## Changing the guardrails
-
-The hooks and permission rules are part of the codebase:
-
-- Changes to `.claude/` need the user's approval, through a permission prompt.
-- Every hook change comes with test cases in `.claude/hooks/test-hooks.sh`, and the suite must
-  pass.
-- Loosening a rule needs a decision record explaining why.
+`CLAUDE.md` holds these rules: synthetic data only, no real logs or exports in a session,
+`.env` files blocked, and changes to `.claude/` approved by the user, with
+`.claude/hooks/test-hooks.sh` passing. A hook change also adds test cases there for its new
+behavior, and loosening a rule needs a decision record explaining why.
 
 ## Traceability
 

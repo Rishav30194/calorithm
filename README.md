@@ -5,8 +5,8 @@ works offline. Every week it estimates your maintenance calories from what you a
 your weight trended, then sets your kcal and protein targets for the next week.
 
 **Status:** live at [rishav30194.github.io/calorithm](https://rishav30194.github.io/calorithm/)
-for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 32 are done, phase 33
-(adding food) is in progress, and phase 12 (a review against MacroFactor) is on hold; see
+for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 37 are done, cleanup phases
+38 to 41 come next, and phase 12 (a review against MacroFactor) is on hold; see
 [the phase plan](docs/phases.md).
 
 ## Features
@@ -55,6 +55,11 @@ for invited accounts; sign-ups are off. Phases 1 to 11 and 13 to 32 are done, ph
 - **Clear to use:** every screen names itself and has a way back, the tabs keep their
   place, saves and copies confirm with a short message, and both themes meet WCAG contrast
   for text and controls, with stronger colors when the device asks for more contrast.
+- **Getting started:** a first-run setup walks a new account through units, profile, a
+  first weigh-in, a goal, and the first targets. It can be skipped, and reopens from
+  Settings.
+- **Settings:** grouped lists that show each setting's value, the food library, sync status,
+  and **About** with the version, the data credits, and a short privacy note.
 - **Offline first:** everything works without a connection and syncs between devices when one
   returns.
 - **Your data:** export everything as JSON, with a reminder in Settings once the last export is
@@ -98,8 +103,8 @@ scripts read the local Supabase URL and key from `supabase status`.
 4. Open `http://localhost:5173/calorithm/` and sign in as the synthetic seed user:
    `seed.user@calorithm.test` with password `Local-Seed-Pass-2026`.
 
-See [the development guide](docs/development.md) for every command, and the checks a change
-must pass.
+The package scripts are listed in [CLAUDE.md](CLAUDE.md), "Commands"; [the development
+guide](docs/development.md) covers the rest of the workflow.
 
 ## Documentation
 
@@ -110,7 +115,7 @@ must pass.
 | [docs/phases.md](docs/phases.md) | Build phases, acceptance criteria, and status |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 | [docs/catalog.md](docs/catalog.md) | How the built-in food list is built, and its sources |
-| [docs/development.md](docs/development.md) | Commands, branches, commits, PRs, and releases |
+| [docs/development.md](docs/development.md) | Database changes, PRs, releases, and working notes |
 | [docs/production.md](docs/production.md) | Hosted setup, deployment, and the live checks |
 | [docs/testing.md](docs/testing.md) | Test strategy and the cases each layer covers |
 | [docs/security.md](docs/security.md) | Threat model, privacy, and data handling |

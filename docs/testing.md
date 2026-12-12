@@ -19,14 +19,10 @@ What each test layer covers, and the cases that must exist. A phase's acceptance
 
 ## Rules
 
-- **Test first** in `src/domain/` and `src/data/sync/`. A hook blocks commits that change code
-  there without a test.
-- **Synthetic data only.** Fixtures are made-up histories with known answers.
-- **No real network in unit tests.** Sync tests use `fake-indexeddb` for Dexie and a stub of
-  the Supabase client. End-to-end tests use local Supabase.
-- **Dates are inputs.** Domain tests pass today's date explicitly; nothing depends on when the
-  test runs.
-- **Never skip or weaken a failing test** to get a check to pass.
+`CLAUDE.md`, "Workflow", "Tests", and "Grounding", hold the rules: test first, synthetic data only, and
+never weaken a failing test. Beyond those, unit tests make no real network calls: sync tests
+use `fake-indexeddb` for Dexie and a stub of the Supabase client, and browser tests use local
+Supabase.
 
 ## Calculations
 
@@ -155,7 +151,8 @@ Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local data
   screen lingers.
 - **Timing:** a test that compares two counts takes both on each try (#139). A test never
   waits to see a change still waiting to sync while online, since a faster machine sends it
-  first.
+  first. A test that scrolls and then changes the address waits two frames first, since the
+  scroll event that saves a position comes on the next frame.
 - **The log's fit test** (`e2e/log.spec.ts`, 360 by 780) has little room. The day summary's
   share line sits in a `-my-3` wrapper that cancels the card's `gap-3`, so its 44-pixel
   target keeps the old line's height. Changing the card's gap, or the kit `Disclosure`'s

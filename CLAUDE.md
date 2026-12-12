@@ -41,8 +41,8 @@ Follow `docs/ai-workflow.md`. In short:
 4. **Prove it.** Claim a result only after running it in this session. Report failing,
    skipped, and unfinished work without being asked.
 5. **Review before the PR.** Run `/code-review` on the branch and `/security-review` when the
-   change touches auth, row-level security, sync, or import. Fix or explain every finding in
-   the PR description.
+   change touches auth, row-level security, sync, import, or account deletion. Fix or explain
+   every finding in the PR description.
 6. **Record decisions.** A choice between real alternatives gets a record in
    `docs/decisions/`, in the same PR.
 
