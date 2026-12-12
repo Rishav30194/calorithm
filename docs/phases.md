@@ -477,8 +477,9 @@ warning and note it moved or dropped, and where it went or why it went.
 
 ## Phase 39 — Code structure
 
-**Status:** In progress. PR 1 (`src/data/log.ts` split) merged as #221; PR 2 (`LogPicker` split)
-is on `chore/split-log-picker`.
+**Status:** In progress. PR 1 (`src/data/log.ts` split) merged as #221 and PR 2 (`LogPicker`
+split) as #222; PR 3 (Settings out of `Shell.tsx`, 0.92.1) is on `chore/split-settings`. The
+user's iPhone check after PR 2 is pending.
 
 **Goal:** the three largest files split along the jobs they already do, with no change in
 behavior.
@@ -496,13 +497,15 @@ behavior.
   `src/ui/settings/`.
 
 **Acceptance criteria:**
-- [ ] Screenshots match before and after each PR.
-- [ ] No test is weakened. Tests move with the code they cover.
+- [x] Screenshots match before and after each PR, apart from run-to-run noise in
+      `npm run screenshots` (see `HANDOVER.md`).
+- [x] No test is weakened. Tests move with the code they cover.
 - [ ] `npm run check:full` passes on each PR, and the user's iPhone check passes after PR 2.
 
-**Plan (approved 2026-12-12):** three PRs, in the order of the scope list. No version bump until PR 3, which bumps
-to 0.92.1 so the finished refactor has a tag; `v0.92.0` stays the rollback point. The deploys
-of PRs 1 and 2 have no tag, and their runs show the expected warning.
+**Plan (approved 2026-12-12):** three PRs, in the order of the scope list. No version bump
+until PR 3, which bumps to 0.92.1 so the finished refactor has a tag; `v0.92.0` stays the
+rollback point. The deploys of PRs 1 and 2 have no tag, and their runs show the expected
+warning.
 
 ## Phase 40 — Tests for domain, data, sync, and the database
 

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import type { SignOutControls } from '@/data/DataProvider'
 import type { ProfileView } from '@/data/profileHooks'
@@ -6,10 +6,7 @@ import type { ExportReminder } from '@/domain/backup'
 import { strings } from '@/strings'
 
 import { AboutScreen } from './AboutScreen'
-import { DeleteAccountDialog } from './DeleteAccountDialog'
-import { longDate } from './dates'
 import { BadgeDot } from './kit/BadgeDot'
-import { Button } from './kit/Button'
 import { IconLink } from './kit/IconButton'
 import {
   CalendarCheckIcon,
@@ -19,23 +16,13 @@ import {
   UtensilsIcon,
   WeightIcon,
 } from './kit/icons'
-import { LinkRow } from './kit/ListRow'
 import { HeaderSlotProvider, headerBar, ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
 import { LeaveGuardProvider, useLeaveGuards } from './leaveGuard'
-import { type SettingsValues, settingsValues } from './profile/summary'
-import {
-  type FoodRoute,
-  hrefFor,
-  type Route,
-  routeHref,
-  type SettingsSection,
-  type Tab,
-  tabs,
-  useRoute,
-} from './routes'
-import { SignOutDialog } from './SignOutDialog'
+import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
 import { useScrollMemory } from './scrollMemory'
+import { Account } from './settings/Account'
+import { type DataSection, SettingsList } from './settings/SettingsList'
 
 type Props = {
   email: string
@@ -67,182 +54,9 @@ type Props = {
   setupNeeded?: boolean
 }
 
-// The settings sections the signed-in app draws; the shell draws the rest.
-export type DataSection = Exclude<SettingsSection, 'account' | 'about'>
-
 const settingsHref = routeHref({ tab: 'settings', screen: 'settings' })
 const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'settings', screen: 'recipes' })
-const setupHref = routeHref({ tab: 'settings', screen: 'setup' })
-
-const sectionDetail = (
-  section: SettingsSection,
-  email: string,
-  backupDue: ExportReminder | null | undefined,
-): string | undefined => {
-  if (section === 'account') return email
-  // About always shows the version as its value.
-  if (section === 'about') return undefined
-  if (section === 'data' && backupDue) {
-    return backupDue.kind === 'never'
-      ? strings.exportReminder.rowNever
-      : strings.exportReminder.rowStale(longDate(backupDue.lastExportDay, navigator.language))
-  }
-  return strings.settings.sections[section].detail
-}
-
-// The settings after the library, in their groups (decision 0087).
-const settingsGroups: readonly {
-  title: keyof typeof strings.settings.groups
-  sections: readonly SettingsSection[]
-}[] = [
-  { title: 'plan', sections: ['profile', 'goal', 'higherDays'] },
-  { title: 'app', sections: ['units', 'sync', 'data', 'about'] },
-  { title: 'account', sections: ['account'] },
-]
-
-// The row's value, where it has one and this device has the profile; the row shows its detail
-// in place of a value.
-const sectionValue = (
-  section: SettingsSection,
-  values: SettingsValues | null,
-): string | undefined => {
-  switch (section) {
-    case 'profile':
-    case 'goal':
-    case 'higherDays':
-    case 'units':
-      return values?.[section]
-    // The version, which needs no profile (decision 0089).
-    case 'about':
-      return __APP_VERSION__
-    case 'sync':
-    case 'data':
-    case 'account':
-      return undefined
-  }
-}
-
-// A titled group of rows: a region named by its heading.
-const SettingsGroup = ({ title, children }: { title: string; children: ReactNode }) => {
-  const id = useId()
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-1">
-      <h2 id={id} className="text-heading font-semibold">
-        {title}
-      </h2>
-      <ul className="flex flex-col divide-y divide-divider">{children}</ul>
-    </section>
-  )
-}
-
-// The setup while it's needed (phase 37), then the library (decision 0078), then the settings
-// in their groups, each with its current value where it has one (decision 0087).
-const SettingsList = ({
-  email,
-  backupDue,
-  profile,
-  syncRow,
-  setupNeeded,
-}: {
-  email: string
-  backupDue: ExportReminder | null | undefined
-  profile: ProfileView | null | undefined
-  syncRow: ReactNode
-  setupNeeded: boolean
-}) => {
-  const library = strings.settings.library
-  const values = profile ? settingsValues(profile, navigator.language) : null
-  return (
-    <div className="flex flex-col gap-6">
-      {setupNeeded && (
-        <ul>
-          <LinkRow
-            title={strings.setup.row.title}
-            detail={strings.setup.row.detail}
-            href={setupHref}
-          />
-        </ul>
-      )}
-      <SettingsGroup title={library.title}>
-        <LinkRow title={library.foods.title} detail={library.foods.detail} href={foodsHref} />
-        <LinkRow title={library.recipes.title} detail={library.recipes.detail} href={recipesHref} />
-      </SettingsGroup>
-      {settingsGroups.map((group) => (
-        <SettingsGroup key={group.title} title={strings.settings.groups[group.title]}>
-          {group.sections.map((section) => {
-            if (section === 'sync' && syncRow !== undefined) {
-              return <Fragment key={section}>{syncRow}</Fragment>
-            }
-            const value = sectionValue(section, values)
-            const href = routeHref({ tab: 'settings', screen: 'setting', section })
-            const title = strings.settings.sections[section].title
-            return value === undefined ? (
-              <LinkRow
-                key={section}
-                title={title}
-                detail={sectionDetail(section, email, backupDue)}
-                href={href}
-              />
-            ) : (
-              <LinkRow key={section} title={title} value={value} href={href} stack />
-            )
-          })}
-        </SettingsGroup>
-      ))}
-    </div>
-  )
-}
-
-// Signing out, and deleting the account last, set apart.
-const Account = ({ email, signOut }: Props) => {
-  const { state } = signOut
-  const busy = state.step === 'syncing' || state.step === 'deleting'
-  const [deleting, setDeleting] = useState(false)
-  return (
-    <div className="flex flex-col gap-4">
-      <p>
-        <span className="text-muted">{strings.settings.signedInAs} </span>
-        <span className="font-medium wrap-anywhere">{email}</span>
-      </p>
-      {state.step === 'failed' && (
-        <p role="alert" className="text-danger">
-          {strings.settings.signOutFailed}
-        </p>
-      )}
-      <Button onClick={() => void signOut.start()} disabled={busy} className="self-start">
-        {busy ? strings.settings.signingOut : strings.settings.signOut}
-      </Button>
-      <div className="mt-6 flex flex-col gap-2 border-t border-divider pt-6">
-        <p className="text-caption text-muted">{strings.settings.deleteHint}</p>
-        <Button
-          onClick={() => setDeleting(true)}
-          disabled={busy}
-          tone="danger"
-          className="self-start"
-        >
-          {strings.deleteAccount.open}
-        </Button>
-      </div>
-      {deleting && (
-        <DeleteAccountDialog
-          email={email}
-          onDelete={signOut.deleteAccount}
-          onClose={() => setDeleting(false)}
-        />
-      )}
-      {state.step === 'confirm' && (
-        <SignOutDialog
-          count={state.count}
-          locale={navigator.language}
-          onExport={signOut.unsentFile}
-          onConfirm={signOut.confirm}
-          onCancel={signOut.cancel}
-        />
-      )}
-    </div>
-  )
-}
 
 const screen = (route: Route, props: Props) => {
   switch (route.screen) {
@@ -272,7 +86,7 @@ const screen = (route: Route, props: Props) => {
     case 'setting':
       switch (route.section) {
         case 'account':
-          return <Account {...props} />
+          return <Account email={props.email} signOut={props.signOut} />
         case 'about':
           return <AboutScreen />
         default:

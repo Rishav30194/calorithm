@@ -12,13 +12,12 @@ Where things stand (2026-12-12): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41:** phase 38 (docs) is done. Phase 39 (code structure) is in
-  progress, with its file-by-file plan approved 2026-12-12. PR 1 (#221, merged and deployed
-  untagged) split `src/data/log.ts` into `log.ts`, `logSelection.ts`, and `logPlate.ts`. PR 2
-  moves the picker's amount step and plate into `AmountStep.tsx` and `Plate.tsx`, with
-  `pickerRows.ts` and `SourcesNote.tsx`, and splits `log.test.tsx` by component, its sample
-  data in `src/ui/log/testing.ts`; the user's iPhone check of the picker and plate follows
-  its deploy. Then PR 3, Settings out of `Shell.tsx`, bumps to 0.92.1. Status is
+- **Cleanup phases 38 to 41:** phase 38 (docs) is done. Phase 39 (code structure) has all
+  three PRs: #221 split `src/data/log.ts`, #222 split the picker into `AmountStep.tsx` and
+  `Plate.tsx` with tests by component, and PR 3 moves the Settings list and the account
+  section to `src/ui/settings/` and bumps to 0.92.1 (tag `v0.92.1` on deploy). Left for the
+  phase: the user's iPhone check of the picker and plate, then mark it done. Phase 40 (domain,
+  data, sync, and database tests) is next. Status is
   in `docs/phases.md`. The README and
   `docs/architecture.md` match 0.92.0 (checked 2026-12-12); update them when a change alters
   what users get. The
