@@ -3280,13 +3280,15 @@ ends the App group with the version as its value. The screen has **Version**, **
 (USDA FoodData Central with CC0 1.0, CoFID 2021 with the Open Government Licence's attribution
 statement, and Open Food Facts with the existing credit), and **Privacy**: five facts, each
 matched to the code, and a line that it isn't a legal policy. The picker's **Sources** note
-adds a link to About; the picker registers its plate with the leave guard, so the link asks
-before dropping picks. The Open Food Facts credit's links are inline blocks, since wrapped
+adds a link to About, shown only while the plate is empty, as **Manage foods** is. The Open Food Facts credit's links are inline blocks, since wrapped
 inline links overlapped in the large-text check. Tests: the route, the row, the screen's parts
-and links, the picker's link; browser tests for the link with and without a plate, About in the
-axe and large-text sweeps. The screenshot script gains About, and it now stops vite with its
-wrapper: a dev server left over from 2026-12-08 had served every screenshot run since, with
-that day's build settings (the version read 0.64.0).
+and links, the picker's link and its absence with a plate; browser tests for the link with and
+without a plate, About in the axe and large-text sweeps. The screenshot script gains About,
+and it now stops vite with its wrapper, on Ctrl+C too, and refuses a port something already
+serves: a dev server left over from 2026-12-08 had served every screenshot run since, with that
+day's build settings (the version read 0.64.0). From `/code-review`: the script's cleanup on
+Ctrl+C and early errors; the plate first registered with the leave guard, which also asked on
+reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 

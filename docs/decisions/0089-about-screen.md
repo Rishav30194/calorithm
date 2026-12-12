@@ -32,9 +32,10 @@ not a legal privacy policy.
   the database, readable only by the account through row-level security), the email as the
   sign-in, no ads, analytics, or trackers, only a barcode sent to Open Food Facts and nothing
   for a label, and export, sign-out, and deletion. A last line says it isn't a legal policy.
-- **The picker:** **Sources** keeps its attribution statement and adds a link to About. While
-  the plate holds food, following it asks first, through the leave guard (decision 0051), since
-  the plate lives only in the open picker.
+- **The picker:** **Sources** keeps its attribution statement and adds a link to About, at
+  least 44 pixels tall. The plate lives only in the open picker, so the link shows only while
+  the plate is empty, as **Manage foods** does (decision 0078); the attribution itself always
+  shows.
 
 ## Alternatives
 
@@ -43,7 +44,8 @@ not a legal privacy policy.
 | A legal privacy policy | The user chose a factual note. A policy needs legal review before other people use the app. |
 | Credits only where the data shows | The phase's criteria ask for them in Settings, and a user looking for them wouldn't know to search the picker. |
 | About as a page outside the app | It wouldn't work offline, and it would need to stay in step with each version by hand. |
-| The link drops the plate without asking | It's the only way out of an open picker besides **Close**, which asks; losing picks silently would be the one exception. |
+| The link drops the plate without asking | Losing picks silently; **Close** asks before discarding them. |
+| The plate registers with the leave guard (decision 0051), so the link asks | It also asks on every back swipe and reload with the generic form wording, beside the plate's own discard prompt, and **Manage foods** would follow a different rule. |
 
 ## Consequences
 

@@ -33,7 +33,6 @@ import { MenuButton } from '../kit/Menu'
 import { SearchField } from '../kit/SearchField'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { Skeleton } from '../kit/Skeleton'
-import { useLeaveGuard } from '../leaveGuard'
 import { routeHref } from '../routes'
 import { AmountFields, type Budget } from './AmountFields'
 import { amountText } from './amount'
@@ -140,13 +139,20 @@ const PickList = ({
 const aboutHref = routeHref({ tab: 'settings', screen: 'setting', section: 'about' })
 
 // The Open Government Licence allows "including or linking to" CoFID's attribution statement
-// (phase 26), so it sits one tap away wherever built-in values show.
-const SourcesNote = () => (
+// (phase 26), so it sits one tap away wherever built-in values show. The link to About leaves
+// the log, which would drop the plate, so it shows only while the plate is empty, as Manage
+// foods does (decision 0089).
+const SourcesNote = ({ linkAbout }: { linkAbout: boolean }) => (
   <Disclosure size="caption" summary={strings.log.picker.sources}>
     <p className="text-small text-muted">{strings.log.picker.builtInSource}</p>
-    <a href={aboutHref} className="text-small text-accent underline">
-      {strings.log.picker.aboutLink}
-    </a>
+    {linkAbout && (
+      <a
+        href={aboutHref}
+        className="inline-flex min-h-11 items-center text-small text-accent underline"
+      >
+        {strings.log.picker.aboutLink}
+      </a>
+    )}
   </Disclosure>
 )
 
@@ -193,9 +199,6 @@ export const LogPicker = ({
   // The plate's own view, opened from its bar (phase 26).
   const [showPlate, setShowPlate] = useState(false)
   const nextPlateId = useRef(0)
-  // Sources' link to About leaves the log, which would drop the plate, so it asks first, as a
-  // changed form does (decision 0089).
-  useLeaveGuard(plate.length > 0)
 
   const foodById = new Map((foods ?? []).map((food) => [food.id, food]))
   const weighedFood = (source: Source): Weighed | null => {
@@ -597,7 +600,7 @@ export const LogPicker = ({
             }}
           />
           <h3 className="font-semibold">{amountFor.name}</h3>
-          {'builtIn' in amountFor.pick && <SourcesNote />}
+          {'builtIn' in amountFor.pick && <SourcesNote linkAbout={plate.length === 0} />}
           {problemAlert}
           <AmountFields
             portion={amountFor.weighed.portion}
@@ -708,7 +711,9 @@ export const LogPicker = ({
               ))}
             </ul>
             <p className="text-caption">{strings.log.plate.total(plateTotal)}</p>
-            {plate.some((entry) => 'builtIn' in entry.row.pick) && <SourcesNote />}
+            {plate.some((entry) => 'builtIn' in entry.row.pick) && (
+              <SourcesNote linkAbout={false} />
+            )}
           </Card>
         </>
       ) : (
@@ -812,7 +817,7 @@ export const LogPicker = ({
                     onPick={pick}
                     onAdd={addToPlate}
                   />
-                  {builtInRows.length > 0 && <SourcesNote />}
+                  {builtInRows.length > 0 && <SourcesNote linkAbout={plate.length === 0} />}
                 </section>
               )}
               {needle !== '' &&

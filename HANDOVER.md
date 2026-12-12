@@ -36,10 +36,11 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   plan needs writing and the user's approval.
 - Warnings from PR 5: each line of `strings.about.privacy` is a claim about the code; a
   change that sends data somewhere new, adds a script, or changes export, sign-out, or deletion
-  must change it (decision 0089). The picker's plate now counts as unsaved changes for the
-  leave guard. `npm run screenshots` runs the dev server on the live source, so don't edit
+  must change it (decision 0089). The picker's links that leave it (Manage foods, About)
+  show only while the plate is empty. `npm run screenshots` runs the dev server on the live source, so don't edit
   while it runs; for before shots on a branch, stash the changes first. It used to leave vite
-  running on port 5199 (fixed in PR 5); if a shot shows an old version, check that port.
+  running on port 5199; since PR 5 it stops vite on exit and Ctrl+C, and refuses to run while
+  something serves that port. It empties `screenshots/` first, even when it stops early.
   Browser tests serve the last production build, so run `npm run build:local` before running
   them alone.
 - Warnings from PR 4: browser tests open the Sync screen with `openSyncScreen`
