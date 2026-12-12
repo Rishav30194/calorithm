@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 Where things stand (2026-12-11): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.88.0** (tag `v0.88.0`, #203). Phases 1 to
+`https://rishav30194.github.io/calorithm/` as **0.89.0** (tag `v0.89.0`, #205). Phases 1 to
 11 and 13 to 35 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
@@ -29,8 +29,8 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   from this device's copy of the profile. **PR 4** (0.88.0, decision 0088, #203) is deployed
   (2026-12-11) and waits for the user's iPhone check: Sync's row shows the status and links to
   the Sync screen only for refused changes, an expired session, or an unreadable outbox.
-  **PR 5** (0.89.0, decision 0089) is built on `feature/about-screen` and waits for the user's
-  approval to push: **About** with the version, the three data credits, and a short privacy
+  **PR 5** (0.89.0, decision 0089, #205) is deployed (2026-12-11) and waits for the user's
+  iPhone check: **About** with the version, the three data credits, and a short privacy
   note, linked from the picker's **Sources**. After both iPhone checks pass, phase 36 is done:
   tick its acceptance criteria in `docs/phases.md`. Then phase 37 (first-run setup), whose
   plan needs writing and the user's approval.
