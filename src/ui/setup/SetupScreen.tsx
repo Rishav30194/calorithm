@@ -130,9 +130,10 @@ const GoalStep = ({ label, onNext, locale }: StepProps) => {
       ) : (
         <>
           <p className="text-muted">{strings.setup.goalIntro}</p>
-          {/* A unit change remounts the form, so text typed in the old unit is dropped. */}
+          {/* A unit change remounts the form, so text typed in the old unit is dropped; so does
+              a new trend, from going back to change the weigh-in, so Keep starts at it. */}
           <GoalForm
-            key={state.view.unit}
+            key={`${state.view.unit} ${basis.trendWeightKg}`}
             settings={state.view.settings}
             unit={state.view.unit}
             today={today}

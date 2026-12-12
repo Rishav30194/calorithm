@@ -240,6 +240,45 @@ describe('SetupScreen', () => {
     expect(data.setWeighIn).not.toHaveBeenCalled()
   })
 
+  it('needs a weight for a picked day, even with one saved', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toWeighIn(user)
+    await user.click(
+      screen.getByRole('button', { name: `${strings.weight.day} ${strings.weight.today}` }),
+    )
+    await user.clear(screen.getByLabelText(strings.weight.day))
+    await user.type(screen.getByLabelText(strings.weight.day), '2026-01-04')
+    await user.click(button(text.next))
+    expect(weightField()).toHaveAccessibleDescription(/Enter a weight between/)
+    expect(stepHeading()).toHaveTextContent(text.steps.weighIn)
+  })
+
+  it('asks before leaving a weight typed after the step’s save', async () => {
+    const user = openInShell()
+    await toWeighIn(user)
+    await user.type(weightField(), '80')
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    await user.click(button(text.back))
+    await user.type(weightField(), '79')
+    await user.click(button(text.skip))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/setup')
+  })
+
+  it('starts Keep at a new trend after the weigh-in is changed', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toGoal(user)
+    expect(screen.getByLabelText(strings.profile.keepWeight('kg'))).toHaveValue('80')
+    await user.click(button(text.back))
+    data.basis = { maintenanceKcal: null, trendWeightKg: 85, floorKcal: 1200 }
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    expect(screen.getByLabelText(strings.profile.keepWeight('kg'))).toHaveValue('85')
+  })
+
   it('says a weight replaces today’s only once one is typed', async () => {
     data.weighIns = [{ date: localDay(), kg: 80 }]
     const user = open()

@@ -3395,8 +3395,9 @@ Plan for PR 2 (approved 2026-12-12; 0.91.0, decision 0092, recording choices 3 a
 - Tests: the setup's unit tests for both steps (errors, offline, nothing changed, the latest
   line); the sheet's and Settings' tests unchanged; the browser test's full pass through four
   steps, axe on each, and the large-text sweep; the screenshot script shoots the new steps.
-- Risk: the goal step stays mounted, so a weigh-in changed after reaching it leaves **Keep**'s
-  filled-in weight at the old trend; the check always uses the current trend.
+- From `/code-review`: the goal step remounts when the trend changes, so **Keep** starts at the
+  new trend; the weigh-in step's leave guard asks again after its save (`staysShown`); and a
+  picked day with no weight gets the weight's error instead of keeping the latest weigh-in.
 
 Risks: the profile and units saves go to the server, so those steps can't move on offline;
 they show the forms' offline message and keep **Skip**. The user's iPhone check needs a new

@@ -121,7 +121,8 @@ export const WeighInForm = ({
       onClose()
       return
     }
-    if (next?.latest && weight.trim() === '') {
+    // A picked day with no weight is a weigh-in left unfinished, so it gets the weight's error.
+    if (next?.latest && weight.trim() === '' && picked === null) {
       setErrors({})
       onClose()
       return
@@ -139,7 +140,10 @@ export const WeighInForm = ({
     setErrors({})
     setBusy(true)
     setFailed(false)
-    const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok).catch(() => false)
+    // The setup's step stays mounted after a save, so leaving asks again about a later change.
+    const ok = await guardSave(async () => (await onSave(parsed.weighIn)).ok, {
+      staysShown: next !== undefined,
+    }).catch(() => false)
     setBusy(false)
     if (!ok) {
       setFailed(true)

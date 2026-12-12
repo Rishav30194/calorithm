@@ -36,6 +36,6 @@ answers on 2026-12-12, each the recommended option.
 ## Consequences
 
 - A new user's goal is checked against their own trend from the start, and Keep starts at it.
-- The goal step stays mounted once seen, so a weigh-in changed after reaching it leaves Keep's
-  filled-in weight at the earlier trend; the check always uses the current one.
+- The goal step starts again when the trend changes, after going back to change the weigh-in,
+  so Keep starts at the new trend; anything typed in the goal step is then dropped.
 - `WeighInForm` and `GoalForm` each gain a `next` option, which Settings and Weight don't use.
