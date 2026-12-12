@@ -1,21 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SignOutControls, SignOutState } from '@/data/DataProvider'
 import { strings } from '@/strings'
 
 import { HeaderAction } from './kit/ScreenHeader'
 import { Shell } from './Shell'
-
-// jsdom has no modal dialogs; the browser tests cover the real focus handling.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false
-  }
-})
 
 const controls = (state: SignOutState, overrides: Partial<SignOutControls> = {}) => ({
   state,
@@ -29,6 +19,72 @@ const controls = (state: SignOutState, overrides: Partial<SignOutControls> = {})
 
 const renderShell = (signOut: SignOutControls) =>
   render(<Shell email="seed.user@calorithm.test" signOut={signOut} />)
+
+describe('Shell settings', () => {
+  beforeEach(() => {
+    window.location.hash = '#/settings/account'
+  })
+
+  it('draws About itself: the version, each data source with its licence, and privacy', () => {
+    window.location.hash = '#/settings/about'
+    renderShell(controls({ step: 'idle' }))
+    const main = screen.getByRole('main')
+    const about = strings.about
+    expect(screen.getByRole('heading', { level: 1, name: 'About' })).toBeVisible()
+    expect(
+      within(main)
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([about.version, about.data.title, about.privacy.title])
+    expect(within(main).getByRole('region', { name: about.version })).toHaveTextContent(
+      about.versionLine(__APP_VERSION__),
+    )
+
+    const data = within(within(main).getByRole('region', { name: about.data.title }))
+    const href = (name: string) => data.getByRole('link', { name }).getAttribute('href')
+    expect(href('USDA FoodData Central')).toBe('https://fdc.nal.usda.gov/')
+    expect(href('CC0 1.0 Universal')).toBe('https://creativecommons.org/publicdomain/zero/1.0/')
+    expect(href('CoFID 2021')).toBe(
+      'https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid',
+    )
+    expect(href('Open Government Licence v3.0')).toBe(
+      'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+    )
+    expect(href('Open Food Facts')).toBe('https://world.openfoodfacts.org')
+    expect(href('Open Database License')).toBe('https://opendatacommons.org/licenses/odbl/1-0/')
+    // The licence's own attribution statement, word for word.
+    expect(
+      data.getByText(/^Contains public sector information licensed under the/),
+    ).toHaveTextContent(
+      'Contains public sector information licensed under the Open Government Licence v3.0.',
+    )
+    // Off-site links open in a new tab, as the Open Food Facts credit does.
+    for (const link of data.getAllByRole('link')) {
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    }
+
+    const privacy = within(main).getByRole('region', { name: about.privacy.title })
+    expect(
+      within(privacy)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(about.privacy.facts)
+    expect(privacy).toHaveTextContent(about.privacy.notPolicy)
+  })
+
+  it('draws each other section from the signed-in app', () => {
+    window.location.hash = '#/settings/units'
+    render(
+      <Shell
+        email="seed.user@calorithm.test"
+        signOut={controls({ step: 'idle' })}
+        settings={(section) => <p>Section {section}</p>}
+      />,
+    )
+    expect(screen.getByText('Section units')).toBeInTheDocument()
+  })
+})
 
 describe('Shell header', () => {
   const header = (hash: string) => {

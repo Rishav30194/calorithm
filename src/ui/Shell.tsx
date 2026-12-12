@@ -19,10 +19,19 @@ import {
 import { HeaderSlotProvider, headerBar, ScreenHeader } from './kit/ScreenHeader'
 import { ToastProvider } from './kit/Toast'
 import { LeaveGuardProvider, useLeaveGuards } from './leaveGuard'
-import { type FoodRoute, hrefFor, type Route, routeHref, type Tab, tabs, useRoute } from './routes'
+import {
+  type FoodRoute,
+  hrefFor,
+  type Route,
+  routeHref,
+  type SettingsSection,
+  type Tab,
+  tabs,
+  useRoute,
+} from './routes'
 import { useScrollMemory } from './scrollMemory'
 import { Account } from './settings/Account'
-import { type DataSection, SettingsList } from './settings/SettingsList'
+import { SettingsList } from './settings/SettingsList'
 
 type Props = {
   email: string
@@ -53,6 +62,9 @@ type Props = {
   // While the setup is needed, Settings offers it at the top of its list.
   setupNeeded?: boolean
 }
+
+// The settings sections the signed-in app draws; the shell draws the rest.
+export type DataSection = Exclude<SettingsSection, 'account' | 'about'>
 
 const settingsHref = routeHref({ tab: 'settings', screen: 'settings' })
 const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })

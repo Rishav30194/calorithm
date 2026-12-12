@@ -9,9 +9,6 @@ import { LinkRow } from '../kit/ListRow'
 import { type SettingsValues, settingsValues } from '../profile/summary'
 import { routeHref, type SettingsSection } from '../routes'
 
-// The settings sections the signed-in app draws; the shell draws the rest.
-export type DataSection = Exclude<SettingsSection, 'account' | 'about'>
-
 const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'settings', screen: 'recipes' })
 const setupHref = routeHref({ tab: 'settings', screen: 'setup' })
