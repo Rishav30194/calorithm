@@ -378,15 +378,12 @@ Phases 15 and 16, decision 0034.
   play a keyframe from `src/index.css` when they appear, and leave at once. Every animation
   and transition class sits behind `motion-safe:`, so reduced motion turns them all off;
   `src/ui/theme.node.test.ts` checks every class, and `e2e/motion.spec.ts` checks that the
-  entrances play, and that nothing starts with reduced motion on. Browser tests that measure
-  a size or run axe wait for `entrancesDone` first, since a dialog mid-entrance is scaled
-  down and a panel part transparent.
+  entrances play, and that nothing starts with reduced motion on.
 - **Kit:** `src/ui/kit/` holds the shared components: `Button`, `ButtonLink`, and
   `TileButton`, `IconButton` and `IconLink`, `Card` (with `CardHeader`), `SectionHeader`,
   `ListRow`, `SegmentedControl`, `ProgressBar`, `Stat`, `ScreenHeader` (with
   `HeaderAction`), `Menu` (a disclosure, decision 0048), `Sheet` (with `SheetBack`; a modal
-  `<dialog>`, full height on phones, that returns focus to its opener, decision 0049; the
-  food picker uses it, other dialogs still use `src/ui/Modal.tsx`), `Disclosure` (detail
+  `<dialog>`, full height on phones, that returns focus to its opener, decision 0049), `Disclosure` (detail
   behind a line that opens it), `Toast`, `Skeleton` (shapes in place of content still
   loading, shown after 150 ms) and `EmptyState` (decision 0059), the form
   pieces (`TextField` with `FieldRow`, `SelectField`, `ChoiceGroup` with `Choice`, and
@@ -427,6 +424,9 @@ Rules that the kit and the theme tests don't enforce by themselves:
     `WeighInForm` does.
   - When an action takes the opener away, move focus in the owner's effect once the sheet is
     shut, as `WeightView` does after a remove.
+- **Feedback and menus:** confirm a success with `useToast().show(...)`, and keep errors
+  inline (decision 0047). A menu is the kit's `Menu`. Copy an icon from Lucide into
+  `src/ui/kit/icons.tsx` when a screen first needs it (decision 0045).
 - **Overlays:** axe's target-size rule (axe-core 4.14) keeps `position: fixed` elements in a
   grid apart from the page's, so a fixed layer doesn't count as covering what's under it.
   Keep an overlay and its panel both fixed, as the kit's `Menu` does (decision 0048).
@@ -453,8 +453,8 @@ Rules that the kit and the theme tests don't enforce by themselves:
   change that sends data somewhere new, adds a script, or changes export, sign-out, or
   deletion must change it (decision 0089). CoFID's Open Government Licence needs its
   attribution statement wherever its values show; the picker and the food editor carry it.
-- **First load:** 213.2 kB of the 250 kB budget at 0.92.0 (decision 0044). A new screen of
-  any size loads on demand, as the log, food, and backup screens, the barcode scanner, and
+- **First load:** the budget is 250 kB (decision 0044), and `npm run bundle:check` reports
+  what's used. A new screen of any size loads on demand, as the log, food, and backup screens, the barcode scanner, and
   the built-in food list do.
 - **Known limit:** at a reached goal, the switch to maintenance writes the whole local
   profile row, as every profile save does (phase 18).

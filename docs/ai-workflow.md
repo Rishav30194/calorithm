@@ -19,10 +19,8 @@ behind them.
 
 ## Working with the user
 
-- **Push, PRs, and merges** happen only when the user asks, each time; they often ask for
-  all three in one message. The permission check blocks a push they haven't asked for.
-- **Plans** wait for the user's yes before code. In a question, the user usually picks the
-  recommended option.
+- **Asking:** the user often asks for a push, a PR, and its merge in one message. In a
+  question, they usually pick the recommended option.
 - **The iPhone check:** the user checks each deployed change on their iPhone, and a phase is
   done only after it passes. For VoiceOver checks, the user drives it by touch, swipes, and
   double-tap; Siri only turns it on and off.

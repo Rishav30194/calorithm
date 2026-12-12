@@ -111,7 +111,8 @@ Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local data
 - **Build first:** Playwright serves the last production build, so run
   `npm run build:local` before running `npm run test:e2e` on its own.
 - **Signing in:** `signInAs` waits for the app's first-run setup decision and skips the
-  setup. Pass `{ setup: 'keep' }` for the setup's own tests and for a sign-in meant to fail.
+  setup. Pass `{ setup: 'keep' }` for the setup's own tests and for a sign-in meant to fail;
+  `signIn` with a wrong password keeps it by itself.
 - **Controls with a hidden input:** `check()` times out on a visually hidden radio or
   checkbox. Pick a kit segment with `pickSegment`, set a chip with `setChip`, and turn a
   switch on by tapping its title.
@@ -122,17 +123,19 @@ Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local data
   log, open the header's **Day options** menu, or a meal's options menu, before using
   **Select**, **Copy a day from…**, or **Copy from…**, and open the day field through the
   button named `Day: …`.
-- **Dialogs:** before measuring a size or running axe in a dialog, wait for `entrancesDone`;
-  `expectNoAxeViolations` does this itself.
+- **Dialogs:** before measuring a size or running axe in a dialog, wait for `entrancesDone`,
+  since a dialog mid-entrance is scaled down and a panel part transparent.
+  `expectNoAxeViolations` waits by itself.
 - **Data that outlives a run:** the local database keeps rows between runs, and the phone and
   desktop projects share users. Tests that write food or log rows use unique names and
-  random far-future days; when those collide after many runs, run `npm run db:reset`. A test
-  that needs an exact trend uses a day in 2000.
+  random far-future days, which collide after many runs; `docs/development.md`, "Working
+  notes", says when to reset them. A test that needs an exact trend uses a day in 2000.
 - **Shared users:**
   - Tests that change a user's profile, or remove the seed user's copies of built-in items
-    (`removeBuiltInCopies`), run in the desktop project only
-    (`test.skip(({ isMobile }) => isMobile, …)`). The sign-out tests change
-    `second.user`'s profile.
+    (`removeBuiltInCopies`; a built-in item hides once copied), run in the desktop project
+    only: a test with `test.skip(({ isMobile }) => isMobile, …)`, a whole file with
+    `testIgnore` in `playwright.config.ts`, as `e2e/sync.spec.ts` is. The sign-out tests
+    change `second.user`'s profile.
   - The units tests run one at a time (`mode: 'default'`). A weight test checks its own
     day's row.
   - The setup user is emptied by `resetSetupUser` before each of its tests. The layout
@@ -143,7 +146,9 @@ Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local data
     from `project_id` in `supabase/config.toml`.
 - **Finding rows:** each picker row has a **+** named "Add … to the plate", so find a row by
   the start of its name (`/^Oats/`), not a bare match. `addFood` in `e2e/log.spec.ts` saves
-  a serving of 40 bowls of 40 g (1600 g), which matters when a test types grams. Playwright's
+  a serving of 40 bowls of 40 g (1600 g), which matters when a test types grams. The log
+  tests use the "bowl (40 g)" unit, a piece with a weight, so a food logs in one tap; a food
+  in g or ml opens the amount step (decision 0031). Playwright's
   `filter({ hasNot })` checks an element's descendants, not the element; to skip the current
   day in the week strip, use `locator('a:not([aria-current])')`. After tapping a week strip
   day, wait for the new day's field (`not.toHaveValue`) before using it, since the old day's

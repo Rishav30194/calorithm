@@ -143,9 +143,9 @@ Lessons from earlier phases that still apply.
 - **Committing:** the commit hook checks the whole command before it runs, so a command that
   edits files and then commits runs nothing when the hook blocks. Edit in one command, and
   commit in the next.
-- **Before a PR:** run `npm run db:reset`, then `check:full`. The browser tests' random days
-  collide after many local runs, and `check:full` compares the generated types and the pgTAP
-  tests with the branch's migrations.
+- **Before a PR:** run `npm run db:reset`, then `check:full`, on each branch. The browser
+  tests' random days collide after many local runs, and `check:full` compares the generated
+  types and the pgTAP tests with the branch's migrations.
 - **Waiting for checks:** don't end a turn while `check:full` runs in the background. The
   stop hook's own `check:fast` then collides with it on Vitest's coverage folder and reports
   a failure that isn't one.
@@ -155,7 +155,7 @@ Lessons from earlier phases that still apply.
   built on: `gh pr merge --delete-branch` deletes the local branch, so note each branch's tip
   with `git log --oneline` before starting. Once a branch is rebased, the branch after it
   still sits on its old tip; rebasing onto the wrong one replays the earlier PRs and
-  conflicts everywhere. Run `npm run db:reset` on each branch before `gh pr create`.
+  conflicts everywhere.
 - **After a merge:** the newest run in `gh run list` can still be the previous deploy; wait
   for the run titled with the merged PR.
 - **`/security-review`** needs `origin/HEAD`; in a fresh clone, run
@@ -181,8 +181,6 @@ Lessons from earlier phases that still apply.
 
 ### Local environment
 
-- **Local Supabase** must be running (`npm run db:start`) for `npm run dev`, `check:full`,
-  the browser tests, and `npm run screenshots`.
 - **Service workers:** another project's service worker at `localhost:4173/` can take over
   the page. Use a private window, or unregister it in the browser's developer tools.
 - **React's development double-run** isn't covered by the browser tests, which run a

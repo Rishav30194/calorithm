@@ -4,18 +4,17 @@ Next steps, open questions, and warnings for the next session. Branch, push, PR,
 aren't recorded here: the session-start hook prints them live. Phase status is in
 `docs/phases.md`. Lasting rules live in the docs: process in `docs/development.md`, test
 conventions in `docs/testing.md`, and interface conventions in `docs/architecture.md`,
-"Interface".
+"Interface conventions".
 
 ## Next
 
 Where things stand (2026-12-12): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`). Phases 1 to 11 and
-13 to 37 are done, each checked on the user's iPhone. The hosted project has migrations
-through `20261129020000`, and `min_app_version` is 0.19.0.
+`https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`). The hosted
+project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41** (approved 2026-12-12, `docs/phases.md`): phase 38 (docs) is in
-  progress. The session-start hook names phase 12 as current, since it's the first phase not
-  done; go by this line.
+- **Cleanup phases 38 to 41** come next; their status is in `docs/phases.md`. The
+  session-start hook names phase 12 as current, since it's the first phase not done, so
+  look up the first cleanup phase not done instead.
 - **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
   deploys every push to `main`. The plan was to turn it back on once phases 30 to 37 were
   deployed, and they now are, so ask the user. Turning it on reverses #146, as #142 did.
