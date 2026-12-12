@@ -3289,7 +3289,7 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
-**Status:** Not started
+**Status:** In progress. Plan approved 2026-12-12; no PR started.
 
 **Goal:** a new user reaches their first targets in one guided pass, before friends join.
 
@@ -3306,3 +3306,65 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 - [ ] A new seed user reaches saved targets through the setup alone (browser test).
 - [ ] Skipping leaves the app usable, and the setup reopens from Settings.
 - [ ] `npm run check:full` passes, and the user's iPhone check passes with a new test account.
+
+**Plan (approved 2026-12-12):** three PRs, one after another, from 0.89.0. No schema change.
+Each PR: screenshots before and after, `/code-review`, `db:reset` and `check:full`, the user's
+approval to push, the deploy, and the user's iPhone check.
+
+What a new user sees: on first sign-in, with no check-in saved yet, the app opens a
+full-screen setup at `#/setup` with five steps, each with one **Next**: units, profile, first
+weigh-in, goal, and first targets, whose save is the first check-in; then the user lands on
+Log with targets. Each step shows progress dots (and a hidden "Step 2 of 5", as the guided
+check-in has), **Back** to the previous step, and **Skip**, which closes the setup and leaves
+the app usable. A **Set up Calorithm** row at the top of Settings reopens it until a check-in
+exists. Until then, Log's "Save a weekly check-in…", Plan's "Weigh in first…", and Plan's
+"Fill in your profile…" offer **Continue setup** instead of sending the user to Plan, Weight,
+or Profile.
+
+The user's decisions (2026-12-12), each the recommended option:
+1. **Done** means the first check-in is saved, worked out from the data, with no stored flag.
+   A complete profile alone still leaves Log's dead end.
+2. **Skip** is remembered in the per-user, device-only Dexie `meta` table, beside
+   `lastExportDay`: no schema change and nothing synced. The user allowed this one exception
+   to the redesign phases' "no new stored data" rule. Without it, the setup would open at
+   every start.
+3. **The weigh-in comes before the goal**, unlike the scope's order: the goal form checks a
+   goal weight against today's trend and starts **Keep** at it, and has neither without a
+   weigh-in.
+4. **A full screen without the tab bar**, not a sheet: the profile and goal forms are long and
+   need the keyboard, and Apple's onboarding is full-screen.
+5. **The goal step shows only the goal type, goal weight, and rate.** Protein and the calorie
+   floor keep their defaults and stay in Settings, Goal and targets.
+
+The PRs:
+1. **Frame, units, and profile** (0.90.0, decisions 0090 and 0091; 0091 records choices 1 and
+   2):
+   - The `#/setup` route and its frame (dots, **Back**, **Skip**, no tab bar), opening it
+     automatically once on a device, the **Skip** flag in `meta`, and the Settings row.
+   - The units step (reusing `UnitsSetting`) and the profile step. The profile forms gain an
+     option to save with **Next** and move on, in place of the sticky **Save** and its toast.
+   - A new synthetic seed user with an empty profile in `supabase/seed.sql`.
+2. **Weigh-in and goal** (0.91.0, decision 0092, recording choices 3 and 5): `WeighInForm` in
+   the frame, then `GoalForm` with only the goal fields.
+3. **First targets and the dead ends** (0.92.0): the first check-in's targets and estimate
+   with **Save targets**, from the guided check-in's parts (`TargetNumbers`, `howEstimated`);
+   the three dead ends offer **Continue setup**; and the phase's browser test: the new seed
+   user reaches saved targets through the setup alone.
+
+Files: new `src/ui/setup/` (screen, steps, tests); `src/ui/routes.ts` and `src/ui/Shell.tsx`
+(route, no tab bar, Settings row); `src/data/setup.ts` and `src/data/setupHooks.ts` (setup
+needed, the skip flag); `src/ui/profile/useSectionForm.tsx`, `ProfileForm`, and `GoalForm`
+(the **Next** option); `WeighInForm`; `src/ui/checkin/CheckinView.tsx` and Log's targets card
+(the dead ends); `src/strings.ts`; `supabase/seed.sql`; and the browser tests. The setup loads
+on demand, so first-load JavaScript stays under the 250 kB budget.
+
+Tests: setup needed or not; the skip flag; each step's save and next with its errors (offline,
+refused); **Back** and **Skip**; the Settings row only while needed; the dead ends' **Continue
+setup**. Browser tests: the full pass for the new seed user, skip then reopen from Settings,
+axe on each step in both themes, and the large-text sweep.
+
+Risks: the profile and units saves go to the server, so those steps can't move on offline;
+they show the forms' offline message and keep **Skip**. The user's iPhone check needs a new
+account on the hosted project, which the user creates. The user's own account already has
+check-ins, so it never sees the setup.
+
