@@ -3289,7 +3289,7 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
-**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091) built 2026-12-12 on `feature/setup-frame`, waiting for review and the user's approval to push.
+**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) deployed 2026-12-12, waiting for the user's iPhone check with a new account.
 
 **Goal:** a new user reaches their first targets in one guided pass, before friends join.
 

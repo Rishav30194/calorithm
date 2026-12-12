@@ -21,7 +21,7 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   Units and the goal, weekday chips, the Settings list in groups with values, Sync's status in
   its row, and **About** with the version, the data credits, and a short privacy note.
 - **Phase 37 (first-run setup), PR 1 is built** (2026-12-12) on `feature/setup-frame`, two
-  commits, in PR #209: the `#/setup` frame (Back, dots, Skip, sync badge, no tab bar), the units
+  commits, merged as #209: the `#/setup` frame (Back, dots, Skip, sync badge, no tab bar), the units
   and profile steps, opening once per start after that start's first pull, the skip in `meta`,
   and the **Set up Calorithm** row in Settings (0.90.0, decisions 0090 and 0091). `check:full`
   passed after `db:reset` (2,431 unit tests, 242 browser tests, first load 211.8 kB of 250).
@@ -32,10 +32,13 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   until PR 3; the sync badge shows in the setup's header; a unit change clearing the profile
   step is now written in decision 0090. No `/security-review`: nothing touches auth,
   row-level security, sync, or import.
-- **Next: merging PR #209** (pushed and opened 2026-12-12 with the user's approval;
-  `check:full` passed in the PR hook; CI is paused until phase 37 is deployed), then the deploy
-  and the user's iPhone check with a **new account on the hosted project**, which the user
-  creates (the user's own account has check-ins, so it never sees the setup). Then PR 2
+- **0.90.0 is deployed** (2026-12-12): PR #209 squash-merged as `d6984d2` with the user's
+  approval, the Deploy run passed and tagged `v0.90.0`, and the live site serves 0.90.0.
+- **Next: the user's iPhone check** with a new account on the hosted project, which the user
+  creates (the user's own account has check-ins, so it never sees the setup). Check: the setup
+  opens about a second after the first sign-in; units and the profile save; Back keeps typed
+  text; Done opens Plan; Skip opens Log and the setup stays closed after a restart; the
+  **Set up Calorithm** row in Settings reopens it; both themes and a large text size. Then PR 2
   (weigh-in and goal, 0.91.0, decision 0092).
 - Warnings from PR 1: browser tests sign in with `signInAs`, which now waits for the app's
   setup decision and skips the setup; pass `{ setup: 'keep' }` for the setup's own tests and
