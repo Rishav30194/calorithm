@@ -20,11 +20,12 @@ and nothing while all is well.
   |---|---|---|
   | Refused changes | "2 sync problems" | Link to the Sync screen |
   | Session expired | "Sync paused" | Link |
-  | Waiting changes couldn't be read | "Sync status unknown" | Link |
+  | Waiting changes couldn't be read | "Sync status unknown", or "Offline" while offline, as the badge says | Link |
   | Offline | "Offline", or "Offline · 3 waiting" | Plain |
-  | Syncing | "Syncing…" | Plain |
-  | Changes waiting | "3 waiting" | Plain |
+  | Changes waiting, even while a sync sends them | "3 waiting" | Plain |
+  | Syncing with nothing waiting | "Syncing…" | Plain |
   | Never synced | "Not synced yet" | Plain |
+  | Waiting changes still loading | "Checking…" | Plain |
   | All synced | "Synced 5 minutes ago" | Plain |
 
   The problems use the badge's wording, so the header and the row agree. Under a minute the
@@ -35,9 +36,12 @@ and nothing while all is well.
   offers **Try again** for an unreadable outbox. Otherwise the row is the kit's new `InfoRow`:
   a list item with the title and value, nothing to tap, and no chevron. `#/settings/sync`
   still opens the screen.
-- **Before the counts load:** the row shows only what needs no count (offline, syncing, or the
-  last sync), as the badge waits for them. Once a refused change loads, the row becomes a
-  link.
+- **Before the counts load:** the row shows only what needs no count (offline, syncing, or
+  never synced), and "Checking…" in place of the last sync, since changes may still be
+  waiting. Once a refused change loads, the row becomes a link.
+- **Waiting over syncing:** the count shows until the changes go, as the Sync screen's does;
+  "Syncing…" alone would hide them for the length of the push, and the header badge already
+  says "Syncing".
 - **Time:** the row re-renders every 30 seconds, as the Sync screen does, in its own component
   (`SettingsSyncRow` in `SignedIn`), so the clock doesn't re-render the whole app.
 - **Announcements:** the row isn't a live region. The badge, a status region, already announces

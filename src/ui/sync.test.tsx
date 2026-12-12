@@ -89,11 +89,16 @@ describe('SyncRow', () => {
     plain('Not synced yet')
   })
 
-  it('counts the changes waiting, then says it’s syncing while a sync runs', () => {
+  it('counts the changes waiting until they go, even while a sync sends them', () => {
     const { unmount } = renderRow(synced, box(3))
     plain('3 waiting')
     unmount()
     renderRow({ ...synced, state: 'syncing' }, box(3))
+    plain('3 waiting')
+  })
+
+  it('says it’s syncing while a sync runs with nothing waiting', () => {
+    renderRow({ ...synced, state: 'syncing' }, box(0))
     plain('Syncing…')
   })
 
@@ -120,12 +125,20 @@ describe('SyncRow', () => {
     opens('Sync Sync status unknown')
   })
 
-  it('shows no count until the changes waiting load', () => {
+  it('says offline, as the badge does, when offline and the changes waiting couldn’t be read', () => {
+    renderRow(offline, { state: 'failed', retry: vi.fn() })
+    opens('Sync Offline')
+  })
+
+  it('claims neither a count nor a finished sync until the changes waiting load', () => {
     const { unmount } = renderRow(synced, loading)
-    plain('Synced 5 minutes ago')
+    plain('Checking…')
     unmount()
-    renderRow(offline, loading)
+    const offlineRow = renderRow(offline, loading)
     plain('Offline')
+    offlineRow.unmount()
+    renderRow({ ...synced, state: 'syncing' }, loading)
+    plain('Syncing…')
   })
 
   it('formats the count with the locale’s digits and grouping', () => {

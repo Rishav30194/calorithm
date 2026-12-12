@@ -776,6 +776,8 @@ export const strings = {
       synced: (ago: string) => `Synced ${ago}`,
       // Under a minute, where the time would read "now" and the row "Synced now", like a command.
       justSynced: 'Synced just now',
+      // While the changes waiting load, before the row can say all of them synced.
+      checking: 'Checking…',
       waiting: (count: string) => `${count} waiting`,
     },
   },

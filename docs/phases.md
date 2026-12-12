@@ -3156,7 +3156,8 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 **Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is deployed and
 passed the user's iPhone check (2026-12-10). PR 2 (0.86.0, #199) is deployed
 and passed the user's iPhone check (2026-12-10). PR 3 (0.87.0, #201)
-is deployed and passed the user's iPhone check (2026-12-10). PR 4 is next.
+is deployed and passed the user's iPhone check (2026-12-10). PR 4 (0.88.0) is built on
+`feature/sync-row-status`, waiting for the user's approval to push.
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
@@ -3254,6 +3255,23 @@ under 0.05 lb a week read as "Lose 0 lb", so it shows two decimals of the stored
 that every section has a row, since the groups list them by hand; the days come from the
 domain's new `higherWeekdays`, not a second copy of the bit order; `LinkRow` without `stack`
 keeps its old layout (the wrapper is `display: contents`); and the decision's pound example.
+
+**PR 4 notes:** Sync's row shows its status on the trailing side (decision 0088), from
+`SyncRow` in `src/ui/SyncRow.tsx`, which the signed-in app passes to the shell as `syncRow`
+(its own component, so the 30-second clock re-renders only the row). Refused changes ("1 sync
+problem"), an expired session ("Sync paused"), and an unreadable outbox ("Sync status unknown",
+or "Offline" while offline) make it a link to the Sync screen; otherwise it's the kit's new
+`InfoRow`, with nothing to tap: "Offline · 3 waiting", "3 waiting" (also while a sync sends
+them), "Syncing…", "Not synced yet", "Checking…" while the counts load, "Synced just now" under
+a minute, and "Synced 5 minutes ago". Without `syncRow` (the shell's own tests), the row is the
+old link. Tests: each state in `sync.test.tsx`, `InfoRow` with an axe case, and the shell's
+supplied row; `e2e/sync.spec.ts` reads the row ("1 waiting", "Offline · 1 waiting", "Synced"),
+and the other browser tests open the screen through `openSyncScreen` (`e2e/helpers.ts`), a hash
+change. Checked at 360 pixels in both themes and at 200% text through the screenshots. The
+screenshot script waited for any `navigation`, which since the week strip matches two
+landmarks, so it failed at sign-in; it now waits for **Main**. From `/code-review`: the count
+hid behind "Syncing…" during a push, which also made the two-device browser test racy; "Synced"
+showed before the counts loaded; and offline with an unreadable outbox disagreed with the badge.
 
 ## Phase 37 — First-run setup
 

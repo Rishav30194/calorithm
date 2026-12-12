@@ -29,14 +29,20 @@ const rowState = ({
   const failed = summary?.failed.length ?? 0
   if (failed > 0) return problem(badge.failed(formatCount(failed, locale), failed === 1))
   if (status.problem === 'signed_out') return problem(badge.signedOut)
-  if (outbox.state === 'failed') return problem(badge.unknown)
+  // The screen offers Try again; offline, the text says so, as the badge does.
+  if (outbox.state === 'failed') {
+    return problem(status.problem === 'offline' ? badge.offline(null) : badge.unknown)
+  }
   const pending = summary?.pending ?? 0
   if (status.problem === 'offline') {
     return plain(badge.offline(pending > 0 ? formatCount(pending, locale) : null))
   }
-  if (status.state === 'syncing') return plain(strings.sync.syncing)
+  // The count stays until the changes go, so a sync that's sending them doesn't hide them.
   if (pending > 0) return plain(strings.sync.row.waiting(formatCount(pending, locale)))
+  if (status.state === 'syncing') return plain(strings.sync.syncing)
   if (status.lastSyncedAt === null) return plain(strings.sync.neverSynced)
+  // Changes may still be waiting, so no "Synced" until the counts load.
+  if (summary === null) return plain(strings.sync.row.checking)
   const elapsed = now - status.lastSyncedAt
   if (elapsed < MINUTE) return plain(strings.sync.row.justSynced)
   return plain(strings.sync.row.synced(formatAgo(elapsed, locale)))
