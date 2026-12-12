@@ -477,7 +477,8 @@ warning and note it moved or dropped, and where it went or why it went.
 
 ## Phase 39 — Code structure
 
-**Status:** In progress. PR 1 (`src/data/log.ts` split) is on `chore/split-data-log`.
+**Status:** In progress. PR 1 (`src/data/log.ts` split) merged as #221; PR 2 (`LogPicker` split)
+is on `chore/split-log-picker`.
 
 **Goal:** the three largest files split along the jobs they already do, with no change in
 behavior.

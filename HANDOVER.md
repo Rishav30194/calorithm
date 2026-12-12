@@ -13,11 +13,12 @@ Where things stand (2026-12-12): the app is live at
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
 - **Cleanup phases 38 to 41:** phase 38 (docs) is done. Phase 39 (code structure) is in
-  progress, with its file-by-file plan approved 2026-12-12: PR 1 splits `src/data/log.ts` into
-  `log.ts`, `logSelection.ts`, and `logPlate.ts` (tests split to match, 59 before and after).
-  Next is PR 2, the `LogPicker` split: `AmountStep.tsx`, `Plate.tsx`, `pickerRows.ts`, and
-  `SourcesNote.tsx`, with `log.test.tsx` split by component and its sample data in
-  `src/ui/log/testing.tsx`. Then PR 3, Settings out of `Shell.tsx`, bumps to 0.92.1. Status is
+  progress, with its file-by-file plan approved 2026-12-12. PR 1 (#221, merged and deployed
+  untagged) split `src/data/log.ts` into `log.ts`, `logSelection.ts`, and `logPlate.ts`. PR 2
+  moves the picker's amount step and plate into `AmountStep.tsx` and `Plate.tsx`, with
+  `pickerRows.ts` and `SourcesNote.tsx`, and splits `log.test.tsx` by component, its sample
+  data in `src/ui/log/testing.ts`; the user's iPhone check of the picker and plate follows
+  its deploy. Then PR 3, Settings out of `Shell.tsx`, bumps to 0.92.1. Status is
   in `docs/phases.md`. The README and
   `docs/architecture.md` match 0.92.0 (checked 2026-12-12); update them when a change alters
   what users get. The
@@ -80,6 +81,10 @@ Follow-ups, none scheduled; each needs the user's yes:
     unconfirmed: a name's random suffix in wide letters wraps a row's amount onto a second
     line. The trace has no images, only DOM snapshots.
   - `e2e/weight.spec.ts`, "switch without changing stored values" (2026-11-22).
+  - `npm run screenshots` isn't byte-for-byte stable: `settings-account-first-screen.png`
+    differed in a 2 by 32 pixel strip between two runs of the same code, and the goal
+    screen's select chevron moved 2 pixels on `main` too (2026-12-12). Compare against a run
+    of `main` taken the same session, not an older one.
   - `e2e/update.spec.ts`, "Later hides the prompt until a newer deployment or the next start"
     (2026-12-04, desktop: the update region never appeared).
   - `e2e/checkin.spec.ts`, "saves targets that the log screen then shows" (2026-12-08,
