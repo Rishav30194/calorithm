@@ -6,6 +6,11 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 ## Next
 
+**Cleanup phases 38 to 41 are planned** (approved 2026-12-12, in `docs/phases.md` on
+`chore/plan-cleanup-phases`, PR #218): docs, code structure, then tests in two passes. Start with
+phase 38 once that PR merges. The session-start hook names the first phase not done, which
+is still phase 12 (waiting for MacroFactor), so it won't name phase 38; go by this line.
+
 Where things stand (2026-12-12): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`, #215). Phases 1 to
 11 and 13 to 36 are done, each with the user's iPhone check; phase 12 waits for the user's
