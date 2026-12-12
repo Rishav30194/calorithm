@@ -16,6 +16,7 @@ export const settingsSections = [
   'units',
   'sync',
   'data',
+  'about',
   'account',
 ] as const
 
@@ -28,6 +29,7 @@ const sectionSlugs: Record<SettingsSection, string> = {
   units: 'units',
   sync: 'sync',
   data: 'data',
+  about: 'about',
   account: 'account',
 }
 

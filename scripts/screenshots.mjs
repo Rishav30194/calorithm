@@ -53,14 +53,41 @@ const writeHistory = () => {
   }
 }
 
+// The wrapper starts vite as a child of its own; killing the wrapper alone left vite serving
+// the port with the build settings of the day it started.
+// Safe to call twice, and once the group has already gone.
+const stopServer = (server) => {
+  if (server.pid === undefined) return
+  try {
+    process.kill(-server.pid, 'SIGTERM')
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error
+  }
+}
+
 const startServer = async () => {
+  // A server left on the port would answer for the new one, with its own build settings.
+  const leftover = await fetch(base).then(
+    () => true,
+    () => false,
+  )
+  if (leftover) {
+    console.error(`screenshots: something already serves port ${port}; stop it and run again.`)
+    process.exit(1)
+  }
   const server = spawn(
     'node',
     ['scripts/with-local-env.mjs', 'npx', 'vite', '--port', String(port), '--strictPort'],
-    {
-      stdio: 'ignore',
-    },
+    // Its own process group, so stopping it stops vite too, not only the wrapper around it.
+    { stdio: 'ignore', detached: true },
   )
+  // In its own group, vite doesn't get the terminal's Ctrl+C, so pass it on, from the start.
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      stopServer(server)
+      process.exit(130)
+    })
+  }
   for (let i = 0; i < 60; i++) {
     try {
       if ((await fetch(base)).ok) return server
@@ -69,7 +96,7 @@ const startServer = async () => {
     }
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
-  server.kill()
+  stopServer(server)
   console.error(`screenshots: the development server didn't start on port ${port}.`)
   process.exit(1)
 }
@@ -165,6 +192,7 @@ const run = async (browser, scheme) => {
     ['settings-units', '#/settings/units'],
     ['settings-sync', '#/settings/sync'],
     ['settings-data', '#/settings/data'],
+    ['settings-about', '#/settings/about'],
     ['settings-account', '#/settings/account'],
   ]) {
     await shot(`${name}-first-screen`, () => open(hash), false)
@@ -371,16 +399,17 @@ const run = async (browser, scheme) => {
 
 rmSync(outDir, { recursive: true, force: true })
 const server = await startServer()
-const browser = await chromium.launch()
+let browser
 try {
+  browser = await chromium.launch()
   // New history for each theme, so each starts with today's check-in due and shows its badge.
   writeHistory()
   await run(browser, 'light')
   writeHistory()
   await run(browser, 'dark')
 } finally {
-  await browser.close()
-  server.kill()
+  await browser?.close()
+  stopServer(server)
 }
 console.log(
   `screenshots: written to ${outDir}/light and ${outDir}/dark${failures ? `, ${failures} failed` : ''}.`,

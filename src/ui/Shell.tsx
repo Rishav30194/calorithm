@@ -5,6 +5,7 @@ import type { ProfileView } from '@/data/profileHooks'
 import type { ExportReminder } from '@/domain/backup'
 import { strings } from '@/strings'
 
+import { AboutScreen } from './AboutScreen'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { longDate } from './dates'
 import { BadgeDot } from './kit/BadgeDot'
@@ -44,8 +45,8 @@ type Props = {
   // Sync's row in the Settings list, with its status (decision 0088); without it, the row
   // links to the Sync screen with its description.
   syncRow?: ReactNode
-  // Every settings section but the account's, which the shell draws itself.
-  settings?: (section: Exclude<SettingsSection, 'account'>) => ReactNode
+  // Every settings section but the account's and About, which the shell draws itself.
+  settings?: (section: DataSection) => ReactNode
   // The food and recipe screens, loaded on demand by the signed-in app.
   foodScreens?: (route: FoodRoute) => ReactNode
   // The day's log; a date of null is today.
@@ -62,6 +63,9 @@ type Props = {
   progressScreen?: ReactNode
 }
 
+// The settings sections the signed-in app draws; the shell draws the rest.
+export type DataSection = Exclude<SettingsSection, 'account' | 'about'>
+
 const settingsHref = routeHref({ tab: 'settings', screen: 'settings' })
 const foodsHref = routeHref({ tab: 'settings', screen: 'foods' })
 const recipesHref = routeHref({ tab: 'settings', screen: 'recipes' })
@@ -70,8 +74,10 @@ const sectionDetail = (
   section: SettingsSection,
   email: string,
   backupDue: ExportReminder | null | undefined,
-): string => {
+): string | undefined => {
   if (section === 'account') return email
+  // About always shows the version as its value.
+  if (section === 'about') return undefined
   if (section === 'data' && backupDue) {
     return backupDue.kind === 'never'
       ? strings.exportReminder.rowNever
@@ -86,7 +92,7 @@ const settingsGroups: readonly {
   sections: readonly SettingsSection[]
 }[] = [
   { title: 'plan', sections: ['profile', 'goal', 'higherDays'] },
-  { title: 'app', sections: ['units', 'sync', 'data'] },
+  { title: 'app', sections: ['units', 'sync', 'data', 'about'] },
   { title: 'account', sections: ['account'] },
 ]
 
@@ -102,6 +108,9 @@ const sectionValue = (
     case 'higherDays':
     case 'units':
       return values?.[section]
+    // The version, which needs no profile (decision 0089).
+    case 'about':
+      return __APP_VERSION__
     case 'sync':
     case 'data':
     case 'account':
@@ -244,11 +253,14 @@ const screen = (route: Route, props: Props) => {
         />
       )
     case 'setting':
-      return route.section === 'account' ? (
-        <Account {...props} />
-      ) : (
-        (props.settings?.(route.section) ?? null)
-      )
+      switch (route.section) {
+        case 'account':
+          return <Account {...props} />
+        case 'about':
+          return <AboutScreen />
+        default:
+          return props.settings?.(route.section) ?? null
+      }
   }
 }
 

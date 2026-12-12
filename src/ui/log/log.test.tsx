@@ -477,6 +477,11 @@ describe('LogPicker', () => {
       expect(statement).not.toBeVisible()
       await userEvent.click(within(section).getByText(text.picker.sources))
       expect(statement).toBeVisible()
+      // Phase 36 (decision 0089): every credit and licence is one tap further, in About.
+      expect(within(section).getByRole('link', { name: text.picker.aboutLink })).toHaveAttribute(
+        'href',
+        '#/settings/about',
+      )
       const rows = within(section).getAllByRole('button')
       const last = rows.at(-1)
       if (!last) throw new Error('no rows')
@@ -493,6 +498,12 @@ describe('LogPicker', () => {
       const plate = screen.getByRole('region', { name: text.plate.title })
       expect(within(plate).getByText(text.picker.sources)).toBeInTheDocument()
       expect(plate).toHaveTextContent(text.picker.builtInSource)
+      // Leaving for About would drop the plate, so the link waits, as Manage foods does
+      // (decision 0089).
+      expect(screen.queryByRole('link', { name: text.picker.aboutLink })).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: text.label.back }))
+      const section = screen.getByRole('region', { name: text.picker.builtIn })
+      expect(within(section).queryByRole('link', { name: text.picker.aboutLink })).toBeNull()
     })
 
     it('shows your copy instead of the built-in item once you have one', async () => {

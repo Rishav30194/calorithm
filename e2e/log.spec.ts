@@ -418,6 +418,42 @@ test('a plate of three foods logs as three entries, one changed to grams', async
   )
 })
 
+// Phase 36 (decision 0089): Sources links to About, but not while the plate holds food, which
+// leaving would drop.
+test('the picker’s Sources opens About, and holds the link while the plate has food', async ({
+  page,
+}) => {
+  const food = unique('Sources')
+  await signIn(page)
+  await addFood(page, food, '100')
+  const link = { name: 'All sources and licences, in About' }
+  await openDay(page, randomDay())
+  await page.getByRole('button', { name: 'Add to Dinner' }).click()
+  const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
+  const search = picker.getByLabel('Search foods and recipes')
+  const builtIn = picker.getByRole('region', { name: 'Built-in foods' })
+
+  await search.fill(food)
+  await picker.getByRole('button', { name: `Add ${food} to the plate` }).click()
+  await search.fill('roti')
+  await builtIn.getByText('Sources', { exact: true }).click()
+  await expect(builtIn.getByText(/Open Government Licence v3\.0/)).toBeVisible()
+  await expect(picker.getByRole('link', link)).toHaveCount(0)
+
+  // Once the plate is empty again, the link shows and goes to About.
+  await picker.getByRole('button', { name: /^Plate, / }).click()
+  await picker.getByRole('button', { name: `Remove ${food} from the plate` }).click()
+  await search.fill('roti')
+  // The list may come back with Sources still open, so open it only if it's shut.
+  const sources = builtIn.locator('details')
+  if (!(await sources.evaluate((details: HTMLDetailsElement) => details.open))) {
+    await builtIn.getByText('Sources', { exact: true }).click()
+  }
+  await picker.getByRole('link', link).click()
+  await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Food data' })).toBeVisible()
+})
+
 // Phase 16: a meal logged by its numbers counts in the day and never shows in search.
 test('a quick add counts in the meal and the day, and is not offered again', async ({ page }) => {
   const name = unique('Thali')
@@ -491,7 +527,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const turn = () =>
         chevron.evaluate((icon) => getComputedStyle(icon.parentElement ?? icon).rotate)
       await expect.poll(turn).toBe('none')
-      await builtIn.getByText('Sources').click()
+      await builtIn.getByText('Sources', { exact: true }).click()
       await expect.poll(turn).toBe('90deg')
       await expect(builtIn.getByText(/Open Government Licence v3\.0/)).toBeVisible()
       await expectNoAxeViolations(page)

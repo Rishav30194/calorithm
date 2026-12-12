@@ -160,6 +160,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ['units', 'Units'],
         ['sync', 'Sync'],
         ['data', 'Your data'],
+        ['about', 'About'],
         ['account', 'Account'],
       ] as const) {
         await page.goto(`./#/settings/${slug}`)

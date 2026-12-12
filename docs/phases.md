@@ -3157,7 +3157,8 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 passed the user's iPhone check (2026-12-10). PR 2 (0.86.0, #199) is deployed
 and passed the user's iPhone check (2026-12-10). PR 3 (0.87.0, #201)
 is deployed and passed the user's iPhone check (2026-12-10). PR 4 (0.88.0, #203) is deployed
-(2026-12-11), waiting for the user's iPhone check.
+(2026-12-11), waiting for the user's iPhone check. PR 5 (0.89.0) is built on
+`feature/about-screen`, waiting for the user's approval to push.
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
@@ -3272,6 +3273,22 @@ screenshot script waited for any `navigation`, which since the week strip matche
 landmarks, so it failed at sign-in; it now waits for **Main**. From `/code-review`: the count
 hid behind "Syncing…" during a push, which also made the two-device browser test racy; "Synced"
 showed before the counts loaded; and offline with an unreadable outbox disagreed with the badge.
+
+**PR 5 notes:** `#/settings/about` (decision 0089), drawn by the shell like Account, so the
+signed-in app's sections are now `DataSection` (neither Account nor About). The About row
+ends the App group with the version as its value. The screen has **Version**, **Food data**
+(USDA FoodData Central with CC0 1.0, CoFID 2021 with the Open Government Licence's attribution
+statement, and Open Food Facts with the existing credit), and **Privacy**: five facts, each
+matched to the code, and a line that it isn't a legal policy. The picker's **Sources** note
+adds a link to About, shown only while the plate is empty, as **Manage foods** is. The Open Food Facts credit's links are inline blocks, since wrapped
+inline links overlapped in the large-text check. Tests: the route, the row, the screen's parts
+and links, the picker's link and its absence with a plate; browser tests for the link with and
+without a plate, About in the axe and large-text sweeps. The screenshot script gains About,
+and it now stops vite with its wrapper, on Ctrl+C too, and refuses a port something already
+serves: a dev server left over from 2026-12-08 had served every screenshot run since, with that
+day's build settings (the version read 0.64.0). From `/code-review`: the script's cleanup on
+Ctrl+C and early errors; the plate first registered with the leave guard, which also asked on
+reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
