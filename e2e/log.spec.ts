@@ -418,6 +418,52 @@ test('a plate of three foods logs as three entries, one changed to grams', async
   )
 })
 
+// Phase 36 (decision 0089): Sources links to About, and asks first while the plate holds food.
+test('the picker’s Sources opens About, asking first while the plate holds food', async ({
+  page,
+}) => {
+  const food = unique('Sources')
+  await signIn(page)
+  await addFood(page, food, '100')
+  const link = { name: 'All sources and licences, in About' }
+  const openSources = async () => {
+    await page.getByRole('button', { name: 'Add to Dinner' }).click()
+    const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
+    await picker.getByLabel('Search foods and recipes').fill('roti')
+    await picker
+      .getByRole('region', { name: 'Built-in foods' })
+      .getByText('Sources', { exact: true })
+      .click()
+    return picker
+  }
+  const about = page.getByRole('heading', { name: 'About', level: 1 })
+
+  // With nothing on the plate, the link goes straight to About.
+  await openDay(page, randomDay())
+  await (await openSources()).getByRole('link', link).click()
+  await expect(about).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Food data' })).toBeVisible()
+
+  await openDay(page, randomDay())
+  let picker = await openSources()
+  await picker.getByLabel('Search foods and recipes').fill(food)
+  await picker.getByRole('button', { name: `Add ${food} to the plate` }).click()
+  await picker.getByLabel('Search foods and recipes').fill('roti')
+  await picker
+    .getByRole('region', { name: 'Built-in foods' })
+    .getByText('Sources', { exact: true })
+    .click()
+  picker = page.getByRole('dialog', { name: 'Add to Dinner' })
+  await picker.getByRole('link', link).click()
+  const leave = page.getByRole('dialog', { name: 'Leave without saving?' })
+  await leave.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(picker.getByRole('button', { name: /^Plate, 1 item/ })).toBeVisible()
+  await expect(about).toHaveCount(0)
+  await picker.getByRole('link', link).click()
+  await leave.getByRole('button', { name: 'Leave' }).click()
+  await expect(about).toBeVisible()
+})
+
 // Phase 16: a meal logged by its numbers counts in the day and never shows in search.
 test('a quick add counts in the meal and the day, and is not offered again', async ({ page }) => {
   const name = unique('Thali')
@@ -491,7 +537,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const turn = () =>
         chevron.evaluate((icon) => getComputedStyle(icon.parentElement ?? icon).rotate)
       await expect.poll(turn).toBe('none')
-      await builtIn.getByText('Sources').click()
+      await builtIn.getByText('Sources', { exact: true }).click()
       await expect.poll(turn).toBe('90deg')
       await expect(builtIn.getByText(/Open Government Licence v3\.0/)).toBeVisible()
       await expectNoAxeViolations(page)

@@ -15,9 +15,9 @@ import { useLocalProfile } from '@/data/profileHooks'
 import { strings } from '@/strings'
 
 import { Skeleton, type SkeletonLayout } from './kit/Skeleton'
-import type { FoodRoute, SettingsSection } from './routes'
+import type { FoodRoute } from './routes'
 import { ScreenErrorBoundary } from './ScreenErrorBoundary'
-import { Shell } from './Shell'
+import { type DataSection, Shell } from './Shell'
 import { SyncBadge } from './SyncBadge'
 import { SyncPanel } from './SyncPanel'
 import { SyncRow } from './SyncRow'
@@ -83,8 +83,6 @@ const foodScreenLayout = (screen: FoodRoute['screen']): SkeletonLayout => {
 const FoodScreensLoading = ({ route }: { route: FoodRoute }) => (
   <Skeleton layout={foodScreenLayout(route.screen)} label={strings.loading} />
 )
-
-type DataSection = Exclude<SettingsSection, 'account'>
 
 // One settings section; the account's is the shell's own.
 const SectionScreen = ({ section }: { section: DataSection }) => {

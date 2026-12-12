@@ -53,13 +53,16 @@ const writeHistory = () => {
   }
 }
 
+// The wrapper starts vite as a child of its own; killing the wrapper alone left vite serving
+// the port with the build settings of the day it started.
+const stopServer = (server) => process.kill(-server.pid, 'SIGTERM')
+
 const startServer = async () => {
   const server = spawn(
     'node',
     ['scripts/with-local-env.mjs', 'npx', 'vite', '--port', String(port), '--strictPort'],
-    {
-      stdio: 'ignore',
-    },
+    // Its own process group, so stopping it stops vite too, not only the wrapper around it.
+    { stdio: 'ignore', detached: true },
   )
   for (let i = 0; i < 60; i++) {
     try {
@@ -69,7 +72,7 @@ const startServer = async () => {
     }
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
-  server.kill()
+  stopServer(server)
   console.error(`screenshots: the development server didn't start on port ${port}.`)
   process.exit(1)
 }
@@ -165,6 +168,7 @@ const run = async (browser, scheme) => {
     ['settings-units', '#/settings/units'],
     ['settings-sync', '#/settings/sync'],
     ['settings-data', '#/settings/data'],
+    ['settings-about', '#/settings/about'],
     ['settings-account', '#/settings/account'],
   ]) {
     await shot(`${name}-first-screen`, () => open(hash), false)
@@ -380,7 +384,7 @@ try {
   await run(browser, 'dark')
 } finally {
   await browser.close()
-  server.kill()
+  stopServer(server)
 }
 console.log(
   `screenshots: written to ${outDir}/light and ${outDir}/dark${failures ? `, ${failures} failed` : ''}.`,

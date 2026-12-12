@@ -477,6 +477,11 @@ describe('LogPicker', () => {
       expect(statement).not.toBeVisible()
       await userEvent.click(within(section).getByText(text.picker.sources))
       expect(statement).toBeVisible()
+      // Phase 36 (decision 0089): every credit and licence is one tap further, in About.
+      expect(within(section).getByRole('link', { name: text.picker.aboutLink })).toHaveAttribute(
+        'href',
+        '#/settings/about',
+      )
       const rows = within(section).getAllByRole('button')
       const last = rows.at(-1)
       if (!last) throw new Error('no rows')

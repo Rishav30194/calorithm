@@ -33,6 +33,7 @@ import { MenuButton } from '../kit/Menu'
 import { SearchField } from '../kit/SearchField'
 import { Sheet, SheetBack } from '../kit/Sheet'
 import { Skeleton } from '../kit/Skeleton'
+import { useLeaveGuard } from '../leaveGuard'
 import { routeHref } from '../routes'
 import { AmountFields, type Budget } from './AmountFields'
 import { amountText } from './amount'
@@ -136,11 +137,16 @@ const PickList = ({
     </section>
   )
 
+const aboutHref = routeHref({ tab: 'settings', screen: 'setting', section: 'about' })
+
 // The Open Government Licence allows "including or linking to" CoFID's attribution statement
 // (phase 26), so it sits one tap away wherever built-in values show.
 const SourcesNote = () => (
   <Disclosure size="caption" summary={strings.log.picker.sources}>
     <p className="text-small text-muted">{strings.log.picker.builtInSource}</p>
+    <a href={aboutHref} className="text-small text-accent underline">
+      {strings.log.picker.aboutLink}
+    </a>
   </Disclosure>
 )
 
@@ -187,6 +193,9 @@ export const LogPicker = ({
   // The plate's own view, opened from its bar (phase 26).
   const [showPlate, setShowPlate] = useState(false)
   const nextPlateId = useRef(0)
+  // Sources' link to About leaves the log, which would drop the plate, so it asks first, as a
+  // changed form does (decision 0089).
+  useLeaveGuard(plate.length > 0)
 
   const foodById = new Map((foods ?? []).map((food) => [food.id, food]))
   const weighedFood = (source: Source): Weighed | null => {

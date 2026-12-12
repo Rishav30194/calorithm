@@ -100,6 +100,12 @@ describe('parseRoute', () => {
     expect(routeHref({ tab: 'settings', screen: 'setting', section: 'data' })).toBe(
       '#/settings/data',
     )
+    // Phase 36 (decision 0089): the About screen.
+    expect(parseRoute('#/settings/about')).toEqual({
+      tab: 'settings',
+      screen: 'setting',
+      section: 'about',
+    })
     expect(parseRoute('#/settings/higherDays')).toEqual({ tab: 'settings', screen: 'settings' })
     expect(parseRoute('#/settings/elsewhere')).toEqual({ tab: 'settings', screen: 'settings' })
   })

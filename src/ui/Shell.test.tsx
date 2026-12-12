@@ -70,6 +70,7 @@ describe('Shell settings', () => {
       `${sections.units.title}${sections.units.detail}`,
       `${sections.sync.title}${sections.sync.detail}`,
       `${sections.data.title}${sections.data.detail}`,
+      `${sections.about.title} ${__APP_VERSION__}`,
     ])
     expect(links(groups.account)).toEqual([`${sections.account.title}seed.user@calorithm.test`])
     expect(within(main).getByRole('link', { name: /^Higher-calorie days/ })).toHaveAttribute(
@@ -151,7 +152,68 @@ describe('Shell settings', () => {
       `${strings.settings.sections.units.title}${strings.settings.sections.units.detail}`,
       'Sync status row',
       `${strings.settings.sections.data.title}${strings.settings.sections.data.detail}`,
+      `${strings.settings.sections.about.title} ${__APP_VERSION__}`,
     ])
+  })
+
+  // Phase 36 (decision 0089): About ends the App group, with the version as its value.
+  it('ends the App group with About, showing the version', () => {
+    window.location.hash = '#/settings'
+    renderShell(controls({ step: 'idle' }))
+    const group = within(screen.getByRole('main')).getByRole('region', {
+      name: strings.settings.groups.app,
+    })
+    const rows = within(group).getAllByRole('link')
+    expect(rows.at(-1)).toHaveAccessibleName(`About ${__APP_VERSION__}`)
+    expect(rows.at(-1)).toHaveAttribute('href', '#/settings/about')
+  })
+
+  it('draws About itself: the version, each data source with its licence, and privacy', () => {
+    window.location.hash = '#/settings/about'
+    renderShell(controls({ step: 'idle' }))
+    const main = screen.getByRole('main')
+    const about = strings.about
+    expect(screen.getByRole('heading', { level: 1, name: 'About' })).toBeVisible()
+    expect(
+      within(main)
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([about.version, about.data.title, about.privacy.title])
+    expect(within(main).getByRole('region', { name: about.version })).toHaveTextContent(
+      about.versionLine(__APP_VERSION__),
+    )
+
+    const data = within(within(main).getByRole('region', { name: about.data.title }))
+    const href = (name: string) => data.getByRole('link', { name }).getAttribute('href')
+    expect(href('USDA FoodData Central')).toBe('https://fdc.nal.usda.gov/')
+    expect(href('CC0 1.0 Universal')).toBe('https://creativecommons.org/publicdomain/zero/1.0/')
+    expect(href('CoFID 2021')).toBe(
+      'https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid',
+    )
+    expect(href('Open Government Licence v3.0')).toBe(
+      'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+    )
+    expect(href('Open Food Facts')).toBe('https://world.openfoodfacts.org')
+    expect(href('Open Database License')).toBe('https://opendatacommons.org/licenses/odbl/1-0/')
+    // The licence's own attribution statement, word for word.
+    expect(
+      data.getByText(/^Contains public sector information licensed under the/),
+    ).toHaveTextContent(
+      'Contains public sector information licensed under the Open Government Licence v3.0.',
+    )
+    // Off-site links open in a new tab, as the Open Food Facts credit does.
+    for (const link of data.getAllByRole('link')) {
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    }
+
+    const privacy = within(main).getByRole('region', { name: about.privacy.title })
+    expect(
+      within(privacy)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(about.privacy.facts)
+    expect(privacy).toHaveTextContent(about.privacy.notPolicy)
   })
 
   it('draws each other section from the signed-in app', () => {

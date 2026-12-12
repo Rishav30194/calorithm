@@ -40,6 +40,7 @@ const screens: [string, string, (page: Page) => Locator][] = [
   ],
   ['account', './#/settings/account', (page) => page.getByRole('button', { name: 'Sign out' })],
   ['data', './#/settings/data', (page) => page.getByRole('button', { name: 'Export data' })],
+  ['about', './#/settings/about', (page) => page.getByRole('region', { name: 'Privacy' })],
 ]
 
 const setRoot = (page: Page, size: string) =>

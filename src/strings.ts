@@ -255,6 +255,7 @@ export const strings = {
       // Under each source's icon; each full name above contains its caption (WCAG 2.5.3).
       captions: { scan: 'Scan', enter: 'Enter', label: 'Label' },
       sources: 'Sources',
+      aboutLink: 'All sources and licences, in About',
     },
     barcode: {
       back: 'Back to search',
@@ -417,6 +418,46 @@ export const strings = {
       barcode: 'Enter the 8, 12, 13, or 14 digits under the bars.',
       barcodeCheckDigit: 'That barcode’s last digit doesn’t match the others. Check the digits.',
       barcodeKept: 'A saved barcode can be changed but not removed.',
+    },
+  },
+
+  // Phase 36 (decision 0089): Settings, About. Each privacy fact matches what the code does;
+  // a change that sends data anywhere new must change them.
+  about: {
+    version: 'Version',
+    versionLine: (version: string) => `Calorithm ${version}`,
+    data: {
+      title: 'Food data',
+      usda: {
+        name: 'USDA FoodData Central',
+        use: 'The built-in foods. Items marked “estimate” are worked out from its values.',
+        license: 'CC0 1.0 Universal',
+        licenseNote: ', public domain',
+      },
+      cofid: {
+        name: 'CoFID 2021',
+        use: 'A few built-in foods, from the UK’s composition of foods dataset.',
+        // The Open Government Licence's attribution statement, around its link.
+        statementBefore: 'Contains public sector information licensed under the ',
+        license: 'Open Government Licence v3.0',
+        statementAfter: '.',
+      },
+      openFoodFacts: {
+        name: 'Open Food Facts',
+        use: 'Foods found by barcode.',
+      },
+    },
+    privacy: {
+      title: 'Privacy',
+      facts: [
+        'Your log, weigh-ins, foods, recipes, and plan are stored on this device and in Calorithm’s database, so they sync between your devices. The database lets only your account read them.',
+        'Your email address is your sign-in.',
+        'There are no ads, analytics, or trackers.',
+        'Looking up a barcode sends only the barcode to Open Food Facts. Reading a nutrition label sends nothing: you copy it with the iPhone’s Live Text and paste it.',
+        'Your data, in Settings, exports everything. Signing out removes your data from this device, and deleting your account removes it from the server and this device.',
+      ],
+      notPolicy:
+        'This is a short summary of how the app handles your data, not a legal privacy policy.',
     },
   },
 
@@ -804,6 +845,7 @@ export const strings = {
       units: { title: 'Units', detail: 'Kilograms or pounds' },
       sync: { title: 'Sync', detail: 'What has synced and what’s waiting' },
       data: { title: 'Your data', detail: 'Export and import' },
+      about: { title: 'About' },
       account: { title: 'Account' },
     },
     // Phase 32: Foods and Recipes, at the top of the list (decision 0078).

@@ -108,3 +108,4 @@ change a decision, write a new record that supersedes the old one.
 | [0086](0086-weekday-chips.md) | Higher-calorie days are weekday chips that wrap as four and three | Accepted |
 | [0087](0087-settings-groups-and-values.md) | Settings are grouped lists that show each plan setting's value | Accepted |
 | [0088](0088-sync-status-in-its-row.md) | Sync's Settings row shows the status and opens the screen only for a problem | Accepted |
+| [0089](0089-about-screen.md) | About holds the version, the data credits, and a short privacy note | Accepted |

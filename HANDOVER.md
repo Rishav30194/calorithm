@@ -28,9 +28,20 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   (Library, Your plan, App, Account) with each plan setting's value and the unit on its row,
   from this device's copy of the profile. **PR 4** (0.88.0, decision 0088, #203) is deployed
   (2026-12-11) and waits for the user's iPhone check: Sync's row shows the status and links to
-  the Sync screen only for refused changes, an expired session, or an unreadable outbox. After
-  the iPhone check passes: **PR 5**
-  (**About**, 0.89.0, decision 0089), from its written scope in `docs/phases.md`.
+  the Sync screen only for refused changes, an expired session, or an unreadable outbox.
+  **PR 5** (0.89.0, decision 0089) is built on `feature/about-screen` and waits for the user's
+  approval to push: **About** with the version, the three data credits, and a short privacy
+  note, linked from the picker's **Sources**. After both iPhone checks pass, phase 36 is done:
+  tick its acceptance criteria in `docs/phases.md`. Then phase 37 (first-run setup), whose
+  plan needs writing and the user's approval.
+- Warnings from PR 5: each line of `strings.about.privacy` is a claim about the code; a
+  change that sends data somewhere new, adds a script, or changes export, sign-out, or deletion
+  must change it (decision 0089). The picker's plate now counts as unsaved changes for the
+  leave guard. `npm run screenshots` runs the dev server on the live source, so don't edit
+  while it runs; for before shots on a branch, stash the changes first. It used to leave vite
+  running on port 5199 (fixed in PR 5); if a shot shows an old version, check that port.
+  Browser tests serve the last production build, so run `npm run build:local` before running
+  them alone.
 - Warnings from PR 4: browser tests open the Sync screen with `openSyncScreen`
   (`e2e/helpers.ts`), since the row is a link only for a problem; wait for a finished sync
   by the row reading "Synced", as `expectSynced` in `e2e/sync.spec.ts` does. For the iPhone
