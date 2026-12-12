@@ -7,7 +7,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 ## Next
 
 **Cleanup phases 38 to 41 are planned** (approved 2026-12-12, in `docs/phases.md` on
-`chore/plan-cleanup-phases`): docs, code structure, then tests in two passes. Start with
+`chore/plan-cleanup-phases`, PR #218): docs, code structure, then tests in two passes. Start with
 phase 38 once that PR merges. The session-start hook names the first phase not done, which
 is still phase 12 (waiting for MacroFactor), so it won't name phase 38; go by this line.
 
