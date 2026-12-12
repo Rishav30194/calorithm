@@ -36,17 +36,19 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   approval, the Deploy run passed and tagged `v0.90.0`, and the live site serves 0.90.0.
 - **0.90.0 passed the user's iPhone check** (2026-12-12) with a new account on the hosted
   project, so phase 37 PR 1 is done.
-- **Phase 37 PR 2 is built** (2026-12-12) on `feature/setup-weigh-in-goal`, three
-  commits: the setup has four steps (units, profile, weigh-in, goal), and the goal's **Done**
-  still opens Plan as a skip until PR 3 (0.91.0, decision 0092). `WeighInForm` and `GoalForm`
-  each gained a `next` option for the setup. `/code-review` found 1 important and 2 minor
-  findings, all fixed in the second commit: the weigh-in step's leave guard asks again after
-  its save, a picked day with no weight gets the weight's error, and the goal step remounts on
-  a new trend so **Keep** starts at it. No `/security-review`: nothing touches auth, row-level
-  security, sync, or import. The first `check:full` failed in the setup's axe and large-text
-  sweeps (the layout user had no profile); the third commit fixes the test data. Next: the
-  merge, the deploy, and the iPhone check with a new account (units, profile, a weigh-in, a goal, Done
-  to Plan; then Weight shows the weigh-in and Settings, **Goal and targets**, the goal).
+- **Phase 37 PR 2 is built and deployed** (2026-12-12): the setup has four steps (units,
+  profile, weigh-in, goal), and the goal's **Done** still opens Plan as a skip until PR 3
+  (0.91.0, decision 0092). `WeighInForm` and `GoalForm` each gained a `next` option for the
+  setup. `/code-review` found 1 important and 2 minor findings, all fixed: the weigh-in step's
+  leave guard asks again after its save, a picked day with no weight gets the weight's error,
+  and the goal step remounts on a new trend so **Keep** starts at it. The first `check:full`
+  failed in the setup's axe and large-text sweeps (the layout user had no profile); a third
+  commit fixed the test data, and the PR hook's `check:full` then passed. PR #212
+  squash-merged as `f291584` with the user's approval, the Deploy run passed and tagged
+  `v0.91.0`, and the live site serves 0.91.0.
+- **Next: the user's iPhone check of 0.91.0** with a new account on the hosted project: units,
+  profile, a weigh-in (empty **Next** refused), a goal, **Done** to Plan; then Weight shows the
+  weigh-in and Settings, **Goal and targets**, the goal. Record the result in `docs/phases.md`.
 - **Then phase 37 PR 3** (first targets and the dead ends, 0.92.0): post its detailed plan
   before code.
 - Warnings from PR 2: the weigh-in step's empty field keeps the latest weigh-in only with no

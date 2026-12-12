@@ -3289,7 +3289,7 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
-**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) done and checked on the user's iPhone with a new account (2026-12-12). PR 2 (weigh-in and goal; 0.91.0, decision 0092) in progress on `feature/setup-weigh-in-goal`.
+**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) done and checked on the user's iPhone with a new account (2026-12-12). PR 2 (weigh-in and goal; 0.91.0, decision 0092, #212) deployed 2026-12-12, waiting for the user's iPhone check. Next: PR 3 (first targets and the dead ends).
 
 **Goal:** a new user reaches their first targets in one guided pass, before friends join.
 
