@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 
-import type { QuickAdd } from '@/data/log'
+import type { QuickAdd } from '@/data/logPlate'
 import { strings } from '@/strings'
 
 import { Button } from '../kit/Button'

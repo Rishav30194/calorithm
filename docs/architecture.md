@@ -365,12 +365,12 @@ Phases 15 and 16, decision 0034.
 - **Suggestions:** `quickPicks` (`src/data/log.ts`) gives the picker **Recent**, **Most used**,
   and each meal's **Usually for …** list (`usualForMeal`, the last 60 days), and the use scores
   that group search into **Logged before** and **Your other foods and recipes**.
-- **The plate** lives in the picker's state only. `logPlate` reads every item and checks it
-  with `entryFits` before writing any, copies built-in items only then, and logs each a
-  millisecond apart in one Dexie transaction, so the meal keeps the plate's order and a plate
-  logs whole or not at all. A recipe on the plate can be swapped for its ingredients. In
-  the picker (phase 26) the plate is a bar at the bottom of the sheet, with its count, total,
-  and **Log all**, which opens the plate's own view.
+- **The plate** lives in the picker's state only. `logPlate` (`src/data/logPlate.ts`) reads
+  every item and checks it with `entryFits` before writing any, copies built-in items only
+  then, and logs each a millisecond apart in one Dexie transaction, so the meal keeps the
+  plate's order and a plate logs whole or not at all. A recipe on the plate can be swapped
+  for its ingredients. In the picker (phase 26) the plate is a bar at the bottom of the sheet,
+  with its count, total, and **Log all**, which opens the plate's own view.
 - **Quick add** is a log entry with neither `food_id` nor `recipe_id`
   (`log_entries_at_most_one_source`); `Entry.source` is null for it, so it counts in totals
   and copies with its meal but is never suggested. `min_app_version` is 0.17.0, the first

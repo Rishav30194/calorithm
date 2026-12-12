@@ -15,30 +15,29 @@ import { useData } from './DataProvider'
 import type { CatalogCopy, FoodInput } from './foods'
 import {
   changeServings,
-  copyableCount,
-  copyDayTo,
-  copyEntriesTo,
-  copyMealTo,
   dayComplete,
   entriesOn,
   type LoggedEntry,
   logCatalogFood,
   logNewFood,
-  logPlate,
-  logQuickAdd,
   logScannedFood,
   logSource,
-  moveEntriesTo,
-  type PlateItem,
-  type QuickAdd,
   type QuickPicks,
   quickPicks,
-  type RecipeFromEntries,
-  recipeFromEntries,
-  removeEntries,
   removeEntry,
   setDayComplete,
 } from './log'
+import { logPlate, logQuickAdd, type PlateItem, type QuickAdd } from './logPlate'
+import {
+  copyableCount,
+  copyDayTo,
+  copyEntriesTo,
+  copyMealTo,
+  moveEntriesTo,
+  type RecipeFromEntries,
+  recipeFromEntries,
+  removeEntries,
+} from './logSelection'
 import { lookupProduct } from './openFoodFacts/lookup'
 import { browserTargetView, type TargetView } from './storage'
 
