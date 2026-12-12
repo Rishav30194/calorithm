@@ -34,12 +34,11 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   row-level security, sync, or import.
 - **0.90.0 is deployed** (2026-12-12): PR #209 squash-merged as `d6984d2` with the user's
   approval, the Deploy run passed and tagged `v0.90.0`, and the live site serves 0.90.0.
-- **Next: the user's iPhone check** with a new account on the hosted project, which the user
-  creates (the user's own account has check-ins, so it never sees the setup). Check: the setup
-  opens about a second after the first sign-in; units and the profile save; Back keeps typed
-  text; Done opens Plan; Skip opens Log and the setup stays closed after a restart; the
-  **Set up Calorithm** row in Settings reopens it; both themes and a large text size. Then PR 2
-  (weigh-in and goal, 0.91.0, decision 0092).
+- **0.90.0 passed the user's iPhone check** (2026-12-12) with a new account on the hosted
+  project, so phase 37 PR 1 is done.
+- **Next session: phase 37 PR 2** (weigh-in and goal, 0.91.0, decision 0092, recording choices
+  3 and 5): `WeighInForm` in the setup's frame, then `GoalForm` with only the goal type, goal
+  weight, and rate. Post its detailed plan (files, tests) before code.
 - Warnings from PR 1: browser tests sign in with `signInAs`, which now waits for the app's
   setup decision and skips the setup; pass `{ setup: 'keep' }` for the setup's own tests and
   for a sign-in meant to fail (`signIn` with a wrong password does this itself). The setup
