@@ -76,6 +76,14 @@ describe('setupStatusOf', () => {
     expect(await setupStatusOf(db)).toEqual({ kind: 'needed', skipped: true })
   })
 
+  // At a later start, the last pull may be from an earlier session; a check-in saved on another
+  // device since then isn't here yet.
+  it('counts only a pull since the given time', async () => {
+    await db.sync_state.put({ table: 'checkins', cursor: null, lastPullAt: 1_000, unreadable: [] })
+    expect(await setupStatusOf(db, 1_001)).toEqual({ kind: 'waiting' })
+    expect(await setupStatusOf(db, 1_000)).toEqual({ kind: 'needed', skipped: false })
+  })
+
   it('is done once a check-in is saved, even before a pull', async () => {
     await saveCheckin(db, manualClock().clock, userId, fields)
     expect(await setupStatusOf(db)).toEqual({ kind: 'done' })

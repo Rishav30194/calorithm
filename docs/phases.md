@@ -3366,7 +3366,11 @@ axe on each step in both themes, and the large-text sweep.
 Notes from PR 1 (2026-12-12):
 - The rule is `src/domain/setup.ts` (`setupStatus`, `opensSetup`); `src/data/setup.ts` reads it
   from the device and keeps the skip; `src/ui/setup/useOpenSetup.ts` opens the setup once per
-  start, only from today's log. The route is `{ tab: 'settings', screen: 'setup' }`.
+  start, counting only that start's pull (`since`), only from today's log with no dialog open,
+  and in place of the history entry. The route is `{ tab: 'settings', screen: 'setup' }`.
+- Skip and Done both remember the skip, and only once the setup unmounts at their address,
+  so **Keep editing** in the leave dialog remembers nothing. PR 3 changes Done to the first
+  check-in.
 - The setup draws its own header (the kit's `ScreenHeader` takes a back button as well as a
   link) and shares `StepDots` with the guided check-in. Seen steps stay mounted, hidden.
 - `ProfileForm`'s `next` option saves with the step's button, requires every body field

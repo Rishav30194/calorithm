@@ -146,7 +146,9 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
   const backupDue = useBackupDue(today)
   const profile = useLocalProfile()
   const setup = useSetupStatus()
-  useOpenSetup(setup)
+  // Opening counts only a pull from this start on (decision 0090).
+  const [startedAt] = useState(() => Date.now())
+  useOpenSetup(useSetupStatus(startedAt))
   const [SetupScreen, setSetupScreen] = useState(loadSetupScreen)
   const [FoodScreens, setFoodScreens] = useState(loadFoodScreens)
   const [LogScreen, setLogScreen] = useState(loadLogScreen)
@@ -189,7 +191,7 @@ export const SignedIn = ({ email, onUpdate }: Props) => {
       setupScreen={
         <ScreenErrorBoundary onRetry={() => setSetupScreen(() => loadSetupScreen())}>
           <Suspense fallback={<Skeleton layout="form" label={strings.loading} />}>
-            <SetupScreen locale={navigator.language} />
+            <SetupScreen locale={navigator.language} badge={<Badge />} />
           </Suspense>
         </ScreenErrorBoundary>
       }

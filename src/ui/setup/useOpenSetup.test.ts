@@ -50,6 +50,27 @@ describe('useOpenSetup', () => {
     },
   )
 
+  // A sheet on the log, such as quick add, may hold typed values the setup would drop.
+  it('leaves the log alone while a dialog is open on it', () => {
+    const dialog = document.createElement('dialog')
+    dialog.setAttribute('open', '')
+    document.body.append(dialog)
+    try {
+      run(needed)
+      expect(window.location.hash).toBe('#/log')
+    } finally {
+      dialog.remove()
+    }
+  })
+
+  // Browser back from the setup then leaves the app's history as before it opened.
+  it('replaces the log’s history entry rather than adding one', () => {
+    const before = window.history.length
+    run(needed)
+    expect(window.location.hash).toBe('#/setup')
+    expect(window.history.length).toBe(before)
+  })
+
   it('decides once per start', () => {
     const { rerender } = run({ kind: 'done' })
     rerender({ status: needed })

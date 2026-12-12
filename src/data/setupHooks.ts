@@ -6,14 +6,15 @@ import type { SetupStatus } from '@/domain/setup'
 import { useData } from './DataProvider'
 import { setupStatusOf, skipSetup } from './setup'
 
-// Whether the first-run setup is needed (phase 37); undefined while loading. The shell reads
-// it above every screen's error boundary, so a failed read counts as still waiting: the
-// setup doesn't open and Settings doesn't offer it.
-export const useSetupStatus = (): SetupStatus | undefined => {
+// Whether the first-run setup is needed (phase 37), counting only pulls from `since` on (see
+// setupStatusOf); undefined while loading. The shell reads it above every screen's error
+// boundary, so a failed read counts as still waiting: the setup doesn't open and Settings
+// doesn't offer it.
+export const useSetupStatus = (since = 0): SetupStatus | undefined => {
   const { ctx } = useData()
   return useLiveQuery(
-    () => setupStatusOf(ctx.db).catch((): SetupStatus => ({ kind: 'waiting' })),
-    [ctx.db],
+    () => setupStatusOf(ctx.db, since).catch((): SetupStatus => ({ kind: 'waiting' })),
+    [ctx.db, since],
   )
 }
 

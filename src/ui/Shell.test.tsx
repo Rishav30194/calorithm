@@ -131,7 +131,6 @@ describe('Shell settings', () => {
     expect(link(sections.sync.title)).toHaveTextContent(sections.sync.detail)
   })
 
-  // Phase 36 (decision 0088): the signed-in app's row, with the live sync status, in Sync's place.
   // Phase 37: the setup reopens from the top of Settings until the first check-in is saved.
   it('offers the setup first while it’s needed, and not otherwise', () => {
     window.location.hash = '#/settings'
@@ -148,6 +147,7 @@ describe('Shell settings', () => {
     ).not.toBeInTheDocument()
   })
 
+  // Phase 36 (decision 0088): the signed-in app's row, with the live sync status, in Sync's place.
   it('draws Sync’s row from the signed-in app, in its place in the App group', () => {
     window.location.hash = '#/settings'
     render(

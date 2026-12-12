@@ -15,6 +15,7 @@ import { ProfileUnavailable } from '../profile/screens'
 import { routeHref } from '../routes'
 import { UnitsSetting } from '../UnitsSetting'
 import { useToday } from '../useToday'
+import { replaceHash } from './useOpenSetup'
 
 export type SetupStep = 'units' | 'profile'
 
@@ -78,7 +79,14 @@ const ProfileStep = ({
 // the header to the step before, Skip to leave it for the app. Each step's heading takes focus
 // so a screen reader reads where it is. Steps already seen stay mounted, hidden, so going back
 // keeps what was typed.
-export const SetupScreen = ({ locale }: { locale: string }) => {
+export const SetupScreen = ({
+  locale,
+  badge,
+}: {
+  locale: string
+  // The sync badge, as the shell's header shows it, so a sync problem shows here too.
+  badge?: ReactNode
+}) => {
   const text = strings.setup
   const today = useToday()
   const skip = useSkipSetup()
@@ -99,19 +107,30 @@ export const SetupScreen = ({ locale }: { locale: string }) => {
     setReached((current) => Math.max(current, next))
   }
 
-  // Until the setup ends in the first targets (phase 37, PR 3), its last step leads to Plan.
-  const finish = () => {
-    window.location.hash = routeHref({ tab: 'plan', screen: 'plan' })
+  // Where Skip or Done is going. The skip is remembered only once the setup is left for it:
+  // with typed changes, the leave guard asks first, and Keep editing stays here, still wanted.
+  const leavingFor = useRef<string | null>(null)
+  const remember = useRef(() => skip(today))
+  remember.current = () => skip(today)
+  useEffect(
+    () => () => {
+      if (leavingFor.current === null || window.location.hash !== leavingFor.current) return
+      // A failed write only means the setup opens again at the next start.
+      remember.current().catch(() => {})
+    },
+    [],
+  )
+
+  // In place of the setup's history entry, so browser back doesn't bring it back.
+  const leave = (href: string) => {
+    leavingFor.current = href
+    replaceHash(href)
   }
 
-  // A failed write only means the setup opens again at the next start.
-  const onSkip = async () => {
-    try {
-      await skip(today)
-    } finally {
-      window.location.hash = routeHref({ tab: 'log', screen: 'log', date: null })
-    }
-  }
+  // Until the setup ends in the first targets (phase 37, PR 3), its last step leads to Plan,
+  // and stops the setup opening by itself, as Skip does.
+  const finish = () => leave(routeHref({ tab: 'plan', screen: 'plan' }))
+  const onSkip = () => leave(routeHref({ tab: 'log', screen: 'log', date: null }))
 
   const body = (step: SetupStep, at: number): ReactNode => {
     const last = at === setupSteps.length - 1
@@ -132,12 +151,13 @@ export const SetupScreen = ({ locale }: { locale: string }) => {
             title={text.title}
             {...(index > 0 && { back: { onBack: () => goTo(index - 1), label: text.back } })}
             action={
-              <Button variant="quiet" tone="accent" onClick={() => void onSkip()}>
+              <Button variant="quiet" tone="accent" onClick={onSkip}>
                 {text.skip}
               </Button>
             }
           />
         </div>
+        {badge}
       </header>
       <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
         <StepDots
