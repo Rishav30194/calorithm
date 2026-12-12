@@ -3156,8 +3156,8 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 **Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is deployed and
 passed the user's iPhone check (2026-12-10). PR 2 (0.86.0, #199) is deployed
 and passed the user's iPhone check (2026-12-10). PR 3 (0.87.0, #201)
-is deployed and passed the user's iPhone check (2026-12-10). PR 4 (0.88.0) is built on
-`feature/sync-row-status`, waiting for the user's approval to push.
+is deployed and passed the user's iPhone check (2026-12-10). PR 4 (0.88.0, #203) is deployed
+(2026-12-11), waiting for the user's iPhone check.
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
