@@ -116,8 +116,9 @@ export const clearDaysOf = (userId: string, first: string, last: string): void =
 }
 
 // Gives the layout user a synthetic history in the 30 days up to today, the test machine's
-// local day, which the browser shares (the database's own day is UTC): one food, an entry most days, weigh-ins, and days marked complete,
-// so the progress and weight screens have bars, squares, ranges, and a chart to lay out.
+// local day, which the browser shares (the database's own day is UTC): one food, an entry
+// most days, weigh-ins, days marked complete, and a complete profile, so the progress and
+// weight screens have bars, squares, ranges, and a chart to lay out.
 // Fixed ids and `on conflict do nothing` keep it to one copy of each row, however many runs
 // and parallel workers write it. The log fit test uses far-past days, which this never
 // touches.
@@ -167,6 +168,16 @@ export const writeLayoutHistory = (userId: string): void => {
       :'id', day::date, round((78 + 0.05 * ((:'today')::date - day::date))::numeric, 2), now(), 1
     from generate_series((:'today')::date - 30, (:'today')::date, interval '1 day') as day
     where extract(day from day)::int % 4 <> 0
+    on conflict do nothing;
+    -- A complete profile, so the setup's steps move on without a save (phase 37).
+    insert into public.profile (
+      id, user_id, height_cm, birth_date, sex, activity_level, units, goal_rate_kg_per_week,
+      protein_g_per_kg, calorie_floor_kcal, target_weight_kg, client_updated_at, schema_version
+    )
+    values (
+      :'id', :'id', 175, '1990-06-01', 'female', 'moderate', 'metric', -0.5, 1.8, 1500, 72,
+      now(), 3
+    )
     on conflict do nothing;
     commit;
     `,

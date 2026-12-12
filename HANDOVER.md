@@ -36,9 +36,24 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   approval, the Deploy run passed and tagged `v0.90.0`, and the live site serves 0.90.0.
 - **0.90.0 passed the user's iPhone check** (2026-12-12) with a new account on the hosted
   project, so phase 37 PR 1 is done.
-- **Next session: phase 37 PR 2** (weigh-in and goal, 0.91.0, decision 0092, recording choices
-  3 and 5): `WeighInForm` in the setup's frame, then `GoalForm` with only the goal type, goal
-  weight, and rate. Post its detailed plan (files, tests) before code.
+- **Phase 37 PR 2 is built** (2026-12-12) on `feature/setup-weigh-in-goal`, three
+  commits: the setup has four steps (units, profile, weigh-in, goal), and the goal's **Done**
+  still opens Plan as a skip until PR 3 (0.91.0, decision 0092). `WeighInForm` and `GoalForm`
+  each gained a `next` option for the setup. `/code-review` found 1 important and 2 minor
+  findings, all fixed in the second commit: the weigh-in step's leave guard asks again after
+  its save, a picked day with no weight gets the weight's error, and the goal step remounts on
+  a new trend so **Keep** starts at it. No `/security-review`: nothing touches auth, row-level
+  security, sync, or import. The first `check:full` failed in the setup's axe and large-text
+  sweeps (the layout user had no profile); the third commit fixes the test data. Next: the
+  merge, the deploy, and the iPhone check with a new account (units, profile, a weigh-in, a goal, Done
+  to Plan; then Weight shows the weigh-in and Settings, **Goal and targets**, the goal).
+- **Then phase 37 PR 3** (first targets and the dead ends, 0.92.0): post its detailed plan
+  before code.
+- Warnings from PR 2: the weigh-in step's empty field keeps the latest weigh-in only with no
+  day picked. The screenshot user has a complete profile and weigh-ins, so the script walks
+  the setup's four steps without saving; the browser tests' axe and large-text sweeps do the
+  same with the layout user, whose complete profile comes from `writeLayoutHistory` (the seed
+  gives it none). Keep that true when PR 3 adds the targets step.
 - Warnings from PR 1: browser tests sign in with `signInAs`, which now waits for the app's
   setup decision and skips the setup; pass `{ setup: 'keep' }` for the setup's own tests and
   for a sign-in meant to fail (`signIn` with a wrong password does this itself). The setup

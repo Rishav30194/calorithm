@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { resetSetupUser } from './database'
+import { resetSetupUser, writeLayoutHistory } from './database'
 import {
   expectNoAxeViolations,
   layoutUser,
@@ -128,8 +128,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     // Opened by its address for the layout user, whose check-in keeps the setup from opening
     // by itself, so these run beside the tests above; nothing is saved.
-    // The layout user's profile is complete and it has weigh-ins, so Next moves on without a
-    // save; the goal's Done isn't pressed.
+    // The layout history gives the layout user a complete profile and weigh-ins, so Next
+    // moves on without a save; the goal's Done isn't pressed.
+    test.beforeAll(() => {
+      writeLayoutHistory(layoutUser.id)
+    })
+
     test('has no axe violations on any step', async ({ page }) => {
       await signInAs(page, layoutUser)
       await page.goto('./#/setup')
