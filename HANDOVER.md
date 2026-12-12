@@ -9,20 +9,15 @@ conventions in `docs/testing.md`, and interface conventions in `docs/architectur
 ## Next
 
 Where things stand (2026-12-12): the app is live at
-`https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`). The hosted
+`https://rishav30194.github.io/calorithm/` as **0.92.1** (tag `v0.92.1`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41:** phase 38 (docs) is done. Phase 39 (code structure) has all
-  three PRs: #221 split `src/data/log.ts`, #222 split the picker into `AmountStep.tsx` and
-  `Plate.tsx` with tests by component, and PR 3 moves the Settings list and the account
-  section to `src/ui/settings/` and bumps to 0.92.1 (tag `v0.92.1` on deploy). Left for the
-  phase: the user's iPhone check of the picker and plate, then mark it done. Phase 40 (domain,
-  data, sync, and database tests) is next. Status is
-  in `docs/phases.md`. The README and
-  `docs/architecture.md` match 0.92.0 (checked 2026-12-12); update them when a change alters
-  what users get. The
-  session-start hook names phase 12 as current, since it's the first phase not done, so
-  look up the first cleanup phase not done instead.
+- **Cleanup phases 38 to 41:** phases 38 (docs) and 39 (code structure) are done. Phase 40
+  (domain, data, sync, and database tests) is next and needs its plan approved first. Status
+  is in `docs/phases.md`. The README and `docs/architecture.md` match 0.92.1 (checked
+  2026-12-12); update them when a change alters what users get. The session-start hook
+  names phase 12 as current, since it's the first phase not done, so look up the first
+  cleanup phase not done instead.
 - **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
   deploys every push to `main`. The plan was to turn it back on once phases 30 to 37 were
   deployed, and they now are, so ask the user. Turning it on reverses #146, as #142 did.
