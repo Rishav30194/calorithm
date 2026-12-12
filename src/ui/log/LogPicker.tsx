@@ -7,7 +7,7 @@ import type { QuickPicks } from '@/data/log'
 import type { CatalogState, PlateOutcome } from '@/data/logHooks'
 import type { PlateItem, QuickAdd } from '@/data/logPlate'
 import type { Units } from '@/data/profile'
-import { formatCount, formatKcal, formatProtein } from '@/domain/format'
+import { formatKcal, formatProtein } from '@/domain/format'
 import { entryFits } from '@/domain/limits'
 import {
   ingredientServings,
@@ -18,28 +18,36 @@ import {
   type Source,
   scaleNutrients,
   sourceKey,
-  sumNutrients,
 } from '@/domain/nutrition'
-import { isMeasuredByWeight, type Portion, weightPerServing } from '@/domain/portion'
+import { type Portion, weightPerServing } from '@/domain/portion'
 import { strings } from '@/strings'
 
 import { Button, ButtonLink, TileButton } from '../kit/Button'
-import { Card } from '../kit/Card'
-import { Disclosure } from '../kit/Disclosure'
 import { EmptyState } from '../kit/EmptyState'
 import { IconButton } from '../kit/IconButton'
 import { ClipboardPasteIcon, KeyboardIcon, PlusIcon, ScanBarcodeIcon, ZapIcon } from '../kit/icons'
 import { ListRow } from '../kit/ListRow'
 import { MenuButton } from '../kit/Menu'
 import { SearchField } from '../kit/SearchField'
-import { Sheet, SheetBack } from '../kit/Sheet'
+import { Sheet } from '../kit/Sheet'
 import { Skeleton } from '../kit/Skeleton'
 import { routeHref } from '../routes'
-import { AmountFields, type Budget } from './AmountFields'
+import type { Budget } from './AmountFields'
+import { AmountStep } from './AmountStep'
 import { amountText } from './amount'
 import { BarcodePanel } from './BarcodePanel'
 import { LabelPanel } from './LabelPanel'
+import { DiscardPrompt, PlateBar, PlateView } from './Plate'
+import {
+  noNutrients,
+  type PlateEntry,
+  type Row,
+  servingsOf,
+  type Weighed,
+  weighedOf,
+} from './pickerRows'
 import { QuickAddPanel } from './QuickAddPanel'
+import { SourcesNote } from './SourcesNote'
 
 type Props = {
   meal: Meal
@@ -70,40 +78,6 @@ type Props = {
   onQuickAdd: (input: QuickAdd) => Promise<boolean>
   onClose: () => void
 }
-
-type Row = {
-  key: string
-  // A built-in item has no source until it's copied into your foods.
-  pick: { source: Source; servings: number } | { builtIn: CatalogFood }
-  name: string
-  detail: string
-  // One serving's size and unit, to word an amount as the log does; null for a recipe.
-  serving: { size: number; unit: string } | null
-  recipe: boolean
-  // A food measured by weight opens the amount step instead of logging at once (phase 14).
-  weighed: Weighed | null
-  // One serving's weight, when it has one (a "bowl (40 g)" too), so the plate can change the
-  // amount in grams or ml, as the entry dialog does.
-  portion: Portion | null
-  // One serving's values, to refuse servings past what an entry holds before logging, and to
-  // total the plate; null only for a quick pick whose food isn't loaded.
-  perServing: Nutrients | null
-}
-
-// An item on the plate: the row it came from and the servings chosen.
-type PlateEntry = { id: number; row: Row; servings: number }
-
-type Weighed = { portion: Portion; perServing: Nutrients }
-
-const noNutrients: Nutrients = { kcal: 0, proteinG: 0, carbsG: null, fatG: null }
-
-const weighedOf = (servingSize: number, servingUnit: string, perServing: Nutrients) => {
-  if (!isMeasuredByWeight(servingUnit)) return null
-  const portion = weightPerServing(servingSize, servingUnit)
-  return portion ? { portion, perServing } : null
-}
-
-const servingsOf = (row: Row): number => ('builtIn' in row.pick ? 1 : row.pick.servings)
 
 const PickList = ({
   title,
@@ -136,26 +110,6 @@ const PickList = ({
       </ul>
     </section>
   )
-
-const aboutHref = routeHref({ tab: 'settings', screen: 'setting', section: 'about' })
-
-// The Open Government Licence allows "including or linking to" CoFID's attribution statement
-// (phase 26), so it sits one tap away wherever built-in values show. The link to About leaves
-// the log, which would drop the plate, so it shows only while the plate is empty, as Manage
-// foods does (decision 0089).
-const SourcesNote = ({ linkAbout }: { linkAbout: boolean }) => (
-  <Disclosure size="caption" summary={strings.log.picker.sources}>
-    <p className="text-small text-muted">{strings.log.picker.builtInSource}</p>
-    {linkAbout && (
-      <a
-        href={aboutHref}
-        className="inline-flex min-h-11 items-center text-small text-accent underline"
-      >
-        {strings.log.picker.aboutLink}
-      </a>
-    )}
-  </Disclosure>
-)
 
 // Opened from a meal's Add button: one more tap on any row logs it, so a saved food takes two
 // taps from the log screen. A food measured by weight takes a third, to set the amount
@@ -493,6 +447,11 @@ export const LogPicker = ({
     setProblem(null)
   }
 
+  const changeServings = (value: number | null) => {
+    setServings(value)
+    if (value !== null) setAmountError(undefined)
+  }
+
   const logAmount = () => {
     if (!amountFor) return
     if (servings === null) {
@@ -506,49 +465,19 @@ export const LogPicker = ({
     void log(amountFor, servings)
   }
 
-  const plateNutrients = sumNutrients(
-    plate.flatMap(({ row, servings: amount }) =>
-      row.perServing ? [scaleNutrients(row.perServing, amount)] : [],
-    ),
-  )
-  const plateTotal = `${formatKcal(plateNutrients.kcal, locale)} · ${strings.log.plate.protein(
-    formatProtein(plateNutrients.proteinG, locale),
-  )}`
-
-  const plateCount = strings.log.plate.bar(formatCount(plate.length, locale), plate.length === 1)
-  const plateBar = (
-    <div className="flex items-center gap-2">
-      {/* Named by its two lines, so the name holds what it shows. */}
-      <button
-        type="button"
-        onClick={() => setShowPlate(true)}
-        className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-control text-left"
-      >
-        <span className="font-semibold">{plateCount}</span>{' '}
-        <span className="text-caption text-muted">{plateTotal}</span>
-      </button>
-      <Button disabled={busy} onClick={() => void logPlate()} variant="primary">
-        {strings.log.plate.logAll}
-      </Button>
-    </div>
-  )
   // The question before dropping the plate, else the plate's bar. Neither while an amount on
   // the plate is being changed or a source panel is open: the bar's buttons would leave the
   // view and drop what's being typed there, and Log all would skip it.
   const footer = confirmClose ? (
-    <div className="flex flex-col gap-2">
-      <p role="alert">{strings.log.plate.discardPrompt}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setConfirmClose(false)} variant="primary">
-          {strings.log.plate.keep}
-        </Button>
-        <Button onClick={onClose} tone="danger">
-          {strings.log.plate.discard}
-        </Button>
-      </div>
-    </div>
+    <DiscardPrompt onKeep={() => setConfirmClose(false)} onDiscard={onClose} />
   ) : plate.length > 0 && !editing && panel === null ? (
-    plateBar
+    <PlateBar
+      plate={plate}
+      locale={locale}
+      busy={busy}
+      onOpen={() => setShowPlate(true)}
+      onLogAll={() => void logPlate()}
+    />
   ) : undefined
 
   const problemAlert = problem && (
@@ -584,74 +513,62 @@ export const LogPicker = ({
       }
     >
       {amountFor ? (
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            logAmount()
+        // Keyed, so the amount fields never carry over between the two forms.
+        <AmountStep
+          key="amount"
+          title={amountFor.name}
+          backLabel={strings.log.label.back}
+          onBack={() => {
+            setAmountFor(null)
+            setProblem(null)
+            setAmountError(undefined)
           }}
-          className="flex flex-col gap-3"
-        >
-          <SheetBack
-            label={strings.log.label.back}
-            onBack={() => {
-              setAmountFor(null)
-              setProblem(null)
-              setAmountError(undefined)
-            }}
-          />
-          <h3 className="font-semibold">{amountFor.name}</h3>
-          {'builtIn' in amountFor.pick && <SourcesNote linkAbout={plate.length === 0} />}
-          {problemAlert}
-          <AmountFields
-            portion={amountFor.weighed.portion}
-            measured
-            budget={budget}
-            perServing={amountFor.weighed.perServing}
-            initialServings={servingsOf(amountFor)}
-            locale={locale}
-            units={units}
-            error={amountError}
-            onChange={(value) => {
-              setServings(value)
-              if (value !== null) setAmountError(undefined)
-            }}
-          />
-          <Button type="submit" disabled={busy} variant="primary">
-            {strings.log.amount.log}
-          </Button>
-        </form>
+          onSubmit={logAmount}
+          submitLabel={strings.log.amount.log}
+          busy={busy}
+          notice={
+            <>
+              {'builtIn' in amountFor.pick && <SourcesNote linkAbout={plate.length === 0} />}
+              {problemAlert}
+            </>
+          }
+          fields={{
+            portion: amountFor.weighed.portion,
+            measured: true,
+            budget,
+            perServing: amountFor.weighed.perServing,
+            initialServings: servingsOf(amountFor),
+            locale,
+            units,
+            error: amountError,
+            onChange: changeServings,
+          }}
+        />
       ) : editing ? (
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            saveAmount()
+        <AmountStep
+          key="edit"
+          title={editing.row.name}
+          backLabel={strings.log.plate.back}
+          onBack={() => setEditing(null)}
+          onSubmit={saveAmount}
+          submitLabel={strings.log.plate.update}
+          extra={
+            'source' in editing.row.pick &&
+            editing.row.pick.source.kind === 'recipe' && (
+              <Button onClick={splitRecipe}>{strings.log.plate.useIngredients}</Button>
+            )
+          }
+          fields={{
+            portion: editing.row.portion,
+            measured: editing.row.weighed !== null,
+            perServing: editing.row.perServing ?? editing.row.weighed?.perServing ?? noNutrients,
+            initialServings: editing.servings,
+            locale,
+            units,
+            error: amountError,
+            onChange: changeServings,
           }}
-          className="flex flex-col gap-3"
-        >
-          <SheetBack label={strings.log.plate.back} onBack={() => setEditing(null)} />
-          <h3 className="font-semibold">{editing.row.name}</h3>
-          <AmountFields
-            portion={editing.row.portion}
-            measured={editing.row.weighed !== null}
-            perServing={editing.row.perServing ?? editing.row.weighed?.perServing ?? noNutrients}
-            initialServings={editing.servings}
-            locale={locale}
-            units={units}
-            error={amountError}
-            onChange={(value) => {
-              setServings(value)
-              if (value !== null) setAmountError(undefined)
-            }}
-          />
-          <Button type="submit" variant="primary">
-            {strings.log.plate.update}
-          </Button>
-          {'source' in editing.row.pick && editing.row.pick.source.kind === 'recipe' && (
-            <Button onClick={splitRecipe}>{strings.log.plate.useIngredients}</Button>
-          )}
-        </form>
+        />
       ) : panel === 'quick' ? (
         <QuickAddPanel onLog={onQuickAdd} onBack={() => setPanel(null)} onDone={done} />
       ) : panel === 'label' ? (
@@ -673,50 +590,17 @@ export const LogPicker = ({
           onDone={done}
         />
       ) : showPlate && plate.length > 0 ? (
-        <>
-          <SheetBack label={strings.log.label.back} onBack={() => setShowPlate(false)} />
-          {problemAlert}
-          <Card as="section" label={strings.log.plate.title} className="flex flex-col gap-2">
-            <h3 className="font-semibold">{strings.log.plate.title}</h3>
-            <ul className="flex flex-col divide-y divide-divider">
-              {plate.map((entry) => (
-                <li key={entry.id} className="flex items-center gap-2 py-1">
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-medium">{entry.row.name}</span>
-                    <span className="text-caption text-muted">
-                      {detailOf(
-                        entry.servings,
-                        entry.row.serving,
-                        entry.row.perServing,
-                        entry.row.recipe,
-                      )}
-                    </span>
-                  </span>
-                  <Button
-                    aria-label={strings.log.plate.edit(entry.row.name)}
-                    onClick={() => editAmount(entry)}
-                    variant="quiet"
-                    tone="accent"
-                  >
-                    {strings.log.plate.editShort}
-                  </Button>
-                  <Button
-                    aria-label={strings.log.plate.remove(entry.row.name)}
-                    onClick={() => removeFromPlate(entry.id)}
-                    variant="quiet"
-                    tone="danger"
-                  >
-                    {strings.log.plate.removeShort}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <p className="text-caption">{strings.log.plate.total(plateTotal)}</p>
-            {plate.some((entry) => 'builtIn' in entry.row.pick) && (
-              <SourcesNote linkAbout={false} />
-            )}
-          </Card>
-        </>
+        <PlateView
+          plate={plate}
+          locale={locale}
+          alert={problemAlert}
+          detailOf={(entry) =>
+            detailOf(entry.servings, entry.row.serving, entry.row.perServing, entry.row.recipe)
+          }
+          onBack={() => setShowPlate(false)}
+          onEdit={editAmount}
+          onRemove={removeFromPlate}
+        />
       ) : (
         <>
           <SearchField
