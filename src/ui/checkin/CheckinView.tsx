@@ -19,12 +19,15 @@ type Props = {
   locale: string
   onSave: (checkin: CheckinFields) => Promise<void>
   calorieDays?: CalorieDays
+  // Before the first check-in, while the first-run setup is needed: the blocked card points to
+  // it rather than to Weight or Profile (phase 37).
+  setupNeeded?: boolean
 }
 
 // The check-in the sheet shows, kept as it was when it opened, and the button that opened it.
 type Guided = { checkin: CheckinFields; goalStart: CheckinState['goalStart']; opener: HTMLElement }
 
-export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
+export const CheckinView = ({ state, locale, onSave, calorieDays, setupNeeded = false }: Props) => {
   const text = strings.checkin
   const toast = useToast()
   const { latest, outcome, unit, latestGoalStart } = state
@@ -54,13 +57,15 @@ export const CheckinView = ({ state, locale, onSave, calorieDays }: Props) => {
           <p>{noWeighIns ? text.noWeighIns : text.profileIncomplete}</p>
           <ButtonLink
             href={routeHref(
-              noWeighIns
-                ? { tab: 'weight', screen: 'weight' }
-                : { tab: 'settings', screen: 'setting', section: 'profile' },
+              setupNeeded
+                ? { tab: 'settings', screen: 'setup' }
+                : noWeighIns
+                  ? { tab: 'weight', screen: 'weight' }
+                  : { tab: 'settings', screen: 'setting', section: 'profile' },
             )}
             className="self-start"
           >
-            {noWeighIns ? text.goToWeight : text.goToProfile}
+            {setupNeeded ? strings.setup.continue : noWeighIns ? text.goToWeight : text.goToProfile}
           </ButtonLink>
         </Card>
       )

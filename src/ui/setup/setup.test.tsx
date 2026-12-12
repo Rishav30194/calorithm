@@ -4,10 +4,13 @@ import { lightFormat } from 'date-fns'
 import type { ReactElement } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { GoalBasis } from '@/data/checkins'
+import type { CheckinState, GoalBasis } from '@/data/checkins'
 import type { SaveProfileResult, SetUnitsResult, Units } from '@/data/profile'
 import type { ProfileViewState } from '@/data/profileHooks'
 import type { SetWeighInResult } from '@/data/weights'
+import type { CalorieDays } from '@/domain/calorieDays'
+import { type CheckinFields, runCheckin } from '@/domain/checkin'
+import { formatKcal } from '@/domain/format'
 import type { ProfileSettings } from '@/domain/profile'
 import type { WeighIn } from '@/domain/trend'
 import { strings } from '@/strings'
@@ -15,6 +18,32 @@ import { strings } from '@/strings'
 import { ToastProvider } from '../kit/Toast'
 import { Shell } from '../Shell'
 import { SetupScreen } from './SetupScreen'
+
+// A first check-in from synthetic data: one weigh-in, a complete profile, and a goal of 75 kg.
+const firstOutcome = runCheckin({
+  today: '2026-01-05',
+  weighIns: [{ date: '2026-01-05', kg: 80 }],
+  days: [],
+  previous: null,
+  body: { heightCm: 175, birthDate: '1990-04-12', sex: 'female', activityLevel: 'light' },
+  settings: {
+    goalRateKgPerWeek: -0.5,
+    targetWeightKg: 75,
+    proteinGPerKg: 1.8,
+    calorieFloorKcal: 1200,
+  },
+})
+if (firstOutcome.kind !== 'ready') throw new Error('the synthetic first check-in should be ready')
+const first: CheckinFields = firstOutcome.checkin
+
+const dueFirst: CheckinState = {
+  latest: null,
+  due: true,
+  unit: 'kg',
+  outcome: { kind: 'ready', checkin: first },
+  goalStart: { date: '2026-01-05', trendWeightKg: 80 },
+  latestGoalStart: null,
+}
 
 // The screen's data hooks, replaced so each test sets what they give.
 const data = vi.hoisted(() => ({
@@ -44,6 +73,9 @@ const data = vi.hoisted(() => ({
     }),
   ),
   basis: { maintenanceKcal: null, trendWeightKg: 80, floorKcal: 1200 } as GoalBasis,
+  checkinState: undefined as CheckinState | undefined,
+  saveCheckin: vi.fn(async (_checkin: CheckinFields) => {}),
+  calorieDays: { days: 0, extraKcal: 0 } as CalorieDays,
 }))
 
 vi.mock('@/data/DataProvider', () => ({
@@ -63,6 +95,9 @@ vi.mock('@/data/weightHooks', () => ({
 vi.mock('@/data/checkinHooks', () => ({
   useWeekPlan: () => null,
   useGoalBasis: () => data.basis,
+  useCheckinState: () => data.checkinState,
+  useSaveCheckin: () => data.saveCheckin,
+  useCalorieDays: () => data.calorieDays,
 }))
 
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: ToastProvider })
@@ -165,6 +200,9 @@ beforeEach(() => {
   data.weighIns = []
   data.setWeighIn.mockClear()
   data.basis = { maintenanceKcal: null, trendWeightKg: 80, floorKcal: 1200 }
+  data.checkinState = dueFirst
+  data.saveCheckin.mockReset()
+  data.calorieDays = { days: 0, extraKcal: 0 }
 })
 
 describe('SetupScreen', () => {
@@ -173,7 +211,7 @@ describe('SetupScreen', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text.title)
     expect(stepHeading()).toHaveTextContent(text.steps.units)
     expect(stepHeading()).toHaveFocus()
-    expect(screen.getByText(text.step('1', '4'))).toBeInTheDocument()
+    expect(screen.getByText(text.step('1', '5'))).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.back })).not.toBeInTheDocument()
     expect(button(text.skip)).toBeInTheDocument()
   })
@@ -189,7 +227,7 @@ describe('SetupScreen', () => {
     await user.click(button(text.next))
     expect(stepHeading()).toHaveTextContent(text.steps.profile)
     expect(stepHeading()).toHaveFocus()
-    expect(screen.getByText(text.step('2', '4'))).toBeInTheDocument()
+    expect(screen.getByText(text.step('2', '5'))).toBeInTheDocument()
 
     await user.click(button(text.back))
     expect(stepHeading()).toHaveTextContent(text.steps.units)
@@ -210,7 +248,7 @@ describe('SetupScreen', () => {
     const user = open()
     await toWeighIn(user)
     expect(stepHeading()).toHaveFocus()
-    expect(screen.getByText(text.step('3', '4'))).toBeInTheDocument()
+    expect(screen.getByText(text.step('3', '5'))).toBeInTheDocument()
     await user.click(button(text.next))
     expect(weightField()).toHaveAccessibleDescription(/Enter a weight between/)
     expect(stepHeading()).toHaveTextContent(text.steps.weighIn)
@@ -294,7 +332,7 @@ describe('SetupScreen', () => {
     const user = open()
     await toGoal(user)
     expect(stepHeading()).toHaveFocus()
-    expect(screen.getByText(text.step('4', '4'))).toBeInTheDocument()
+    expect(screen.getByText(text.step('4', '5'))).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: strings.profile.maintain })).toBeChecked()
     expect(screen.getByLabelText(strings.profile.keepWeight('kg'))).toHaveValue('80')
     expect(screen.queryByLabelText(strings.profile.protein)).not.toBeInTheDocument()
@@ -309,7 +347,7 @@ describe('SetupScreen', () => {
     await user.click(screen.getByRole('radio', { name: strings.profile.lose }))
     await user.type(screen.getByLabelText(strings.profile.goalAmount('kg')), '0.5')
     await user.type(screen.getByLabelText(strings.profile.goalWeight('kg')), '85')
-    await user.click(button(text.done))
+    await user.click(button(text.next))
     expect(screen.getByLabelText(strings.profile.goalWeight('kg'))).toHaveAccessibleDescription(
       /below your trend weight/,
     )
@@ -321,24 +359,25 @@ describe('SetupScreen', () => {
     const user = open()
     await toGoal(user)
     data.saveProfile.mockResolvedValueOnce({ ok: false, reason: 'offline' })
-    await user.click(button(text.done))
+    await user.click(button(text.next))
     expect(await screen.findByRole('alert')).toHaveTextContent(strings.profile.offline)
     expect(stepHeading()).toHaveTextContent(text.steps.goal)
     expect(button(text.skip)).toBeInTheDocument()
   })
 
-  // Until the setup ends in the first targets (phase 37, PR 3), Done also stops it opening by
-  // itself, as Skip does.
-  it('saves each step, then opens Plan with Done without asking to leave', async () => {
+  // The phase's end: the first check-in marks the setup done, so no skip is remembered.
+  it('saves each step and the first targets, then opens the log without asking to leave', async () => {
     const user = openInShell()
     await toWeighIn(user)
     await user.type(weightField(), '80')
     await user.click(button(text.next))
     await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
     const entries = window.history.length
-    await user.click(button(text.done))
+    await user.click(button(text.saveTargets))
 
-    await waitFor(() => expect(window.location.hash).toBe('#/plan'))
+    await waitFor(() => expect(window.location.hash).toBe('#/log'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(data.saveProfile).toHaveBeenCalledTimes(2)
     expect(data.saveProfile).toHaveBeenLastCalledWith(
@@ -346,8 +385,130 @@ describe('SetupScreen', () => {
       localDay(),
     )
     expect(data.setWeighIn).toHaveBeenCalledOnce()
-    expect(data.skip).toHaveBeenCalledWith(localDay())
+    expect(data.saveCheckin).toHaveBeenCalledWith(first)
+    expect(data.skip).not.toHaveBeenCalled()
     expect(window.history.length).toBe(entries)
+  })
+
+  it('shows the first targets, the estimate, and the goal', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    const user = open()
+    await toGoal(user)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    expect(stepHeading()).toHaveFocus()
+    expect(screen.getByText(text.step('5', '5'))).toBeInTheDocument()
+    const main = screen.getByRole('main')
+    expect(main).toHaveTextContent(formatKcal(first.kcalTarget, 'en-GB'))
+    expect(main).toHaveTextContent(
+      strings.checkin.perDay(formatKcal(first.maintenanceKcal, 'en-GB')),
+    )
+    expect(main).toHaveTextContent(strings.checkin.first)
+    expect(main).toHaveTextContent(strings.checkin.formula)
+    expect(screen.getByRole('region', { name: strings.checkin.goal })).toHaveTextContent(
+      /^Goal.*Heading for 75 kg/,
+    )
+    expect(screen.queryByText(/^Started from/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the targets step when the save fails', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    data.saveCheckin.mockRejectedValueOnce(new Error('write failed'))
+    const user = open()
+    await toGoal(user)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    await user.click(button(text.saveTargets))
+    expect(await screen.findByRole('alert')).toHaveTextContent(strings.checkin.failed)
+    expect(stepHeading()).toHaveTextContent(text.steps.targets)
+    expect(button(text.saveTargets)).toBeEnabled()
+  })
+
+  // Targets worked out again, after going back to change the goal, aren't the ones that failed.
+  it('clears a failed save’s alert once the targets change', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    data.saveCheckin.mockRejectedValueOnce(new Error('write failed'))
+    const user = open()
+    await toGoal(user)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    await user.click(button(text.saveTargets))
+    expect(await screen.findByRole('alert')).toHaveTextContent(strings.checkin.failed)
+
+    await user.click(button(text.back))
+    data.checkinState = { ...dueFirst, outcome: { kind: 'ready', checkin: { ...first } } }
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  // The saved row ends the due state before the address changes.
+  it('keeps showing the targets being saved once the check-in is stored', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    data.saveCheckin.mockImplementationOnce(() => new Promise(() => {}))
+    const user = open()
+    await toGoal(user)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    data.checkinState = { ...dueFirst, latest: first, due: false, outcome: null }
+    await user.click(button(text.saveTargets))
+    expect(button(strings.checkin.saving)).toBeDisabled()
+    expect(screen.queryByText(text.targetsSet)).not.toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveTextContent(formatKcal(first.kcalTarget, 'en-GB'))
+  })
+
+  it('shows the targets by day when higher-calorie days are set', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    data.calorieDays = { days: 0b1000001, extraKcal: 200 }
+    const user = open()
+    await toGoal(user)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    expect(screen.getByText(strings.checkin.weekHint)).toBeInTheDocument()
+  })
+
+  it('remembers no skip when it ends in the targets after a Skip it kept', async () => {
+    const user = openInShell()
+    await toWeighIn(user)
+    await user.type(weightField(), '80')
+    await user.click(button(text.skip))
+    const ask = await screen.findByRole('dialog')
+    await user.click(within(ask).getByRole('button', { name: strings.leave.stay }))
+
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    await user.click(button(text.saveTargets))
+    await waitFor(() => expect(window.location.hash).toBe('#/log'))
+    expect(data.skip).not.toHaveBeenCalled()
+  })
+
+  it('says why the first check-in can’t run, and keeps Back and Skip', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    data.checkinState = { ...dueFirst, outcome: { kind: 'blocked', reason: 'no_weigh_ins' } }
+    const user = open()
+    await toGoal(user)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.checkin.noWeighIns)
+    expect(screen.queryByRole('button', { name: text.saveTargets })).not.toBeInTheDocument()
+    expect(button(text.back)).toBeInTheDocument()
+    expect(button(text.skip)).toBeInTheDocument()
+  })
+
+  it('says the targets are set when a check-in was saved meanwhile, and Done opens the log', async () => {
+    data.weighIns = [{ date: '2026-01-05', kg: 80 }]
+    data.checkinState = { ...dueFirst, latest: first, due: false, outcome: null }
+    const user = openInShell()
+    await toGoal(user)
+    await user.click(button(text.next))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
+    expect(screen.getByText(text.targetsSet)).toBeInTheDocument()
+    await user.click(button(text.done))
+    await waitFor(() => expect(window.location.hash).toBe('#/log'))
+    expect(data.saveCheckin).not.toHaveBeenCalled()
+    expect(data.skip).not.toHaveBeenCalled()
   })
 
   it('moves on without saving what’s already saved', async () => {
@@ -359,9 +520,9 @@ describe('SetupScreen', () => {
     await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.weighIn))
     await user.click(button(text.next))
     await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.goal))
-    await user.click(button(text.done))
+    await user.click(button(text.next))
 
-    await waitFor(() => expect(window.location.hash).toBe('#/plan'))
+    await waitFor(() => expect(stepHeading()).toHaveTextContent(text.steps.targets))
     expect(data.saveProfile).not.toHaveBeenCalled()
     expect(data.setWeighIn).not.toHaveBeenCalled()
   })

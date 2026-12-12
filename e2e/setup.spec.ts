@@ -33,20 +33,23 @@ test.describe('the first-run setup', () => {
     resetSetupUser()
   })
 
-  test('opens at sign-in, goes through every step, and ends on Plan', async ({ page }) => {
+  // The phase's first criterion: a new user reaches saved targets through the setup alone.
+  test('opens at sign-in, goes through every step, and saves the first targets', async ({
+    page,
+  }) => {
     await signInAs(page, setupUser, { setup: 'keep' })
     await expect(setupHeading(page)).toBeVisible()
     await expect(page).toHaveURL(/#\/setup$/)
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
     await expect(stepHeading(page)).toHaveText('Units')
-    await expect(page.getByText('Step 1 of 4')).toBeAttached()
+    await expect(page.getByText('Step 1 of 5')).toBeAttached()
 
     // Units save as they're chosen, as in Settings.
     await pickSegment(page, 'Imperial (lb)')
     await pickSegment(page, 'Metric (kg)')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(stepHeading(page)).toHaveText('About you')
-    await expect(page.getByText('Step 2 of 4')).toBeAttached()
+    await expect(page.getByText('Step 2 of 5')).toBeAttached()
 
     // Every field is needed for the first targets.
     await page.getByRole('button', { name: 'Next' }).click()
@@ -63,7 +66,7 @@ test.describe('the first-run setup', () => {
     await fillProfile(page)
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(stepHeading(page)).toHaveText('Your weight')
-    await expect(page.getByText('Step 3 of 4')).toBeAttached()
+    await expect(page.getByText('Step 3 of 5')).toBeAttached()
 
     // The trend needs a weigh-in, so the first can't be left empty.
     await page.getByRole('button', { name: 'Next' }).click()
@@ -71,7 +74,7 @@ test.describe('the first-run setup', () => {
     await page.getByLabel('Weight (kg)').fill('79.5')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(stepHeading(page)).toHaveText('Your goal')
-    await expect(page.getByText('Step 4 of 4')).toBeAttached()
+    await expect(page.getByText('Step 4 of 5')).toBeAttached()
 
     // Back shows the saved weigh-in, which an empty field keeps.
     await page.getByRole('button', { name: 'Previous step' }).click()
@@ -84,13 +87,26 @@ test.describe('the first-run setup', () => {
     await pickSegment(page, 'Lose weight')
     await page.getByLabel('Amount a week (kg)').fill('0.5')
     await page.getByLabel('Goal weight (kg)').fill('74')
-    await page.getByRole('button', { name: 'Done' }).click()
-    await expect(page).toHaveURL(/#\/plan$/)
-    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
 
-    // Until the first check-in, Settings offers the setup again, and the profile is saved.
+    // The first check-in's targets, worked out from what was just entered, then saved.
+    await expect(stepHeading(page)).toHaveText('Your first targets')
+    await expect(page.getByText('Step 5 of 5')).toBeAttached()
+    await expect(page.getByText('First estimate')).toBeVisible()
+    await expect(page.getByText(/^Heading for 74 kg/)).toBeVisible()
+    await expectNoAxeViolations(page)
+    await page.getByRole('button', { name: 'Save targets' }).click()
+    await expect(page).toHaveURL(/#\/log$/)
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+    const day = page.getByRole('region', { name: 'Day total' })
+    await expect(day.getByText(/^Target [\d,]+ kcal$/)).toBeVisible()
+    await expect(day.getByRole('link', { name: 'Continue setup' })).toHaveCount(0)
+
+    // The check-in ends the setup: Settings no longer offers it, and Plan shows the check-in.
     await page.goto('./#/settings')
-    await expect(page.getByRole('link', { name: /^Set up Calorithm/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Set up Calorithm/ })).toHaveCount(0)
+    await page.goto('./#/plan')
+    await expect(page.getByText(/^Last check-in: /)).toBeVisible()
     await page.goto('./#/settings/profile')
     await expect(page.getByLabel('Height (cm)')).toHaveValue('172')
 
@@ -119,6 +135,17 @@ test.describe('the first-run setup', () => {
     await page.getByRole('link', { name: /^Set up Calorithm/ }).click()
     await expect(setupHeading(page)).toBeVisible()
     await expect(stepHeading(page)).toHaveText('Units')
+
+    // Until the first check-in, Log's and Plan's dead ends lead back to it too.
+    await page.goto('./#/log')
+    await page
+      .getByRole('region', { name: 'Day total' })
+      .getByRole('link', { name: 'Continue setup' })
+      .click()
+    await expect(stepHeading(page)).toHaveText('Units')
+    await page.goto('./#/plan')
+    await page.getByRole('link', { name: 'Continue setup' }).click()
+    await expect(stepHeading(page)).toHaveText('Units')
   })
 })
 
@@ -129,7 +156,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     // Opened by its address for the layout user, whose check-in keeps the setup from opening
     // by itself, so these run beside the tests above; nothing is saved.
     // The layout history gives the layout user a complete profile and weigh-ins, so Next
-    // moves on without a save; the goal's Done isn't pressed.
+    // moves on without a save, and its check-in shows the last step as already set; Done
+    // isn't pressed. The setup user's test runs axe on the first targets themselves.
     test.beforeAll(() => {
       writeLayoutHistory(layoutUser.id)
     })
@@ -147,6 +175,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectNoAxeViolations(page)
       await page.getByRole('button', { name: 'Next' }).click()
       await expect(stepHeading(page)).toHaveText('Your goal')
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', { name: 'Next' }).click()
+      await expect(stepHeading(page)).toHaveText('Your first targets')
+      await expect(page.getByText('Your targets are already set.')).toBeVisible()
       await expectNoAxeViolations(page)
     })
   })

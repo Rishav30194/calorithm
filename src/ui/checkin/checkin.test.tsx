@@ -464,6 +464,27 @@ describe('Plan overview', () => {
     },
   )
 
+  // Phase 37: until the first check-in, the setup covers both.
+  it.each(['no_weigh_ins', 'profile_incomplete'] as const)(
+    'points a check-in blocked by %s to the setup while it’s needed',
+    (reason) => {
+      render(
+        <CheckinView
+          state={blocked(reason)}
+          locale="en-GB"
+          onSave={vi.fn(async () => {})}
+          setupNeeded
+        />,
+      )
+      const card = screen.getByRole('region', { name: text.blockedTitle })
+      expect(within(card).getByRole('link', { name: strings.setup.continue })).toHaveAttribute(
+        'href',
+        '#/setup',
+      )
+      expect(within(card).getAllByRole('link')).toHaveLength(1)
+    },
+  )
+
   it('says why a skipped week keeps its targets, with no estimate or goal card', () => {
     setup(shown({ ...skipped, goalMode: 'toward_goal', targetWeightKg: 75 }, start))
     expect(cards()).toEqual([text.targets])

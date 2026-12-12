@@ -40,6 +40,9 @@ type Props = {
   // Eaten or left, remembered on the device; eaten when left out.
   view?: TargetView
   onViewChange?: (view: TargetView) => void
+  // Before the first check-in, while the first-run setup is needed: the missing targets point
+  // to it rather than to Plan (phase 37).
+  setupNeeded?: boolean
 }
 
 const views: readonly TargetView[] = ['eaten', 'left']
@@ -105,6 +108,7 @@ export const DaySummary = ({
   locale,
   view = 'eaten',
   onViewChange,
+  setupNeeded = false,
 }: Props) => {
   const text = strings.log
   const measured = targets ?? null
@@ -166,10 +170,12 @@ export const DaySummary = ({
         <p className="text-caption text-muted">
           {strings.targets.none}{' '}
           <a
-            href={routeHref({ tab: 'plan', screen: 'plan' })}
+            href={routeHref(
+              setupNeeded ? { tab: 'settings', screen: 'setup' } : { tab: 'plan', screen: 'plan' },
+            )}
             className="font-medium text-text underline"
           >
-            {strings.targets.goToPlan}
+            {setupNeeded ? strings.setup.continue : strings.targets.goToPlan}
           </a>
         </p>
       )}

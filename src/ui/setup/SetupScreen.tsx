@@ -1,16 +1,34 @@
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 
-import { useGoalBasis, useWeekPlan } from '@/data/checkinHooks'
+import {
+  useCalorieDays,
+  useCheckinState,
+  useGoalBasis,
+  useSaveCheckin,
+  useWeekPlan,
+} from '@/data/checkinHooks'
 import { useSetUnits, useUnits } from '@/data/DataProvider'
 import { useProfileView, useSaveProfile } from '@/data/profileHooks'
 import { useSkipSetup } from '@/data/setupHooks'
 import { useWeighIns, useWeightActions, useWeightUnit } from '@/data/weightHooks'
+import type { CheckinFields } from '@/domain/checkin'
+import { formatKcal } from '@/domain/format'
 import { strings } from '@/strings'
 
+import {
+  ChangeLabel,
+  GoalProgress,
+  hasGoal,
+  howEstimated,
+  TargetNumbers,
+  WeekByDay,
+  weekByDay,
+} from '../checkin/parts'
 import { Button } from '../kit/Button'
 import { FormActions } from '../kit/FormActions'
 import { headerBar, ScreenHeader } from '../kit/ScreenHeader'
 import { Skeleton } from '../kit/Skeleton'
+import { Stat } from '../kit/Stat'
 import { StepDots } from '../kit/StepDots'
 import { GoalForm } from '../profile/GoalForm'
 import { ProfileForm } from '../profile/ProfileForm'
@@ -21,11 +39,11 @@ import { useToday } from '../useToday'
 import { WeighInForm } from '../weight/WeighInForm'
 import { replaceHash } from './useOpenSetup'
 
-export type SetupStep = 'units' | 'profile' | 'weighIn' | 'goal'
+export type SetupStep = 'units' | 'profile' | 'weighIn' | 'goal' | 'targets'
 
 // The weigh-in comes before the goal, whose weight is checked against today's trend and whose
-// Keep starts at it (decision 0092).
-export const setupSteps: readonly SetupStep[] = ['units', 'profile', 'weighIn', 'goal']
+// Keep starts at it (decision 0092). The first targets end it.
+export const setupSteps: readonly SetupStep[] = ['units', 'profile', 'weighIn', 'goal', 'targets']
 
 const count = (value: number, locale: string) => new Intl.NumberFormat(locale).format(value)
 
@@ -148,6 +166,98 @@ const GoalStep = ({ label, onNext, locale }: StepProps) => {
   }
 }
 
+// The first check-in's targets, estimate, and goal, as the guided check-in shows them, and Save
+// targets, which saves it on this device (so offline too) and ends the setup: a check-in marks
+// it done (decision 0091).
+const TargetsStep = ({ locale, onDone }: { locale: string; onDone: () => void }) => {
+  const text = strings.setup
+  const checkinText = strings.checkin
+  const today = useToday()
+  const state = useCheckinState(today)
+  const calorieDays = useCalorieDays()
+  const save = useSaveCheckin()
+  // The check-in being saved, or saved: shown until Log opens, since the saved row ends the
+  // due state a moment before the address changes.
+  const [saving, setSaving] = useState<CheckinFields | null>(null)
+  // The check-in whose save failed. The alert belongs to that one, so targets worked out
+  // again, after going back to change the goal, show without it.
+  const [failed, setFailed] = useState<CheckinFields | null>(null)
+  if (state === undefined || calorieDays === undefined) {
+    return <Skeleton layout="form" label={strings.loading} />
+  }
+  const { latest, outcome, unit } = state
+
+  // Saved meanwhile, as on another device: the setup is already done.
+  if (saving === null && latest !== null) {
+    return (
+      <>
+        <p>{text.targetsSet}</p>
+        <FormActions>
+          <Button variant="primary" onClick={onDone}>
+            {text.done}
+          </Button>
+        </FormActions>
+      </>
+    )
+  }
+  const checkin = saving ?? (outcome?.kind === 'ready' ? outcome.checkin : null)
+  // The steps before leave neither reason, but another device's change can; Back and Skip stay.
+  if (checkin === null) {
+    return (
+      <p role="alert">
+        {outcome?.kind === 'blocked' && outcome.reason === 'no_weigh_ins'
+          ? checkinText.noWeighIns
+          : checkinText.profileIncomplete}
+      </p>
+    )
+  }
+
+  const saveTargets = async () => {
+    setSaving(checkin)
+    setFailed(null)
+    try {
+      await save(checkin)
+      onDone()
+    } catch {
+      setSaving(null)
+      setFailed(checkin)
+    }
+  }
+
+  // Higher-calorie days set before the setup, as from Settings after a skip, split the week.
+  const week = weekByDay(checkin, calorieDays)
+  return (
+    <>
+      <p className="text-muted">{text.targetsIntro}</p>
+      <TargetNumbers checkin={checkin} unit={unit} locale={locale} />
+      {week && <WeekByDay week={week} locale={locale} />}
+      <section aria-label={checkinText.estimate} className="flex flex-col gap-1">
+        <h3 className="font-medium">{checkinText.estimate}</h3>
+        <Stat value={checkinText.perDay(formatKcal(checkin.maintenanceKcal, locale))} />
+        <ChangeLabel checkin={checkin} locale={locale} />
+        <p className="text-caption">{howEstimated(checkin, unit, locale)}</p>
+      </section>
+      {hasGoal(checkin, unit, locale) && (
+        <section aria-label={checkinText.goal} className="flex flex-col gap-1">
+          <h3 className="font-medium">{checkinText.goal}</h3>
+          {/* The goal starts at this check-in, which isn't saved yet, so no "started from". */}
+          <GoalProgress checkin={checkin} unit={unit} locale={locale} goalStart={null} />
+        </section>
+      )}
+      <FormActions>
+        <Button variant="primary" onClick={() => void saveTargets()} disabled={saving !== null}>
+          {saving === null ? text.saveTargets : checkinText.saving}
+        </Button>
+        {failed === checkin && (
+          <p role="alert" className="text-danger">
+            {checkinText.failed}
+          </p>
+        )}
+      </FormActions>
+    </>
+  )
+}
+
 // The first-run setup (phase 37, decision 0090): one step at a time on a full screen, Back in
 // the header to the step before, Skip to leave it for the app. Each step's heading takes focus
 // so a screen reader reads where it is. Steps already seen stay mounted, hidden, so going back
@@ -200,23 +310,29 @@ export const SetupScreen = ({
     replaceHash(href)
   }
 
-  // Until the setup ends in the first targets (phase 37, PR 3), its last step leads to Plan,
-  // and stops the setup opening by itself, as Skip does.
-  const finish = () => leave(routeHref({ tab: 'plan', screen: 'plan' }))
-  const onSkip = () => leave(routeHref({ tab: 'log', screen: 'log', date: null }))
+  const logHref = routeHref({ tab: 'log', screen: 'log', date: null })
+  // With the first check-in saved the setup is done, so no skip is remembered.
+  const finish = () => {
+    // A Skip the leave guard kept here set this; finishing isn't skipping.
+    leavingFor.current = null
+    replaceHash(logHref)
+  }
+  const onSkip = () => leave(logHref)
 
+  // Every step but the last moves on with Next; the first targets end the setup.
   const body = (step: SetupStep, at: number): ReactNode => {
-    const last = at === setupSteps.length - 1
-    const onNext = last ? finish : () => goTo(at + 1)
+    const onNext = () => goTo(at + 1)
     switch (step) {
       case 'units':
         return <UnitsStep onNext={onNext} />
       case 'profile':
-        return <ProfileStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+        return <ProfileStep label={text.next} onNext={onNext} locale={locale} />
       case 'weighIn':
-        return <WeighInStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+        return <WeighInStep label={text.next} onNext={onNext} locale={locale} />
       case 'goal':
-        return <GoalStep label={last ? text.done : text.next} onNext={onNext} locale={locale} />
+        return <GoalStep label={text.next} onNext={onNext} locale={locale} />
+      case 'targets':
+        return <TargetsStep locale={locale} onDone={finish} />
     }
   }
 

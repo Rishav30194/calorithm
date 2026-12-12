@@ -33,6 +33,8 @@ type Props = {
   // The day's week for the strip; undefined while loading.
   week?: Week | undefined
   locale: string
+  // While the first-run setup is needed, the missing targets point to it (phase 37).
+  setupNeeded?: boolean
   // Weighed amounts show in g and ml, or oz and fl oz, as the entry dialog starts them.
   units: Units
   // opener: the meal's +, which gets focus back when the picker closes.
@@ -146,6 +148,7 @@ export const LogDay = ({
   targets,
   week,
   locale,
+  setupNeeded = false,
   units,
   onAdd,
   onCopy,
@@ -351,6 +354,7 @@ export const LogDay = ({
         empty={allEntries.length === 0}
         partial={missingCarbsOrFat(allEntries)}
         locale={locale}
+        setupNeeded={setupNeeded}
         {...(targetView && { view: targetView.view, onViewChange: targetView.onChange })}
       />
 

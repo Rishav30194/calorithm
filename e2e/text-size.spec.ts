@@ -231,6 +231,9 @@ for (const size of sizes) {
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByRole('heading', { level: 2, name: 'Your goal' })).toBeVisible()
     await check('setup goal')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Your first targets' })).toBeVisible()
+    await check('setup targets')
     expect(found).toEqual([])
   })
 }

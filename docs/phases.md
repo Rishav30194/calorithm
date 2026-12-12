@@ -3289,7 +3289,7 @@ reload and back, so the link hides instead; and the link's 44-pixel height.
 
 ## Phase 37 — First-run setup
 
-**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) done and checked on the user's iPhone with a new account (2026-12-12). PR 2 (weigh-in and goal; 0.91.0, decision 0092, #212) done and checked on the user's iPhone with a new account (2026-12-12). Next: PR 3 (first targets and the dead ends).
+**Status:** In progress. Plan approved 2026-12-12. PR 1 (frame, units, and profile; 0.90.0, decisions 0090 and 0091, #209) done and checked on the user's iPhone with a new account (2026-12-12). PR 2 (weigh-in and goal; 0.91.0, decision 0092, #212) done and checked on the user's iPhone with a new account (2026-12-12). PR 3 (first targets and the dead ends; 0.92.0, decision 0093) in progress on `feature/setup-first-targets`.
 
 **Goal:** a new user reaches their first targets in one guided pass, before friends join.
 
@@ -3398,6 +3398,27 @@ Plan for PR 2 (approved 2026-12-12; 0.91.0, decision 0092, recording choices 3 a
 - From `/code-review`: the goal step remounts when the trend changes, so **Keep** starts at the
   new trend; the weigh-in step's leave guard asks again after its save (`staysShown`); and a
   picked day with no weight gets the weight's error instead of keeping the latest weigh-in.
+
+Plan for PR 3 (approved 2026-12-12; 0.92.0, decision 0093):
+- A fifth step, "Your first targets": `TargetNumbers`, the estimate with its label and
+  `howEstimated`, and `GoalProgress`, then **Save targets**, which saves the first check-in on
+  the device (offline too) and opens Log in place of the setup, remembering no skip: the
+  check-in marks the setup done. No toast, since the setup's toasts go with it; Log's targets
+  confirm the save. A failed save shows the check-in's error and stays. A blocked check-in says
+  why and keeps Back and Skip; a check-in already saved (another device) says the targets are
+  set, and Done opens Log. The goal step's button becomes **Next**.
+- While the setup is needed, Log's "Save a weekly check-in…" and Plan's two blocked cards
+  offer **Continue setup** (to `#/setup`, starting at Units: the user's option A, so no route
+  change) in place of Go to Plan, Weight, or Profile.
+- Tests: the step's unit tests (shown parts, save to Log without a skip, failure, blocked,
+  already set); each dead end with and without the setup needed; the browser test that the
+  setup user reaches saved targets through the setup alone (the phase's first criterion); axe
+  on five steps; the large-text sweep; the screenshot script stops before saving.
+- Built: the step leaves out the goal's "started from" line (the goal starts at this unsaved
+  check-in, so the goal line shows no bar). From `/code-review`: the step shows the targets by
+  day when higher-calorie days are set, keeps showing the targets being saved until Log opens,
+  clears a failed save's alert once the targets change, and finishing clears a Skip the leave
+  guard kept, so no skip is remembered.
 
 Risks: the profile and units saves go to the server, so those steps can't move on offline;
 they show the forms' offline message and keep **Skip**. The user's iPhone check needs a new
