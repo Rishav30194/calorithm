@@ -94,3 +94,67 @@ removes every row the user owns.
 - Export, import into a fresh account, and compare.
 - Delete the account.
 - An axe scan on every screen, in light and dark themes.
+
+## Writing unit tests
+
+- **Files read from disk:** Vitest turns CSS imports into empty strings, so a test that reads
+  source files is named `*.node.test.ts` and type-checked with Node's types
+  (`tsconfig.node.json`).
+- **Spies:** Vitest restores mocks after each test (`restoreMocks`), so a spy made at module
+  level stops working after the first test. Make spies in `beforeEach`.
+- **Swiping:** the browser tests can't swipe, so `useSwipe` is covered by unit tests only.
+
+## Writing browser tests
+
+Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local database).
+
+- **Build first:** Playwright serves the last production build, so run
+  `npm run build:local` before running `npm run test:e2e` on its own.
+- **Signing in:** `signInAs` waits for the app's first-run setup decision and skips the
+  setup. Pass `{ setup: 'keep' }` for the setup's own tests and for a sign-in meant to fail.
+- **Controls with a hidden input:** `check()` times out on a visually hidden radio or
+  checkbox. Pick a kit segment with `pickSegment`, set a chip with `setChip`, and turn a
+  switch on by tapping its title.
+- **Getting around:** `openSettingsSection` opens a Settings section, including **Foods** and
+  **Recipes** in the **Library** group. `openSyncScreen` opens Sync, since its row is a link
+  only while there's a problem; wait for a finished sync by the row reading "Synced", as
+  `expectSynced` in `e2e/sync.spec.ts` does. `weighInThroughSheet` adds a weigh-in. On the
+  log, open the header's **Day options** menu, or a meal's options menu, before using
+  **Select**, **Copy a day from…**, or **Copy from…**, and open the day field through the
+  button named `Day: …`.
+- **Dialogs:** before measuring a size or running axe in a dialog, wait for `entrancesDone`;
+  `expectNoAxeViolations` does this itself.
+- **Data that outlives a run:** the local database keeps rows between runs, and the phone and
+  desktop projects share users. Tests that write food or log rows use unique names and
+  random far-future days; when those collide after many runs, run `npm run db:reset`. A test
+  that needs an exact trend uses a day in 2000.
+- **Shared users:**
+  - Tests that change a user's profile, or remove the seed user's copies of built-in items
+    (`removeBuiltInCopies`), run in the desktop project only
+    (`test.skip(({ isMobile }) => isMobile, …)`). The sign-out tests change
+    `second.user`'s profile.
+  - The units tests run one at a time (`mode: 'default'`). A weight test checks its own
+    day's row.
+  - The setup user is emptied by `resetSetupUser` before each of its tests. The layout
+    user's history comes from `writeLayoutHistory`, which also gives it a complete profile.
+  - The progress tests use `wednesdayFor` slots 0 to 7, clearing each window first.
+  - `e2e/account.spec.ts` deletes `delete.me@calorithm.test`, and `e2e/database.ts` puts it
+    back first through `docker exec supabase_db_calorithm psql`. The container name comes
+    from `project_id` in `supabase/config.toml`.
+- **Finding rows:** each picker row has a **+** named "Add … to the plate", so find a row by
+  the start of its name (`/^Oats/`), not a bare match. `addFood` in `e2e/log.spec.ts` saves
+  a serving of 40 bowls of 40 g (1600 g), which matters when a test types grams. Playwright's
+  `filter({ hasNot })` checks an element's descendants, not the element; to skip the current
+  day in the week strip, use `locator('a:not([aria-current])')`. After tapping a week strip
+  day, wait for the new day's field (`not.toHaveValue`) before using it, since the old day's
+  screen lingers.
+- **Timing:** a test that compares two counts takes both on each try (#139). A test never
+  waits to see a change still waiting to sync while online, since a faster machine sends it
+  first.
+- **The log's fit test** (`e2e/log.spec.ts`, 360 by 780) has little room. The day summary's
+  share line sits in a `-my-3` wrapper that cancels the card's `gap-3`, so its 44-pixel
+  target keeps the old line's height. Changing the card's gap, or the kit `Disclosure`'s
+  `min-h-11` or `py-2.5`, can fail it.
+- **Camera:** `e2e/camera.spec.ts` runs on the full Chromium build (`channel: 'chromium'`),
+  since Playwright's headless shell can't capture a camera. `npx playwright install
+  chromium` installs both.

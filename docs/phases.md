@@ -3456,7 +3456,7 @@ Rules for every phase here:
 
 ## Phase 38 — Docs
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** a session starts from short, current docs, with each fact in one place.
 
@@ -3485,9 +3485,19 @@ Rules for every phase here:
 - [ ] No rule or description appears in two docs.
 - [ ] The session-start hook still reads every phase's **Status** line.
 
-**Plan:** two docs PRs, with no version bump.
-1. `HANDOVER.md` and the parent `CLAUDE.md` row.
-2. `docs/phases.md`, the overlap between the other docs, and the template.
+**Plan (approved 2026-12-12):** two docs PRs, with no version bump. Each PR lists every
+warning and note it moved or dropped, and where it went or why it went.
+1. **`HANDOVER.md` and the parent `CLAUDE.md` row.** The handover keeps three sections: next
+   steps, open questions, and warnings still current, each checked by a search before it's
+   kept. Its lasting rules move where a reader looks for them, a wider set of places than
+   the scope named, which the user approved: browser and unit test conventions to
+   `docs/testing.md`, interface conventions to `docs/architecture.md`, process to
+   `docs/development.md`, and the user's preferences to `PLAN.md` and
+   `docs/ai-workflow.md`.
+2. **`docs/phases.md`, the overlap, and the template.** Finished phases become summaries;
+   `CLAUDE.md` keeps the rules and other docs link to it; `PLAN.md` loses the sections other
+   docs repeat; the README and `docs/architecture.md` catch up to 0.92.0; the template gets
+   length guidance. `session-context.sh` must still read every **Status** line.
 
 ## Phase 39 — Code structure
 

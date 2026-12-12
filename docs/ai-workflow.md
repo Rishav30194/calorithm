@@ -17,6 +17,16 @@ behind them.
 5. **Context lives in the repository.** Plans, decisions, and handovers are files, so any
    session, or any person, starts from the same facts.
 
+## Working with the user
+
+- **Push, PRs, and merges** happen only when the user asks, each time; they often ask for
+  all three in one message. The permission check blocks a push they haven't asked for.
+- **Plans** wait for the user's yes before code. In a question, the user usually picks the
+  recommended option.
+- **The iPhone check:** the user checks each deployed change on their iPhone, and a phase is
+  done only after it passes. For VoiceOver checks, the user drives it by touch, swipes, and
+  double-tap; Siri only turns it on and off.
+
 ## Layers of control
 
 | Layer | When it runs | What it catches |
