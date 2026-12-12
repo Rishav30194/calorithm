@@ -415,7 +415,8 @@ Phases 15 and 16, decision 0034.
   scroll memory (`src/ui/scrollMemory.ts`): the tabs' own screens keep their position for
   the session, and inner screens open at the top. It also holds the leave guards
   (`src/ui/leaveGuard.tsx`, decision 0051): a form with unsaved changes asks before a link,
-  browser back or forward, or a reload takes you away.
+  browser back or forward, or a reload takes you away. The Settings list and the account
+  section, which the shell draws itself, live in `src/ui/settings/`.
 
 ### Interface conventions
 
