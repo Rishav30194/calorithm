@@ -20,9 +20,24 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
   0086 to 0089, #196 to #205) each passed the user's iPhone check: segmented controls for
   Units and the goal, weekday chips, the Settings list in groups with values, Sync's status in
   its row, and **About** with the version, the data credits, and a short privacy note.
-- **Next: phase 37 (first-run setup)**, scope in `docs/phases.md`. Its plan isn't written yet:
-  write it (PRs, files, tests, decisions), post it, and wait for the user's approval before
-  any code, as `docs/ai-workflow.md` asks.
+- **Next: phase 37 (first-run setup), PR 1** (0.90.0, decisions 0090 and 0091). The plan was
+  approved by the user on 2026-12-12 with all five recommended choices, and is written in
+  `docs/phases.md` under phase 37, "Plan". Three PRs: frame, units, and profile; weigh-in and
+  goal; first targets and the dead ends. Its written scope needs no new approval; post PR 1's
+  detailed plan (files, tests) and ask before anything outside it.
+- Where PR 1 starts: routes in `src/ui/routes.ts` (a route outside the tab screens, with the
+  tab bar hidden in `src/ui/Shell.tsx`); the device-only `meta` table, as
+  `src/data/backup/reminder.ts` uses it for `lastExportDay`; `UnitsSetting`
+  (`src/ui/UnitsSetting.tsx`); the profile forms' state in `src/ui/profile/useSectionForm.tsx`
+  (its `SectionActions` is the sticky **Save** the setup replaces with **Next**) and the
+  loading in `src/ui/profile/screens.tsx`; and `useCheckinState` in `src/data/checkinHooks.ts`
+  (its `latest` is null before the first check-in, which is "setup needed").
+- Facts from planning: the profile and units saves go to the server (`offline` and
+  `signed_out` results), the weigh-in and check-in saves are local. `checkinState` gives a
+  `ready` first check-in once the profile is complete and there's one weigh-in; it's
+  `blocked` with `no_weigh_ins` or `profile_incomplete` otherwise. `GoalForm`'s goal weight
+  check and **Keep** default need `basis.trendWeightKg`, null before a weigh-in (hence
+  choice 3).
 - Warnings from PR 5: each line of `strings.about.privacy` is a claim about the code; a
   change that sends data somewhere new, adds a script, or changes export, sign-out, or deletion
   must change it (decision 0089). The picker's links that leave it (Manage foods, About)
