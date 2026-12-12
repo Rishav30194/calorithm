@@ -1,6 +1,6 @@
 import { z } from 'zod/mini'
 
-import type { QuickAdd } from '@/data/log'
+import type { QuickAdd } from '@/data/logPlate'
 import { limits } from '@/domain/limits'
 
 import { toNumber } from '../food/forms'

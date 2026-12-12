@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 
-import type { RecipeFromEntries } from '@/data/log'
+import type { RecipeFromEntries } from '@/data/logSelection'
 import { strings } from '@/strings'
 
 import { parseRecipeName } from '../food/forms'

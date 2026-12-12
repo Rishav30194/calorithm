@@ -12,8 +12,13 @@ Where things stand (2026-12-12): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.0** (tag `v0.92.0`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41:** phase 38 (docs) is done; phase 39 (code structure) is next and
-  needs its plan approved first. Status is in `docs/phases.md`. The README and
+- **Cleanup phases 38 to 41:** phase 38 (docs) is done. Phase 39 (code structure) is in
+  progress, with its file-by-file plan approved 2026-12-12: PR 1 splits `src/data/log.ts` into
+  `log.ts`, `logSelection.ts`, and `logPlate.ts` (tests split to match, 59 before and after).
+  Next is PR 2, the `LogPicker` split: `AmountStep.tsx`, `Plate.tsx`, `pickerRows.ts`, and
+  `SourcesNote.tsx`, with `log.test.tsx` split by component and its sample data in
+  `src/ui/log/testing.tsx`. Then PR 3, Settings out of `Shell.tsx`, bumps to 0.92.1. Status is
+  in `docs/phases.md`. The README and
   `docs/architecture.md` match 0.92.0 (checked 2026-12-12); update them when a change alters
   what users get. The
   session-start hook names phase 12 as current, since it's the first phase not done, so
@@ -70,8 +75,10 @@ Follow-ups, none scheduled; each needs the user's yes:
 - **Flaky browser tests.** Each failed once or twice in a full run and passed on its own:
   - `e2e/log.spec.ts`, "a day is marked complete and stays so after a reload" (2026-11-22,
     desktop: the tab bar took the click while the page scrolled).
-  - `e2e/log.spec.ts`, the log screen's 360 by 780 fit test (2026-12-12: Breakfast 37 pixels
-    lower).
+  - `e2e/log.spec.ts`, the log screen's 360 by 780 fit test (twice on 2026-12-12, desktop,
+    Breakfast 37 pixels lower each time; 20 runs on its own then passed). Likely cause,
+    unconfirmed: a name's random suffix in wide letters wraps a row's amount onto a second
+    line. The trace has no images, only DOM snapshots.
   - `e2e/weight.spec.ts`, "switch without changing stored values" (2026-11-22).
   - `e2e/update.spec.ts`, "Later hides the prompt until a newer deployment or the next start"
     (2026-12-04, desktop: the update region never appeared).
