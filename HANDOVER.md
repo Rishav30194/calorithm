@@ -8,7 +8,7 @@ aren't recorded here: the session-start hook prints them live. Phase status is i
 
 Where things stand (2026-12-11): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.89.0** (tag `v0.89.0`, #205). Phases 1 to
-11 and 13 to 35 are done, each with the user's iPhone check; phase 12 waits for the user's
+11 and 13 to 36 are done, each with the user's iPhone check; phase 12 waits for the user's
 MacroFactor subscription. **Phase 34 (weight) is done** (2026-12-09): the weigh-in sheet
 from the header's + and a "Today's weigh-in" card (0.77.0, decision 0081, #177), weigh-ins as
 list rows that open the same sheet to change or remove them (0.78.0, decision 0082, #180),
@@ -16,24 +16,13 @@ and the chart's day on one line (0.79.0, #182); each passed the user's iPhone ch
 2026-12-09.
 - **Phase 35 (Plan, the guided check-in, and Progress) is done** (2026-12-10): PRs 1 to 5
   (0.80.0 to 0.84.0, decisions 0083 to 0085, #185 to #194) each passed the user's iPhone check.
-- **Now: phase 36 (Settings)**, plan approved by the user on 2026-12-10 and written in
-  `docs/phases.md` under phase 36, "Plan": five PRs (segmented controls, weekday chips, grouped
-  lists with values, sync in its row, and **About**). The user chose option A (values on the
-  Settings list's rows; the section screens stay forms) and a short factual privacy note in
-  **About**, not a legal policy. PR 1 (0.85.0, #196) is deployed and passed the user's
-  iPhone check (2026-12-10): Units and the goal type as segmented controls. PR 2 (0.86.0,
-  decision 0086, #199) is deployed and passed the user's iPhone check (2026-12-10): the
-  higher-calorie days as seven weekday chips. PR 3 (0.87.0, decision 0087, #201) is
-  deployed and passed the user's iPhone check (2026-12-10): the Settings list in groups
-  (Library, Your plan, App, Account) with each plan setting's value and the unit on its row,
-  from this device's copy of the profile. **PR 4** (0.88.0, decision 0088, #203) is deployed
-  (2026-12-11) and waits for the user's iPhone check: Sync's row shows the status and links to
-  the Sync screen only for refused changes, an expired session, or an unreadable outbox.
-  **PR 5** (0.89.0, decision 0089, #205) is deployed (2026-12-11) and waits for the user's
-  iPhone check: **About** with the version, the three data credits, and a short privacy
-  note, linked from the picker's **Sources**. After both iPhone checks pass, phase 36 is done:
-  tick its acceptance criteria in `docs/phases.md`. Then phase 37 (first-run setup), whose
-  plan needs writing and the user's approval.
+- **Phase 36 (Settings) is done** (2026-12-11): PRs 1 to 5 (0.85.0 to 0.89.0, decisions
+  0086 to 0089, #196 to #205) each passed the user's iPhone check: segmented controls for
+  Units and the goal, weekday chips, the Settings list in groups with values, Sync's status in
+  its row, and **About** with the version, the data credits, and a short privacy note.
+- **Next: phase 37 (first-run setup)**, scope in `docs/phases.md`. Its plan isn't written yet:
+  write it (PRs, files, tests, decisions), post it, and wait for the user's approval before
+  any code, as `docs/ai-workflow.md` asks.
 - Warnings from PR 5: each line of `strings.about.privacy` is a claim about the code; a
   change that sends data somewhere new, adds a script, or changes export, sign-out, or deletion
   must change it (decision 0089). The picker's links that leave it (Manage foods, About)

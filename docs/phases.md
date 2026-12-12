@@ -3153,12 +3153,9 @@ themes. Gallery: Plan loses the note, and the Settings list and **Your data** sh
 
 ## Phase 36 — Settings
 
-**Status:** In progress. Plan approved 2026-12-10. PR 1 (0.85.0, #196) is deployed and
-passed the user's iPhone check (2026-12-10). PR 2 (0.86.0, #199) is deployed
-and passed the user's iPhone check (2026-12-10). PR 3 (0.87.0, #201)
-is deployed and passed the user's iPhone check (2026-12-10). PR 4 (0.88.0, #203) is deployed
-(2026-12-11), waiting for the user's iPhone check. PR 5 (0.89.0, #205) is deployed
-(2026-12-11), waiting for the user's iPhone check.
+**Status:** Done (2026-12-11). Plan approved 2026-12-10. PRs 1 to 5 (0.85.0 to 0.89.0,
+decisions 0086 to 0089, #196, #199, #201, #203, and #205) are deployed, and each passed the
+user's iPhone check (PRs 1 to 3 on 2026-12-10, PRs 4 and 5 on 2026-12-11).
 
 **Goal:** settings read as grouped lists with their values in view, and hold the library and
 the credits.
@@ -3174,10 +3171,10 @@ the credits.
   links to **About**.
 
 **Acceptance criteria:**
-- [ ] Every setting's current value is visible from the Settings list or its section without
+- [x] Every setting's current value is visible from the Settings list or its section without
   opening a field.
-- [ ] The data-source credits are reachable from Settings.
-- [ ] `npm run check:full` passes, and the user's iPhone check passes.
+- [x] The data-source credits are reachable from Settings.
+- [x] `npm run check:full` passes, and the user's iPhone check passes.
 
 **Plan (approved 2026-12-10):** five PRs, one after another, from 0.84.0. No schema change.
 Each PR: screenshots before and after, `/code-review`, `db:reset` and `check:full`, the user's
