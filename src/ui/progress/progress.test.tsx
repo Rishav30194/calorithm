@@ -113,27 +113,6 @@ const month = (overrides: Partial<Record<string, Partial<DayProgress>>> = {}): D
   }))
 
 describe('IntakeView', () => {
-  it('says nothing is logged, with no chart, for an empty month', () => {
-    const { container } = render(
-      <IntakeView days={month()} today={today} locale="en-GB" checkedIn={false} />,
-    )
-    expect(screen.getByText(text.intakeNone)).toBeInTheDocument()
-    expect(container.querySelector('svg')).toBeNull()
-  })
-
-  it('shows the average and waits for a check-in before comparing', () => {
-    render(
-      <IntakeView
-        days={month({ '2026-11-20': { logged: true, kcal: 1800 } })}
-        today={today}
-        locale="en-GB"
-        checkedIn={false}
-      />,
-    )
-    expect(screen.getByText(text.intakeAverage('1,800 kcal', '1', true))).toBeInTheDocument()
-    expect(screen.getByText(text.noCheckinYet)).toBeInTheDocument()
-  })
-
   it('says the comparison starts later when a check-in exists but no logged day had one', () => {
     const { container } = render(
       <IntakeView
@@ -208,7 +187,7 @@ describe('IntakeView', () => {
     return card
   }
 
-  it('holds the summary, the chart, and each day in one card', () => {
+  it('holds the average, waiting for a check-in to compare, the chart, and each day in one card', () => {
     render(
       <IntakeView
         days={month({ '2026-11-20': { logged: true, kcal: 1800 } })}
@@ -224,9 +203,12 @@ describe('IntakeView', () => {
     expect(within(card).getByText(text.showDays)).toBeInTheDocument()
   })
 
-  it('says nothing is logged inside the same card for an empty month', () => {
-    render(<IntakeView days={month()} today={today} locale="en-GB" checkedIn={false} />)
+  it('says nothing is logged, inside the same card and with no chart, for an empty month', () => {
+    const { container } = render(
+      <IntakeView days={month()} today={today} locale="en-GB" checkedIn={false} />,
+    )
     expect(within(intakeCard()).getByText(text.intakeNone)).toBeInTheDocument()
+    expect(container.querySelector('svg')).toBeNull()
   })
 
   it('reads the latest logged day first, and another day by key', async () => {

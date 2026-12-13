@@ -1,7 +1,7 @@
 import { render as renderBare, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { CheckinState } from '@/data/checkins'
 import { type CheckinFields, runCheckin } from '@/domain/checkin'
@@ -10,17 +10,10 @@ import { formatKcal, formatProtein, formatWeight } from '@/domain/format'
 import { strings } from '@/strings'
 
 import { ToastProvider } from '../kit/Toast'
+import { stubDialogs } from '../testing'
 import { CheckinView } from './CheckinView'
 
-// jsdom has no modal dialogs; the browser tests cover the real focus handling.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false
-  }
-})
+stubDialogs()
 
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: ToastProvider })
 const text = strings.checkin
@@ -86,6 +79,16 @@ const expectStep = (sheet: HTMLElement, title: string, at: number, of: number) =
   expect(sheet).toHaveTextContent(guided.step(String(at), String(of)))
 }
 
+// The sheet's Next three times, from the first step to the save step.
+const toSaveStep = async (
+  user: ReturnType<typeof userEvent.setup>,
+  sheet = screen.getByRole('dialog', { name: guided.title }),
+) => {
+  for (let step = 1; step < 4; step++) {
+    await user.click(within(sheet).getByRole('button', { name: guided.next }))
+  }
+}
+
 describe('the guided check-in', () => {
   it('is an adaptive, updated check-in for the synthetic history', () => {
     expect(checkin).toMatchObject({ status: 'updated', method: 'adaptive' })
@@ -130,9 +133,7 @@ describe('the guided check-in', () => {
 
   it('shows on its save step what Plan’s targets card shows for the same check-in', async () => {
     const { user, sheet } = await open(checkin)
-    for (let step = 1; step < 4; step++) {
-      await user.click(within(sheet).getByRole('button', { name: guided.next }))
-    }
+    await toSaveStep(user, sheet)
     const saveStep = within(sheet).getByRole('region', { name: guided.steps.save })
     const fromSheet = within(saveStep)
       .getAllByRole('definition')
@@ -187,19 +188,6 @@ describe('the guided check-in', () => {
     expect(onSave).toHaveBeenCalledWith(skipped)
   })
 
-  it('stays open with an alert when the save fails', async () => {
-    const failing = vi.fn(async () => {
-      throw new Error('offline')
-    })
-    const { user, sheet } = await open(checkin, failing)
-    for (let step = 1; step < 4; step++) {
-      await user.click(within(sheet).getByRole('button', { name: guided.next }))
-    }
-    await user.click(within(sheet).getByRole('button', { name: text.save }))
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent(text.failed)
-    expect(screen.getByRole('dialog', { name: guided.title })).toBeInTheDocument()
-  })
-
   it('closes without saving, giving focus back to Start', async () => {
     const { user, sheet, onSave } = await open(checkin)
     await user.click(within(sheet).getByRole('button', { name: guided.close }))
@@ -244,16 +232,15 @@ describe('the guided check-in', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  it('clears a failed save’s alert on leaving the save step', async () => {
+  it('stays open with an alert when the save fails, and clears it on leaving the save step', async () => {
     const failing = vi.fn(async () => {
       throw new Error('offline')
     })
     const { user, sheet } = await open(checkin, failing)
-    for (let step = 1; step < 4; step++) {
-      await user.click(within(sheet).getByRole('button', { name: guided.next }))
-    }
+    await toSaveStep(user, sheet)
     await user.click(within(sheet).getByRole('button', { name: text.save }))
-    expect(await within(sheet).findByRole('alert')).toBeInTheDocument()
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(text.failed)
+    expect(screen.getByRole('dialog', { name: guided.title })).toBeInTheDocument()
     await user.click(within(sheet).getByRole('button', { name: guided.back }))
     await user.click(within(sheet).getByRole('button', { name: guided.next }))
     expect(within(sheet).queryByRole('alert')).toBeNull()
@@ -266,9 +253,7 @@ describe('the guided check-in', () => {
       <CheckinView state={dueState(checkin)} locale={locale} onSave={onSave} />,
     )
     await user.click(screen.getByRole('button', { name: guided.start }))
-    for (let step = 1; step < 4; step++) {
-      await user.click(screen.getByRole('button', { name: guided.next }))
-    }
+    await toSaveStep(user)
     await user.click(screen.getByRole('button', { name: text.save }))
     // The saved check-in arrives as the latest, and none is due.
     rerender(
@@ -295,9 +280,7 @@ it('still moves focus to the new last check-in when the save’s row arrives fir
   )
   show = (state) => rerender(<CheckinView state={state} locale={locale} onSave={onSave} />)
   await user.click(screen.getByRole('button', { name: guided.start }))
-  for (let step = 1; step < 4; step++) {
-    await user.click(screen.getByRole('button', { name: guided.next }))
-  }
+  await toSaveStep(user)
   await user.click(screen.getByRole('button', { name: text.save }))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByText(text.last('21 November 2026')).parentElement).toHaveFocus()

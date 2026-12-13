@@ -15,13 +15,11 @@ beforeEach(() => {
 })
 
 describe('useOpenSetup', () => {
-  it('opens the setup from today’s log once it’s needed', () => {
-    run(needed)
-    expect(window.location.hash).toBe('#/setup')
-  })
-
-  it('opens from the app’s start with no address', () => {
-    window.location.hash = ''
+  it.each([
+    ['today’s log', '#/log'],
+    ['the app’s start with no address', ''],
+  ])('opens the setup from %s once it’s needed', (_, hash) => {
+    window.location.hash = hash
     run(needed)
     expect(window.location.hash).toBe('#/setup')
   })

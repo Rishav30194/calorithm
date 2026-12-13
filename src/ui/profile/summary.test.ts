@@ -29,17 +29,12 @@ const complete: ProfileSettings = {
 
 // Phase 36 (decision 0087): each Your plan and Units row's value on the Settings list.
 describe('settingsValues', () => {
-  it('gives the height and activity of a complete profile', () => {
-    expect(settingsValues({ settings: complete, unit: 'kg' }, 'en-US').profile).toBe(
-      '180 cm, Moderate',
-    )
-  })
-
   // 180.3 cm is 71 inches: 5 ft 11 in.
-  it('gives the height in feet and inches with pounds', () => {
-    expect(settingsValues({ settings: complete, unit: 'lb' }, 'en-US').profile).toBe(
-      '5 ft 11 in, Moderate',
-    )
+  it.each([
+    ['kg', '180 cm, Moderate'],
+    ['lb', '5 ft 11 in, Moderate'],
+  ] as const)('gives the height and activity of a complete profile with %s', (unit, shown) => {
+    expect(settingsValues({ settings: complete, unit }, 'en-US').profile).toBe(shown)
   })
 
   it.each(['heightCm', 'birthDate', 'sex', 'activityLevel'] as const)(

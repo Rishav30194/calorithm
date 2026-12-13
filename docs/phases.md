@@ -559,8 +559,9 @@ database, so no PR asks for a review of about 10,100 lines of tests.
 ## Phase 41 — Screen tests and browser tests
 
 **Status:** In progress. PR 1 (the log screen's tests, #229) merged 2026-12-13. PR 2 passes
-5,000 lines, so it's split: PR 2a (the kit, theme, and app-wide screens) is done; PR 2b (the
-check-in, food, profile, progress, setup, and weight screens) is next.
+5,000 lines, so it's split: PR 2a (the kit, theme, and app-wide screens, #230) merged
+2026-12-13, and PR 2b (the check-in, food, profile, progress, setup, and weight screens) is
+done. PR 3 (the browser tests, with the desktop evidence) is next.
 
 **Goal:** screen tests check how things are connected and shown, and browser tests check
 journeys, each without repeating a lower layer.
@@ -607,3 +608,7 @@ lines of review; and the browser tests, with the desktop evidence.
   in 4,536; runs go from 638 to 639, at about 1.8 seconds. `src/ui/testing.tsx` holds
   `stubDialogs`, `signOutControls`, and `renderShell`, so a test names only the props it
   checks; PR 2b uses them too.
+- **PR 2b (check-in, food, profile, progress, setup, and weight screens):** 277 test
+  definitions in 4,929 lines become 258 in 4,684; runs go from 326 to 315, at about 4.1
+  seconds. No arithmetic check left a screen: each number a removed test checked is still
+  shown by a test that renders the same screen.
