@@ -509,7 +509,7 @@ warning.
 
 ## Phase 40 — Tests for domain, data, sync, and the database
 
-**Status:** In progress (2026-12-12). PR 1 (domain) in review.
+**Status:** In progress. PR 1 (domain, #225) merged 2026-12-12; PR 2 (data and sync) next.
 
 **Goal:** fewer and clearer tests, with the same protection.
 
