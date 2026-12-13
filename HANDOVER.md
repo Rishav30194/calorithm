@@ -14,8 +14,8 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 
 - **Cleanup phases 38 to 41:** phases 38 (docs) and 39 (code structure) are done. Phase 40
   (tests for domain, data, sync, and the database) is in progress, with its plan approved
-  2026-12-12 as three PRs. PR 1 (domain) is on `chore/phase-40-domain-tests`, committed with
-  `check:full` passing and waiting for the user's approval to push. PR 2 (data and sync) and
+  2026-12-12 as three PRs. PR 1 (domain) is #225, open with `check:full` passing, for the
+  user to review and merge. PR 2 (data and sync) and
   PR 3 (the database) follow. The coverage baseline and comparison script were in the
   session's scratchpad, so retake the baseline from `main` for PR 2 with the command in
   `docs/phases.md`. Status is in `docs/phases.md`. The README and `docs/architecture.md` match 0.92.1 (checked
