@@ -271,10 +271,8 @@ describe('estimateMaintenance properties', () => {
     fc.assert(
       fc.property(anyInput, (values) => {
         const repeated = [...values.days, ...values.days.map((day) => ({ ...day }))]
-        expect(estimateMaintenance({ ...values, days: repeated })).toEqual(
-          estimateMaintenance(values),
-        )
         const result = estimateMaintenance({ ...values, days: repeated })
+        expect(result).toEqual(estimateMaintenance(values))
         if (result.kind !== 'blocked') expect(result.completeDaysInWeek).toBeLessThanOrEqual(7)
       }),
     )

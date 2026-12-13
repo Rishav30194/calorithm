@@ -509,7 +509,7 @@ warning.
 
 ## Phase 40 — Tests for domain, data, sync, and the database
 
-**Status:** Not started
+**Status:** In progress (2026-12-12). PR 1 (domain) next.
 
 **Goal:** fewer and clearer tests, with the same protection.
 
@@ -527,8 +527,25 @@ warning.
 - [ ] Every sync case in `docs/testing.md` and every property test still has its test.
 - [ ] Each PR reports test counts, lines, and runtime before and after.
 
-**Plan:** two PRs, with no version bump: one for domain, and one for data, sync, and the
-database.
+**Plan (approved 2026-12-12):** three PRs, with no version bump: domain; data and sync; and
+the database. The written plan had two; the user approved splitting data and sync from the
+database, so no PR asks for a review of about 10,100 lines of tests.
+- **Measurement:** the same command before and after, on the whole unit suite:
+  `npx vitest run --coverage --coverage.include='src/**/*.{ts,tsx}'
+  --coverage.reporter=json-summary`. A per-file drop in lines or branches fails. Each
+  layer's tests also run on their own, so a screen test that happens to run the same code
+  can't stand in for a deleted lower-layer test.
+- **App unchanged:** `npm run build:local` output is byte-identical before and after, in
+  place of an in-app check, since no app code changes.
+- **Sorting:** each test is marked keep, merge, or delete. Merges become `it.each` tables
+  with the case in the title. A delete names the test that checks the same behavior;
+  matching coverage alone isn't enough. Property tests all stay.
+- **Database:** coverage can't be measured for pgTAP, so every table and policy keeps a
+  test, and each removed assertion names the one that covers it.
+- **Baseline on `main` (`ab5232c`):** 2,453 unit tests in 15 seconds; domain 399 tests in
+  4,977 lines; data and sync 882 tests in 7,428 lines, plus 19 integration tests in 457;
+  291 pgTAP assertions in 2,236 lines. Coverage across `src/`: 84.1% of lines, 85.0% of
+  branches.
 
 ## Phase 41 — Screen tests and browser tests
 

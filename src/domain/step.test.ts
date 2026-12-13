@@ -16,45 +16,40 @@ describe('stepFor', () => {
 })
 
 describe('stepUp', () => {
-  it('goes to the next mark on the step’s grid', () => {
-    expect(stepUp(37, 10)).toBe(40)
-    expect(stepUp(40, 10)).toBe(50)
-    expect(stepUp(1, 0.5)).toBe(1.5)
-    expect(stepUp(1.2, 0.5)).toBe(1.5)
-    expect(stepUp(0.01, 0.5)).toBe(0.5)
-  })
-
-  it('starts at one step from nothing', () => {
-    expect(stepUp(0, 10)).toBe(10)
-    expect(stepUp(0, 0.5)).toBe(0.5)
-  })
-
-  // An amount typed from a conversion, such as 1.5 servings of 40 g shown as 60, can carry a
-  // float's error; a hair under a mark still counts as on it.
-  it('treats an amount a float’s error from a mark as on it', () => {
-    expect(stepUp(0.1 + 0.2 + 0.2, 0.5)).toBe(1)
-    expect(stepUp(39.999999999, 10)).toBe(50)
+  // The next mark on the step's grid, one step from nothing. An amount typed from a
+  // conversion, such as 1.5 servings of 40 g shown as 60, can carry a float's error; a hair
+  // under a mark still counts as on it.
+  it.each([
+    [37, 10, 40],
+    [40, 10, 50],
+    [1, 0.5, 1.5],
+    [1.2, 0.5, 1.5],
+    [0.01, 0.5, 0.5],
+    [0, 10, 10],
+    [0, 0.5, 0.5],
+    [0.1 + 0.2 + 0.2, 0.5, 1],
+    [39.999999999, 10, 50],
+  ])('steps %f up by %f to %f', (amount, step, up) => {
+    expect(stepUp(amount, step)).toBe(up)
   })
 })
 
 describe('stepDown', () => {
-  it('goes to the mark below on the step’s grid', () => {
-    expect(stepDown(37, 10)).toBe(30)
-    expect(stepDown(40, 10)).toBe(30)
-    expect(stepDown(1.2, 0.5)).toBe(1)
-    expect(stepDown(1.5, 0.5)).toBe(1)
-  })
-
-  it('stops at one step: nothing at or below it', () => {
-    expect(stepDown(10, 10)).toBeNull()
-    expect(stepDown(7, 10)).toBeNull()
-    expect(stepDown(0.5, 0.5)).toBeNull()
-    expect(stepDown(0.3, 0.5)).toBeNull()
-    expect(stepDown(14, 10)).toBe(10)
-  })
-
-  it('treats an amount a float’s error from a mark as on it', () => {
-    expect(stepDown(40.000000001, 10)).toBe(30)
+  // The mark below on the step's grid, stopping at one step: nothing at or below it. A float's
+  // error from a mark counts as on it.
+  it.each([
+    [37, 10, 30],
+    [40, 10, 30],
+    [1.2, 0.5, 1],
+    [1.5, 0.5, 1],
+    [10, 10, null],
+    [7, 10, null],
+    [0.5, 0.5, null],
+    [0.3, 0.5, null],
+    [14, 10, 10],
+    [40.000000001, 10, 30],
+  ])('steps %f down by %f to %s', (amount, step, down) => {
+    expect(stepDown(amount, step)).toBe(down)
   })
 })
 

@@ -4,15 +4,15 @@ import { describe, expect, it } from 'vitest'
 import { fromKg, isWeightKgInRange, toKg, WEIGHT_KG_MAX, WEIGHT_KG_MIN } from './weight'
 
 describe('toKg', () => {
-  it('keeps kilograms, rounded to two decimals', () => {
-    expect(toKg(82.4, 'kg')).toBe(82.4)
-    expect(toKg(82.345, 'kg')).toBe(82.35)
-  })
-
-  // 1 lb is exactly 0.45359237 kg: 180 × 0.45359237 = 81.6466266
-  it('converts pounds with the exact factor, rounded to two decimals', () => {
-    expect(toKg(180, 'lb')).toBe(81.65)
-    expect(toKg(1, 'lb')).toBe(0.45)
+  // Kilograms are kept and pounds converted with the exact factor, both rounded to two
+  // decimals. 1 lb is exactly 0.45359237 kg: 180 × 0.45359237 = 81.6466266.
+  it.each([
+    [82.4, 'kg', 82.4],
+    [82.345, 'kg', 82.35],
+    [180, 'lb', 81.65],
+    [1, 'lb', 0.45],
+  ] as const)('stores %f %s as %f kg', (value, unit, kg) => {
+    expect(toKg(value, unit)).toBe(kg)
   })
 })
 

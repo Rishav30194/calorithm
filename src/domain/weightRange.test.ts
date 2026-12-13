@@ -8,17 +8,18 @@ import { rangeStart, rangeStats, weightRanges } from './weightRange'
 const today = '2026-11-29'
 
 describe('rangeStart', () => {
-  it('counts each fixed range back from today, today included', () => {
-    expect(rangeStart('1w', today, '2020-01-01')).toBe('2026-11-23')
-    expect(rangeStart('1m', today, '2020-01-01')).toBe('2026-10-31')
-    expect(rangeStart('3m', today, '2020-01-01')).toBe('2026-09-01')
-    expect(rangeStart('6m', today, '2020-01-01')).toBe('2026-06-01')
-    expect(rangeStart('1y', today, '2020-01-01')).toBe('2025-11-30')
-  })
-
-  it('starts all at the first weigh-in, or today without one', () => {
-    expect(rangeStart('all', today, '2024-03-02')).toBe('2024-03-02')
-    expect(rangeStart('all', today, null)).toBe(today)
+  // Each fixed range counts back from today, today included; all starts at the first
+  // weigh-in, or today without one.
+  it.each([
+    ['1w', '2020-01-01', '2026-11-23'],
+    ['1m', '2020-01-01', '2026-10-31'],
+    ['3m', '2020-01-01', '2026-09-01'],
+    ['6m', '2020-01-01', '2026-06-01'],
+    ['1y', '2020-01-01', '2025-11-30'],
+    ['all', '2024-03-02', '2024-03-02'],
+    ['all', null, today],
+  ] as const)('starts %s, with a first weigh-in on %s, on %s', (range, first, start) => {
+    expect(rangeStart(range, today, first)).toBe(start)
   })
 
   it('never starts after today, and each longer range starts no later', () => {

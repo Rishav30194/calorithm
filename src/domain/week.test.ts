@@ -52,15 +52,15 @@ describe('checkinInEffect', () => {
     )
   })
 
-  it('is the latest check-in on or before the day, in any order given', () => {
-    expect(checkinInEffect(checkins, '2026-11-27')).toEqual({ date: '2026-11-21' })
-    expect(checkinInEffect(checkins, '2026-11-28')).toEqual({ date: '2026-11-28' })
-    expect(checkinInEffect(checkins, '2026-12-30')).toEqual({ date: '2026-11-28' })
-  })
-
-  it('is null before the first check-in', () => {
-    expect(checkinInEffect(checkins, '2026-11-13')).toBeNull()
-    expect(checkinInEffect([], '2026-11-13')).toBeNull()
+  // The latest check-in on or before the day, in any order given; null before the first.
+  it.each([
+    [checkins, '2026-11-27', { date: '2026-11-21' }],
+    [checkins, '2026-11-28', { date: '2026-11-28' }],
+    [checkins, '2026-12-30', { date: '2026-11-28' }],
+    [checkins, '2026-11-13', null],
+    [[], '2026-11-13', null],
+  ])('in %j, on %s, is %o', (list, day, found) => {
+    expect(checkinInEffect(list, day)).toEqual(found)
   })
 })
 

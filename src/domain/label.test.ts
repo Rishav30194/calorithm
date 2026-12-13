@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { parseNutritionLabel } from './label'
+import { type LabelReading, parseNutritionLabel } from './label'
 
 // Synthetic labels in each layout the parser reads; the values are made up.
 const usPanel = `Nutrition Facts
@@ -46,187 +46,151 @@ Saturated Fat (g) 9.1
 Trans Fat (g) 0.1
 Sodium (mg) 380`
 
-describe('parseNutritionLabel', () => {
-  it('reads a US Nutrition Facts panel per serving, skipping % Daily Value and the footnote', () => {
-    expect(parseNutritionLabel(usPanel)).toEqual({
-      basis: { size: 55, unit: 'g' },
-      kcal: 230,
-      proteinG: 3,
-      carbsG: 37,
-      fatG: 8,
-    })
-  })
+const full = (
+  basis: LabelReading['basis'],
+  kcal: number | null,
+  proteinG: number | null,
+  carbsG: number | null,
+  fatG: number | null,
+): LabelReading => ({ basis, kcal, proteinG, carbsG, fatG })
 
-  it('reads an EU table from its per-100 g column, with kcal beside kJ', () => {
-    expect(parseNutritionLabel(euTable)).toEqual({
-      basis: { size: 100, unit: 'g' },
-      kcal: 373,
-      proteinG: 11.2,
-      carbsG: 62.1,
-      fatG: 6.8,
-    })
-  })
+const per100g = { size: 100, unit: 'g' } as const
+const grams = (size: number) => ({ size, unit: 'g' }) as const
 
-  it('reads an Indian FSSAI table with units in the row names', () => {
-    expect(parseNutritionLabel(indianTable)).toEqual({
-      basis: { size: 100, unit: 'g' },
-      kcal: 456,
-      proteinG: 7.2,
-      carbsG: 64.5,
-      fatG: 18.9,
-    })
-  })
-
-  it('takes the per-100 column when the per-serving column comes first', () => {
-    const label = `Nutrition information
+// Each row is one rule; rows that share a rule check it on different text. The expected values
+// are what the reading must contain, so a full reading checks every field.
+const readings: { rule: string; text: string; expected: Partial<LabelReading> }[] = [
+  {
+    rule: 'reads a US Nutrition Facts panel per serving, skipping % Daily Value and the footnote',
+    text: usPanel,
+    expected: full(grams(55), 230, 3, 37, 8),
+  },
+  {
+    rule: 'reads an EU table from its per-100 g column, with kcal beside kJ',
+    text: euTable,
+    expected: full(per100g, 373, 11.2, 62.1, 6.8),
+  },
+  {
+    rule: 'reads an Indian FSSAI table with units in the row names',
+    text: indianTable,
+    expected: full(per100g, 456, 7.2, 64.5, 18.9),
+  },
+  {
+    rule: 'takes the per-100 column when the per-serving column comes first',
+    text: `Nutrition information
 Per serving (25 g) Per 100 g
 Energy 100 kcal 400 kcal
 Protein 2.5 g 10 g
 Carbohydrate 15 g 60 g
-Fat 3 g 12 g`
-    expect(parseNutritionLabel(label)).toMatchObject({
-      basis: { size: 100, unit: 'g' },
-      kcal: 400,
-      proteinG: 10,
-      carbsG: 60,
-      fatG: 12,
-    })
-  })
-
-  it('finds the per-100 column however the other column is named', () => {
-    const label = 'Per bar (45g) Per 100g\nEnergy 200kcal 444kcal\nFat 9g 20g\nProtein 5g 11.1g'
-    expect(parseNutritionLabel(label)).toMatchObject({ kcal: 444, fatG: 20, proteinG: 11.1 })
-  })
-
-  it('reads a single-column label whose serving is 100 g as one column', () => {
-    const label =
-      'Serving size 100g\nCalories 250\nTotal Fat 8g 10%\nTotal Carbohydrate 37g 13%\nProtein 3g'
-    expect(parseNutritionLabel(label)).toEqual({
-      basis: { size: 100, unit: 'g' },
-      kcal: 250,
-      proteinG: 3,
-      carbsG: 37,
-      fatG: 8,
-    })
-  })
-
-  it('reads a thousands point in a kJ value', () => {
-    expect(parseNutritionLabel('Per 100g\nEnergy 1.569 kJ\nFat 6.8g')).toMatchObject({ kcal: 375 })
-  })
-
-  it('reads past a product claim that names a nutrient before the table', () => {
-    const milk =
-      'Low fat 1.5% milk\nPer 100ml\nEnergy 46kcal\nFat 1.5g\nProtein 3.4g\nCarbohydrate 4.8g'
-    expect(parseNutritionLabel(milk)).toMatchObject({ fatG: 1.5, proteinG: 3.4 })
-    const bar =
-      'High protein 20g per bar\nNutrition information\nPer 100g\nEnergy 400kcal\nProtein 11g'
-    expect(parseNutritionLabel(bar)).toMatchObject({ proteinG: 11 })
-  })
-
-  it('reads a row whose values text recognition put on the following lines', () => {
-    const label = 'Per 100g\nEnergy\n1569kJ\n373kcal\nProtein\n11.2g\nFat 6.8g'
-    expect(parseNutritionLabel(label)).toMatchObject({ kcal: 373, proteinG: 11.2, fatG: 6.8 })
-  })
-
-  it('leaves an O that isn’t a digit alone, as in 1oz', () => {
-    expect(parseNutritionLabel('Serving size 1oz (28g)\nProtein 1O g').basis).toEqual({
-      size: 28,
-      unit: 'g',
-    })
-    expect(parseNutritionLabel('Serving size 1oz (28g)\nProtein 1O g').proteinG).toBe(10)
-  })
-
-  it('works out kcal from kJ when the label gives only kJ', () => {
-    expect(parseNutritionLabel('Per 100g\nEnergy 2252 kJ\nProtein 6.3g')).toMatchObject({
-      kcal: 538,
-      proteinG: 6.3,
-    })
-  })
-
-  it('reads kJ and kcal on separate rows', () => {
-    const label = 'Per 100 g\nEnergy (kJ) 1046\nEnergy (kcal) 250\nFat 10 g'
-    expect(parseNutritionLabel(label)).toMatchObject({ kcal: 250, fatG: 10 })
-  })
-
-  it('reads a drink per 100 ml', () => {
-    expect(parseNutritionLabel('Nutrition per 100ml\nEnergy 42 kcal\nCarbohydrate 10.6 g')).toEqual(
-      {
-        basis: { size: 100, unit: 'ml' },
-        kcal: 42,
-        proteinG: null,
-        carbsG: 10.6,
-        fatG: null,
-      },
-    )
-  })
-
-  it('reads decimal commas and the usual text recognition slips', () => {
-    const label =
-      'Per 100 g\nEnergy 1O5 kcal\nProtein....... 2,5 g\nFat: 0,4g\nCarbohydrates 2O.1 g'
-    expect(parseNutritionLabel(label)).toMatchObject({
-      kcal: 105,
-      proteinG: 2.5,
-      fatG: 0.4,
-      carbsG: 20.1,
-    })
-  })
-
-  it('leaves a value it can’t read empty rather than guessing', () => {
-    expect(parseNutritionLabel('Per 100 g\nProtein <0.5 g\nFat trace')).toEqual({
-      basis: { size: 100, unit: 'g' },
-      kcal: null,
-      proteinG: null,
-      carbsG: null,
-      fatG: null,
-    })
-  })
+Fat 3 g 12 g`,
+    expected: { basis: per100g, kcal: 400, proteinG: 10, carbsG: 60, fatG: 12 },
+  },
+  {
+    rule: 'finds the per-100 column however the other column is named',
+    text: 'Per bar (45g) Per 100g\nEnergy 200kcal 444kcal\nFat 9g 20g\nProtein 5g 11.1g',
+    expected: { kcal: 444, fatG: 20, proteinG: 11.1 },
+  },
+  {
+    rule: 'reads a single-column label whose serving is 100 g as one column',
+    text: 'Serving size 100g\nCalories 250\nTotal Fat 8g 10%\nTotal Carbohydrate 37g 13%\nProtein 3g',
+    expected: full(per100g, 250, 3, 37, 8),
+  },
+  {
+    rule: 'reads a thousands point in a kJ value',
+    text: 'Per 100g\nEnergy 1.569 kJ\nFat 6.8g',
+    expected: { kcal: 375 },
+  },
+  {
+    rule: 'reads past a product claim that names a nutrient before the table (fat)',
+    text: 'Low fat 1.5% milk\nPer 100ml\nEnergy 46kcal\nFat 1.5g\nProtein 3.4g\nCarbohydrate 4.8g',
+    expected: { fatG: 1.5, proteinG: 3.4 },
+  },
+  {
+    rule: 'reads past a product claim that names a nutrient before the table (protein)',
+    text: 'High protein 20g per bar\nNutrition information\nPer 100g\nEnergy 400kcal\nProtein 11g',
+    expected: { proteinG: 11 },
+  },
+  {
+    rule: 'reads a row whose values text recognition put on the following lines',
+    text: 'Per 100g\nEnergy\n1569kJ\n373kcal\nProtein\n11.2g\nFat 6.8g',
+    expected: { kcal: 373, proteinG: 11.2, fatG: 6.8 },
+  },
+  {
+    rule: 'leaves an O that isn’t a digit alone, as in 1oz',
+    text: 'Serving size 1oz (28g)\nProtein 1O g',
+    expected: { basis: grams(28), proteinG: 10 },
+  },
+  {
+    rule: 'works out kcal from kJ when the label gives only kJ',
+    text: 'Per 100g\nEnergy 2252 kJ\nProtein 6.3g',
+    expected: { kcal: 538, proteinG: 6.3 },
+  },
+  {
+    rule: 'reads kJ and kcal on separate rows',
+    text: 'Per 100 g\nEnergy (kJ) 1046\nEnergy (kcal) 250\nFat 10 g',
+    expected: { kcal: 250, fatG: 10 },
+  },
+  {
+    rule: 'reads a drink per 100 ml',
+    text: 'Nutrition per 100ml\nEnergy 42 kcal\nCarbohydrate 10.6 g',
+    expected: full({ size: 100, unit: 'ml' }, 42, null, 10.6, null),
+  },
+  {
+    rule: 'reads decimal commas and the usual text recognition slips',
+    text: 'Per 100 g\nEnergy 1O5 kcal\nProtein....... 2,5 g\nFat: 0,4g\nCarbohydrates 2O.1 g',
+    expected: { kcal: 105, proteinG: 2.5, fatG: 0.4, carbsG: 20.1 },
+  },
+  {
+    rule: 'leaves a value it can’t read empty rather than guessing',
+    text: 'Per 100 g\nProtein <0.5 g\nFat trace',
+    expected: full(per100g, null, null, null, null),
+  },
 
   // Phase 13, round 2: misreads seen when reading real label photos, written as synthetic text.
-  it('reads a serving weight followed by a slash, as in "(28g/about 1/4 cup)"', () => {
-    const text = 'Nutrition Facts\nServing size 1oz (28g/about 1/4 cup)\nCalories 160\nProtein 5g'
-    expect(parseNutritionLabel(text).basis).toEqual({ size: 28, unit: 'g' })
-  })
-
-  it('reads the serving weight beside "1 oz" read as "10z"', () => {
-    const text = 'Nutrition Facts\nServing size 10z(28g/about % cup)\nCalories 170'
-    expect(parseNutritionLabel(text).basis).toEqual({ size: 28, unit: 'g' })
-  })
-
-  it('reads a serving weight in grams spelled out', () => {
-    const text = 'NUTRITION FACTS\nServing Size: 1 Rounded Scoop (35 grams)\nCALORIES 130'
-    expect(parseNutritionLabel(text).basis).toEqual({ size: 35, unit: 'g' })
-  })
-
-  it('reads "Serv. size" and a garbled "Serving", and a weight on the next line', () => {
-    expect(parseNutritionLabel('Serv. size: 1 oz\n(28g / about 1/4 cup),').basis).toEqual({
-      size: 28,
-      unit: 'g',
-    })
+  {
+    rule: 'reads a serving weight followed by a slash, as in "(28g/about 1/4 cup)"',
+    text: 'Nutrition Facts\nServing size 1oz (28g/about 1/4 cup)\nCalories 160\nProtein 5g',
+    expected: { basis: grams(28) },
+  },
+  {
+    rule: 'reads the serving weight beside "1 oz" read as "10z"',
+    text: 'Nutrition Facts\nServing size 10z(28g/about % cup)\nCalories 170',
+    expected: { basis: grams(28) },
+  },
+  {
+    rule: 'reads a serving weight in grams spelled out',
+    text: 'NUTRITION FACTS\nServing Size: 1 Rounded Scoop (35 grams)\nCALORIES 130',
+    expected: { basis: grams(35) },
+  },
+  {
+    rule: 'reads "Serv. size" with the weight on the next line',
+    text: 'Serv. size: 1 oz\n(28g / about 1/4 cup),',
+    expected: { basis: grams(28) },
+  },
+  {
     // Text recognition can read the label's border as a bar before the bracket.
-    expect(
-      parseNutritionLabel('| Serv. size: 1 oz all 25\n| (28g / about 1/4 cup), Nd').basis,
-    ).toEqual({
-      size: 28,
-      unit: 'g',
-    })
-    expect(parseNutritionLabel('aid size 1 0z (28g/about 1/4 cup)').basis).toEqual({
-      size: 28,
-      unit: 'g',
-    })
-  })
-
-  it('leaves a carbs value larger than the serving empty, as when "7g" reads as "70"', () => {
-    const text = 'Nutrition Facts\nServing size 10z(28g/about % cup)\nTotal Carbohydrate 70 2%'
-    expect(parseNutritionLabel(text).carbsG).toBeNull()
-  })
-
-  it('reads protein with its first letter lost', () => {
-    const text = 'Nutrition Facts\nServing size 2 Tbsp (32g)\nrotein 8g'
-    expect(parseNutritionLabel(text).proteinG).toBe(8)
-  })
-
-  it('reads a label written as a paragraph, taking a nutrient named mid-line', () => {
-    const text = `Nutrition Facts
+    rule: 'reads "Serv. size" with the label’s border read as a bar',
+    text: '| Serv. size: 1 oz all 25\n| (28g / about 1/4 cup), Nd',
+    expected: { basis: grams(28) },
+  },
+  {
+    rule: 'reads a garbled "Serving"',
+    text: 'aid size 1 0z (28g/about 1/4 cup)',
+    expected: { basis: grams(28) },
+  },
+  {
+    rule: 'leaves a carbs value larger than the serving empty, as when "7g" reads as "70"',
+    text: 'Nutrition Facts\nServing size 10z(28g/about % cup)\nTotal Carbohydrate 70 2%',
+    expected: { carbsG: null },
+  },
+  {
+    rule: 'reads protein with its first letter lost',
+    text: 'Nutrition Facts\nServing size 2 Tbsp (32g)\nrotein 8g',
+    expected: { proteinG: 8 },
+  },
+  {
+    rule: 'reads a label written as a paragraph, taking a nutrient named mid-line',
+    text: `Nutrition Facts
 Servings: 27,
 Serv. size: 1 oz
 (28g / about 1/4 cup),
@@ -237,67 +201,69 @@ Fat 0g, Cholest. 0mg (0% DV),
 Total Carb. 9g (3% DV),
 Fiber <1g (3% DV), Total Sugars
 1g (Incl. 0g Added Sugars,
-0% DV), Protein 5g, Vit. D`
-    expect(parseNutritionLabel(text)).toEqual({
-      basis: { size: 28, unit: 'g' },
-      kcal: 160,
-      proteinG: 5,
-      carbsG: 9,
-      fatG: 14,
-    })
-  })
-
-  // "Calories per gram: Fat 9 • Carbohydrate 4 • Protein 4" closes some US panels.
-  it('takes a mid-line nutrient only with a gram unit, never from the calories-per-gram line', () => {
-    const text = `Nutrition Facts
+0% DV), Protein 5g, Vit. D`,
+    expected: full(grams(28), 160, 5, 9, 14),
+  },
+  {
+    // "Calories per gram: Fat 9 • Carbohydrate 4 • Protein 4" closes some US panels.
+    rule: 'takes a mid-line nutrient only with a gram unit, never from the calories-per-gram line',
+    text: `Nutrition Facts
 Serving Size: 1 Scoop (35 grams)
 Calories 130
 Calories per gram:
-Fat 9 • Carbohydrate 4 • Protein 4`
-    expect(parseNutritionLabel(text)).toMatchObject({ proteinG: null, carbsG: null, fatG: null })
-  })
-
-  it('never takes saturated fat written "Sat. Fat" as total fat', () => {
-    const text = 'Nutrition Facts\nServing size (28g)\nSat. Fat 2.5g (13% DV)'
-    expect(parseNutritionLabel(text).fatG).toBeNull()
-  })
-
-  it('reads the serving line after a packaging word such as "Family size"', () => {
-    const text = 'FAMILY SIZE\nNutrition Facts\nServing size 1 bar (40g)\nCalories 200\nProtein 5g'
-    expect(parseNutritionLabel(text).basis).toEqual({ size: 40, unit: 'g' })
-  })
-
-  it('never takes a bracketed nutrient on the next line as the serving weight', () => {
-    const text = 'Nutrition Facts\nServ. size: 1 bar,\nTotal Fat (9g), Protein 20g'
-    expect(parseNutritionLabel(text).basis).toBeNull()
-  })
-
-  it('never reads trans or saturated fat wrapped onto the next line as total fat', () => {
-    const misread = 'Nutrition Facts\nServing size (28g)\nTotal Fot 14g,'
-    expect(
-      parseNutritionLabel(`${misread}\nSat. Fat 2.5g (13% DV), Trans\nFat 0g, Cholest. 0mg`).fatG,
-    ).toBeNull()
-    expect(parseNutritionLabel(`${misread}\nSaturated\nFat 2.5g 13%`).fatG).toBeNull()
-  })
-
-  it('ends the table at a misread calories-per-gram line, or the 9, 4, 4 line itself', () => {
-    const top = 'Nutrition Facts\nServing size (35g)\nCalories 130'
-    expect(
-      parseNutritionLabel(`${top}\nCalories per qram:\nFat 9 • Carbohydrate 4 • Protein 4`),
-    ).toMatchObject({ fatG: null, carbsG: null, proteinG: null })
-    expect(parseNutritionLabel(`${top}\nFat 9 • Carbohydrate 4 • Protein 4`).fatG).toBeNull()
-    expect(parseNutritionLabel(`${top}, Protein 5g. Calories per gram: Fat 9`).proteinG).toBe(5)
-  })
-
-  it('prefers a nutrient’s own row over an earlier mid-line mention', () => {
-    const text =
-      'Nutrition Facts\nCalories 2,000, Total Fat Less than 65g\nServing size (55g)\nTotal Fat 8g'
-    expect(parseNutritionLabel(text).fatG).toBe(8)
-  })
+Fat 9 • Carbohydrate 4 • Protein 4`,
+    expected: { proteinG: null, carbsG: null, fatG: null },
+  },
+  {
+    rule: 'never takes saturated fat written "Sat. Fat" as total fat',
+    text: 'Nutrition Facts\nServing size (28g)\nSat. Fat 2.5g (13% DV)',
+    expected: { fatG: null },
+  },
+  {
+    rule: 'reads the serving line after a packaging word such as "Family size"',
+    text: 'FAMILY SIZE\nNutrition Facts\nServing size 1 bar (40g)\nCalories 200\nProtein 5g',
+    expected: { basis: grams(40) },
+  },
+  {
+    rule: 'never takes a bracketed nutrient on the next line as the serving weight',
+    text: 'Nutrition Facts\nServ. size: 1 bar,\nTotal Fat (9g), Protein 20g',
+    expected: { basis: null },
+  },
+  {
+    rule: 'never reads trans fat wrapped onto the next line as total fat',
+    text: 'Nutrition Facts\nServing size (28g)\nTotal Fot 14g,\nSat. Fat 2.5g (13% DV), Trans\nFat 0g, Cholest. 0mg',
+    expected: { fatG: null },
+  },
+  {
+    rule: 'never reads saturated fat wrapped onto the next line as total fat',
+    text: 'Nutrition Facts\nServing size (28g)\nTotal Fot 14g,\nSaturated\nFat 2.5g 13%',
+    expected: { fatG: null },
+  },
+  {
+    rule: 'ends the table at a misread calories-per-gram line',
+    text: 'Nutrition Facts\nServing size (35g)\nCalories 130\nCalories per qram:\nFat 9 • Carbohydrate 4 • Protein 4',
+    expected: { fatG: null, carbsG: null, proteinG: null },
+  },
+  {
+    rule: 'ends the table at the 9, 4, 4 line itself',
+    text: 'Nutrition Facts\nServing size (35g)\nCalories 130\nFat 9 • Carbohydrate 4 • Protein 4',
+    expected: { fatG: null },
+  },
+  {
+    rule: 'reads a nutrient before the calories-per-gram line on the same line',
+    text: 'Nutrition Facts\nServing size (35g)\nCalories 130, Protein 5g. Calories per gram: Fat 9',
+    expected: { proteinG: 5 },
+  },
+  {
+    rule: 'prefers a nutrient’s own row over an earlier mid-line mention',
+    text: 'Nutrition Facts\nCalories 2,000, Total Fat Less than 65g\nServing size (55g)\nTotal Fat 8g',
+    expected: { fatG: 8 },
+  },
 
   // Layouts seen in Live Text's Copy All text, written as synthetic look-alikes.
-  it('reads rows copied before the title, with an explicit gram unit', () => {
-    const text = `% Daily Value**
+  {
+    rule: 'reads rows copied before the title, with an explicit gram unit',
+    text: `% Daily Value**
 Total Fat 2.5g
 4%
 Total Carbohydrate 6g
@@ -308,30 +274,22 @@ NUTRITION FACTS
 Serving Size:
 1 Scoop (32 grams)
 CALORIES
-120`
-    expect(parseNutritionLabel(text)).toEqual({
-      basis: { size: 32, unit: 'g' },
-      kcal: 120,
-      proteinG: 22,
-      carbsG: 6,
-      fatG: 2.5,
-    })
-  })
-
-  it('never joins a sentence onto a value row, as the daily-calories footnote', () => {
-    const text =
-      'Nutrition Facts\nServing size (32g)\nCALORIES\n120\n2000 calories a day is used for general nutrition advice.'
-    expect(parseNutritionLabel(text).kcal).toBe(120)
-  })
-
-  it('reads a kcal value copied on the line before "Calories"', () => {
-    const text =
-      'Nutrition Facts\nServing size 1 oz (28g)\nAmount per serving\n150\nCalories\n\n% Daily Value*\nTotal Fat 9g'
-    expect(parseNutritionLabel(text).kcal).toBe(150)
-  })
-
-  it('reads kcal from the only lone number when the values were copied as a column', () => {
-    const text = `Nutrition Facts
+120`,
+    expected: full(grams(32), 120, 22, 6, 2.5),
+  },
+  {
+    rule: 'never joins a sentence onto a value row, as the daily-calories footnote',
+    text: 'Nutrition Facts\nServing size (32g)\nCALORIES\n120\n2000 calories a day is used for general nutrition advice.',
+    expected: { kcal: 120 },
+  },
+  {
+    rule: 'reads a kcal value copied on the line before "Calories"',
+    text: 'Nutrition Facts\nServing size 1 oz (28g)\nAmount per serving\n150\nCalories\n\n% Daily Value*\nTotal Fat 9g',
+    expected: { kcal: 150 },
+  },
+  {
+    rule: 'reads kcal from the only lone number when the values were copied as a column',
+    text: `Nutrition Facts
 Serving size
 3/4 cup (170g)
 Amount per serving
@@ -344,70 +302,76 @@ Vitamin D 0mcg 0%
 % Daily Value*
 0%
 3%
-30%`
-    expect(parseNutritionLabel(text)).toMatchObject({ kcal: 110, proteinG: 15 })
-  })
-
-  it('leaves kcal empty when several lone numbers could be it', () => {
-    const text =
-      'Nutrition Facts\nServing size (170g)\nCalories\nTotal Fat 0g\n110\n25\n% Daily Value*'
-    expect(parseNutritionLabel(text).kcal).toBeNull()
-  })
+30%`,
+    expected: { kcal: 110, proteinG: 15 },
+  },
+  {
+    rule: 'leaves kcal empty when several lone numbers could be it',
+    text: 'Nutrition Facts\nServing size (170g)\nCalories\nTotal Fat 0g\n110\n25\n% Daily Value*',
+    expected: { kcal: null },
+  },
 
   // Review of the Live Text layouts: cases each rule must not misread.
-  it('never takes a daily-value footnote before the title as a row', () => {
-    const text =
-      'Total Fat Less than 65g\nNutrition Facts\nServing size (300g)\nCalories 120\nTotal Fat <0.5g\nProtein 3g'
-    expect(parseNutritionLabel(text).fatG).toBeNull()
-  })
+  {
+    rule: 'never takes a daily-value footnote before the title as a row',
+    text: 'Total Fat Less than 65g\nNutrition Facts\nServing size (300g)\nCalories 120\nTotal Fat <0.5g\nProtein 3g',
+    expected: { fatG: null },
+  },
+  {
+    rule: 'reads rows before the title only once a serving size is read',
+    text: 'Total Carbohydrate 300g\nNutrition Facts\nCalories 120\nTotal Carbohydrate <1g',
+    expected: { carbsG: null },
+  },
+  {
+    rule: 'never reads a claim and a value on the next line before the title as a row',
+    text: 'High protein\n22g\nNutrition Facts\nServing size (300g)\nCalories 100\nProtein 2.5 mg',
+    expected: { proteinG: null },
+  },
+  {
+    rule: 'joins a value line with a whole-word unit onto its row (grams)',
+    text: 'Nutrition Facts\nServing size (300g)\nCalories 100\nProtein\n22 grams',
+    expected: { proteinG: 22 },
+  },
+  {
+    rule: 'joins a value line with a DV tag onto its row',
+    text: 'Nutrition Facts\nServing size (300g)\nCalories 100\nTotal Fat\n9g 12% DV',
+    expected: { fatG: 9 },
+  },
+  {
+    rule: 'joins a value line with a whole-word unit onto its row (Calories)',
+    text: 'Typical values\nEnergy\n373 Calories\nProtein 2g',
+    expected: { kcal: 373 },
+  },
+  {
+    rule: 'never takes the servings per container as kcal',
+    text: 'Nutrition Facts\nServing Size 1 cup (240mL)\nServings Per Container 12\nCalories\nTotal Fat 2g',
+    expected: { kcal: null },
+  },
+  {
+    rule: 'takes a lone number as kcal only between "Calories" and "% Daily Value"',
+    text: 'Nutrition Facts\nServing size (240g)\nCalories\nTotal Fat 1g\nbased on a\n2000\ncalorie diet',
+    expected: { kcal: null },
+  },
+  {
+    rule: 'refuses per-100 g values no food can have, as a misread digit can make',
+    text: 'Per 100 g\nEnergy 950 kcal\nProtein 120 g\nFat 59 g\nCarbohydrate 40 g',
+    expected: { kcal: null, proteinG: null, fatG: 59 },
+  },
+  {
+    rule: 'has no basis when the label names neither per 100 nor a serving weight',
+    text: 'Protein 5 g',
+    expected: { basis: null },
+  },
+  {
+    rule: 'reads nothing from text that isn’t a label',
+    text: 'Best before 12/2027. Store in a cool, dry place.',
+    expected: full(null, null, null, null, null),
+  },
+]
 
-  it('reads rows before the title only once a serving size is read', () => {
-    const text = 'Total Carbohydrate 300g\nNutrition Facts\nCalories 120\nTotal Carbohydrate <1g'
-    expect(parseNutritionLabel(text).carbsG).toBeNull()
-  })
-
-  it('never reads a claim and a value on the next line before the title as a row', () => {
-    const text =
-      'High protein\n22g\nNutrition Facts\nServing size (300g)\nCalories 100\nProtein 2.5 mg'
-    expect(parseNutritionLabel(text).proteinG).toBeNull()
-  })
-
-  it('joins value lines with whole-word units or a DV tag onto their row', () => {
-    const top = 'Nutrition Facts\nServing size (300g)\nCalories 100'
-    expect(parseNutritionLabel(`${top}\nProtein\n22 grams`).proteinG).toBe(22)
-    expect(parseNutritionLabel(`${top}\nTotal Fat\n9g 12% DV`).fatG).toBe(9)
-    expect(parseNutritionLabel('Typical values\nEnergy\n373 Calories\nProtein 2g').kcal).toBe(373)
-  })
-
-  it('never takes the servings per container as kcal', () => {
-    const text =
-      'Nutrition Facts\nServing Size 1 cup (240mL)\nServings Per Container 12\nCalories\nTotal Fat 2g'
-    expect(parseNutritionLabel(text).kcal).toBeNull()
-  })
-
-  it('takes a lone number as kcal only between "Calories" and "% Daily Value"', () => {
-    const text =
-      'Nutrition Facts\nServing size (240g)\nCalories\nTotal Fat 1g\nbased on a\n2000\ncalorie diet'
-    expect(parseNutritionLabel(text).kcal).toBeNull()
-  })
-
-  it('refuses per-100 g values no food can have, as a misread digit can make', () => {
-    const label = 'Per 100 g\nEnergy 950 kcal\nProtein 120 g\nFat 59 g\nCarbohydrate 40 g'
-    expect(parseNutritionLabel(label)).toMatchObject({ kcal: null, proteinG: null, fatG: 59 })
-  })
-
-  it('has no basis when the label names neither per 100 nor a serving weight', () => {
-    expect(parseNutritionLabel('Protein 5 g').basis).toBeNull()
-  })
-
-  it('reads nothing from text that isn’t a label', () => {
-    expect(parseNutritionLabel('Best before 12/2027. Store in a cool, dry place.')).toEqual({
-      basis: null,
-      kcal: null,
-      proteinG: null,
-      carbsG: null,
-      fatG: null,
-    })
+describe('parseNutritionLabel', () => {
+  it.each(readings)('$rule', ({ text, expected }) => {
+    expect(parseNutritionLabel(text)).toMatchObject(expected)
   })
 
   const tenths = fc.integer({ min: 0, max: 300 }).map((n) => n / 10)

@@ -4,16 +4,16 @@ import { describe, expect, it } from 'vitest'
 import { BACKOFF_MAX_MS, BACKOFF_MIN_MS, backoffMs } from './backoff'
 
 describe('backoffMs', () => {
-  it('grows with each attempt until the cap', () => {
-    // random = 1 gives the top of each attempt's range.
-    expect(backoffMs(1, 1)).toBe(2_000)
-    expect(backoffMs(2, 1)).toBe(4_000)
-    expect(backoffMs(3, 1)).toBe(8_000)
-    expect(backoffMs(20, 1)).toBe(BACKOFF_MAX_MS)
-  })
-
-  it('never waits less than the floor', () => {
-    expect(backoffMs(1, 0)).toBe(BACKOFF_MIN_MS)
+  // random = 1 gives the top of each attempt's range, which grows until the cap; random = 0
+  // never waits less than the floor.
+  it.each([
+    [1, 1, 2_000],
+    [2, 1, 4_000],
+    [3, 1, 8_000],
+    [20, 1, BACKOFF_MAX_MS],
+    [1, 0, BACKOFF_MIN_MS],
+  ])('waits, on attempt %i with random %f, %i ms', (attempt, random, delay) => {
+    expect(backoffMs(attempt, random)).toBe(delay)
   })
 
   it('stays within the floor and the cap for any attempt and random value', () => {

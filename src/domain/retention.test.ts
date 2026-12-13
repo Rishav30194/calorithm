@@ -7,18 +7,26 @@ const DAY = 86_400_000
 const now = Date.UTC(2026, 10, 20)
 
 describe('needsFullResync', () => {
-  it('is true for a device that has never pulled', () => {
-    expect(needsFullResync(null, now)).toBe(true)
-  })
-
-  it('is false within the retention window and true past it', () => {
-    expect(needsFullResync(now - (RETENTION_DAYS - 1) * DAY, now)).toBe(false)
-    expect(needsFullResync(now - RETENTION_DAYS * DAY, now)).toBe(false)
-    expect(needsFullResync(now - RETENTION_DAYS * DAY - 1, now)).toBe(true)
-  })
-
-  it('is false for a pull time ahead of the clock', () => {
-    expect(needsFullResync(now + DAY, now)).toBe(false)
+  it.each([
+    { rule: 'is true for a device that has never pulled', lastPull: null, full: true },
+    {
+      rule: 'is false within the retention window',
+      lastPull: now - (RETENTION_DAYS - 1) * DAY,
+      full: false,
+    },
+    {
+      rule: 'is false at the end of the retention window',
+      lastPull: now - RETENTION_DAYS * DAY,
+      full: false,
+    },
+    {
+      rule: 'is true past the retention window',
+      lastPull: now - RETENTION_DAYS * DAY - 1,
+      full: true,
+    },
+    { rule: 'is false for a pull time ahead of the clock', lastPull: now + DAY, full: false },
+  ])('$rule', ({ lastPull, full }) => {
+    expect(needsFullResync(lastPull, now)).toBe(full)
   })
 
   it('agrees with the age of the last pull', () => {

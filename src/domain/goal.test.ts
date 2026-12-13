@@ -22,14 +22,13 @@ const rateKgPerWeek = fc.integer({ min: -200, max: 200 }).map((h) => h / 100)
 const hundredths = (value: number): number => Math.round(value * 100)
 
 describe('maintenanceBand', () => {
-  // Hand-computed: 1.5% of 80 kg is 1.2 kg.
-  it('is 1.5% either side of the target weight', () => {
-    expect(maintenanceBand(80)).toEqual({ lowKg: 78.8, highKg: 81.2 })
-  })
-
-  // Hand-computed: 1.5% of 60 kg is 0.9 kg, under the 1 kg minimum.
-  it('is at least 1 kg either side', () => {
-    expect(maintenanceBand(60)).toEqual({ lowKg: 59, highKg: 61 })
+  it.each([
+    // Hand-computed: 1.5% of 80 kg is 1.2 kg.
+    { rule: 'is 1.5% either side of the target weight', target: 80, lowKg: 78.8, highKg: 81.2 },
+    // Hand-computed: 1.5% of 60 kg is 0.9 kg, under the 1 kg minimum.
+    { rule: 'is at least 1 kg either side', target: 60, lowKg: 59, highKg: 61 },
+  ])('$rule', ({ target, lowKg, highKg }) => {
+    expect(maintenanceBand(target)).toEqual({ lowKg, highKg })
   })
 
   it('holds the target, is symmetric, and is in whole hundredths', () => {
@@ -67,60 +66,111 @@ describe('returnRate', () => {
 })
 
 describe('planGoal', () => {
-  it('uses the profile rate with no target weight', () => {
-    expect(planGoal({ trendWeightKg: 80, goalRateKgPerWeek: -0.5, targetWeightKg: null })).toEqual({
+  it.each([
+    {
+      rule: 'uses the profile rate with no target weight',
+      trend: 80,
+      rate: -0.5,
+      target: null,
       mode: null,
-      rateKgPerWeek: -0.5,
-    })
-    expect(planGoal({ trendWeightKg: 80, goalRateKgPerWeek: 0, targetWeightKg: null })).toEqual({
+      applied: -0.5,
+    },
+    {
+      rule: 'uses the profile rate with no target weight (0)',
+      trend: 80,
+      rate: 0,
+      target: null,
       mode: null,
-      rateKgPerWeek: 0,
-    })
-  })
-
-  it('heads for the goal weight at the profile rate until the trend reaches it', () => {
-    expect(planGoal({ trendWeightKg: 80, goalRateKgPerWeek: -0.5, targetWeightKg: 75 })).toEqual({
+      applied: 0,
+    },
+    {
+      rule: 'heads for a lower goal weight at the profile rate',
+      trend: 80,
+      rate: -0.5,
+      target: 75,
       mode: 'toward_goal',
-      rateKgPerWeek: -0.5,
-    })
-    expect(planGoal({ trendWeightKg: 70, goalRateKgPerWeek: 0.25, targetWeightKg: 75 })).toEqual({
+      applied: -0.5,
+    },
+    {
+      rule: 'heads for a higher goal weight at the profile rate',
+      trend: 70,
+      rate: 0.25,
+      target: 75,
       mode: 'toward_goal',
-      rateKgPerWeek: 0.25,
-    })
-  })
-
-  it('reaches the goal at or past it, and asks for a rate of 0', () => {
-    for (const trendWeightKg of [75, 74.9]) {
-      expect(planGoal({ trendWeightKg, goalRateKgPerWeek: -0.5, targetWeightKg: 75 })).toEqual({
-        mode: 'goal_reached',
-        rateKgPerWeek: 0,
-      })
-    }
-    expect(planGoal({ trendWeightKg: 75.1, goalRateKgPerWeek: 0.25, targetWeightKg: 75 })).toEqual({
+      applied: 0.25,
+    },
+    {
+      rule: 'reaches a loss goal at it, and asks for a rate of 0',
+      trend: 75,
+      rate: -0.5,
+      target: 75,
       mode: 'goal_reached',
-      rateKgPerWeek: 0,
-    })
-  })
-
-  // Hand-computed: the band around 80 kg is 78.8 to 81.2 kg.
-  it('keeps a rate of 0 inside the band, edges included', () => {
-    for (const trendWeightKg of [78.8, 80, 81.2]) {
-      expect(planGoal({ trendWeightKg, goalRateKgPerWeek: 0, targetWeightKg: 80 })).toEqual({
-        mode: 'maintaining',
-        rateKgPerWeek: 0,
-      })
-    }
-  })
-
-  // Hand-computed: 0.25% of 81.21 kg is 0.203, so 0.2 kg a week; of 78.79 kg, 0.19.
-  it('sets the slow rate back toward the band outside it', () => {
-    expect(planGoal({ trendWeightKg: 81.21, goalRateKgPerWeek: 0, targetWeightKg: 80 })).toEqual({
+      applied: 0,
+    },
+    {
+      rule: 'reaches a loss goal past it',
+      trend: 74.9,
+      rate: -0.5,
+      target: 75,
+      mode: 'goal_reached',
+      applied: 0,
+    },
+    {
+      rule: 'reaches a gain goal past it',
+      trend: 75.1,
+      rate: 0.25,
+      target: 75,
+      mode: 'goal_reached',
+      applied: 0,
+    },
+    // Hand-computed: the band around 80 kg is 78.8 to 81.2 kg.
+    {
+      rule: 'keeps a rate of 0 at the band’s low edge',
+      trend: 78.8,
+      rate: 0,
+      target: 80,
+      mode: 'maintaining',
+      applied: 0,
+    },
+    {
+      rule: 'keeps a rate of 0 inside the band',
+      trend: 80,
+      rate: 0,
+      target: 80,
+      mode: 'maintaining',
+      applied: 0,
+    },
+    {
+      rule: 'keeps a rate of 0 at the band’s high edge',
+      trend: 81.2,
+      rate: 0,
+      target: 80,
+      mode: 'maintaining',
+      applied: 0,
+    },
+    // Hand-computed: 0.25% of 81.21 kg is 0.203, so 0.2 kg a week; of 78.79 kg, 0.19.
+    {
+      rule: 'sets the slow rate back down toward the band above it',
+      trend: 81.21,
+      rate: 0,
+      target: 80,
       mode: 'returning',
-      rateKgPerWeek: -0.2,
-    })
-    expect(planGoal({ trendWeightKg: 78.79, goalRateKgPerWeek: 0, targetWeightKg: 80 })).toEqual({
+      applied: -0.2,
+    },
+    {
+      rule: 'sets the slow rate back up toward the band below it',
+      trend: 78.79,
+      rate: 0,
+      target: 80,
       mode: 'returning',
-      rateKgPerWeek: 0.19,
+      applied: 0.19,
+    },
+  ] as const)('$rule', ({ trend, rate, target, mode, applied }) => {
+    expect(
+      planGoal({ trendWeightKg: trend, goalRateKgPerWeek: rate, targetWeightKg: target }),
+    ).toEqual({
+      mode,
+      rateKgPerWeek: applied,
     })
   })
 
@@ -170,25 +220,32 @@ describe('planGoal', () => {
 })
 
 describe('projectedGoalDate', () => {
-  // Hand-computed: 5 kg at 0.5 kg a week is 10 weeks, 70 days.
-  it('counts the weeks left at the applied rate', () => {
-    expect(projectedGoalDate('2026-11-29', 80, 75, -0.5)).toBe(addDays('2026-11-29', 70))
-  })
-
-  // Hand-computed: 1 kg at 0.3 kg a week is 23.3 days, so the 24th day.
-  it('rounds up to a whole day', () => {
-    expect(projectedGoalDate('2026-11-29', 70, 71, 0.3)).toBe(addDays('2026-11-29', 24))
-  })
-
-  // Hand-computed: 0.29 kg at 0.07 kg a week is exactly 29 days.
-  it('keeps a whole number of days exact', () => {
-    expect(projectedGoalDate('2026-11-29', 70, 70.29, 0.07)).toBe(addDays('2026-11-29', 29))
-  })
-
-  it('is absent with a rate of 0, a rate away from the goal, or the goal reached', () => {
-    expect(projectedGoalDate('2026-11-29', 80, 75, 0)).toBeNull()
-    expect(projectedGoalDate('2026-11-29', 80, 75, 0.5)).toBeNull()
-    expect(projectedGoalDate('2026-11-29', 75, 75, -0.5)).toBeNull()
+  it.each([
+    // Hand-computed: 5 kg at 0.5 kg a week is 10 weeks, 70 days.
+    {
+      rule: 'counts the weeks left at the applied rate',
+      trend: 80,
+      goal: 75,
+      rate: -0.5,
+      days: 70,
+    },
+    // Hand-computed: 1 kg at 0.3 kg a week is 23.3 days, so the 24th day.
+    { rule: 'rounds up to a whole day', trend: 70, goal: 71, rate: 0.3, days: 24 },
+    // Hand-computed: 0.29 kg at 0.07 kg a week is exactly 29 days.
+    { rule: 'keeps a whole number of days exact', trend: 70, goal: 70.29, rate: 0.07, days: 29 },
+    { rule: 'is absent with a rate of 0', trend: 80, goal: 75, rate: 0, days: null },
+    {
+      rule: 'is absent with a rate away from the goal',
+      trend: 80,
+      goal: 75,
+      rate: 0.5,
+      days: null,
+    },
+    { rule: 'is absent with the goal reached', trend: 75, goal: 75, rate: -0.5, days: null },
+  ])('$rule', ({ trend, goal, rate, days }) => {
+    expect(projectedGoalDate('2026-11-29', trend, goal, rate)).toBe(
+      days === null ? null : addDays('2026-11-29', days),
+    )
   })
 
   it('moves later as the rate slows, and is never before tomorrow', () => {
@@ -214,17 +271,17 @@ describe('projectedGoalDate', () => {
 })
 
 describe('goalAhead', () => {
-  it('needs a loss goal below the trend and a gain goal above it', () => {
-    expect(goalAhead(80, -0.5, 75)).toBe(true)
-    expect(goalAhead(80, -0.5, 80)).toBe(false)
-    expect(goalAhead(80, -0.5, 85)).toBe(false)
-    expect(goalAhead(70, 0.25, 75)).toBe(true)
-    expect(goalAhead(70, 0.25, 65)).toBe(false)
-  })
-
-  it('accepts any weight to keep', () => {
-    expect(goalAhead(80, 0, 70)).toBe(true)
-    expect(goalAhead(80, 0, 90)).toBe(true)
+  // A loss goal must be below the trend and a gain goal above it; any weight can be kept.
+  it.each([
+    [80, -0.5, 75, true],
+    [80, -0.5, 80, false],
+    [80, -0.5, 85, false],
+    [70, 0.25, 75, true],
+    [70, 0.25, 65, false],
+    [80, 0, 70, true],
+    [80, 0, 90, true],
+  ])('from %f kg at %f kg a week, a goal of %f kg is ahead: %s', (trend, rate, target, ahead) => {
+    expect(goalAhead(trend, rate, target)).toBe(ahead)
   })
 
   it('never gives a goal the check-in reads as already reached', () => {
@@ -249,45 +306,42 @@ describe('goalPreview', () => {
     calorieFloorKcal: 1200,
   }
 
-  // Hand-computed: 2,500 − 0.5 × 1,100 = 1,950 kcal; 5 kg at 0.5 kg a week is 70 days.
-  it('gives the daily kcal and the projected date toward a goal', () => {
-    expect(goalPreview(base)).toEqual({
-      mode: 'toward_goal',
-      kcal: 1950,
-      projectedDate: addDays('2026-11-29', 70),
+  it.each([
+    // Hand-computed: 2,500 − 0.5 × 1,100 = 1,950 kcal; 5 kg at 0.5 kg a week is 70 days.
+    {
+      rule: 'gives the daily kcal and the projected date toward a goal',
+      change: {},
+      expected: { mode: 'toward_goal', kcal: 1950, days: 70 },
+    },
+    // Hand-computed: 1% of 80 kg caps the rate at 0.8 kg a week; 5 kg takes 43.75, so 44 days.
+    {
+      rule: 'projects at the capped rate',
+      change: { goalRateKgPerWeek: -2 },
+      expected: { mode: 'toward_goal', kcal: 2500 - 880, days: 44 },
+    },
+    {
+      rule: 'gives maintenance and no date while keeping a weight',
+      change: { goalRateKgPerWeek: 0, targetWeightKg: 80 },
+      expected: { mode: 'maintaining', kcal: 2500, days: null },
+    },
+    // Hand-computed: 1,200 − 1,500 is 300 kcal a day under maintenance, 0.27 kg a week; 5 kg
+    // takes 129.6, so 130 days.
+    {
+      rule: 'applies the calorie floor, and projects at the rate the floor leaves',
+      change: { maintenanceKcal: 1500, goalRateKgPerWeek: -0.8 },
+      expected: { mode: 'toward_goal', kcal: 1200, days: 130 },
+    },
+    {
+      rule: 'has no date when the floor leaves no deficit',
+      change: { maintenanceKcal: 1100, goalRateKgPerWeek: -0.5 },
+      expected: { mode: 'toward_goal', kcal: 1200, days: null },
+    },
+  ] as const)('$rule', ({ change, expected: { mode, kcal, days } }) => {
+    expect(goalPreview({ ...base, ...change })).toEqual({
+      mode,
+      kcal,
+      projectedDate: days === null ? null : addDays('2026-11-29', days),
     })
-  })
-
-  // Hand-computed: 1% of 80 kg caps the rate at 0.8 kg a week; 5 kg takes 43.75, so 44 days.
-  it('projects at the capped rate', () => {
-    expect(goalPreview({ ...base, goalRateKgPerWeek: -2 })).toMatchObject({
-      kcal: 2500 - 880,
-      projectedDate: addDays('2026-11-29', 44),
-    })
-  })
-
-  it('gives maintenance and no date while keeping a weight', () => {
-    expect(goalPreview({ ...base, goalRateKgPerWeek: 0, targetWeightKg: 80 })).toEqual({
-      mode: 'maintaining',
-      kcal: 2500,
-      projectedDate: null,
-    })
-  })
-
-  // Hand-computed: 1,200 − 1,500 is 300 kcal a day under maintenance, 0.27 kg a week; 5 kg
-  // takes 129.6, so 130 days.
-  it('applies the calorie floor, and projects at the rate the floor leaves', () => {
-    expect(goalPreview({ ...base, maintenanceKcal: 1500, goalRateKgPerWeek: -0.8 })).toEqual({
-      mode: 'toward_goal',
-      kcal: 1200,
-      projectedDate: addDays('2026-11-29', 130),
-    })
-  })
-
-  it('has no date when the floor leaves no deficit', () => {
-    expect(
-      goalPreview({ ...base, maintenanceKcal: 1100, goalRateKgPerWeek: -0.5 }).projectedDate,
-    ).toBeNull()
   })
 
   it('moves the date later as the rate slows', () => {
@@ -331,61 +385,68 @@ describe('goalStart', () => {
     goalMode: GoalMode | null = targetWeightKg === null ? null : 'toward_goal',
   ): GoalCheckin => ({ date, goalMode, targetWeightKg, trendWeightKg })
 
-  it('is the shown check-in itself when it starts the goal', () => {
-    expect(goalStart(point('2026-11-21', 75, 82), [])).toEqual({
-      date: '2026-11-21',
-      trendWeightKg: 82,
-    })
-  })
-
-  it('is the earliest check-in in the latest run with the same goal weight', () => {
-    const earlier = [
-      point('2026-10-24', 75, 84.5),
-      point('2026-11-14', 75, 82.6),
-      point('2026-10-31', 72, 84),
-      point('2026-11-07', 75, 83.2),
-    ]
-    expect(goalStart(point('2026-11-21', 75, 82), earlier)).toEqual({
-      date: '2026-11-07',
-      trendWeightKg: 83.2,
-    })
-  })
-
-  it('ends a run at a check-in with no goal weight', () => {
-    const earlier = [point('2026-11-07', 75, 83.2), point('2026-11-14', null, 82.6)]
-    expect(goalStart(point('2026-11-21', 75, 82), earlier)).toEqual({
-      date: '2026-11-21',
-      trendWeightKg: 82,
-    })
-  })
-
-  // Heading for the same weight again after reaching it starts a new run.
-  it('ends a run at a check-in that had reached the goal or was keeping a weight', () => {
-    const earlier = [
-      point('2026-10-03', 75, 90),
-      point('2026-10-31', 75, 74.9, 'goal_reached'),
-      point('2026-11-07', 75, 76.2, 'returning'),
-      point('2026-11-14', 75, 77),
-    ]
-    expect(goalStart(point('2026-11-21', 75, 76.8), earlier)).toEqual({
-      date: '2026-11-14',
-      trendWeightKg: 77,
-    })
-  })
-
-  it('compares goal weights in whole hundredths, as stored', () => {
-    const earlier = [point('2026-11-14', 75.000_000_1, 82.6)]
-    expect(goalStart(point('2026-11-21', 75, 82), earlier)?.date).toBe('2026-11-14')
-  })
-
-  it('ignores check-ins dated on or after the shown one', () => {
-    const earlier = [point('2026-11-21', 75, 90), point('2026-11-28', 75, 81)]
-    expect(goalStart(point('2026-11-21', 75, 82), earlier)?.trendWeightKg).toBe(82)
-  })
-
-  it('is null without a goal weight, or unless heading for the goal', () => {
-    expect(goalStart(point('2026-11-21', null, 82), [point('2026-11-14', null, 83)])).toBeNull()
-    expect(goalStart(point('2026-11-21', 75, 75.2, 'maintaining'), [])).toBeNull()
+  it.each([
+    {
+      rule: 'is the shown check-in itself when it starts the goal',
+      shown: point('2026-11-21', 75, 82),
+      earlier: [],
+      start: { date: '2026-11-21', trendWeightKg: 82 },
+    },
+    {
+      rule: 'is the earliest check-in in the latest run with the same goal weight',
+      shown: point('2026-11-21', 75, 82),
+      earlier: [
+        point('2026-10-24', 75, 84.5),
+        point('2026-11-14', 75, 82.6),
+        point('2026-10-31', 72, 84),
+        point('2026-11-07', 75, 83.2),
+      ],
+      start: { date: '2026-11-07', trendWeightKg: 83.2 },
+    },
+    {
+      rule: 'ends a run at a check-in with no goal weight',
+      shown: point('2026-11-21', 75, 82),
+      earlier: [point('2026-11-07', 75, 83.2), point('2026-11-14', null, 82.6)],
+      start: { date: '2026-11-21', trendWeightKg: 82 },
+    },
+    {
+      // Heading for the same weight again after reaching it starts a new run.
+      rule: 'ends a run at a check-in that had reached the goal or was keeping a weight',
+      shown: point('2026-11-21', 75, 76.8),
+      earlier: [
+        point('2026-10-03', 75, 90),
+        point('2026-10-31', 75, 74.9, 'goal_reached'),
+        point('2026-11-07', 75, 76.2, 'returning'),
+        point('2026-11-14', 75, 77),
+      ],
+      start: { date: '2026-11-14', trendWeightKg: 77 },
+    },
+    {
+      rule: 'compares goal weights in whole hundredths, as stored',
+      shown: point('2026-11-21', 75, 82),
+      earlier: [point('2026-11-14', 75.000_000_1, 82.6)],
+      start: { date: '2026-11-14', trendWeightKg: 82.6 },
+    },
+    {
+      rule: 'ignores check-ins dated on or after the shown one',
+      shown: point('2026-11-21', 75, 82),
+      earlier: [point('2026-11-21', 75, 90), point('2026-11-28', 75, 81)],
+      start: { date: '2026-11-21', trendWeightKg: 82 },
+    },
+    {
+      rule: 'is null without a goal weight',
+      shown: point('2026-11-21', null, 82),
+      earlier: [point('2026-11-14', null, 83)],
+      start: null,
+    },
+    {
+      rule: 'is null unless heading for the goal',
+      shown: point('2026-11-21', 75, 75.2, 'maintaining'),
+      earlier: [],
+      start: null,
+    },
+  ])('$rule', ({ shown, earlier, start }) => {
+    expect(goalStart(shown, earlier)).toEqual(start)
   })
 
   it('is the start of the run that ends at the shown check-in, and no earlier', () => {

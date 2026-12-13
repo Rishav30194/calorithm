@@ -25,47 +25,71 @@ describe('gtinCheckDigit', () => {
 })
 
 describe('parseBarcode', () => {
-  it('accepts EAN-13 and EAN-8 codes as they are', () => {
-    expect(parseBarcode('6291041500213')).toEqual({ ok: true, barcode: '6291041500213' })
-    expect(parseBarcode('96385074')).toEqual({ ok: true, barcode: '96385074' })
-  })
+  const stored = (barcode: string) => ({ ok: true, barcode })
+  const refused = (reason: 'format' | 'check_digit') => ({ ok: false, reason })
 
-  it('stores a 12-digit UPC-A code as its EAN-13 form, so both scans find the same food', () => {
-    expect(parseBarcode('036000291452')).toEqual({ ok: true, barcode: '0036000291452' })
-  })
-
-  it('drops the leading zero of a 14-digit code that is an EAN-13 code', () => {
-    expect(parseBarcode('06291041500213')).toEqual({ ok: true, barcode: '6291041500213' })
-  })
-
-  it('stores an EAN-8 code padded to 12, 13, or 14 digits as its 8 digits', () => {
-    for (const padded of ['000096385074', '0000096385074', '00000096385074']) {
-      expect(parseBarcode(padded)).toEqual({ ok: true, barcode: '96385074' })
-    }
-  })
-
-  // 01234505 fails as EAN-8, so it's read as the UPC-E code a scan would expand.
-  it('reads a typed UPC-E code as its expanded form when it isn’t a valid EAN-8 code', () => {
-    expect(parseBarcode('01234505')).toEqual({ ok: true, barcode: '0012000003455' })
-    expect(parseBarcode('01234504')).toEqual({ ok: false, reason: 'check_digit' })
-  })
-
-  it('ignores spaces and hyphens around and between digits', () => {
-    expect(parseBarcode(' 629 1041-500213 ')).toEqual({ ok: true, barcode: '6291041500213' })
-  })
-
-  it('refuses other characters and other lengths', () => {
-    expect(parseBarcode('')).toEqual({ ok: false, reason: 'format' })
-    expect(parseBarcode('62910415002a3')).toEqual({ ok: false, reason: 'format' })
-    expect(parseBarcode('1234567')).toEqual({ ok: false, reason: 'format' })
-    expect(parseBarcode('1234567890')).toEqual({ ok: false, reason: 'format' })
-    expect(parseBarcode('123456789012345')).toEqual({ ok: false, reason: 'format' })
-    // Non-Latin digits are refused, as the database's check would refuse them.
-    expect(parseBarcode('٦٢٩١٠٤١٥٠٠٢١٣')).toEqual({ ok: false, reason: 'format' })
-  })
-
-  it('refuses a code whose check digit is wrong', () => {
-    expect(parseBarcode('6291041500214')).toEqual({ ok: false, reason: 'check_digit' })
+  it.each([
+    {
+      rule: 'accepts an EAN-13 code as it is',
+      typed: '6291041500213',
+      result: stored('6291041500213'),
+    },
+    { rule: 'accepts an EAN-8 code as it is', typed: '96385074', result: stored('96385074') },
+    {
+      rule: 'stores a 12-digit UPC-A code as its EAN-13 form, so both scans find the same food',
+      typed: '036000291452',
+      result: stored('0036000291452'),
+    },
+    {
+      rule: 'drops the leading zero of a 14-digit code that is an EAN-13 code',
+      typed: '06291041500213',
+      result: stored('6291041500213'),
+    },
+    {
+      rule: 'stores an EAN-8 code padded to 12 digits as its 8',
+      typed: '000096385074',
+      result: stored('96385074'),
+    },
+    {
+      rule: 'stores an EAN-8 code padded to 13 digits as its 8',
+      typed: '0000096385074',
+      result: stored('96385074'),
+    },
+    {
+      rule: 'stores an EAN-8 code padded to 14 digits as its 8',
+      typed: '00000096385074',
+      result: stored('96385074'),
+    },
+    // 01234505 fails as EAN-8, so it's read as the UPC-E code a scan would expand.
+    {
+      rule: 'reads a typed UPC-E code as its expanded form when it isn’t a valid EAN-8 code',
+      typed: '01234505',
+      result: stored('0012000003455'),
+    },
+    {
+      rule: 'refuses a UPC-E code with a wrong check digit',
+      typed: '01234504',
+      result: refused('check_digit'),
+    },
+    {
+      rule: 'ignores spaces and hyphens around and between digits',
+      typed: ' 629 1041-500213 ',
+      result: stored('6291041500213'),
+    },
+    { rule: 'refuses nothing typed', typed: '', result: refused('format') },
+    { rule: 'refuses a letter', typed: '62910415002a3', result: refused('format') },
+    { rule: 'refuses 7 digits', typed: '1234567', result: refused('format') },
+    { rule: 'refuses 10 digits', typed: '1234567890', result: refused('format') },
+    { rule: 'refuses 15 digits', typed: '123456789012345', result: refused('format') },
+    // As the database's check would refuse them.
+    { rule: 'refuses non-Latin digits', typed: '٦٢٩١٠٤١٥٠٠٢١٣', result: refused('format') },
+    {
+      rule: 'refuses a code whose check digit is wrong',
+      typed: '6291041500214',
+      result: refused('check_digit'),
+    },
+  ])('$rule', ({ typed, result }) => {
+    expect(parseBarcode(typed)).toEqual(result)
   })
 
   it('accepts every code with a correct check digit, as 8, 13, or 14 digits', () => {
@@ -103,18 +127,18 @@ describe('parseBarcode', () => {
 })
 
 describe('upcEToUpcA', () => {
-  it('expands each of the four UPC-E patterns', () => {
-    // The last of the six middle digits picks the pattern.
-    expect(upcEToUpcA('01234505')).toBe('012000003455')
-    expect(upcEToUpcA('01234531')).toBe('012300000451')
-    expect(upcEToUpcA('01234548')).toBe('012340000058')
-    expect(upcEToUpcA('01234565')).toBe('012345000065')
-  })
-
-  it('refuses codes that aren’t UPC-E', () => {
-    expect(upcEToUpcA('21234565')).toBeNull()
-    expect(upcEToUpcA('0123456')).toBeNull()
-    expect(upcEToUpcA('0123456a')).toBeNull()
+  // The last of the six middle digits picks one of the four patterns; a code that isn't UPC-E
+  // has none.
+  it.each([
+    ['01234505', '012000003455'],
+    ['01234531', '012300000451'],
+    ['01234548', '012340000058'],
+    ['01234565', '012345000065'],
+    ['21234565', null],
+    ['0123456', null],
+    ['0123456a', null],
+  ])('expands %s to %s', (code, expanded) => {
+    expect(upcEToUpcA(code)).toBe(expanded)
   })
 
   it('keeps the number system and check digit, so a valid UPC-E code parses', () => {

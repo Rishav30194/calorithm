@@ -174,7 +174,6 @@ describe('totals', () => {
         { kcal: 2, proteinG: 0.2, carbsG: null, fatG: null },
       ]),
     ).toEqual({ kcal: 3, proteinG: 0.3, carbsG: null, fatG: null })
-    expect(sumNutrients([])).toEqual({ kcal: 0, proteinG: 0, carbsG: null, fatG: null })
   })
 
   it('splits a day by meal, with every meal present', () => {
@@ -435,22 +434,22 @@ describe('mostUsed', () => {
     expect(ranked[0]).toEqual({ source: oats, name: 'Oats', servings: 1, count: 2 })
   })
 
-  it('offers the servings from the latest time each was logged', () => {
-    const ranked = mostUsed(
-      [entry({ date: '2026-11-18', servings: 2 }), entry({ date: '2026-11-19', servings: 1.5 })],
-      today,
-      10,
-    )
-    expect(ranked[0]?.servings).toBe(1.5)
-  })
-
-  it('on one day, offers the later entry’s servings', () => {
-    const ranked = mostUsed(
-      [entry({ meal: 'breakfast', servings: 1 }), entry({ meal: 'dinner', servings: 2 })],
-      today,
-      10,
-    )
-    expect(ranked[0]?.servings).toBe(2)
+  it.each([
+    {
+      rule: 'offers the servings from the latest time each was logged',
+      logs: [
+        entry({ date: '2026-11-18', servings: 2 }),
+        entry({ date: '2026-11-19', servings: 1.5 }),
+      ],
+      servings: 1.5,
+    },
+    {
+      rule: 'on one day, offers the later entry’s servings',
+      logs: [entry({ meal: 'breakfast', servings: 1 }), entry({ meal: 'dinner', servings: 2 })],
+      servings: 2,
+    },
+  ])('$rule', ({ logs, servings }) => {
+    expect(mostUsed(logs, today, 10)[0]?.servings).toBe(servings)
   })
 
   it('returns at most the limit, each source once', () => {

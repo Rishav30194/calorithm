@@ -14,41 +14,47 @@ const food = (overrides: Partial<Nutrients> = {}): Nutrients => ({
 })
 
 describe('entryFits', () => {
-  it('accepts an everyday entry', () => {
-    expect(entryFits(food(), 2)).toBe(true)
-  })
-
-  it('refuses a total past the carbs limit', () => {
+  it.each([
+    { rule: 'accepts an everyday entry', change: {}, servings: 2, fits: true },
     // 200 servings of an 80 g-carbs food is 16000 g, over the 10000 g a log entry holds.
-    expect(entryFits(food(), 200)).toBe(false)
-  })
-
-  it('accepts a total exactly at a limit', () => {
-    expect(entryFits(food({ carbsG: 100 }), 100)).toBe(true)
-    expect(entryFits(food({ kcal: 100, proteinG: 10, carbsG: 10, fatG: 10 }), 1_000)).toBe(true)
-  })
-
-  it('refuses kcal and protein past their limits', () => {
-    expect(entryFits(food({ kcal: 1_000 }), 101)).toBe(false)
-    expect(entryFits(food({ proteinG: 100 }), 101)).toBe(false)
-  })
-
-  it('refuses fat past its limit', () => {
-    expect(entryFits(food({ fatG: 100 }), 101)).toBe(false)
-  })
-
-  it('ignores carbs and fat that are not set', () => {
-    expect(entryFits(food({ carbsG: null, fatG: null }), 1_000)).toBe(true)
-  })
-
-  it('refuses servings outside 0.01 to 1000', () => {
-    expect(entryFits(food(), 0)).toBe(false)
-    expect(entryFits(food(), 0.001)).toBe(false)
-    expect(entryFits(food(), 1_000.01)).toBe(false)
-  })
-
-  it('refuses a recipe serving past the per-serving limits', () => {
-    expect(entryFits(food({ kcal: limits.entry.kcal + 1 }), 0.5)).toBe(false)
+    { rule: 'refuses a total past the carbs limit', change: {}, servings: 200, fits: false },
+    {
+      rule: 'accepts carbs exactly at the limit',
+      change: { carbsG: 100 },
+      servings: 100,
+      fits: true,
+    },
+    {
+      rule: 'accepts every total exactly at its limit',
+      change: { kcal: 100, proteinG: 10, carbsG: 10, fatG: 10 },
+      servings: 1_000,
+      fits: true,
+    },
+    { rule: 'refuses kcal past its limit', change: { kcal: 1_000 }, servings: 101, fits: false },
+    {
+      rule: 'refuses protein past its limit',
+      change: { proteinG: 100 },
+      servings: 101,
+      fits: false,
+    },
+    { rule: 'refuses fat past its limit', change: { fatG: 100 }, servings: 101, fits: false },
+    {
+      rule: 'ignores carbs and fat that are not set',
+      change: { carbsG: null, fatG: null },
+      servings: 1_000,
+      fits: true,
+    },
+    { rule: 'refuses 0 servings', change: {}, servings: 0, fits: false },
+    { rule: 'refuses servings under 0.01', change: {}, servings: 0.001, fits: false },
+    { rule: 'refuses servings over 1000', change: {}, servings: 1_000.01, fits: false },
+    {
+      rule: 'refuses a recipe serving past the per-serving limits',
+      change: { kcal: limits.entry.kcal + 1 },
+      servings: 0.5,
+      fits: false,
+    },
+  ])('$rule', ({ change, servings, fits }) => {
+    expect(entryFits(food(change), servings)).toBe(fits)
   })
 
   it('agrees with the stored totals for any food the form accepts', () => {
