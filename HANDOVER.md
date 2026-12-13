@@ -8,14 +8,13 @@ conventions in `docs/testing.md`, and interface conventions in `docs/architectur
 
 ## Next
 
-Where things stand (2026-12-12): the app is live at
+Where things stand (2026-12-13): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.1** (tag `v0.92.1`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
 - **Cleanup phases 38 to 41:** phases 38 (docs) and 39 (code structure) are done. Phase 40
   (tests for domain, data, sync, and the database) is in progress, with its plan approved
-  2026-12-12 as three PRs. PR 1 (domain, #225) is merged. PR 2 (data and sync) is written
-  on `chore/phase-40-data-sync-tests` (2026-12-13) and awaits review before it's pushed;
+  2026-12-12 as three PRs. PR 1 (domain, #225) and PR 2 (data and sync, #227) are merged;
   PR 3 (the database) is next. Retake the coverage baseline from `main` for each PR with
   the command in `docs/phases.md`: the comparison script lives only in a session's
   scratchpad. One whole-suite coverage run showed `src/ui/profile/parse.ts` one branch short
