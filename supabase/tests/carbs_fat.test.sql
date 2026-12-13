@@ -12,14 +12,15 @@ create function pg_temp.act_as(user_id uuid) returns void language sql as $$
   set local role authenticated;
 $$;
 
-select col_type_is('public', 'foods', 'carbs_g', 'numeric(6,1)', 'foods.carbs_g is numeric(6,1)');
-select col_type_is('public', 'foods', 'fat_g', 'numeric(6,1)', 'foods.fat_g is numeric(6,1)');
-select col_type_is('public', 'log_entries', 'carbs_g', 'numeric(7,1)', 'log_entries.carbs_g is numeric(7,1)');
-select col_type_is('public', 'log_entries', 'fat_g', 'numeric(7,1)', 'log_entries.fat_g is numeric(7,1)');
-select col_type_is('public', 'log_entries', 'carbs_g_per_serving', 'numeric(8,3)',
-  'log_entries.carbs_g_per_serving is numeric(8,3)');
-select col_type_is('public', 'log_entries', 'fat_g_per_serving', 'numeric(8,3)',
-  'log_entries.fat_g_per_serving is numeric(8,3)');
+select col_type_is('public', tbl, col, type, format('%s.%s is %s', tbl, col, type))
+from (values
+  ('foods', 'carbs_g', 'numeric(6,1)'),
+  ('foods', 'fat_g', 'numeric(6,1)'),
+  ('log_entries', 'carbs_g', 'numeric(7,1)'),
+  ('log_entries', 'fat_g', 'numeric(7,1)'),
+  ('log_entries', 'carbs_g_per_serving', 'numeric(8,3)'),
+  ('log_entries', 'fat_g_per_serving', 'numeric(8,3)')
+) as t(tbl, col, type);
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
 
@@ -35,16 +36,6 @@ select lives_ok(
   'a food with carbs and fat is accepted'
 );
 
-select throws_ok(
-  $$ update public.foods set carbs_g = -0.1, client_updated_at = '2026-11-20 00:00+00' where id = 'c0000000-0000-4000-8000-000000000002' $$,
-  '23514', null, 'negative carbs on a food are rejected'
-);
-
-select throws_ok(
-  $$ update public.foods set fat_g = 1000.1, client_updated_at = '2026-11-20 00:00+00' where id = 'c0000000-0000-4000-8000-000000000002' $$,
-  '23514', null, 'fat over 1000 g on a food is rejected'
-);
-
 select lives_ok(
   $$ insert into public.log_entries (id, user_id, date, meal, food_id, servings, name, kcal, protein_g, kcal_per_serving, protein_g_per_serving, logged_at, client_updated_at, schema_version)
      values ('e0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', '2026-11-20', 'breakfast', 'c0000000-0000-4000-8000-000000000001', 1, 'Old oats', 150, 5.0, 150, 5.0, now(), '2026-11-19 10:00+00', 1) $$,
@@ -57,25 +48,19 @@ select lives_ok(
   'a log entry with carbs and fat is accepted'
 );
 
+-- Each change goes to the row that has carbs and fat, with a newer client time.
 select throws_ok(
-  $$ update public.log_entries set carbs_g = 10000.1, client_updated_at = '2026-11-20 00:00+00' where id = 'e0000000-0000-4000-8000-000000000002' $$,
-  '23514', null, 'carbs over 10000 g on a log entry are rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set fat_g = -1, client_updated_at = '2026-11-20 00:00+00' where id = 'e0000000-0000-4000-8000-000000000002' $$,
-  '23514', null, 'negative fat on a log entry is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set carbs_g_per_serving = -1, client_updated_at = '2026-11-20 00:00+00' where id = 'e0000000-0000-4000-8000-000000000002' $$,
-  '23514', null, 'negative carbs per serving are rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set fat_g_per_serving = 10000.001, client_updated_at = '2026-11-20 00:00+00' where id = 'e0000000-0000-4000-8000-000000000002' $$,
-  '23514', null, 'fat per serving over 10000 g is rejected'
-);
+  format('update public.%I set %s, client_updated_at = %L where id = %L',
+    tbl, change, '2026-11-20 00:00+00', id),
+  '23514', null, description)
+from (values
+  ('foods', 'carbs_g = -0.1', 'c0000000-0000-4000-8000-000000000002', 'negative carbs on a food are rejected'),
+  ('foods', 'fat_g = 1000.1', 'c0000000-0000-4000-8000-000000000002', 'fat over 1000 g on a food is rejected'),
+  ('log_entries', 'carbs_g = 10000.1', 'e0000000-0000-4000-8000-000000000002', 'carbs over 10000 g on a log entry are rejected'),
+  ('log_entries', 'fat_g = -1', 'e0000000-0000-4000-8000-000000000002', 'negative fat on a log entry is rejected'),
+  ('log_entries', 'carbs_g_per_serving = -1', 'e0000000-0000-4000-8000-000000000002', 'negative carbs per serving are rejected'),
+  ('log_entries', 'fat_g_per_serving = 10000.001', 'e0000000-0000-4000-8000-000000000002', 'fat per serving over 10000 g is rejected')
+) as t(tbl, change, id, description);
 
 select * from finish();
 rollback;

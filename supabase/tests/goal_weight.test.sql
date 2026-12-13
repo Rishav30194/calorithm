@@ -27,11 +27,15 @@ grant execute on function pg_temp.set_goal(text, numeric, numeric, text) to auth
 
 -- Structure ---------------------------------------------------------------------------------
 
-select col_type_is('public', 'profile', 'target_weight_kg', 'numeric(5,2)', 'profile.target_weight_kg is numeric(5,2)');
-select col_is_null('public', 'profile', 'target_weight_kg', 'profile.target_weight_kg is nullable');
-select col_type_is('public', 'checkins', 'goal_mode', 'text', 'checkins.goal_mode is text');
-select col_type_is('public', 'checkins', 'target_weight_kg', 'numeric(5,2)', 'checkins.target_weight_kg is numeric(5,2)');
-select col_is_null('public', 'checkins', 'goal_mode', 'checkins.goal_mode is nullable');
+select col_type_is('public', tbl, col, type, format('%s.%s is %s', tbl, col, type))
+from (values
+  ('profile', 'target_weight_kg', 'numeric(5,2)'),
+  ('checkins', 'goal_mode', 'text'),
+  ('checkins', 'target_weight_kg', 'numeric(5,2)')
+) as t(tbl, col, type);
+
+select col_is_null('public', tbl, col, format('%s.%s is nullable', tbl, col))
+from (values ('profile', 'target_weight_kg'), ('checkins', 'goal_mode')) as t(tbl, col);
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
 
@@ -56,16 +60,13 @@ select lives_ok(
 );
 
 select throws_ok(
-  $$ update public.profile set target_weight_kg = 19.99, client_updated_at = '2026-11-29 13:00+00'
-     where id = 'a0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'a target weight under 20 kg is rejected'
-);
-
-select throws_ok(
-  $$ update public.profile set target_weight_kg = 400.01, client_updated_at = '2026-11-29 13:00+00'
-     where id = 'a0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'a target weight over 400 kg is rejected'
-);
+  format('update public.profile set target_weight_kg = %s, client_updated_at = %L where id = %L',
+    target, '2026-11-29 13:00+00', 'a0000000-0000-4000-8000-000000000001'),
+  '23514', null, description)
+from (values
+  (19.99, 'a target weight under 20 kg is rejected'),
+  (400.01, 'a target weight over 400 kg is rejected')
+) as t(target, description);
 
 -- Check-ins: a trend of 82 kg, saved without a goal mode as older versions write it --------
 
@@ -98,35 +99,18 @@ select lives_ok(
   'maintaining at a rate of 0 is accepted'
 );
 
+-- Each refused goal is newer than the last accepted one, so the trigger doesn't skip it.
 select throws_ok(
-  $$ select pg_temp.set_goal('maintaining', 82, -0.2, '2026-11-20 14:00+00') $$,
-  '23514', null, 'maintaining with a rate is rejected'
-);
-
-select throws_ok(
-  $$ select pg_temp.set_goal('goal_reached', 82, -0.5, '2026-11-20 14:00+00') $$,
-  '23514', null, 'a reached goal with a rate is rejected'
-);
-
-select throws_ok(
-  $$ select pg_temp.set_goal('toward_goal', 85, -0.5, '2026-11-20 14:00+00') $$,
-  '23514', null, 'a rate away from the goal weight is rejected'
-);
-
-select throws_ok(
-  $$ select pg_temp.set_goal('returning', 79, 0, '2026-11-20 14:00+00') $$,
-  '23514', null, 'returning without a rate is rejected'
-);
-
-select throws_ok(
-  $$ select pg_temp.set_goal('maintaining', null, 0, '2026-11-20 14:00+00') $$,
-  '23514', null, 'a goal mode without a target weight is rejected'
-);
-
-select throws_ok(
-  $$ select pg_temp.set_goal('holding', 82, 0, '2026-11-20 14:00+00') $$,
-  '23514', null, 'an unknown goal mode is rejected'
-);
+  format('select pg_temp.set_goal(%L, %L, %L, %L)', mode, target, rate, '2026-11-20 14:00+00'),
+  '23514', null, description)
+from (values
+  ('maintaining', 82, -0.2, 'maintaining with a rate is rejected'),
+  ('goal_reached', 82, -0.5, 'a reached goal with a rate is rejected'),
+  ('toward_goal', 85, -0.5, 'a rate away from the goal weight is rejected'),
+  ('returning', 79, 0, 'returning without a rate is rejected'),
+  ('maintaining', null, 0, 'a goal mode without a target weight is rejected'),
+  ('holding', 82, 0, 'an unknown goal mode is rejected')
+) as t(mode, target, rate, description);
 
 select * from finish();
 rollback;

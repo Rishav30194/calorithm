@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(14);
 
 -- Two synthetic users. Tests act as one of them by setting the JWT claims PostgREST would set.
 insert into auth.users (id, email)
@@ -13,12 +13,8 @@ create function pg_temp.act_as(user_id uuid) returns void language sql as $$
   set local role authenticated;
 $$;
 
--- Structure ---------------------------------------------------------------------------------
-
-select ok(
-  (select relrowsecurity from pg_class where oid = 'public.days'::regclass),
-  'row-level security is enabled'
-);
+-- Row-level security and the privileges that block deletes and signed-out reads are checked in
+-- privileges.test.sql.
 
 -- Owner access ------------------------------------------------------------------------------
 
@@ -44,14 +40,7 @@ select throws_ok(
   'a user cannot create a days row for someone else'
 );
 
-select throws_ok(
-  $$ delete from public.days $$,
-  '42501',
-  null,
-  'a user cannot hard delete; rows are soft deleted'
-);
-
--- Other users and signed-out requests -------------------------------------------------------
+-- Other users -------------------------------------------------------------------------------
 
 select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
 
@@ -69,15 +58,6 @@ select is(
   'false',
   'another user cannot change the row'
 );
-
-set local role anon;
-select throws_ok(
-  $$ select * from public.days $$,
-  '42501',
-  null,
-  'a signed-out request cannot read rows'
-);
-reset role;
 
 -- Sync triggers -----------------------------------------------------------------------------
 
@@ -105,39 +85,24 @@ select is(
 
 -- Constraints -------------------------------------------------------------------------------
 
-select throws_ok(
-  $$ update public.days set schema_version = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'schema_version must be positive'
-);
-
-select throws_ok(
-  $$ insert into public.days (id, user_id, date, client_updated_at, schema_version)
-     values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', '2026-11-21', now(), 1) $$,
-  '23514',
-  null,
-  'a day id that isn''t derived from the user and date is rejected'
-);
-
-select throws_ok(
-  $$ insert into public.days (id, user_id, date, client_updated_at, schema_version)
-     values ('a7299a3c-0c31-50d1-b33c-727ad2d15782', 'a0000000-0000-4000-8000-000000000001', '2026-11-21', now(), 1) $$,
-  '23514',
-  null,
-  'a day id derived from a different date is rejected'
-);
-
-select throws_ok(
-  $$ insert into public.days (id, user_id, date, client_updated_at, schema_version)
-     values (
-       extensions.uuid_generate_v5('55e70c90-e7ae-4176-b16f-2c8bfcbdef11', 'a0000000-0000-4000-8000-000000000001/1999-12-31'),
-       'a0000000-0000-4000-8000-000000000001', '1999-12-31', now(), 1
-     ) $$,
-  '23514',
-  'new row for relation "days" violates check constraint "days_date_range"',
-  'a date before 2000 is rejected'
-);
+select throws_ok(statement, '23514', message, description)
+from (values
+  ($$ update public.days set schema_version = 0, client_updated_at = '2026-11-20 00:00+00' $$,
+   null, 'schema_version must be positive'),
+  ($$ insert into public.days (id, user_id, date, client_updated_at, schema_version)
+      values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', '2026-11-21', now(), 1) $$,
+   null, 'a day id that isn''t derived from the user and date is rejected'),
+  ($$ insert into public.days (id, user_id, date, client_updated_at, schema_version)
+      values ('a7299a3c-0c31-50d1-b33c-727ad2d15782', 'a0000000-0000-4000-8000-000000000001', '2026-11-21', now(), 1) $$,
+   null, 'a day id derived from a different date is rejected'),
+  ($$ insert into public.days (id, user_id, date, client_updated_at, schema_version)
+      values (
+        extensions.uuid_generate_v5('55e70c90-e7ae-4176-b16f-2c8bfcbdef11', 'a0000000-0000-4000-8000-000000000001/1999-12-31'),
+        'a0000000-0000-4000-8000-000000000001', '1999-12-31', now(), 1
+      ) $$,
+   'new row for relation "days" violates check constraint "days_date_range"',
+   'a date before 2000 is rejected')
+) as t(statement, message, description);
 
 select col_is_unique(
   'public', 'days', array['user_id', 'date'],

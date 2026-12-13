@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(19);
 
 -- Two synthetic users. Tests act as one of them by setting the JWT claims PostgREST would set.
 insert into auth.users (id, email)
@@ -13,12 +13,10 @@ create function pg_temp.act_as(user_id uuid) returns void language sql as $$
   set local role authenticated;
 $$;
 
--- Structure ---------------------------------------------------------------------------------
+-- Row-level security and the privileges that block deletes and signed-out reads are checked in
+-- privileges.test.sql.
 
-select ok(
-  (select relrowsecurity from pg_class where oid = 'public.weights'::regclass),
-  'row-level security is enabled'
-);
+-- Structure ---------------------------------------------------------------------------------
 
 select col_type_is('public', 'weights', 'weight_kg', 'numeric(5,2)', 'weight_kg is numeric(5,2)');
 
@@ -54,14 +52,7 @@ select throws_ok(
   'an owner cannot give their weigh-in to another user'
 );
 
-select throws_ok(
-  $$ delete from public.weights $$,
-  '42501',
-  null,
-  'a user cannot hard delete; rows are soft deleted'
-);
-
--- Other users and signed-out requests -------------------------------------------------------
+-- Other users -------------------------------------------------------------------------------
 
 select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
 
@@ -79,15 +70,6 @@ select is(
   82.40,
   'another user cannot change the weigh-in'
 );
-
-set local role anon;
-select throws_ok(
-  $$ select * from public.weights $$,
-  '42501',
-  null,
-  'a signed-out request cannot read rows'
-);
-reset role;
 
 -- Sync triggers -----------------------------------------------------------------------------
 
@@ -116,57 +98,29 @@ select is(
 
 -- Constraints -------------------------------------------------------------------------------
 
-select throws_ok(
-  $$ update public.weights set schema_version = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'schema_version must be positive'
-);
-
-select throws_ok(
-  $$ update public.weights set weight_kg = 19.99, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  'new row for relation "weights" violates check constraint "weights_weight_kg_range"',
-  'a weight below 20 kg is rejected'
-);
-
-select throws_ok(
-  $$ update public.weights set weight_kg = 400.01, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  'new row for relation "weights" violates check constraint "weights_weight_kg_range"',
-  'a weight above 400 kg is rejected'
-);
-
-select throws_ok(
-  $$ update public.weights set weight_kg = null, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23502',
-  null,
-  'a weight is required'
-);
-
-select throws_ok(
-  $$ insert into public.weights (id, user_id, date, weight_kg, client_updated_at, schema_version)
-     values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', '2026-11-21', 80, now(), 1) $$,
-  '23514',
-  null,
-  'a weigh-in id that isn''t derived from the user and date is rejected'
-);
-
-select throws_ok(
-  $$ insert into public.weights (id, user_id, date, weight_kg, client_updated_at, schema_version)
-     values ('798ab06f-16c7-5671-9a7c-c0241face483', 'a0000000-0000-4000-8000-000000000001', '2026-11-21', 80, now(), 1) $$,
-  '23514',
-  null,
-  'a weigh-in id derived from a different date is rejected'
-);
-
-select throws_ok(
-  $$ insert into public.weights (id, user_id, date, weight_kg, client_updated_at, schema_version)
-     values ('7ff921c7-8be7-5383-82d8-4d6cda747899', 'a0000000-0000-4000-8000-000000000001', '1999-12-31', 80, now(), 1) $$,
-  '23514',
-  'new row for relation "weights" violates check constraint "weights_date_range"',
-  'a date before 2000 is rejected'
-);
+select throws_ok(statement, code, message, description)
+from (values
+  ($$ update public.weights set schema_version = 0, client_updated_at = '2026-11-20 00:00+00' $$,
+   '23514', null, 'schema_version must be positive'),
+  ($$ update public.weights set weight_kg = 19.99, client_updated_at = '2026-11-20 00:00+00' $$,
+   '23514', 'new row for relation "weights" violates check constraint "weights_weight_kg_range"',
+   'a weight below 20 kg is rejected'),
+  ($$ update public.weights set weight_kg = 400.01, client_updated_at = '2026-11-20 00:00+00' $$,
+   '23514', 'new row for relation "weights" violates check constraint "weights_weight_kg_range"',
+   'a weight above 400 kg is rejected'),
+  ($$ update public.weights set weight_kg = null, client_updated_at = '2026-11-20 00:00+00' $$,
+   '23502', null, 'a weight is required'),
+  ($$ insert into public.weights (id, user_id, date, weight_kg, client_updated_at, schema_version)
+      values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', '2026-11-21', 80, now(), 1) $$,
+   '23514', null, 'a weigh-in id that isn''t derived from the user and date is rejected'),
+  ($$ insert into public.weights (id, user_id, date, weight_kg, client_updated_at, schema_version)
+      values ('798ab06f-16c7-5671-9a7c-c0241face483', 'a0000000-0000-4000-8000-000000000001', '2026-11-21', 80, now(), 1) $$,
+   '23514', null, 'a weigh-in id derived from a different date is rejected'),
+  ($$ insert into public.weights (id, user_id, date, weight_kg, client_updated_at, schema_version)
+      values ('7ff921c7-8be7-5383-82d8-4d6cda747899', 'a0000000-0000-4000-8000-000000000001', '1999-12-31', 80, now(), 1) $$,
+   '23514', 'new row for relation "weights" violates check constraint "weights_date_range"',
+   'a date before 2000 is rejected')
+) as t(statement, code, message, description);
 
 select col_is_unique(
   'public', 'weights', array['user_id', 'date'],

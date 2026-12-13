@@ -71,13 +71,19 @@ For every user table:
 - The owner can select, insert, update, and soft delete their rows.
 - Another signed-in user can't read or change them, and can't insert a row with someone
   else's `user_id`.
-- A signed-out request sees nothing.
+- A signed-out request sees nothing, and no client can hard delete.
 - Each `CHECK` constraint rejects an out-of-range value.
 - The trigger sets `updated_at` on insert and update.
 - An update with an older `client_updated_at` than the stored row changes nothing.
 
 Plus: `app_config` is readable by everyone and writable by no client, and account deletion
 removes every row the user owns.
+
+`privileges.test.sql` checks row-level security and each role's privileges for every table in
+one place, so a table's own file holds the rest: column types, unique keys, owner access,
+other users, triggers, and constraints. Checks that each expect an error form one table, `select throws_ok(...) from
+(values ...)`, with one named row per case. Checks that expect success stay single
+statements, since each changes rows the next one reads.
 
 ## End-to-end journeys
 

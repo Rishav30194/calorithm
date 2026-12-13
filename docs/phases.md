@@ -509,8 +509,8 @@ warning.
 
 ## Phase 40 — Tests for domain, data, sync, and the database
 
-**Status:** In progress. PR 1 (domain, #225) merged 2026-12-12; PR 2 (data and sync, #227)
-merged 2026-12-13; PR 3 (the database) next.
+**Status:** Done (2026-12-13). PR 1 (domain, #225), PR 2 (data and sync, #227), and PR 3
+(the database, #228), tests only, no version bump.
 
 **Goal:** fewer and clearer tests, with the same protection.
 
@@ -521,12 +521,12 @@ merged 2026-12-13; PR 3 (the database) next.
 - **Deleting:** a test goes only when another named test checks the same behavior.
 
 **Acceptance criteria:**
-- [ ] Each PR lists every removed test and the test that covers it.
-- [ ] Coverage per file across `src/` doesn't drop, for lines or branches. It's measured
+- [x] Each PR lists every removed test and the test that covers it.
+- [x] Coverage per file across `src/` doesn't drop, for lines or branches. It's measured
       before and after with `--coverage.include` and `--coverage.reporter=json-summary`, with
       no config change.
-- [ ] Every sync case in `docs/testing.md` and every property test still has its test.
-- [ ] Each PR reports test counts, lines, and runtime before and after.
+- [x] Every sync case in `docs/testing.md` and every property test still has its test.
+- [x] Each PR reports test counts, lines, and runtime before and after.
 
 **Plan (approved 2026-12-12):** three PRs, with no version bump: domain; data and sync; and
 the database. The written plan had two; the user approved splitting data and sync from the
@@ -549,6 +549,12 @@ database, so no PR asks for a review of about 10,100 lines of tests.
   4,977 lines; data and sync 882 tests in 7,428 lines, plus 19 integration tests in 457;
   291 pgTAP assertions in 2,236 lines. Coverage across `src/`: 84.1% of lines, 85.0% of
   branches.
+- **PR 3 (database):** 291 assertions in 2,236 lines become 268 in 1,670. The 16 per-table
+  checks for hard deletes and signed-out reads go, since `privileges.test.sql` checks the
+  effective privileges that cause both; the 9 row-level security checks move there as one
+  table read from the catalog, so a new table without it fails. Each removed assertion is
+  listed in the PR with the one that covers it. Each merged table was checked by making one
+  row valid: only that row failed.
 
 ## Phase 41 — Screen tests and browser tests
 

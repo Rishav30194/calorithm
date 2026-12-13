@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(20);
 
 -- Two synthetic users. Tests act as one of them by setting the JWT claims PostgREST would set.
 insert into auth.users (id, email)
@@ -23,12 +23,8 @@ values
   ('e0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000001', 'Porridge', 2, now(), 1),
   ('e0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-000000000002', 'Rice bowl', 2, now(), 1);
 
--- Structure ---------------------------------------------------------------------------------
-
-select ok(
-  (select relrowsecurity from pg_class where oid = 'public.log_entries'::regclass),
-  'row-level security is enabled'
-);
+-- Row-level security and the privileges that block deletes and signed-out reads are checked in
+-- privileges.test.sql.
 
 -- Owner access ------------------------------------------------------------------------------
 
@@ -54,14 +50,7 @@ select throws_ok(
   'a user cannot create a log entry row for someone else'
 );
 
-select throws_ok(
-  $$ delete from public.log_entries $$,
-  '42501',
-  null,
-  'a user cannot hard delete; rows are soft deleted'
-);
-
--- Other users and signed-out requests -------------------------------------------------------
+-- Other users -------------------------------------------------------------------------------
 
 select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
 
@@ -79,15 +68,6 @@ select is(
   '225',
   'another user cannot change the row'
 );
-
-set local role anon;
-select throws_ok(
-  $$ select * from public.log_entries $$,
-  '42501',
-  null,
-  'a signed-out request cannot read rows'
-);
-reset role;
 
 -- Sync triggers -----------------------------------------------------------------------------
 
@@ -115,98 +95,32 @@ select is(
 
 -- Constraints -------------------------------------------------------------------------------
 
+-- Whether an entry needs a food or a recipe is checked in log_entries_without_source.test.sql.
 select throws_ok(
-  $$ update public.log_entries set kcal = -1, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'negative kcal is rejected'
-);
+  format('update public.log_entries set %s, client_updated_at = %L', change, '2026-11-20 00:00+00'),
+  '23514', null, description)
+from (values
+  ('kcal = -1', 'negative kcal is rejected'),
+  ('protein_g = -1', 'negative protein is rejected'),
+  ('servings = 0', 'zero servings is rejected'),
+  ($$meal = 'brunch'$$, 'an unknown meal is rejected'),
+  ($$name = ''$$, 'an empty name is rejected'),
+  ($$date = '1999-12-31'$$, 'a date before 2000 is rejected'),
+  ('kcal_per_serving = -1', 'a negative kcal per serving is rejected'),
+  ('protein_g_per_serving = -1', 'a negative protein per serving is rejected'),
+  ('schema_version = 0', 'schema_version must be positive')
+) as t(change, description);
 
+-- Alice's entry may only log her own food or recipe.
 select throws_ok(
-  $$ update public.log_entries set protein_g = -1, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'negative protein is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set servings = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'zero servings is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set meal = 'brunch', client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'an unknown meal is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set name = '', client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'an empty name is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set recipe_id = 'e0000000-0000-4000-8000-00000000000a', client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'an entry with both a food and a recipe is rejected'
-);
-
--- Since phase 16 (quick add), an entry may have neither; log_entries_without_source.test.sql
--- covers it.
-select lives_ok(
-  $$ update public.log_entries set food_id = null, client_updated_at = '2026-11-20 00:00+00' $$,
-  'an entry with neither a food nor a recipe is accepted'
-);
-
-select throws_ok(
-  $$ update public.log_entries set date = '1999-12-31', client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'a date before 2000 is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set kcal_per_serving = -1, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'a negative kcal per serving is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set protein_g_per_serving = -1, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'a negative protein per serving is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set schema_version = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'schema_version must be positive'
-);
-
-select throws_ok(
-  $$ insert into public.log_entries (id, user_id, date, meal, food_id, servings, name, kcal, protein_g, kcal_per_serving, protein_g_per_serving, logged_at, client_updated_at, schema_version)
-     values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', '2026-11-20', 'lunch', 'f0000000-0000-4000-8000-00000000000b', 1, 'Rice', 270, 5.3, 270, 5.3, now(), now(), 1) $$,
-  '23503',
-  null,
-  'an entry cannot log another user''s food'
-);
-
-select throws_ok(
-  $$ insert into public.log_entries (id, user_id, date, meal, recipe_id, servings, name, kcal, protein_g, kcal_per_serving, protein_g_per_serving, logged_at, client_updated_at, schema_version)
-     values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', '2026-11-20', 'lunch', 'e0000000-0000-4000-8000-00000000000b', 1, 'Rice bowl', 400, 9.0, 400, 9, now(), now(), 1) $$,
-  '23503',
-  null,
-  'an entry cannot log another user''s recipe'
-);
+  format('insert into public.log_entries (id, user_id, date, meal, food_id, recipe_id, servings, name, kcal, protein_g, kcal_per_serving, protein_g_per_serving, logged_at, client_updated_at, schema_version)
+          values (gen_random_uuid(), %L, %L, %L, %L, %L, 1, %L, 270, 5.3, 270, 5.3, now(), now(), 1)',
+    'a0000000-0000-4000-8000-000000000001', '2026-11-20', 'lunch', food_id, recipe_id, name),
+  '23503', null, description)
+from (values
+  ('f0000000-0000-4000-8000-00000000000b', null, 'Rice', 'an entry cannot log another user''s food'),
+  (null, 'e0000000-0000-4000-8000-00000000000b', 'Rice bowl', 'an entry cannot log another user''s recipe')
+) as t(food_id, recipe_id, name, description);
 
 select lives_ok(
   $$ insert into public.log_entries (id, user_id, date, meal, recipe_id, servings, name, kcal, protein_g, kcal_per_serving, protein_g_per_serving, logged_at, client_updated_at, schema_version)

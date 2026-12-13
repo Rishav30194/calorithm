@@ -1,11 +1,19 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(29);
 
 -- The hosted project grants nothing on new tables, so each privilege here comes from a
 -- migration, which revokes everything first so local and hosted defaults can't differ.
 -- Row-level security then limits signed-in users to their own rows. Deletes are soft,
--- through deleted_at, so no role may delete.
+-- through deleted_at, so no role may delete. These checks read effective privileges, so a
+-- missing grant here is what makes a delete or a signed-out read fail with 42501.
+
+-- Read from the catalog, so a new table without row-level security fails here, and the plan
+-- count fails until its other checks are added.
+select ok(relrowsecurity, format('row-level security is enabled on %s', relname))
+from pg_class
+where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')
+order by relname;
 
 select table_privs_are('public', 'app_config', 'anon', array['SELECT'],
   'a signed-out request can only read app_config');

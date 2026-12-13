@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(12);
 
 -- Two synthetic users. Tests act as one of them by setting the JWT claims PostgREST would set.
 insert into auth.users (id, email)
@@ -13,12 +13,8 @@ create function pg_temp.act_as(user_id uuid) returns void language sql as $$
   set local role authenticated;
 $$;
 
--- Structure ---------------------------------------------------------------------------------
-
-select ok(
-  (select relrowsecurity from pg_class where oid = 'public.recipes'::regclass),
-  'row-level security is enabled'
-);
+-- Row-level security and the privileges that block deletes and signed-out reads are checked in
+-- privileges.test.sql.
 
 -- Owner access ------------------------------------------------------------------------------
 
@@ -44,14 +40,7 @@ select throws_ok(
   'a user cannot create a recipe row for someone else'
 );
 
-select throws_ok(
-  $$ delete from public.recipes $$,
-  '42501',
-  null,
-  'a user cannot hard delete; rows are soft deleted'
-);
-
--- Other users and signed-out requests -------------------------------------------------------
+-- Other users -------------------------------------------------------------------------------
 
 select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
 
@@ -69,15 +58,6 @@ select is(
   '4.00',
   'another user cannot change the row'
 );
-
-set local role anon;
-select throws_ok(
-  $$ select * from public.recipes $$,
-  '42501',
-  null,
-  'a signed-out request cannot read rows'
-);
-reset role;
 
 -- Sync triggers -----------------------------------------------------------------------------
 
@@ -106,32 +86,14 @@ select is(
 -- Constraints -------------------------------------------------------------------------------
 
 select throws_ok(
-  $$ update public.recipes set servings = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'zero servings is rejected'
-);
-
-select throws_ok(
-  $$ update public.recipes set servings = -1, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'negative servings is rejected'
-);
-
-select throws_ok(
-  $$ update public.recipes set name = '', client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'an empty name is rejected'
-);
-
-select throws_ok(
-  $$ update public.recipes set schema_version = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'schema_version must be positive'
-);
+  format('update public.recipes set %s, client_updated_at = %L', change, '2026-11-20 00:00+00'),
+  '23514', null, description)
+from (values
+  ('servings = 0', 'zero servings is rejected'),
+  ('servings = -1', 'negative servings is rejected'),
+  ($$name = ''$$, 'an empty name is rejected'),
+  ('schema_version = 0', 'schema_version must be positive')
+) as t(change, description);
 
 select * from finish();
 rollback;

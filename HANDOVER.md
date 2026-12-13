@@ -12,12 +12,11 @@ Where things stand (2026-12-13): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.1** (tag `v0.92.1`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41:** phases 38 (docs) and 39 (code structure) are done. Phase 40
-  (tests for domain, data, sync, and the database) is in progress, with its plan approved
-  2026-12-12 as three PRs. PR 1 (domain, #225) and PR 2 (data and sync, #227) are merged;
-  PR 3 (the database) is next. Retake the coverage baseline from `main` for each PR with
-  the command in `docs/phases.md`: the comparison script lives only in a session's
-  scratchpad. One whole-suite coverage run showed `src/ui/profile/parse.ts` one branch short
+- **Cleanup phases 38 to 41:** phases 38 (docs), 39 (code structure), and 40 (tests for
+  domain, data, sync, and the database; #225, #227, #228) are done. Phase 41 (screen tests
+  and browser tests) is next, with the same method: post its plan before any change. Retake
+  the coverage baseline from `main` for each PR with the command in `docs/phases.md`: the
+  comparison script lives only in a session's scratchpad. One whole-suite coverage run showed `src/ui/profile/parse.ts` one branch short
   of `main` and two reruns didn't, since its property tests draw random inputs; rerun before
   reading a drop in a file the PR doesn't touch as real. Status is in `docs/phases.md`. The
   README and `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update them when a

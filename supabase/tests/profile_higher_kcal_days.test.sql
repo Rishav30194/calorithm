@@ -12,8 +12,8 @@ create function pg_temp.act_as(user_id uuid) returns void language sql as $$
   set local role authenticated;
 $$;
 
-select col_type_is('public', 'profile', 'higher_kcal_days', 'smallint', 'profile.higher_kcal_days is smallint');
-select col_type_is('public', 'profile', 'higher_kcal_extra', 'integer', 'profile.higher_kcal_extra is integer');
+select col_type_is('public', 'profile', col, type, format('profile.%s is %s', col, type))
+from (values ('higher_kcal_days', 'smallint'), ('higher_kcal_extra', 'integer')) as t(col, type);
 select col_is_null('public', 'profile', 'higher_kcal_days', 'profile.higher_kcal_days is nullable');
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
@@ -36,29 +36,17 @@ select lives_ok(
   'six days and the largest extra are accepted'
 );
 
+-- Each change starts from six days at 5000 kcal more, with a newer client time.
 select throws_ok(
-  $$ update public.profile set higher_kcal_days = 127, client_updated_at = '2026-11-22 13:00+00'
-     where id = 'a0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'all seven days are rejected'
-);
-
-select throws_ok(
-  $$ update public.profile set higher_kcal_days = -1, client_updated_at = '2026-11-22 13:00+00'
-     where id = 'a0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'a negative mask is rejected'
-);
-
-select throws_ok(
-  $$ update public.profile set higher_kcal_extra = 5001, client_updated_at = '2026-11-22 13:00+00'
-     where id = 'a0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'an extra over 5000 kcal is rejected'
-);
-
-select throws_ok(
-  $$ update public.profile set higher_kcal_extra = null, client_updated_at = '2026-11-22 13:00+00'
-     where id = 'a0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'days without an extra are rejected'
-);
+  format('update public.profile set %s, client_updated_at = %L where id = %L',
+    change, '2026-11-22 13:00+00', 'a0000000-0000-4000-8000-000000000001'),
+  '23514', null, description)
+from (values
+  ('higher_kcal_days = 127', 'all seven days are rejected'),
+  ('higher_kcal_days = -1', 'a negative mask is rejected'),
+  ('higher_kcal_extra = 5001', 'an extra over 5000 kcal is rejected'),
+  ('higher_kcal_extra = null', 'days without an extra are rejected')
+) as t(change, description);
 
 select * from finish();
 rollback;

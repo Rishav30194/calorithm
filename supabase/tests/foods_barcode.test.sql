@@ -30,19 +30,13 @@ select lives_ok(
 );
 
 select throws_ok(
-  $$ update public.foods set barcode = '629104150021', client_updated_at = '2026-11-24 00:00+00' $$,
-  '23514', null, 'a 12-digit barcode is rejected; the app stores its 13-digit form'
-);
-
-select throws_ok(
-  $$ update public.foods set barcode = '', client_updated_at = '2026-11-24 00:00+00' $$,
-  '23514', null, 'an empty barcode is rejected'
-);
-
-select throws_ok(
-  $$ update public.foods set barcode = '629104150021x', client_updated_at = '2026-11-24 00:00+00' $$,
-  '23514', null, 'a barcode with a letter is rejected'
-);
+  format('update public.foods set barcode = %L, client_updated_at = %L', barcode, '2026-11-24 00:00+00'),
+  '23514', null, description)
+from (values
+  ('629104150021', 'a 12-digit barcode is rejected; the app stores its 13-digit form'),
+  ('', 'an empty barcode is rejected'),
+  ('629104150021x', 'a barcode with a letter is rejected')
+) as t(barcode, description);
 
 select * from finish();
 rollback;
