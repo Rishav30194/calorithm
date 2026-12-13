@@ -76,7 +76,7 @@ describe('planGoal', () => {
       applied: -0.5,
     },
     {
-      rule: 'uses the profile rate with no target weight (0)',
+      rule: 'uses a profile rate of 0 with no target weight',
       trend: 80,
       rate: 0,
       target: null,

@@ -57,23 +57,28 @@ const full = (
 const per100g = { size: 100, unit: 'g' } as const
 const grams = (size: number) => ({ size, unit: 'g' }) as const
 
-// Each row is one rule; rows that share a rule check it on different text. The expected values
-// are what the reading must contain, so a full reading checks every field.
-const readings: { rule: string; text: string; expected: Partial<LabelReading> }[] = [
+// Each row is one rule; rows that share a rule check it on different text. A row gives either
+// the whole reading, or only the fields its rule is about.
+type Row = { rule: string; text: string } & (
+  | { reads: LabelReading }
+  | { includes: Partial<LabelReading> }
+)
+
+const readings: Row[] = [
   {
     rule: 'reads a US Nutrition Facts panel per serving, skipping % Daily Value and the footnote',
     text: usPanel,
-    expected: full(grams(55), 230, 3, 37, 8),
+    reads: full(grams(55), 230, 3, 37, 8),
   },
   {
     rule: 'reads an EU table from its per-100 g column, with kcal beside kJ',
     text: euTable,
-    expected: full(per100g, 373, 11.2, 62.1, 6.8),
+    reads: full(per100g, 373, 11.2, 62.1, 6.8),
   },
   {
     rule: 'reads an Indian FSSAI table with units in the row names',
     text: indianTable,
-    expected: full(per100g, 456, 7.2, 64.5, 18.9),
+    reads: full(per100g, 456, 7.2, 64.5, 18.9),
   },
   {
     rule: 'takes the per-100 column when the per-serving column comes first',
@@ -83,110 +88,110 @@ Energy 100 kcal 400 kcal
 Protein 2.5 g 10 g
 Carbohydrate 15 g 60 g
 Fat 3 g 12 g`,
-    expected: { basis: per100g, kcal: 400, proteinG: 10, carbsG: 60, fatG: 12 },
+    includes: { basis: per100g, kcal: 400, proteinG: 10, carbsG: 60, fatG: 12 },
   },
   {
     rule: 'finds the per-100 column however the other column is named',
     text: 'Per bar (45g) Per 100g\nEnergy 200kcal 444kcal\nFat 9g 20g\nProtein 5g 11.1g',
-    expected: { kcal: 444, fatG: 20, proteinG: 11.1 },
+    includes: { kcal: 444, fatG: 20, proteinG: 11.1 },
   },
   {
     rule: 'reads a single-column label whose serving is 100 g as one column',
     text: 'Serving size 100g\nCalories 250\nTotal Fat 8g 10%\nTotal Carbohydrate 37g 13%\nProtein 3g',
-    expected: full(per100g, 250, 3, 37, 8),
+    reads: full(per100g, 250, 3, 37, 8),
   },
   {
     rule: 'reads a thousands point in a kJ value',
     text: 'Per 100g\nEnergy 1.569 kJ\nFat 6.8g',
-    expected: { kcal: 375 },
+    includes: { kcal: 375 },
   },
   {
     rule: 'reads past a product claim that names a nutrient before the table (fat)',
     text: 'Low fat 1.5% milk\nPer 100ml\nEnergy 46kcal\nFat 1.5g\nProtein 3.4g\nCarbohydrate 4.8g',
-    expected: { fatG: 1.5, proteinG: 3.4 },
+    includes: { fatG: 1.5, proteinG: 3.4 },
   },
   {
     rule: 'reads past a product claim that names a nutrient before the table (protein)',
     text: 'High protein 20g per bar\nNutrition information\nPer 100g\nEnergy 400kcal\nProtein 11g',
-    expected: { proteinG: 11 },
+    includes: { proteinG: 11 },
   },
   {
     rule: 'reads a row whose values text recognition put on the following lines',
     text: 'Per 100g\nEnergy\n1569kJ\n373kcal\nProtein\n11.2g\nFat 6.8g',
-    expected: { kcal: 373, proteinG: 11.2, fatG: 6.8 },
+    includes: { kcal: 373, proteinG: 11.2, fatG: 6.8 },
   },
   {
     rule: 'leaves an O that isn’t a digit alone, as in 1oz',
     text: 'Serving size 1oz (28g)\nProtein 1O g',
-    expected: { basis: grams(28), proteinG: 10 },
+    includes: { basis: grams(28), proteinG: 10 },
   },
   {
     rule: 'works out kcal from kJ when the label gives only kJ',
     text: 'Per 100g\nEnergy 2252 kJ\nProtein 6.3g',
-    expected: { kcal: 538, proteinG: 6.3 },
+    includes: { kcal: 538, proteinG: 6.3 },
   },
   {
     rule: 'reads kJ and kcal on separate rows',
     text: 'Per 100 g\nEnergy (kJ) 1046\nEnergy (kcal) 250\nFat 10 g',
-    expected: { kcal: 250, fatG: 10 },
+    includes: { kcal: 250, fatG: 10 },
   },
   {
     rule: 'reads a drink per 100 ml',
     text: 'Nutrition per 100ml\nEnergy 42 kcal\nCarbohydrate 10.6 g',
-    expected: full({ size: 100, unit: 'ml' }, 42, null, 10.6, null),
+    reads: full({ size: 100, unit: 'ml' }, 42, null, 10.6, null),
   },
   {
     rule: 'reads decimal commas and the usual text recognition slips',
     text: 'Per 100 g\nEnergy 1O5 kcal\nProtein....... 2,5 g\nFat: 0,4g\nCarbohydrates 2O.1 g',
-    expected: { kcal: 105, proteinG: 2.5, fatG: 0.4, carbsG: 20.1 },
+    includes: { kcal: 105, proteinG: 2.5, fatG: 0.4, carbsG: 20.1 },
   },
   {
     rule: 'leaves a value it can’t read empty rather than guessing',
     text: 'Per 100 g\nProtein <0.5 g\nFat trace',
-    expected: full(per100g, null, null, null, null),
+    reads: full(per100g, null, null, null, null),
   },
 
   // Phase 13, round 2: misreads seen when reading real label photos, written as synthetic text.
   {
     rule: 'reads a serving weight followed by a slash, as in "(28g/about 1/4 cup)"',
     text: 'Nutrition Facts\nServing size 1oz (28g/about 1/4 cup)\nCalories 160\nProtein 5g',
-    expected: { basis: grams(28) },
+    includes: { basis: grams(28) },
   },
   {
     rule: 'reads the serving weight beside "1 oz" read as "10z"',
     text: 'Nutrition Facts\nServing size 10z(28g/about % cup)\nCalories 170',
-    expected: { basis: grams(28) },
+    includes: { basis: grams(28) },
   },
   {
     rule: 'reads a serving weight in grams spelled out',
     text: 'NUTRITION FACTS\nServing Size: 1 Rounded Scoop (35 grams)\nCALORIES 130',
-    expected: { basis: grams(35) },
+    includes: { basis: grams(35) },
   },
   {
     rule: 'reads "Serv. size" with the weight on the next line',
     text: 'Serv. size: 1 oz\n(28g / about 1/4 cup),',
-    expected: { basis: grams(28) },
+    includes: { basis: grams(28) },
   },
   {
     // Text recognition can read the label's border as a bar before the bracket.
     rule: 'reads "Serv. size" with the label’s border read as a bar',
     text: '| Serv. size: 1 oz all 25\n| (28g / about 1/4 cup), Nd',
-    expected: { basis: grams(28) },
+    includes: { basis: grams(28) },
   },
   {
     rule: 'reads a garbled "Serving"',
     text: 'aid size 1 0z (28g/about 1/4 cup)',
-    expected: { basis: grams(28) },
+    includes: { basis: grams(28) },
   },
   {
     rule: 'leaves a carbs value larger than the serving empty, as when "7g" reads as "70"',
     text: 'Nutrition Facts\nServing size 10z(28g/about % cup)\nTotal Carbohydrate 70 2%',
-    expected: { carbsG: null },
+    includes: { carbsG: null },
   },
   {
     rule: 'reads protein with its first letter lost',
     text: 'Nutrition Facts\nServing size 2 Tbsp (32g)\nrotein 8g',
-    expected: { proteinG: 8 },
+    includes: { proteinG: 8 },
   },
   {
     rule: 'reads a label written as a paragraph, taking a nutrient named mid-line',
@@ -202,7 +207,7 @@ Total Carb. 9g (3% DV),
 Fiber <1g (3% DV), Total Sugars
 1g (Incl. 0g Added Sugars,
 0% DV), Protein 5g, Vit. D`,
-    expected: full(grams(28), 160, 5, 9, 14),
+    reads: full(grams(28), 160, 5, 9, 14),
   },
   {
     // "Calories per gram: Fat 9 • Carbohydrate 4 • Protein 4" closes some US panels.
@@ -212,52 +217,52 @@ Serving Size: 1 Scoop (35 grams)
 Calories 130
 Calories per gram:
 Fat 9 • Carbohydrate 4 • Protein 4`,
-    expected: { proteinG: null, carbsG: null, fatG: null },
+    includes: { proteinG: null, carbsG: null, fatG: null },
   },
   {
     rule: 'never takes saturated fat written "Sat. Fat" as total fat',
     text: 'Nutrition Facts\nServing size (28g)\nSat. Fat 2.5g (13% DV)',
-    expected: { fatG: null },
+    includes: { fatG: null },
   },
   {
     rule: 'reads the serving line after a packaging word such as "Family size"',
     text: 'FAMILY SIZE\nNutrition Facts\nServing size 1 bar (40g)\nCalories 200\nProtein 5g',
-    expected: { basis: grams(40) },
+    includes: { basis: grams(40) },
   },
   {
     rule: 'never takes a bracketed nutrient on the next line as the serving weight',
     text: 'Nutrition Facts\nServ. size: 1 bar,\nTotal Fat (9g), Protein 20g',
-    expected: { basis: null },
+    includes: { basis: null },
   },
   {
     rule: 'never reads trans fat wrapped onto the next line as total fat',
     text: 'Nutrition Facts\nServing size (28g)\nTotal Fot 14g,\nSat. Fat 2.5g (13% DV), Trans\nFat 0g, Cholest. 0mg',
-    expected: { fatG: null },
+    includes: { fatG: null },
   },
   {
     rule: 'never reads saturated fat wrapped onto the next line as total fat',
     text: 'Nutrition Facts\nServing size (28g)\nTotal Fot 14g,\nSaturated\nFat 2.5g 13%',
-    expected: { fatG: null },
+    includes: { fatG: null },
   },
   {
     rule: 'ends the table at a misread calories-per-gram line',
     text: 'Nutrition Facts\nServing size (35g)\nCalories 130\nCalories per qram:\nFat 9 • Carbohydrate 4 • Protein 4',
-    expected: { fatG: null, carbsG: null, proteinG: null },
+    includes: { fatG: null, carbsG: null, proteinG: null },
   },
   {
     rule: 'ends the table at the 9, 4, 4 line itself',
     text: 'Nutrition Facts\nServing size (35g)\nCalories 130\nFat 9 • Carbohydrate 4 • Protein 4',
-    expected: { fatG: null },
+    includes: { fatG: null },
   },
   {
     rule: 'reads a nutrient before the calories-per-gram line on the same line',
     text: 'Nutrition Facts\nServing size (35g)\nCalories 130, Protein 5g. Calories per gram: Fat 9',
-    expected: { proteinG: 5 },
+    includes: { proteinG: 5 },
   },
   {
     rule: 'prefers a nutrient’s own row over an earlier mid-line mention',
     text: 'Nutrition Facts\nCalories 2,000, Total Fat Less than 65g\nServing size (55g)\nTotal Fat 8g',
-    expected: { fatG: 8 },
+    includes: { fatG: 8 },
   },
 
   // Layouts seen in Live Text's Copy All text, written as synthetic look-alikes.
@@ -275,17 +280,17 @@ Serving Size:
 1 Scoop (32 grams)
 CALORIES
 120`,
-    expected: full(grams(32), 120, 22, 6, 2.5),
+    reads: full(grams(32), 120, 22, 6, 2.5),
   },
   {
     rule: 'never joins a sentence onto a value row, as the daily-calories footnote',
     text: 'Nutrition Facts\nServing size (32g)\nCALORIES\n120\n2000 calories a day is used for general nutrition advice.',
-    expected: { kcal: 120 },
+    includes: { kcal: 120 },
   },
   {
     rule: 'reads a kcal value copied on the line before "Calories"',
     text: 'Nutrition Facts\nServing size 1 oz (28g)\nAmount per serving\n150\nCalories\n\n% Daily Value*\nTotal Fat 9g',
-    expected: { kcal: 150 },
+    includes: { kcal: 150 },
   },
   {
     rule: 'reads kcal from the only lone number when the values were copied as a column',
@@ -303,75 +308,83 @@ Vitamin D 0mcg 0%
 0%
 3%
 30%`,
-    expected: { kcal: 110, proteinG: 15 },
+    includes: { kcal: 110, proteinG: 15 },
   },
   {
     rule: 'leaves kcal empty when several lone numbers could be it',
     text: 'Nutrition Facts\nServing size (170g)\nCalories\nTotal Fat 0g\n110\n25\n% Daily Value*',
-    expected: { kcal: null },
+    includes: { kcal: null },
   },
 
   // Review of the Live Text layouts: cases each rule must not misread.
   {
     rule: 'never takes a daily-value footnote before the title as a row',
     text: 'Total Fat Less than 65g\nNutrition Facts\nServing size (300g)\nCalories 120\nTotal Fat <0.5g\nProtein 3g',
-    expected: { fatG: null },
+    includes: { fatG: null },
   },
   {
     rule: 'reads rows before the title only once a serving size is read',
     text: 'Total Carbohydrate 300g\nNutrition Facts\nCalories 120\nTotal Carbohydrate <1g',
-    expected: { carbsG: null },
+    includes: { carbsG: null },
   },
   {
     rule: 'never reads a claim and a value on the next line before the title as a row',
     text: 'High protein\n22g\nNutrition Facts\nServing size (300g)\nCalories 100\nProtein 2.5 mg',
-    expected: { proteinG: null },
+    includes: { proteinG: null },
   },
   {
     rule: 'joins a value line with a whole-word unit onto its row (grams)',
     text: 'Nutrition Facts\nServing size (300g)\nCalories 100\nProtein\n22 grams',
-    expected: { proteinG: 22 },
+    includes: { proteinG: 22 },
   },
   {
     rule: 'joins a value line with a DV tag onto its row',
     text: 'Nutrition Facts\nServing size (300g)\nCalories 100\nTotal Fat\n9g 12% DV',
-    expected: { fatG: 9 },
+    includes: { fatG: 9 },
   },
   {
     rule: 'joins a value line with a whole-word unit onto its row (Calories)',
     text: 'Typical values\nEnergy\n373 Calories\nProtein 2g',
-    expected: { kcal: 373 },
+    includes: { kcal: 373 },
   },
   {
     rule: 'never takes the servings per container as kcal',
     text: 'Nutrition Facts\nServing Size 1 cup (240mL)\nServings Per Container 12\nCalories\nTotal Fat 2g',
-    expected: { kcal: null },
+    includes: { kcal: null },
   },
   {
     rule: 'takes a lone number as kcal only between "Calories" and "% Daily Value"',
     text: 'Nutrition Facts\nServing size (240g)\nCalories\nTotal Fat 1g\nbased on a\n2000\ncalorie diet',
-    expected: { kcal: null },
+    includes: { kcal: null },
   },
   {
     rule: 'refuses per-100 g values no food can have, as a misread digit can make',
     text: 'Per 100 g\nEnergy 950 kcal\nProtein 120 g\nFat 59 g\nCarbohydrate 40 g',
-    expected: { kcal: null, proteinG: null, fatG: 59 },
+    includes: { kcal: null, proteinG: null, fatG: 59 },
   },
   {
     rule: 'has no basis when the label names neither per 100 nor a serving weight',
     text: 'Protein 5 g',
-    expected: { basis: null },
+    includes: { basis: null },
   },
   {
     rule: 'reads nothing from text that isn’t a label',
     text: 'Best before 12/2027. Store in a cool, dry place.',
-    expected: full(null, null, null, null, null),
+    reads: full(null, null, null, null, null),
   },
 ]
 
 describe('parseNutritionLabel', () => {
-  it.each(readings)('$rule', ({ text, expected }) => {
-    expect(parseNutritionLabel(text)).toMatchObject(expected)
+  it.each(readings)('$rule', (row) => {
+    const reading = parseNutritionLabel(row.text)
+    if ('reads' in row) {
+      expect(reading).toEqual(row.reads)
+    } else {
+      const fields = Object.keys(row.includes) as (keyof LabelReading)[]
+      expect(Object.fromEntries(fields.map((field) => [field, reading[field]]))).toEqual(
+        row.includes,
+      )
+    }
   })
 
   const tenths = fc.integer({ min: 0, max: 300 }).map((n) => n / 10)

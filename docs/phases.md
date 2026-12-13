@@ -509,7 +509,7 @@ warning.
 
 ## Phase 40 — Tests for domain, data, sync, and the database
 
-**Status:** In progress (2026-12-12). PR 1 (domain) next.
+**Status:** In progress (2026-12-12). PR 1 (domain) in review.
 
 **Goal:** fewer and clearer tests, with the same protection.
 
@@ -542,6 +542,8 @@ database, so no PR asks for a review of about 10,100 lines of tests.
   matching coverage alone isn't enough. Property tests all stay.
 - **Database:** coverage can't be measured for pgTAP, so every table and policy keeps a
   test, and each removed assertion names the one that covers it.
+- **Counting:** each `it.each` row runs as its own test, so merging tests into tables lowers
+  the test definitions and raises the test runs. PRs report both, with lines and runtime.
 - **Baseline on `main` (`ab5232c`):** 2,453 unit tests in 15 seconds; domain 399 tests in
   4,977 lines; data and sync 882 tests in 7,428 lines, plus 19 integration tests in 457;
   291 pgTAP assertions in 2,236 lines. Coverage across `src/`: 84.1% of lines, 85.0% of
