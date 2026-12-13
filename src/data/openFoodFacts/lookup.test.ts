@@ -108,13 +108,20 @@ describe('lookupProduct', () => {
   })
 
   it.each([
-    ['no network', () => vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'))],
     [
-      'a body that isn’t JSON',
-      () => vi.fn<typeof fetch>().mockResolvedValue(new Response('<html>', { status: 200 })),
+      'no network',
+      {},
+      () => vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch')),
     ],
     [
+      'a body that isn’t JSON',
+      {},
+      () => vi.fn<typeof fetch>().mockResolvedValue(new Response('<html>', { status: 200 })),
+    ],
+    // Only this case shortens the time limit, so a hang in the others fails the test.
+    [
       'a timeout',
+      { timeoutMs: 10 },
       () =>
         vi.fn<typeof fetch>(
           (_url, init) =>
@@ -123,9 +130,9 @@ describe('lookupProduct', () => {
             }),
         ),
     ],
-  ])('reports %s as unreachable', async (_case, makeFetch) => {
+  ])('reports %s as unreachable', async (_case, options, makeFetch) => {
     const fetchFn = makeFetch()
-    expect(await lookupProduct('1', { fetch: fetchFn, timeoutMs: 10 })).toEqual({
+    expect(await lookupProduct('1', { ...options, fetch: fetchFn })).toEqual({
       kind: 'unreachable',
     })
     expect(fetchFn).toHaveBeenCalledOnce()

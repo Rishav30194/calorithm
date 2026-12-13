@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { isCursor, isUuid, normalizeTimestamp, overlapStart } from './timestamps'
 
 describe('normalizeTimestamp', () => {
-  // Rewrites Postgres timestamps into the format every engine must parse, and rejects anything
-  // else, including filter syntax.
+  // Rewrites Postgres timestamps into the format every engine must parse.
   it.each([
     ['microseconds', '2026-11-20T10:00:00.123456+00:00', '2026-11-20T10:00:00.123+00:00'],
     ['a space and a short offset', '2026-11-20 10:00:00.5+00', '2026-11-20T10:00:00.500+00:00'],
@@ -12,10 +11,15 @@ describe('normalizeTimestamp', () => {
     ['Z', '2026-11-20T10:00:00Z', '2026-11-20T10:00:00.000Z'],
     // Only the format is checked here; overlapStart refuses the impossible date.
     ['an impossible date', '2026-13-40T99:00:00Z', '2026-13-40T99:00:00.000Z'],
-    ['text', 'not a time', null],
-    ['filter syntax', '2026-11-20T10:00:00Z,id.neq.x', null],
   ])('reads a timestamp with %s', (_case, text, expected) => {
     expect(normalizeTimestamp(text)).toBe(expected)
+  })
+
+  it.each([
+    ['text', 'not a time'],
+    ['filter syntax', '2026-11-20T10:00:00Z,id.neq.x'],
+  ])('rejects %s', (_case, text) => {
+    expect(normalizeTimestamp(text)).toBeNull()
   })
 })
 
@@ -25,10 +29,15 @@ describe('overlapStart', () => {
     ['a space and a short offset', '2026-11-20 10:00:00.5+00', '2026-11-20T09:59:00.500Z'],
     ['an offset without a colon', '2026-11-20T10:00:00+0530', '2026-11-20T04:29:00.000Z'],
     ['Z', '2026-11-20T10:00:00Z', '2026-11-20T09:59:00.000Z'],
-    ['text', 'not a time', null],
-    ['an impossible date', '2026-13-40T99:00:00Z', null],
   ])('starts a minute early from a Postgres timestamp with %s', (_case, text, expected) => {
     expect(overlapStart(text)).toBe(expected)
+  })
+
+  it.each([
+    ['text', 'not a time'],
+    ['an impossible date', '2026-13-40T99:00:00Z'],
+  ])('returns null for %s', (_case, text) => {
+    expect(overlapStart(text)).toBeNull()
   })
 })
 

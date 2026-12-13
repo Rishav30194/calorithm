@@ -123,6 +123,13 @@ describe('checkinRow and fieldsFromRow', () => {
     expect(fieldsFromRow(row)).toEqual(returning)
   })
 
+  it('refuse a rate that doesn’t match the goal mode', async () => {
+    const maintaining: CheckinFields = { ...fields, goalMode: 'maintaining', targetWeightKg: 82 }
+    expect(checkinsSpec.parse(await checkinRow(userId, maintaining))).toBeNull()
+    const away: CheckinFields = { ...fields, goalMode: 'toward_goal', targetWeightKg: 85 }
+    expect(checkinsSpec.parse(await checkinRow(userId, away))).toBeNull()
+  })
+
   it('give rows the checkins table accepts, for any check-in the calculation makes', async () => {
     const weighInsArb = fc
       .array(

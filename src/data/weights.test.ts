@@ -66,6 +66,7 @@ describe('setWeighIn', () => {
     expect(await setWeighIn(db, time.clock, userId, { date: '2000-01-01', kg: 80 })).toMatchObject({
       ok: true,
     })
+    expect(await db.outbox.count()).toBe(1)
   })
 
   it('brings back a weigh-in deleted earlier that day', async () => {

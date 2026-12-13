@@ -144,32 +144,46 @@ describe('deleteAccountWith', () => {
   // A lost response, or a retry after the delete went through, still counts once the
   // account is gone.
   it.each<
-    [string, () => Promise<SignInResult>, () => Promise<boolean | null>, DeleteAccountResult]
+    [
+      string,
+      () => Promise<SignInResult>,
+      () => Promise<boolean | null>,
+      DeleteAccountResult,
+      boolean,
+    ]
   >([
     [
       'succeeds when the response was lost but the account is gone',
       signedIn,
       async () => true,
       { ok: true },
+      true,
     ],
     [
       'succeeds on a retry whose sign-in fails because the account is already gone',
       async () => ({ ok: false, failure: 'invalid_credentials' }),
       async () => true,
       { ok: true },
+      false,
     ],
     [
       'reports the failure when it cannot tell whether the account is gone',
       signedIn,
       async () => null,
       { ok: false, failure: 'network' },
+      true,
     ],
-  ])('%s', async (_case, signIn, accountGone, expected) => {
+  ])('%s', async (_case, signIn, accountGone, expected, deletes) => {
+    let called = false
     const result = await deleteAccountWith({
       signIn,
-      callDelete: async () => ({ status: 0, error: { code: '', message: 'Failed to fetch' } }),
+      callDelete: async () => {
+        called = true
+        return { status: 0, error: { code: '', message: 'Failed to fetch' } }
+      },
       accountGone,
     })('someone@example.test', 'Synthetic-Pass-1')
     expect(result).toEqual(expected)
+    expect(called).toBe(deletes)
   })
 })

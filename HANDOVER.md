@@ -20,11 +20,10 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
   the command in `docs/phases.md`: the comparison script lives only in a session's
   scratchpad. One whole-suite coverage run showed `src/ui/profile/parse.ts` one branch short
   of `main` and two reruns didn't, since its property tests draw random inputs; rerun before
-  reading a drop in a file the PR doesn't touch as real. Status is in `docs/phases.md`. The README and
-  `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update them when a change
-  alters what users get. The session-start hook
-  names phase 12 as current, since it's the first phase not done, so look up the first
-  cleanup phase not done instead.
+  reading a drop in a file the PR doesn't touch as real. Status is in `docs/phases.md`. The
+  README and `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update them when a
+  change alters what users get. The session-start hook names phase 12 as current, since it's
+  the first phase not done, so look up the first cleanup phase not done instead.
 - **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
   deploys every push to `main`. The plan was to turn it back on once phases 30 to 37 were
   deployed, and they now are, so ask the user. Turning it on reverses #146, as #142 did.

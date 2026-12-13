@@ -695,6 +695,14 @@ describe('logCatalogFood (decision 0027)', () => {
     expect(entry).toMatchObject({ food_id: foods[0]?.id, servings: 1, kcal: 9, carbs_g: 2 })
   })
 
+  it('logs the copy you already have instead of copying the item again', async () => {
+    const first = await logCatalogFood(db, time.clock, userId, at, turmeric)
+    const second = await logCatalogFood(db, time.clock, userId, at, turmeric)
+
+    expect(await listFoods(db)).toHaveLength(1)
+    expect(second.food_id).toBe(first.food_id)
+  })
+
   // Phase 14.
   it('logs the servings chosen in the amount step', async () => {
     const onion = {
