@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { type ReactNode, useState } from 'react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
+import { type ComponentProps, type ReactNode, useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { stubDialogs } from '../testing'
 import { BadgeDot } from './BadgeDot'
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
@@ -133,18 +134,7 @@ describe('IconButton', () => {
     hasTarget(button)
   })
 
-  it('is outlined by default', () => {
-    render(
-      <IconButton label="Add Oats to the plate" onClick={vi.fn()}>
-        <PlusIcon />
-      </IconButton>,
-    )
-    const button = screen.getByRole('button', { name: 'Add Oats to the plate' })
-    expect(button).toHaveClass('border', 'border-control')
-    expect(button).not.toHaveClass('bg-accent-tint')
-  })
-
-  it('is named by its label, not by its icon', async () => {
+  it('is outlined by default, and named by its label, not by its icon', async () => {
     const onClick = vi.fn()
     render(
       <IconButton label="Add Oats to the plate" onClick={onClick}>
@@ -152,6 +142,8 @@ describe('IconButton', () => {
       </IconButton>,
     )
     const button = screen.getByRole('button', { name: 'Add Oats to the plate' })
+    expect(button).toHaveClass('border', 'border-control')
+    expect(button).not.toHaveClass('bg-accent-tint')
     hasTarget(button)
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     await userEvent.click(button)
@@ -362,14 +354,23 @@ describe('Menu', () => {
     )
   })
 
-  it('closes on Escape and puts focus back on its button', async () => {
+  it.each<[string, (user: UserEvent, trigger: HTMLElement) => Promise<void>]>([
+    [
+      'Escape from inside its panel',
+      async (user) => {
+        await user.tab()
+        expect(screen.getByRole('button', { name: 'Select' })).toHaveFocus()
+        await user.keyboard('{Escape}')
+      },
+    ],
+    ['a second tap on its button', (user, trigger) => user.click(trigger)],
+  ])('closes on %s and puts focus back on its button', async (_, close) => {
     const user = userEvent.setup()
     const { trigger } = setup()
     await user.click(trigger)
-    await user.tab()
-    expect(screen.getByRole('button', { name: 'Select' })).toHaveFocus()
-    await user.keyboard('{Escape}')
+    await close(user, trigger)
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
     expect(trigger).toHaveFocus()
   })
 
@@ -443,13 +444,6 @@ describe('Menu', () => {
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
-
-  it('toggles closed from its own button', async () => {
-    const { trigger } = setup()
-    await userEvent.click(trigger)
-    await userEvent.click(trigger)
-    expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  })
 })
 
 describe('HeaderAction', () => {
@@ -495,27 +489,21 @@ describe('HeaderAction', () => {
 })
 
 describe('Card', () => {
-  it('is a named region when given a label', () => {
+  it.each([
+    ['section', 'region'],
+    ['aside', 'complementary'],
+  ] as const)('is a named %s, with the %s role, when given a label', (as, role) => {
     render(
-      <Card as="section" label="Targets">
+      <Card as={as} label="Your data">
         Body
       </Card>,
     )
-    expect(screen.getByRole('region', { name: 'Targets' })).toHaveClass('bg-surface')
+    expect(screen.getByRole(role, { name: 'Your data' })).toHaveClass('bg-surface')
   })
 
   it('is a plain block otherwise', () => {
     render(<Card>Body</Card>)
     expect(screen.getByText('Body').tagName).toBe('DIV')
-  })
-
-  it('is a named note beside the content as an aside', () => {
-    render(
-      <Card as="aside" label="Your data">
-        Body
-      </Card>,
-    )
-    expect(screen.getByRole('complementary', { name: 'Your data' })).toHaveClass('bg-surface')
   })
 })
 
@@ -705,16 +693,9 @@ describe('InfoRow', () => {
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
     expect(row.querySelector('svg')).toBeNull()
-    expect(screen.getByText('Synced 5 minutes ago')).toHaveClass('text-muted')
-  })
-
-  it('moves its value under the title in a narrow row, as LinkRow does', () => {
-    render(
-      <ul>
-        <InfoRow title="Sync" value="Offline · 3 waiting" />
-      </ul>,
-    )
-    const value = screen.getByText('Offline · 3 waiting')
+    const value = screen.getByText('Synced 5 minutes ago')
+    expect(value).toHaveClass('text-muted')
+    // In a narrow row the value moves under the title, as LinkRow's does.
     expect(value.className).toMatch(/@max-\[18rem\]:text-left/)
     expect(value.parentElement?.className).toMatch(/@max-\[18rem\]:flex-col/)
     expect(value.parentElement?.parentElement?.className).toMatch(/@container/)
@@ -780,8 +761,8 @@ describe('LinkRow', () => {
 })
 
 // A search box that keeps what's typed, as the screens do.
-const Search = ({ initial = '' }: { initial?: string }) => {
-  const [query, setQuery] = useState(initial)
+const Search = () => {
+  const [query, setQuery] = useState('')
   return (
     <SearchField label="Search foods" clearLabel="Clear search" value={query} onChange={setQuery} />
   )
@@ -810,15 +791,11 @@ describe('SearchField', () => {
     expect(onChange).toHaveBeenCalledWith('o')
   })
 
-  it('offers a 44-pixel clear button only while there is text', async () => {
+  it('offers a 44-pixel clear button only while there is text, which clears it and refocuses the field', async () => {
     render(<Search />)
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search foods' }), 'oats')
     hasTarget(screen.getByRole('button', { name: 'Clear search' }))
-  })
-
-  it('clears the text and returns focus to the field', async () => {
-    render(<Search initial="oats" />)
     await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     const field = screen.getByRole('searchbox', { name: 'Search foods' })
     expect(field).toHaveValue('')
@@ -1069,8 +1046,8 @@ describe('SegmentedControl', () => {
     { value: 'eaten', label: 'Eaten' },
     { value: 'left', label: 'Left' },
   ] as const
-
-  it('is a named group of radios with the current one checked', () => {
+  type Props = ComponentProps<typeof SegmentedControl<'eaten' | 'left'>>
+  const segmented = (overrides: Partial<Props> = {}) =>
     render(
       <SegmentedControl
         legend="Show"
@@ -1078,24 +1055,30 @@ describe('SegmentedControl', () => {
         options={options}
         value="eaten"
         onChange={() => {}}
+        {...overrides}
       />,
     )
+
+  // Phase 31 (decision 0070): one outlined track with equal segments and a selected pill.
+  // jsdom lays nothing out, so the layout is checked through its classes.
+  const segments = () =>
+    screen.getAllByRole('radio').map((radio) => {
+      const label = radio.closest('label')
+      if (!label) throw new Error('no label')
+      return label
+    })
+
+  it('is a named group of radios with the current one checked, each a 44-pixel target', () => {
+    segmented()
     expect(screen.getByRole('group', { name: 'Show' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Eaten' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Left' })).not.toBeChecked()
+    for (const segment of segments()) hasTarget(segment)
   })
 
   it('reports the option picked', async () => {
     const onChange = vi.fn()
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={onChange}
-      />,
-    )
+    segmented({ onChange })
     await userEvent.click(screen.getByRole('radio', { name: 'Left' }))
     expect(onChange).toHaveBeenCalledWith('left')
   })
@@ -1125,104 +1108,31 @@ describe('SegmentedControl', () => {
 
   // Phase 36: a form's choice shows its legend and a hint, as ChoiceGroup does.
   it('shows its legend and a hint when asked, and describes the group by the hint', () => {
-    render(
-      <SegmentedControl
-        legend="Goal"
-        showLegend
-        hint="Capped at 1% a week."
-        name="goal"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-      />,
-    )
+    segmented({ legend: 'Goal', showLegend: true, hint: 'Capped at 1% a week.' })
     const group = screen.getByRole('group', { name: 'Goal' })
     expect(group).toHaveAccessibleDescription('Capped at 1% a week.')
     expect(group.querySelector('legend')).not.toHaveClass('sr-only')
     expect(screen.getByText('Capped at 1% a week.')).toBeVisible()
   })
 
-  it('draws a hint only under a shown legend', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        hint="Not shown."
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-      />,
-    )
+  it('hides its legend by default, with no description, and draws no hint under it', () => {
+    segmented({ hint: 'Not shown.' })
+    const group = screen.getByRole('group', { name: 'Show' })
+    expect(group.querySelector('legend')).toHaveClass('sr-only')
     expect(screen.queryByText('Not shown.')).toBeNull()
-    expect(screen.getByRole('group', { name: 'Show' })).not.toHaveAttribute('aria-describedby')
+    expect(group).not.toHaveAttribute('aria-describedby')
   })
 
   it('says why a pick didn’t take, as an alert that describes the group', () => {
-    render(
-      <SegmentedControl
-        legend="Units"
-        error="Could not save that."
-        name="units"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-      />,
-    )
+    segmented({ legend: 'Units', error: 'Could not save that.' })
     expect(screen.getByRole('alert')).toHaveTextContent('Could not save that.')
     expect(screen.getByRole('group', { name: 'Units' })).toHaveAccessibleDescription(
       'Could not save that.',
     )
   })
 
-  it('hides its legend by default, with no description', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-      />,
-    )
-    const group = screen.getByRole('group', { name: 'Show' })
-    expect(group.querySelector('legend')).toHaveClass('sr-only')
-    expect(group).not.toHaveAttribute('aria-describedby')
-  })
-
-  it('gives each option a 44-pixel target', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-      />,
-    )
-    const label = screen.getByRole('radio', { name: 'Left' }).closest('label')
-    if (!label) throw new Error('no label')
-    hasTarget(label)
-  })
-
-  // Phase 31 (decision 0070): one outlined track with equal segments and a selected pill.
-  // jsdom lays nothing out, so the layout is checked through its classes.
-  const segments = () =>
-    screen.getAllByRole('radio').map((radio) => {
-      const label = radio.closest('label')
-      if (!label) throw new Error('no label')
-      return label
-    })
-
   it('draws the options as segments of one outlined track', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-      />,
-    )
+    segmented()
     const [first, second] = segments()
     const track = first?.parentElement
     expect(track).toBe(second?.parentElement)
@@ -1233,33 +1143,20 @@ describe('SegmentedControl', () => {
   })
 
   it('fills only the selected segment, as a pill', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="left"
-        onChange={() => {}}
-      />,
-    )
+    segmented({ value: 'left' })
     const [eaten, left] = segments()
     expect(left?.className).toMatch(/\bbg-accent\b/)
     expect(left?.className).toMatch(/\brounded-segment\b/)
     expect(eaten?.className).not.toMatch(/\bbg-accent\b/)
   })
 
-  it('gives the segments equal shares that wrap at large text', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-      />,
-    )
+  it.each<[string, Partial<Props>]>([
+    ['no layout', {}],
+    ['an empty layout, taken as none', { layout: '' }],
+  ])('gives the segments equal shares that wrap at large text, with %s', (_, layout) => {
+    segmented(layout)
     const [first] = segments()
-    expect(first?.parentElement?.className).toMatch(/\bflex-wrap\b/)
+    expect(first?.parentElement?.className).toMatch(/\bflex flex-wrap\b/)
     for (const segment of segments()) {
       expect(segment.className).toMatch(/\bgrow\b/)
       expect(segment.className).toMatch(/\bbasis-0\b/)
@@ -1271,36 +1168,11 @@ describe('SegmentedControl', () => {
   })
 
   it('takes a grid for the track instead, for many options', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-        layout="grid grid-cols-2"
-      />,
-    )
+    segmented({ layout: 'grid grid-cols-2' })
     const [first] = segments()
     expect(first?.parentElement?.className).toMatch(/\bgrid grid-cols-2\b/)
     expect(first?.className).not.toMatch(/\bbasis-0\b/)
     expect(first?.className).toMatch(/\bmin-w-11\b/)
-  })
-
-  it('treats an empty layout as none', () => {
-    render(
-      <SegmentedControl
-        legend="Show"
-        name="view"
-        options={options}
-        value="eaten"
-        onChange={() => {}}
-        layout=""
-      />,
-    )
-    const [first] = segments()
-    expect(first?.parentElement?.className).toMatch(/\bflex flex-wrap\b/)
-    expect(first?.className).toMatch(/\bbasis-0\b/)
   })
 })
 
@@ -1344,15 +1216,11 @@ describe('ProgressBar', () => {
     [1.4, '100%'],
     [Number.POSITIVE_INFINITY, '100%'],
     [-0.2, '0%'],
+    [Number.NaN, '0%'],
   ])('fills %s of the bar as %s, hidden from screen readers', (share, width) => {
     const { container } = render(<ProgressBar share={share} tone="kcal" />)
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
     expect(fill().style.width).toBe(width)
-  })
-
-  it('fills an unknown share as empty', () => {
-    render(<ProgressBar share={Number.NaN} tone="protein" />)
-    expect(fill().style.width).toBe('0%')
   })
 
   it.each(['kcal', 'protein'] as const)('colors the %s fill from its token', (tone) => {
@@ -1459,13 +1327,9 @@ describe('Toast', () => {
     return { region: screen.getByRole('status'), show }
   }
 
-  it('keeps an empty status region on the page, so the first message is announced', () => {
-    const { region } = setup()
-    expect(region).toBeEmptyDOMElement()
-  })
-
-  it('announces a message, then clears it after a few seconds', () => {
+  it('keeps an empty status region on the page, so the first message is announced, then clears it', () => {
     const { region, show } = setup()
+    expect(region).toBeEmptyDOMElement()
     show('Saved.')
     expect(region).toHaveTextContent('Saved.')
     act(() => vi.advanceTimersByTime(TOAST_MS - 1))
@@ -1528,15 +1392,7 @@ const Opener = () => {
 }
 
 describe('Sheet', () => {
-  // jsdom has no modal dialogs; the browser tests cover the real focus trap.
-  beforeAll(() => {
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true
-    }
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false
-    }
-  })
+  stubDialogs()
 
   const open = ({
     onClose = vi.fn(),
@@ -1556,9 +1412,11 @@ describe('Sheet', () => {
     return { onClose, sheet: screen.getByRole('dialog', { name: 'Add to Lunch' }) }
   }
 
-  it('opens as a modal dialog named by its title', () => {
+  it('opens as a modal dialog named by its title, hidden while closed as a dialog is', () => {
     const { sheet } = open()
     expect(sheet).toHaveAttribute('open')
+    expect(sheet.className).not.toMatch(/(^|\s)flex(\s|$)/)
+    expect(sheet).toHaveClass('open:flex')
     expect(screen.getByRole('heading', { level: 2, name: 'Add to Lunch' })).toBeInTheDocument()
   })
 
@@ -1707,12 +1565,6 @@ describe('Sheet', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     fireEvent(sheet, new Event('cancel', { cancelable: true }))
     expect(onClose).toHaveBeenCalledOnce()
-  })
-
-  it('is hidden while closed, as a dialog is', () => {
-    const { sheet } = open()
-    expect(sheet.className).not.toMatch(/(^|\s)flex(\s|$)/)
-    expect(sheet).toHaveClass('open:flex')
   })
 })
 

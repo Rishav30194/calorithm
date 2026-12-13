@@ -15,6 +15,9 @@ describe('ticks', () => {
     // Ranges that don't start at a round value, as weights do.
     [79.3, 80.6, 4, [79.5, 80, 80.5]],
     [71.2, 84.9, 5, [72.5, 75, 77.5, 80, 82.5]],
+    // 1 value when only 2 are allowed: steps of 1 give 1, 2, and 3, one too many; steps of 2
+    // give only 2.
+    [1, 3, 2, [2]],
   ])('from %d to %d with up to %d lines is %j', (low, high, maxCount, expected) => {
     expect(ticks(low, high, maxCount)).toEqual(expected)
   })
@@ -40,12 +43,7 @@ describe('ticks', () => {
     )
     .map(([low, span]) => [low, low + span] as const)
 
-  it('can give 1 value when only 2 are allowed', () => {
-    // Steps of 1 give 1, 2, and 3, one too many; steps of 2 give only 2.
-    expect(ticks(1, 3, 2)).toEqual([2])
-  })
-
-  // From 3 lines up: with 2, the step after one that gives 3 can leave 1 (the case above).
+  // From 3 lines up: with 2, the step after one that gives 3 can leave 1 (the last row above).
   it('gives 2 to maxCount round values inside the range, evenly spaced', () => {
     fc.assert(
       fc.property(range, fc.integer({ min: 3, max: 8 }), ([low, high], maxCount) => {

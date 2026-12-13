@@ -1,31 +1,14 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { strings } from '@/strings'
 
 import { useLeaveGuard } from './leaveGuard'
-import { Shell } from './Shell'
+import { renderShell as renderSignedIn, stubDialogs } from './testing'
 
-// jsdom has no modal dialogs; the browser tests cover the real focus handling.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false
-  }
-})
-
-const signOut = {
-  state: { step: 'idle' as const },
-  start: vi.fn(async () => {}),
-  confirm: vi.fn(),
-  cancel: vi.fn(),
-  unsentFile: vi.fn(() => ({ name: 'unsent.json', contents: '{}' })),
-  deleteAccount: vi.fn(async () => ({ ok: true as const })),
-}
+stubDialogs()
 
 // A form that holds changes once its field isn't empty. Its save waits for the test to
 // finish it, then leaves for the foods list when it succeeds, as the food editor does.
@@ -90,22 +73,17 @@ const StayingForm = () => {
 }
 
 const renderShell = () =>
-  render(
-    <Shell
-      email="seed.user@calorithm.test"
-      signOut={signOut}
-      foodScreens={(route) =>
-        route.screen === 'food' ? (
-          <Form />
-        ) : route.screen === 'recipe' ? (
-          <StayingForm />
-        ) : (
-          <p>Foods list</p>
-        )
-      }
-      weightScreen={<p>Weight screen</p>}
-    />,
-  )
+  renderSignedIn({
+    foodScreens: (route) =>
+      route.screen === 'food' ? (
+        <Form />
+      ) : route.screen === 'recipe' ? (
+        <StayingForm />
+      ) : (
+        <p>Foods list</p>
+      ),
+    weightScreen: <p>Weight screen</p>,
+  })
 
 const weightTab = () => screen.getByRole('link', { name: strings.tabs.weight })
 const dialog = () => screen.queryByRole('dialog', { name: strings.leave.title })
@@ -192,25 +170,27 @@ describe('leaving a form', () => {
     expect(dialog()).toBeNull()
   })
 
-  it('asks again about changes made after a save, on a form that stays shown', async () => {
+  it.each<[string, (name: HTMLElement) => Promise<void>]>([
+    [
+      'made after a save',
+      async (name) => {
+        await act(async () => finishSave(true))
+        await userEvent.type(name, ' bran')
+      },
+    ],
+    [
+      'typed while a save ran',
+      async (name) => {
+        await userEvent.type(name, ' bran')
+        await act(async () => finishSave(true))
+      },
+    ],
+  ])('asks again about changes %s, on a form that stays shown', async (_, editAndFinish) => {
     window.location.hash = '#/log/recipes/new'
     renderShell()
     await userEvent.type(screen.getByLabelText('Name'), 'Oats')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await act(async () => finishSave(true))
-    await userEvent.type(screen.getByLabelText('Name'), ' bran')
-
-    await userEvent.click(weightTab())
-    expect(dialog()).toBeInTheDocument()
-  })
-
-  it('asks about changes typed while a save ran, on a form that stays shown', async () => {
-    window.location.hash = '#/log/recipes/new'
-    renderShell()
-    await userEvent.type(screen.getByLabelText('Name'), 'Oats')
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await userEvent.type(screen.getByLabelText('Name'), ' bran')
-    await act(async () => finishSave(true))
+    await editAndFinish(screen.getByLabelText('Name'))
 
     await userEvent.click(weightTab())
     expect(dialog()).toBeInTheDocument()

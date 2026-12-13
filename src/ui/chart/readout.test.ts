@@ -13,20 +13,16 @@ describe('indexForKey', () => {
     ['PageDown', 10, 3],
     ['Home', 12, 0],
     ['End', 3, 29],
-  ])('%s from day %d of 30 goes to %d', (key, index, expected) => {
+    // It stops at both ends.
+    ['ArrowLeft', 0, 0],
+    ['PageDown', 4, 0],
+    ['ArrowRight', 29, 29],
+    ['PageUp', 25, 29],
+    // Other keys are left to the page.
+    ['Tab', 3, null],
+    ['a', 3, null],
+  ])('%s from day %d of 30 goes to %s', (key, index, expected) => {
     expect(indexForKey(key, index, 30)).toBe(expected)
-  })
-
-  it('stops at both ends', () => {
-    expect(indexForKey('ArrowLeft', 0, 30)).toBe(0)
-    expect(indexForKey('PageDown', 4, 30)).toBe(0)
-    expect(indexForKey('ArrowRight', 29, 30)).toBe(29)
-    expect(indexForKey('PageUp', 25, 30)).toBe(29)
-  })
-
-  it('leaves other keys to the page', () => {
-    expect(indexForKey('Tab', 3, 30)).toBeNull()
-    expect(indexForKey('a', 3, 30)).toBeNull()
   })
 })
 

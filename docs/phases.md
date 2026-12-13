@@ -558,8 +558,9 @@ database, so no PR asks for a review of about 10,100 lines of tests.
 
 ## Phase 41 — Screen tests and browser tests
 
-**Status:** In progress. PR 1 (the log screen's tests, #229) merged 2026-12-13; PR 2 (the kit,
-theme, and other screens) next.
+**Status:** In progress. PR 1 (the log screen's tests, #229) merged 2026-12-13. PR 2 passes
+5,000 lines, so it's split: PR 2a (the kit, theme, and app-wide screens) is done; PR 2b (the
+check-in, food, profile, progress, setup, and weight screens) is next.
 
 **Goal:** screen tests check how things are connected and shown, and browser tests check
 journeys, each without repeating a lower layer.
@@ -598,3 +599,11 @@ lines of review; and the browser tests, with the desktop evidence.
 - **PR 1 (log screen):** 198 test definitions in 3,959 lines become 175 in 3,441; runs go
   from 208 to 201, at about 2.1 seconds. `pickerProps` in `src/ui/log/testing.ts` holds the
   picker's props, so a test names only what it checks.
+- **PR 2 split:** the 31 screen test files outside `src/ui/log/` hold 9,821 lines, so PR 2
+  becomes 2a (15 files, 4,892 lines: `src/ui/kit/`, `theme.node.test.ts`, the tests at the top
+  of `src/ui/`, `chart/`, `backup/`, and `settings/`) and 2b (16 files, 4,929 lines: `checkin/`,
+  `food/`, `profile/`, `progress/`, `setup/`, and `weight/`).
+- **PR 2a (kit, theme, and app-wide screens):** 294 test definitions in 4,892 lines become 247
+  in 4,536; runs go from 638 to 639, at about 1.8 seconds. `src/ui/testing.tsx` holds
+  `stubDialogs`, `signOutControls`, and `renderShell`, so a test names only the props it
+  checks; PR 2b uses them too.

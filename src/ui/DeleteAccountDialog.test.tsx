@@ -1,27 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { DeleteAccountResult } from '@/data/auth'
 import { strings } from '@/strings'
 
 import { DeleteAccountDialog } from './DeleteAccountDialog'
+import { stubDialogs } from './testing'
 
 const text = strings.deleteAccount
 
-// jsdom has no modal dialogs; the browser tests cover the real focus handling.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false
-  }
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
+stubDialogs()
 
 const setup = (result: DeleteAccountResult | Error = { ok: true }) => {
   const onDelete = vi.fn(async () => {
@@ -53,26 +42,25 @@ describe('DeleteAccountDialog', () => {
     expect(onDelete).toHaveBeenCalledWith('someone@example.test', 'Synthetic-Pass-1')
   })
 
-  it.each(['invalid_credentials', 'rate_limited', 'network', 'not_recent', 'unknown'] as const)(
-    'explains a %s failure and stays open',
-    async (failure) => {
-      const { onClose } = setup({ ok: false, failure })
-      await userEvent.type(screen.getByLabelText(text.password), 'wrong')
-      await userEvent.click(confirmButton())
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(text.failures[failure])
-      expect(screen.getByLabelText(text.password)).toHaveAttribute('aria-invalid', 'true')
-      expect(onClose).not.toHaveBeenCalled()
-      expect(confirmButton()).toBeEnabled()
-    },
-  )
-
-  it('reports a thrown error', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    setup(new Error('boom'))
-    await userEvent.type(screen.getByLabelText(text.password), 'Synthetic-Pass-1')
+  it.each([
+    ...(['invalid_credentials', 'rate_limited', 'network', 'not_recent', 'unknown'] as const).map(
+      (failure): [string, DeleteAccountResult | Error, string] => [
+        `a ${failure} failure`,
+        { ok: false, failure },
+        text.failures[failure],
+      ],
+    ),
+    ['a thrown error', new Error('boom'), text.failures.unknown],
+  ])('explains %s and stays open', async (_, result, message) => {
+    if (result instanceof Error) vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { onClose } = setup(result)
+    await userEvent.type(screen.getByLabelText(text.password), 'wrong')
     await userEvent.click(confirmButton())
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.failures.unknown)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByLabelText(text.password)).toHaveAttribute('aria-invalid', 'true')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(confirmButton()).toBeEnabled()
   })
 
   it('keeps Cancel and Escape from closing it while the deletion runs', async () => {
