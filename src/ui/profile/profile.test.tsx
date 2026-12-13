@@ -1,7 +1,7 @@
 import { render as renderBare, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GoalBasis } from '@/data/checkins'
 import type { SaveProfileResult } from '@/data/profile'
@@ -10,7 +10,7 @@ import type { ProfileSettings } from '@/domain/profile'
 import type { WeightUnit } from '@/domain/weight'
 import { strings } from '@/strings'
 import { ToastProvider } from '../kit/Toast'
-import { Shell } from '../Shell'
+import { renderShell, stubDialogs } from '../testing'
 import { GoalForm } from './GoalForm'
 import { HigherDaysForm } from './HigherDaysForm'
 import { ProfileForm } from './ProfileForm'
@@ -413,13 +413,16 @@ describe('HigherDaysForm', () => {
     expect(onSave).toHaveBeenCalledWith({ calorieDays: { days: 96, extraKcal: 400 } }, today)
   })
 
-  it('refuses more extra than the calorie floor allows, and says how much it can be', async () => {
+  it('refuses more extra than the calorie floor allows, saying how much it can be as it’s typed', async () => {
     const { onSave, user } = setupDays({ plan })
     await user.click(screen.getByRole('switch', { name: 'Saturday' }))
     await user.click(screen.getByRole('switch', { name: 'Sunday' }))
     const extra = screen.getByLabelText(text.higherExtra)
     // Five days with 800 kcal above the floor give 4000, shared by two days.
     await user.type(extra, '2001')
+    expect(screen.getByRole('region', { name: text.week })).toHaveTextContent(
+      text.errors.calorieDaysMax('2,000 kcal'),
+    )
     await user.click(save())
 
     expect(onSave).not.toHaveBeenCalled()
@@ -439,17 +442,6 @@ describe('HigherDaysForm', () => {
     await user.type(extra, '1.5')
     await user.click(save())
     expect(extra).toHaveAccessibleDescription(text.errors.calorieDays)
-  })
-
-  it('says how much the floor allows while the extra is typed', async () => {
-    const { user } = setupDays({ plan })
-    await user.click(screen.getByRole('switch', { name: 'Saturday' }))
-    await user.click(screen.getByRole('switch', { name: 'Sunday' }))
-    await user.type(screen.getByLabelText(text.higherExtra), '3000')
-
-    expect(screen.getByRole('region', { name: text.week })).toHaveTextContent(
-      text.errors.calorieDaysMax('2,000 kcal'),
-    )
   })
 
   it('keeps the seventh day from being picked', async () => {
@@ -565,73 +557,63 @@ describe('GoalForm goal weight', () => {
     expect(outlook).toHaveTextContent(text.previewKcal('1,700 kcal'))
   })
 
-  it('says what the preview needs', async () => {
-    const { user } = setupGoal({ basis })
-    await user.click(screen.getByRole('radio', { name: text.lose }))
-    expect(screen.getByRole('region', { name: text.goalPreview })).toHaveTextContent(
-      text.previewIncomplete,
-    )
-  })
-
-  it('says the preview comes after the first check-in', () => {
-    setupGoal()
-    expect(screen.getByRole('region', { name: text.goalPreview })).toHaveTextContent(
-      text.previewLater,
-    )
+  it.each<[string, Options, boolean, string]>([
+    ['what the preview needs', { basis }, true, text.previewIncomplete],
+    ['that the preview comes after the first check-in', {}, false, text.previewLater],
+  ])('says %s', async (_, options, chooseLose, message) => {
+    const { user } = setupGoal(options)
+    if (chooseLose) await user.click(screen.getByRole('radio', { name: text.lose }))
+    expect(screen.getByRole('region', { name: text.goalPreview })).toHaveTextContent(message)
   })
 })
 
 // Phase 27: a section with unsaved changes asks before you leave it (decision 0051).
 describe('leaving a settings section', () => {
-  beforeAll(() => {
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true
-    }
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false
-    }
-  })
+  stubDialogs()
   beforeEach(() => {
     window.location.hash = '#/settings/goal'
   })
 
-  const signOut = {
-    state: { step: 'idle' as const },
-    start: vi.fn(async () => {}),
-    confirm: vi.fn(),
-    cancel: vi.fn(),
-    unsentFile: vi.fn(() => ({ name: 'unsent.json', contents: '{}' })),
-    deleteAccount: vi.fn(async () => ({ ok: true as const })),
-  }
   const renderSection = () => {
     const onSave = saver({ ok: true })
-    renderBare(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={signOut}
-        weightScreen={<p>Weight screen</p>}
-        settings={() => (
-          <GoalForm
-            settings={defaults}
-            unit="kg"
-            today={today}
-            locale="en-GB"
-            plan={null}
-            basis={basis}
-            onSave={onSave}
-          />
-        )}
-      />,
-    )
+    renderShell({
+      weightScreen: <p>Weight screen</p>,
+      settings: () => (
+        <GoalForm
+          settings={defaults}
+          unit="kg"
+          today={today}
+          locale="en-GB"
+          plan={null}
+          basis={basis}
+          onSave={onSave}
+        />
+      ),
+    })
     return userEvent.setup()
   }
   const weightTab = () => screen.getByRole('link', { name: strings.tabs.weight })
   const dialog = () => screen.queryByRole('dialog', { name: strings.leave.title })
 
   // The weight to keep is filled in from the trend, which isn't a change of the user's.
-  it('goes without asking when nothing was changed', async () => {
+  it.each<[string, (user: ReturnType<typeof userEvent.setup>) => Promise<void>]>([
+    [
+      'nothing was changed',
+      async () => {
+        expect(screen.getByLabelText(text.keepWeight('kg'))).toHaveValue('80')
+      },
+    ],
+    [
+      'the changes are saved',
+      async (user) => {
+        await user.selectOptions(screen.getByLabelText(text.protein), '2')
+        await user.click(save())
+        await screen.findByText(text.saved)
+      },
+    ],
+  ])('goes without asking once %s', async (_, before) => {
     const user = renderSection()
-    expect(screen.getByLabelText(text.keepWeight('kg'))).toHaveValue('80')
+    await before(user)
     await user.click(weightTab())
     expect(await screen.findByText('Weight screen')).toBeInTheDocument()
     expect(dialog()).toBeNull()
@@ -650,15 +632,5 @@ describe('leaving a settings section', () => {
     await user.selectOptions(screen.getByLabelText(text.protein), '2')
     await user.click(weightTab())
     await waitFor(() => expect(dialog()).toBeInTheDocument())
-  })
-
-  it('goes without asking once the changes are saved', async () => {
-    const user = renderSection()
-    await user.selectOptions(screen.getByLabelText(text.protein), '2')
-    await user.click(save())
-    await screen.findByText(text.saved)
-    await user.click(weightTab())
-    expect(await screen.findByText('Weight screen')).toBeInTheDocument()
-    expect(dialog()).toBeNull()
   })
 })

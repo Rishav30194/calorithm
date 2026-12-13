@@ -1,25 +1,18 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { FoodView, RecipeDetail } from '@/data/foods'
 import { strings } from '@/strings'
 
 import { ScreenErrorBoundary } from '../ScreenErrorBoundary'
+import { stubDialogs } from '../testing'
 import { CatalogList } from './CatalogList'
 import { FoodEditor } from './FoodEditor'
 import { RecipeEditor } from './RecipeEditor'
 import { foodRowDetail, recipeRowDetail } from './rows'
 
-// jsdom has no modal dialogs; the browser tests cover the real focus handling.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false
-  }
-})
+stubDialogs()
 
 const oats: FoodView = {
   id: 'f1',
@@ -395,8 +388,11 @@ describe('CatalogList', () => {
   const props = { text: strings.foods }
   const list = strings.foods
 
-  it('shows active rows, or archived ones when chosen, without a tag on each', async () => {
+  it('puts the search first, and shows active rows, or archived ones when chosen, without a tag on each', async () => {
     render(<CatalogList {...props} items={items} />)
+    const search = screen.getByLabelText(strings.foods.search)
+    const filter = screen.getByRole('group', { name: list.filter })
+    expect(search.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('radio', { name: list.active })).toBeChecked()
     expect(screen.getByRole('link', { name: /^Oats/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^Butter/ })).not.toBeInTheDocument()
@@ -407,13 +403,6 @@ describe('CatalogList', () => {
 
     await userEvent.type(screen.getByLabelText(strings.foods.search), 'zz')
     expect(screen.getByText(strings.foods.noMatch)).toBeInTheDocument()
-  })
-
-  it('puts the search first', () => {
-    render(<CatalogList {...props} items={items} />)
-    const search = screen.getByLabelText(strings.foods.search)
-    const filter = screen.getByRole('group', { name: list.filter })
-    expect(search.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('says so when nothing is archived', async () => {
