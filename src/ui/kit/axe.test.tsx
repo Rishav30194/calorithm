@@ -1,9 +1,11 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { expectNoAxeViolations } from '@/test/axe'
+
+import { stubDialogs } from '../testing'
 
 import { Button, ButtonLink, TileButton } from './Button'
 import { Card, CardHeader } from './Card'
@@ -319,53 +321,57 @@ describe('axe on the kit', () => {
     await expectNoAxeViolations(container)
   })
 
-  it('finds no violations in an open disclosure', async () => {
-    const { container } = render(
-      <Disclosure size="caption" summary="Sources">
-        <p>Detail</p>
-      </Disclosure>,
-    )
-    await userEvent.click(screen.getByText('Sources'))
-    await expectNoAxeViolations(container)
-  })
-
-  it('finds no violations in an open menu', async () => {
-    const { container } = render(
-      <Menu label="Day options">
-        <MenuButton onClick={noop}>Select</MenuButton>
-        <MenuLink href="#/log/foods">Foods</MenuLink>
-      </Menu>,
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Day options' }))
-    await expectNoAxeViolations(container)
-  })
-
-  // Phase 33: a title that opens choices, with the current one marked (decision 0079).
-  it('finds no violations in an open text menu in a heading', async () => {
-    const { container } = render(
-      <Menu
-        text="Add to Dinner"
-        hint="Change meal"
-        align="start"
-        wrap={(button) => <h2>{button}</h2>}
-      >
-        <MenuButton onClick={noop}>Lunch</MenuButton>
-        <MenuButton onClick={noop} current>
-          Dinner
-        </MenuButton>
-      </Menu>,
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Add to Dinner' }))
-    await expectNoAxeViolations(container)
-  })
-
-  it('finds no violations in a shown toast', async () => {
-    const { container } = render(
-      <ToastProvider>
-        <ShowToast />
-      </ToastProvider>,
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  // Each opens from a tap on the text or button named in the row.
+  it.each<[string, () => ReactNode, () => HTMLElement]>([
+    [
+      'an open disclosure',
+      () => (
+        <Disclosure size="caption" summary="Sources">
+          <p>Detail</p>
+        </Disclosure>
+      ),
+      () => screen.getByText('Sources'),
+    ],
+    [
+      'an open menu',
+      () => (
+        <Menu label="Day options">
+          <MenuButton onClick={noop}>Select</MenuButton>
+          <MenuLink href="#/log/foods">Foods</MenuLink>
+        </Menu>
+      ),
+      () => screen.getByRole('button', { name: 'Day options' }),
+    ],
+    // Phase 33: a title that opens choices, with the current one marked (decision 0079).
+    [
+      'an open text menu in a heading',
+      () => (
+        <Menu
+          text="Add to Dinner"
+          hint="Change meal"
+          align="start"
+          wrap={(button) => <h2>{button}</h2>}
+        >
+          <MenuButton onClick={noop}>Lunch</MenuButton>
+          <MenuButton onClick={noop} current>
+            Dinner
+          </MenuButton>
+        </Menu>
+      ),
+      () => screen.getByRole('button', { name: 'Add to Dinner' }),
+    ],
+    [
+      'a shown toast',
+      () => (
+        <ToastProvider>
+          <ShowToast />
+        </ToastProvider>
+      ),
+      () => screen.getByRole('button', { name: 'Save' }),
+    ],
+  ])('finds no violations in %s', async (_, piece, opener) => {
+    const { container } = render(piece())
+    await userEvent.click(opener())
     await expectNoAxeViolations(container)
   })
 
@@ -381,19 +387,7 @@ describe('axe on the kit', () => {
   })
 
   describe('in an open sheet', () => {
-    const { showModal, close } = HTMLDialogElement.prototype
-    afterAll(() => {
-      HTMLDialogElement.prototype.showModal = showModal
-      HTMLDialogElement.prototype.close = close
-    })
-    beforeAll(() => {
-      HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-        this.open = true
-      }
-      HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-        this.open = false
-      }
-    })
+    stubDialogs()
 
     it('finds no violations', async () => {
       render(

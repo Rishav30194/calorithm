@@ -30,181 +30,146 @@ const box = (pending: number, failed: FailedChange[] = []): OutboxView => ({
 })
 const loading: OutboxView = { state: 'loading' }
 
+const failedRead: OutboxView = { state: 'failed', retry: () => {} }
+const expired: SyncStatus = { ...synced, problem: 'signed_out' }
+
 describe('SyncBadge', () => {
-  it('shows nothing when everything is synced', () => {
-    const { container } = render(<SyncBadge status={synced} outbox={box(0)} locale="en-GB" />)
+  it.each<[string, SyncStatus, OutboxView]>([
+    ['everything is synced', synced, box(0)],
+    ['the outbox is still loading, rather than a count it doesn’t have', offline, loading],
+  ])('shows nothing when %s', (_, status, outbox) => {
+    const { container } = render(<SyncBadge status={status} outbox={outbox} locale="en-GB" />)
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows offline with the number of changes waiting', () => {
-    render(<SyncBadge status={offline} outbox={box(2)} locale="en-GB" />)
-    expect(screen.getByRole('status')).toHaveTextContent(strings.sync.badge.offline('2'))
-  })
-
-  it('puts refused changes first', () => {
-    render(<SyncBadge status={offline} outbox={box(2, [refused])} locale="en-GB" />)
-    expect(screen.getByRole('status')).toHaveTextContent(strings.sync.badge.failed('1', true))
-  })
-
-  it('shows a paused sync when the session expired', () => {
-    const status: SyncStatus = { state: 'idle', lastSyncedAt: null, problem: 'signed_out' }
-    render(<SyncBadge status={status} outbox={box(0)} locale="en-GB" />)
-    expect(screen.getByRole('status')).toHaveTextContent(strings.sync.badge.signedOut)
-  })
-
-  it('shows nothing until the outbox loads, rather than a count it doesn’t have', () => {
-    const { container } = render(<SyncBadge status={offline} outbox={loading} locale="en-GB" />)
-    expect(container).toBeEmptyDOMElement()
+  // A failed outbox read still says the session expired or the device is offline, which need
+  // no counts.
+  it.each<[string, SyncStatus, OutboxView, string, string]>([
+    ['offline with the changes waiting', offline, box(2), 'en-GB', strings.sync.badge.offline('2')],
+    [
+      'offline, counted in the locale’s digits',
+      offline,
+      box(1234),
+      'de-DE',
+      'Offline · 1.234 waiting',
+    ],
+    [
+      'refused changes first',
+      offline,
+      box(2, [refused]),
+      'en-GB',
+      strings.sync.badge.failed('1', true),
+    ],
+    [
+      'a paused sync when the session expired',
+      expired,
+      box(0),
+      'en-GB',
+      strings.sync.badge.signedOut,
+    ],
+    [
+      'an expired session, though the outbox read failed',
+      expired,
+      failedRead,
+      'en-GB',
+      strings.sync.badge.signedOut,
+    ],
+    [
+      'offline, though the outbox read failed',
+      offline,
+      failedRead,
+      'en-GB',
+      strings.sync.badge.offline(null),
+    ],
+    [
+      'an unknown status when the outbox read failed',
+      synced,
+      failedRead,
+      'en-GB',
+      strings.sync.badge.unknown,
+    ],
+  ])('shows %s', (_, status, outbox, locale, text) => {
+    render(<SyncBadge status={status} outbox={outbox} locale={locale} />)
+    expect(screen.getByRole('status')).toHaveTextContent(text)
   })
 })
 
 // Phase 36 (decision 0088): Sync's row in Settings shows the status, and opens the Sync screen
 // only while there's a problem.
 describe('SyncRow', () => {
-  const renderRow = (status: SyncStatus, outbox: OutboxView) =>
+  const renderRow = (status: SyncStatus, outbox: OutboxView, locale = 'en-US') =>
     render(
       <ul>
-        <SyncRow status={status} outbox={outbox} now={now} locale="en-US" />
+        <SyncRow status={status} outbox={outbox} now={now} locale={locale} />
       </ul>,
     )
-  const plain = (text: string) => {
+  const syncing: SyncStatus = { ...synced, state: 'syncing' }
+
+  // Neither a count nor a finished sync is claimed until the changes waiting load.
+  it.each<[string, SyncStatus, OutboxView, string, string?]>([
+    ['when it last synced', synced, box(0), 'Synced 5 minutes ago'],
+    [
+      'just now for under a minute, never "Synced now"',
+      { ...synced, lastSyncedAt: now - 59_000 },
+      box(0),
+      'Synced just now',
+    ],
+    [
+      'when nothing has synced yet',
+      { state: 'idle', lastSyncedAt: null, problem: null },
+      box(0),
+      'Not synced yet',
+    ],
+    ['the changes waiting', synced, box(3), '3 waiting'],
+    ['the changes waiting while a sync sends them', syncing, box(3), '3 waiting'],
+    [
+      'the changes waiting in the locale’s digits and grouping',
+      synced,
+      box(1200),
+      '1.200 waiting',
+      'de-DE',
+    ],
+    ['it’s syncing while a sync runs with nothing waiting', syncing, box(0), 'Syncing…'],
+    ['it’s offline', offline, box(0), 'Offline'],
+    ['it’s offline, with the changes waiting', offline, box(2), 'Offline · 2 waiting'],
+    ['it’s checking while the changes waiting load', synced, loading, 'Checking…'],
+    ['it’s offline while the changes waiting load', offline, loading, 'Offline'],
+    ['it’s syncing while the changes waiting load', syncing, loading, 'Syncing…'],
+  ])('says %s, as a plain row', (_, status, outbox, text, locale) => {
+    renderRow(status, outbox, locale)
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByRole('listitem')).toHaveTextContent(`Sync ${text}`)
-  }
-  const opens = (name: string) =>
+  })
+
+  it.each<[string, SyncStatus, OutboxView, string]>([
+    ['refused changes, ahead of being offline', offline, box(2, [refused]), 'Sync 1 sync problem'],
+    ['an expired session', expired, box(0), 'Sync Sync paused'],
+    ['changes waiting that couldn’t be read', synced, failedRead, 'Sync Sync status unknown'],
+    [
+      'changes waiting that couldn’t be read while offline, saying offline as the badge does',
+      offline,
+      failedRead,
+      'Sync Offline',
+    ],
+  ])('opens the Sync screen for %s', (_, status, outbox, name) => {
+    renderRow(status, outbox)
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', '#/settings/sync')
-
-  it('says when it last synced, as a plain row', () => {
-    renderRow(synced, box(0))
-    plain('Synced 5 minutes ago')
-  })
-
-  it('says it synced just now for under a minute, never "Synced now"', () => {
-    renderRow({ ...synced, lastSyncedAt: now - 59_000 }, box(0))
-    plain('Synced just now')
-  })
-
-  it('says when nothing has synced yet', () => {
-    renderRow({ state: 'idle', lastSyncedAt: null, problem: null }, box(0))
-    plain('Not synced yet')
-  })
-
-  it('counts the changes waiting until they go, even while a sync sends them', () => {
-    const { unmount } = renderRow(synced, box(3))
-    plain('3 waiting')
-    unmount()
-    renderRow({ ...synced, state: 'syncing' }, box(3))
-    plain('3 waiting')
-  })
-
-  it('says it’s syncing while a sync runs with nothing waiting', () => {
-    renderRow({ ...synced, state: 'syncing' }, box(0))
-    plain('Syncing…')
-  })
-
-  it('says it’s offline, with any changes waiting', () => {
-    const { unmount } = renderRow(offline, box(0))
-    plain('Offline')
-    unmount()
-    renderRow(offline, box(2))
-    plain('Offline · 2 waiting')
-  })
-
-  it('opens the Sync screen for refused changes, ahead of being offline', () => {
-    renderRow(offline, box(2, [refused]))
-    opens('Sync 1 sync problem')
-  })
-
-  it('opens the Sync screen when the session expired', () => {
-    renderRow({ ...synced, problem: 'signed_out' }, box(0))
-    opens('Sync Sync paused')
-  })
-
-  it('opens the Sync screen when the changes waiting couldn’t be read', () => {
-    renderRow(synced, { state: 'failed', retry: vi.fn() })
-    opens('Sync Sync status unknown')
-  })
-
-  it('says offline, as the badge does, when offline and the changes waiting couldn’t be read', () => {
-    renderRow(offline, { state: 'failed', retry: vi.fn() })
-    opens('Sync Offline')
-  })
-
-  it('claims neither a count nor a finished sync until the changes waiting load', () => {
-    const { unmount } = renderRow(synced, loading)
-    plain('Checking…')
-    unmount()
-    const offlineRow = renderRow(offline, loading)
-    plain('Offline')
-    offlineRow.unmount()
-    renderRow({ ...synced, state: 'syncing' }, loading)
-    plain('Syncing…')
-  })
-
-  it('formats the count with the locale’s digits and grouping', () => {
-    render(
-      <ul>
-        <SyncRow status={synced} outbox={box(1200)} now={now} locale="de-DE" />
-      </ul>,
-    )
-    plain('1.200 waiting')
-  })
-})
-
-describe('counts', () => {
-  it('format with the locale’s digits and grouping', () => {
-    render(<SyncBadge status={offline} outbox={box(1234)} locale="de-DE" />)
-    expect(screen.getByRole('status')).toHaveTextContent('Offline · 1.234 waiting')
-  })
-})
-
-describe('a failed outbox read', () => {
-  it('still says the session expired or the device is offline, which need no counts', () => {
-    const failed: OutboxView = { state: 'failed', retry: vi.fn() }
-    const expired: SyncStatus = { ...synced, problem: 'signed_out' }
-    const { rerender } = render(<SyncBadge status={expired} outbox={failed} locale="en-GB" />)
-    expect(screen.getByRole('status')).toHaveTextContent(strings.sync.badge.signedOut)
-    rerender(<SyncBadge status={offline} outbox={failed} locale="en-GB" />)
-    expect(screen.getByRole('status')).toHaveTextContent(strings.sync.badge.offline(null))
-  })
-
-  it('shows in the badge as an unknown status', () => {
-    render(
-      <SyncBadge status={synced} outbox={{ state: 'failed', retry: vi.fn() }} locale="en-GB" />,
-    )
-    expect(screen.getByRole('status')).toHaveTextContent(strings.sync.badge.unknown)
-  })
-
-  it('shows in the panel with Try again, and never as everything synced', async () => {
-    const retry = vi.fn()
-    render(
-      <SyncPanel
-        status={synced}
-        outbox={{ state: 'failed', retry }}
-        now={now}
-        locale="en-GB"
-        onDiscard={async () => ({ status: 'done' })}
-      />,
-    )
-    expect(screen.getByRole('alert')).toHaveTextContent(strings.sync.outboxFailed)
-    expect(screen.queryByText(strings.sync.allSynced)).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: strings.sync.retry }))
-    expect(retry).toHaveBeenCalled()
   })
 })
 
 describe('SyncPanel', () => {
+  const panelWith = (overrides: Partial<Parameters<typeof SyncPanel>[0]> = {}) => (
+    <SyncPanel
+      status={synced}
+      outbox={box(0)}
+      now={now}
+      locale="en-GB"
+      onDiscard={async () => ({ status: 'done' })}
+      {...overrides}
+    />
+  )
   const panel = (overrides: Partial<Parameters<typeof SyncPanel>[0]> = {}) =>
-    render(
-      <SyncPanel
-        status={synced}
-        outbox={box(0)}
-        now={now}
-        locale="en-GB"
-        onDiscard={async () => ({ status: 'done' })}
-        {...overrides}
-      />,
-    )
+    render(panelWith(overrides))
 
   it('says when it last synced', () => {
     panel()
@@ -223,16 +188,7 @@ describe('SyncPanel', () => {
     const { rerender } = panel({ status: offline })
     expect(screen.queryByText(strings.sync.allSynced)).not.toBeInTheDocument()
 
-    const neverSynced: SyncStatus = { state: 'idle', lastSyncedAt: null, problem: null }
-    rerender(
-      <SyncPanel
-        status={neverSynced}
-        outbox={box(0)}
-        now={now}
-        locale="en-GB"
-        onDiscard={async () => ({ status: 'done' })}
-      />,
-    )
+    rerender(panelWith({ status: { state: 'idle', lastSyncedAt: null, problem: null } }))
     expect(screen.queryByText(strings.sync.allSynced)).not.toBeInTheDocument()
   })
 
@@ -243,18 +199,19 @@ describe('SyncPanel', () => {
     expect(screen.queryByText(strings.sync.allSynced)).not.toBeInTheDocument()
     expect(screen.getByText(strings.sync.lastSynced('5 minutes ago'))).toBeInTheDocument()
 
-    rerender(
-      <SyncPanel
-        status={synced}
-        outbox={box(1)}
-        now={now}
-        locale="en-GB"
-        onDiscard={async () => ({ status: 'done' })}
-      />,
-    )
+    rerender(panelWith({ outbox: box(1) }))
     expect(screen.queryByText(strings.sync.checking)).not.toBeInTheDocument()
     expect(screen.getByText(strings.sync.waiting('1', true))).toBeInTheDocument()
     expect(screen.queryByText(strings.sync.allSynced)).not.toBeInTheDocument()
+  })
+
+  it('shows a failed outbox read with Try again, and never as everything synced', async () => {
+    const retry = vi.fn()
+    panel({ outbox: { state: 'failed', retry } })
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.sync.outboxFailed)
+    expect(screen.queryByText(strings.sync.allSynced)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: strings.sync.retry }))
+    expect(retry).toHaveBeenCalled()
   })
 
   it('lists refused changes with their reason and discards one', async () => {
@@ -267,21 +224,20 @@ describe('SyncPanel', () => {
     expect(onDiscard).toHaveBeenCalledWith(7)
   })
 
-  it('says a discard needs the network when offline', async () => {
-    panel({ outbox: box(0, [refused]), onDiscard: async () => ({ status: 'retry_later' }) })
+  it.each<[string, DiscardOutcome, string]>([
+    ['needs the network when offline', { status: 'retry_later' }, strings.sync.discardOffline],
+    [
+      'needs a new sign-in once the session expired',
+      { status: 'needs_auth' },
+      strings.sync.signedOut,
+    ],
+  ])('says a discard %s, and offers it again', async (_, outcome, message) => {
+    panel({ outbox: box(0, [refused]), onDiscard: async () => outcome })
 
     await userEvent.setup().click(screen.getByRole('button', { name: strings.sync.discard }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(strings.sync.discardOffline)
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.getByRole('button', { name: strings.sync.discard })).toBeEnabled()
-  })
-
-  it('says to sign in again when a discard finds the session expired', async () => {
-    panel({ outbox: box(0, [refused]), onDiscard: async () => ({ status: 'needs_auth' }) })
-
-    await userEvent.setup().click(screen.getByRole('button', { name: strings.sync.discard }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(strings.sync.signedOut)
   })
 })
 
@@ -307,35 +263,38 @@ describe('UnitsSetting', () => {
     }
   })
 
-  it('goes back to the saved units and explains when the change can’t be made offline', async () => {
-    render(
-      <UnitsSetting units="metric" onChange={async () => ({ ok: false, reason: 'offline' })} />,
-    )
-
-    await userEvent.setup().click(screen.getByRole('radio', { name: strings.units.imperial }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(strings.units.offline)
-    expect(screen.getByRole('group', { name: strings.units.legend })).toHaveAccessibleDescription(
+  it.each<[string, () => Promise<SetUnitsResult>, string]>([
+    [
+      'can’t be made offline',
+      async () => ({ ok: false, reason: 'offline' }),
       strings.units.offline,
-    )
-    expect(screen.getByRole('radio', { name: strings.units.metric })).toBeChecked()
-  })
+    ],
+    [
+      'finds the session expired',
+      async () => ({ ok: false, reason: 'signed_out' }),
+      strings.sync.signedOut,
+    ],
+    [
+      'fails to save',
+      async () => {
+        throw new Error('quota exceeded')
+      },
+      strings.units.failed,
+    ],
+  ])(
+    'goes back to the saved units and explains when the change %s',
+    async (_, onChange, message) => {
+      render(<UnitsSetting units="metric" onChange={onChange} />)
 
-  it('goes back to the saved units when saving fails', async () => {
-    render(
-      <UnitsSetting
-        units="metric"
-        onChange={async () => {
-          throw new Error('quota exceeded')
-        }}
-      />,
-    )
+      await userEvent.setup().click(screen.getByRole('radio', { name: strings.units.imperial }))
 
-    await userEvent.setup().click(screen.getByRole('radio', { name: strings.units.imperial }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(strings.units.failed)
-    expect(screen.getByRole('radio', { name: strings.units.metric })).toBeChecked()
-  })
+      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+      expect(screen.getByRole('group', { name: strings.units.legend })).toHaveAccessibleDescription(
+        message,
+      )
+      expect(screen.getByRole('radio', { name: strings.units.metric })).toBeChecked()
+    },
+  )
 })
 
 describe('UpdateRequired', () => {

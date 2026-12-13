@@ -161,8 +161,8 @@ describe.each([
     },
   )
 
-  it('text on the accent reaches the text minimum', () => {
-    expect(contrast(value('accent-text'), value('accent'))).toBeGreaterThanOrEqual(minimum.text)
+  it.each(['accent', 'danger'])('text on the %s color reaches the text minimum', (fill) => {
+    expect(contrast(value('accent-text'), value(fill))).toBeGreaterThanOrEqual(minimum.text)
   })
 
   // Phase 32: a tonal button's icon in the accent on its tint (decision 0076). The icon names
@@ -174,10 +174,6 @@ describe.each([
   // A tonal button sits on a card, so its tint must read as a fill there, not vanish.
   it('keeps the accent tint apart from the card', () => {
     expect(contrast(value('accent-tint'), value('surface'))).toBeGreaterThanOrEqual(1.1)
-  })
-
-  it('text on the danger color reaches the text minimum', () => {
-    expect(contrast(value('accent-text'), value('danger'))).toBeGreaterThanOrEqual(minimum.text)
   })
 
   // Teal means actions, selection, links, and today; kcal is data (decision 0065).

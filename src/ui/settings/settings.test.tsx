@@ -1,37 +1,23 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { SignOutControls, SignOutState } from '@/data/DataProvider'
+import type { SignOutState } from '@/data/DataProvider'
 import type { ExportReminder } from '@/domain/backup'
 import { strings } from '@/strings'
 
 import { longDate } from '../dates'
 import { routeHref, settingsSections } from '../routes'
-import { Shell } from '../Shell'
+import { renderShell, shellElement, signOutControls, stubDialogs } from '../testing'
 
-// jsdom has no modal dialogs; the browser tests cover the real focus handling.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false
-  }
-})
+stubDialogs()
 
-const controls = (state: SignOutState, overrides: Partial<SignOutControls> = {}) => ({
-  state,
-  start: vi.fn(async () => {}),
-  confirm: vi.fn(),
-  cancel: vi.fn(),
-  unsentFile: vi.fn(() => ({ name: 'calorithm-unsent-changes-2026-11-20.json', contents: '{}' })),
-  deleteAccount: vi.fn(async () => ({ ok: true as const })),
-  ...overrides,
-})
-
-const renderShell = (signOut: SignOutControls) =>
-  render(<Shell email="seed.user@calorithm.test" signOut={signOut} />)
+// The shell with sign-out at the given step; the controls come back for checking calls.
+const signingOut = (state: SignOutState) => {
+  const signOut = signOutControls(state)
+  renderShell({ signOut })
+  return signOut
+}
 
 describe('Shell settings', () => {
   beforeEach(() => {
@@ -40,7 +26,7 @@ describe('Shell settings', () => {
 
   it('lists the library, then every section in its group, with the email under Account', () => {
     window.location.hash = '#/settings'
-    renderShell(controls({ step: 'idle' }))
+    renderShell()
     const main = screen.getByRole('main')
     const sections = strings.settings.sections
     const library = strings.settings.library
@@ -86,6 +72,11 @@ describe('Shell settings', () => {
       'href',
       '#/log/recipes',
     )
+    // Phase 36 (decision 0089): About ends the App group, with the version as its value.
+    expect(within(main).getByRole('link', { name: `About ${__APP_VERSION__}` })).toHaveAttribute(
+      'href',
+      '#/settings/about',
+    )
     expect(screen.queryByRole('button', { name: strings.deleteAccount.open })).toBeNull()
     // Every section has a row in one of the groups, so a new section can't be left off.
     const hrefs = within(main)
@@ -99,26 +90,22 @@ describe('Shell settings', () => {
   // Phase 36 (decision 0087): this device's copy of the profile gives each row its value.
   it('shows each plan setting and the unit as its row value, in place of its detail', () => {
     window.location.hash = '#/settings'
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        profile={{
-          settings: {
-            heightCm: 180,
-            birthDate: '1990-04-12',
-            sex: 'female',
-            activityLevel: 'light',
-            goalRateKgPerWeek: -0.5,
-            proteinGPerKg: 1.8,
-            calorieFloorKcal: 1200,
-            calorieDays: { days: 96, extraKcal: 300 },
-            targetWeightKg: 70,
-          },
-          unit: 'kg',
-        }}
-      />,
-    )
+    renderShell({
+      profile: {
+        settings: {
+          heightCm: 180,
+          birthDate: '1990-04-12',
+          sex: 'female',
+          activityLevel: 'light',
+          goalRateKgPerWeek: -0.5,
+          proteinGPerKg: 1.8,
+          calorieFloorKcal: 1200,
+          calorieDays: { days: 96, extraKcal: 300 },
+          targetWeightKg: 70,
+        },
+        unit: 'kg',
+      },
+    })
     const main = screen.getByRole('main')
     const sections = strings.settings.sections
     const link = (title: string) =>
@@ -133,14 +120,12 @@ describe('Shell settings', () => {
   // Phase 37: the setup reopens from the top of Settings until the first check-in is saved.
   it('offers the setup first while it’s needed, and not otherwise', () => {
     window.location.hash = '#/settings'
-    const { rerender } = render(
-      <Shell email="seed.user@calorithm.test" signOut={controls({ step: 'idle' })} setupNeeded />,
-    )
+    const { rerender } = renderShell({ setupNeeded: true })
     const links = screen.getAllByRole('link').filter((link) => !link.closest('nav'))
     expect(links[0]).toHaveTextContent(`${strings.setup.row.title}${strings.setup.row.detail}`)
     expect(links[0]).toHaveAttribute('href', '#/setup')
 
-    rerender(<Shell email="seed.user@calorithm.test" signOut={controls({ step: 'idle' })} />)
+    rerender(shellElement())
     expect(
       screen.queryByRole('link', { name: new RegExp(strings.setup.row.title) }),
     ).not.toBeInTheDocument()
@@ -149,13 +134,7 @@ describe('Shell settings', () => {
   // Phase 36 (decision 0088): the signed-in app's row, with the live sync status, in Sync's place.
   it('draws Sync’s row from the signed-in app, in its place in the App group', () => {
     window.location.hash = '#/settings'
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        syncRow={<li>Sync status row</li>}
-      />,
-    )
+    renderShell({ syncRow: <li>Sync status row</li> })
     const group = within(screen.getByRole('main')).getByRole('region', {
       name: strings.settings.groups.app,
     })
@@ -171,20 +150,8 @@ describe('Shell settings', () => {
     ])
   })
 
-  // Phase 36 (decision 0089): About ends the App group, with the version as its value.
-  it('ends the App group with About, showing the version', () => {
-    window.location.hash = '#/settings'
-    renderShell(controls({ step: 'idle' }))
-    const group = within(screen.getByRole('main')).getByRole('region', {
-      name: strings.settings.groups.app,
-    })
-    const rows = within(group).getAllByRole('link')
-    expect(rows.at(-1)).toHaveAccessibleName(`About ${__APP_VERSION__}`)
-    expect(rows.at(-1)).toHaveAttribute('href', '#/settings/about')
-  })
-
   it('puts Delete account last, after sign-out', () => {
-    renderShell(controls({ step: 'idle' }))
+    renderShell()
     const buttons = within(screen.getByRole('main')).getAllByRole('button')
     expect(buttons.map((button) => button.textContent)).toEqual([
       strings.settings.signOut,
@@ -192,28 +159,22 @@ describe('Shell settings', () => {
     ])
   })
 
-  it('starts sign-out', async () => {
-    const signOut = controls({ step: 'idle' })
-    renderShell(signOut)
+  it.each<[string, SignOutState, string | null]>([
+    ['idle', { step: 'idle' }, null],
+    ['the last try failed, and says so', { step: 'failed' }, strings.settings.signOutFailed],
+  ])('starts sign-out when %s', async (_, state, failure) => {
+    const signOut = signingOut(state)
 
+    if (failure === null) expect(screen.queryByRole('alert')).toBeNull()
+    else expect(screen.getByRole('alert')).toHaveTextContent(failure)
     await userEvent.click(screen.getByRole('button', { name: strings.settings.signOut }))
-
     expect(signOut.start).toHaveBeenCalledOnce()
   })
 
   it('disables the button while syncing before sign-out', () => {
-    renderShell(controls({ step: 'syncing' }))
+    signingOut({ step: 'syncing' })
 
     expect(screen.getByRole('button', { name: strings.settings.signingOut })).toBeDisabled()
-  })
-
-  it('shows a failed sign-out and lets you retry', async () => {
-    const signOut = controls({ step: 'failed' })
-    renderShell(signOut)
-
-    expect(screen.getByRole('alert')).toHaveTextContent(strings.settings.signOutFailed)
-    await userEvent.click(screen.getByRole('button', { name: strings.settings.signOut }))
-    expect(signOut.start).toHaveBeenCalledOnce()
   })
 })
 
@@ -223,15 +184,14 @@ describe('Sign-out warning', () => {
   })
 
   it('says how many changes would be lost', () => {
-    renderShell(controls({ step: 'confirm', count: 2 }))
+    signingOut({ step: 'confirm', count: 2 })
 
     const dialog = screen.getByRole('dialog', { name: strings.signOutWarning.title })
     expect(dialog).toHaveTextContent(strings.signOutWarning.body('2', false))
   })
 
   it('signs out anyway or cancels', async () => {
-    const signOut = controls({ step: 'confirm', count: 1 })
-    renderShell(signOut)
+    const signOut = signingOut({ step: 'confirm', count: 1 })
 
     await userEvent.click(screen.getByRole('button', { name: strings.signOutWarning.confirm }))
     expect(signOut.confirm).toHaveBeenCalledOnce()
@@ -241,8 +201,7 @@ describe('Sign-out warning', () => {
   })
 
   it('cancels when the dialog is dismissed with Escape', () => {
-    const signOut = controls({ step: 'confirm', count: 1 })
-    renderShell(signOut)
+    const signOut = signingOut({ step: 'confirm', count: 1 })
 
     screen.getByRole('dialog').dispatchEvent(new Event('cancel'))
 
@@ -258,8 +217,7 @@ describe('Sign-out warning', () => {
     ) {
       expect(this.isConnected).toBe(true)
     })
-    const signOut = controls({ step: 'confirm', count: 1 })
-    renderShell(signOut)
+    const signOut = signingOut({ step: 'confirm', count: 1 })
     vi.useFakeTimers()
 
     fireEvent.click(screen.getByRole('button', { name: strings.signOutWarning.export }))
@@ -277,35 +235,33 @@ describe('Sign-out warning', () => {
 
 // Decision 0085: the Settings list says when a backup is due.
 describe('Your data row', () => {
-  const dataRow = (backupDue?: ExportReminder | null) => {
+  it.each<[string, ExportReminder | null | undefined, string]>([
+    [
+      'that it was never exported',
+      { kind: 'never' },
+      `${strings.settings.sections.data.title}${strings.exportReminder.rowNever}`,
+    ],
+    [
+      'the last export, when it is too old',
+      { kind: 'stale', lastExportDay: '2026-10-02' },
+      strings.exportReminder.rowStale(longDate('2026-10-02', navigator.language)),
+    ],
+    [
+      'export and import with no reminder',
+      null,
+      `${strings.settings.sections.data.title}${strings.settings.sections.data.detail}`,
+    ],
+    [
+      'export and import while the reminder loads',
+      undefined,
+      `${strings.settings.sections.data.title}${strings.settings.sections.data.detail}`,
+    ],
+  ])('shows %s', (_, backupDue, text) => {
     window.location.hash = '#/settings'
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        {...(backupDue !== undefined && { backupDue })}
-      />,
-    )
-    return within(screen.getByRole('main')).getByRole('link', {
+    renderShell(backupDue === undefined ? {} : { backupDue })
+    const row = within(screen.getByRole('main')).getByRole('link', {
       name: new RegExp(`^${strings.settings.sections.data.title}`),
     })
-  }
-
-  it('says it was never exported', () => {
-    expect(dataRow({ kind: 'never' })).toHaveTextContent(
-      `${strings.settings.sections.data.title}${strings.exportReminder.rowNever}`,
-    )
-  })
-
-  it('names the last export when it is too old', () => {
-    expect(dataRow({ kind: 'stale', lastExportDay: '2026-10-02' })).toHaveTextContent(
-      strings.exportReminder.rowStale(longDate('2026-10-02', navigator.language)),
-    )
-  })
-
-  it.each([null, undefined])('says export and import when the reminder is %s', (due) => {
-    expect(dataRow(due)).toHaveTextContent(
-      `${strings.settings.sections.data.title}${strings.settings.sections.data.detail}`,
-    )
+    expect(row).toHaveTextContent(text)
   })
 })

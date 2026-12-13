@@ -41,6 +41,19 @@ afterEach(() => {
 })
 
 const at = (route: Route): { route: Route } => ({ route })
+const mount = (route: Route) =>
+  renderHook(({ route }: { route: Route }) => useScrollMemory(route), { initialProps: at(route) })
+
+// Leaves the log at 2000 for Weight, then comes back before its entries load, while the page
+// is 1000 tall: the browser clamps each try to 200.
+const backToShortLog = () => {
+  const hook = mount(log)
+  scrolledTo(2000)
+  hook.rerender(at(weight))
+  height = 1000
+  hook.rerender(at(log))
+  return hook
+}
 
 const lastScroll = () => scrollTo.mock.calls.at(-1)?.[1]
 
@@ -60,14 +73,12 @@ describe('isTopScreen', () => {
 
 describe('useScrollMemory', () => {
   it('leaves the first screen where the browser put it', () => {
-    renderHook(({ route }: { route: Route }) => useScrollMemory(route), { initialProps: at(log) })
+    mount(log)
     expect(scrollTo).not.toHaveBeenCalled()
   })
 
   it('opens a tab never visited at the top, and gives back each tab where it was left', () => {
-    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
-      initialProps: at(log),
-    })
+    const { rerender } = mount(log)
     scrolledTo(1200)
     rerender(at(weight))
     expect(lastScroll()).toBe(0)
@@ -81,9 +92,7 @@ describe('useScrollMemory', () => {
   })
 
   it('opens inner screens at the top every time', () => {
-    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
-      initialProps: at(foods),
-    })
+    const { rerender } = mount(foods)
     scrolledTo(900)
     rerender(at(log))
     rerender(at(foods))
@@ -93,14 +102,7 @@ describe('useScrollMemory', () => {
   })
 
   it('keeps trying while the page is still too short, then lands on the spot', () => {
-    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
-      initialProps: at(log),
-    })
-    scrolledTo(2000)
-    rerender(at(weight))
-    // The log's entries haven't loaded yet when it comes back, so the page is short.
-    height = 1000
-    rerender(at(log))
+    backToShortLog()
     expect(window.scrollY).toBe(200)
 
     height = 5000
@@ -109,13 +111,7 @@ describe('useScrollMemory', () => {
   })
 
   it('gives up after a second if the page never grows', () => {
-    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
-      initialProps: at(log),
-    })
-    scrolledTo(2000)
-    rerender(at(weight))
-    height = 1000
-    rerender(at(log))
+    backToShortLog()
     vi.advanceTimersByTime(RESTORE_MS + 100)
     const calls = scrollTo.mock.calls.length
     height = 5000
@@ -124,14 +120,7 @@ describe('useScrollMemory', () => {
   })
 
   it('keeps the remembered spot when the reader leaves before a restore lands', () => {
-    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
-      initialProps: at(log),
-    })
-    scrolledTo(2000)
-    rerender(at(weight))
-    // Back on the log while it's still short: the browser clamps each try to 200.
-    height = 1000
-    rerender(at(log))
+    const { rerender } = backToShortLog()
     vi.advanceTimersByTime(100)
     rerender(at(weight))
     height = 5000
@@ -140,9 +129,7 @@ describe('useScrollMemory', () => {
   })
 
   it('leaves the page alone when the shell renders again on the same screen', () => {
-    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
-      initialProps: at(log),
-    })
+    const { rerender } = mount(log)
     rerender(at(foods))
     scrolledTo(700)
     scrollTo.mockClear()
@@ -152,13 +139,7 @@ describe('useScrollMemory', () => {
   })
 
   it('stops restoring once the reader scrolls', () => {
-    const { rerender } = renderHook(({ route }: { route: Route }) => useScrollMemory(route), {
-      initialProps: at(log),
-    })
-    scrolledTo(2000)
-    rerender(at(weight))
-    height = 1000
-    rerender(at(log))
+    backToShortLog()
     window.dispatchEvent(new Event('touchstart'))
     height = 5000
     vi.advanceTimersByTime(500)

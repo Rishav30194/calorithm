@@ -1,28 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { ExportFile, ParseExportResult } from '@/data/backup/format'
 import { MAX_EXPORT_CHARS } from '@/data/backup/format'
 import { strings } from '@/strings'
 
+import { stubDialogs } from '../testing'
 import { BackupView } from './BackupView'
 
 const text = strings.backup
 
-// jsdom has no modal dialogs; the browser tests cover the real focus handling.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false
-  }
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
+stubDialogs()
 
 const exportFile: ExportFile = {
   format: 'calorithm-export',
@@ -75,16 +64,6 @@ const choose = (contents: string) => {
 }
 
 describe('BackupView', () => {
-  it('says when this device last exported', () => {
-    setup({ lastExportDay: '2026-10-02' })
-    expect(screen.getByText(text.lastExport('2 October 2026'))).toBeVisible()
-  })
-
-  it('says when this device never exported', () => {
-    setup()
-    expect(screen.getByText(text.neverExported)).toBeVisible()
-  })
-
   it('builds the file, saves it, and confirms', async () => {
     const props = setup()
     await userEvent.click(screen.getByRole('button', { name: text.export }))
@@ -96,19 +75,21 @@ describe('BackupView', () => {
     expect(screen.getByRole('status')).toHaveTextContent(text.exported)
   })
 
-  it('reports a save that fails, which the caller then never records', async () => {
+  it.each<[string, () => Partial<Parameters<typeof BackupView>[0]>]>([
+    [
+      'a failed export',
+      () => ({ onExport: vi.fn(async () => Promise.reject(new Error('quota'))) }),
+    ],
+    [
+      'a save that fails, which the caller then never records',
+      () => ({ onSave: vi.fn(async () => Promise.reject(new Error('blocked'))) }),
+    ],
+  ])('reports %s', async (_, overrides) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    setup({ onSave: vi.fn(async () => Promise.reject(new Error('blocked'))) })
+    setup(overrides())
     await userEvent.click(screen.getByRole('button', { name: text.export }))
     expect(screen.getByRole('alert')).toHaveTextContent(text.exportFailed)
     expect(screen.queryByRole('status')).toBeNull()
-  })
-
-  it('reports a failed export', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    setup({ onExport: vi.fn(async () => Promise.reject(new Error('quota'))) })
-    await userEvent.click(screen.getByRole('button', { name: text.export }))
-    expect(screen.getByRole('alert')).toHaveTextContent(text.exportFailed)
   })
 
   it('asks before importing, with the export date and item count, then reports', async () => {
@@ -213,32 +194,47 @@ describe('the backup reminder', () => {
   const exportButton = () => screen.getByRole('button', { name: text.export })
   const expectAbove = (a: HTMLElement, b: HTMLElement) =>
     expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  type Reminder = Parameters<typeof BackupView>[0]['reminder']
 
-  it('asks for a first export above Export data', () => {
-    setup({ lastExportDay: null, reminder: { kind: 'never' } })
-    expectAbove(screen.getByText(strings.exportReminder.never), exportButton())
-    expect(screen.queryByText(text.neverExported)).toBeNull()
-    expect(screen.queryByRole('link')).toBeNull()
+  it.each<[string, string | null, string, string]>([
+    [
+      'last exported',
+      '2026-10-02',
+      text.lastExport('2 October 2026'),
+      strings.exportReminder.stale('2 October 2026'),
+    ],
+    ['never exported', null, text.neverExported, strings.exportReminder.never],
+  ])('says when this device %s, with no note while no backup is due', (_, day, line, note) => {
+    setup({ lastExportDay: day, reminder: null })
+    expect(screen.getByText(line)).toBeVisible()
+    expect(screen.queryByText(note)).toBeNull()
   })
 
-  it('names the last export date above Export data', () => {
-    setup({
-      lastExportDay: '2026-10-02',
-      reminder: { kind: 'stale', lastExportDay: '2026-10-02' },
-    })
-    expectAbove(screen.getByText(strings.exportReminder.stale('2 October 2026')), exportButton())
-    expect(screen.queryByText(text.lastExport('2 October 2026'))).toBeNull()
+  it.each<[string, string | null, Reminder, string, string]>([
+    [
+      'asks for a first export',
+      null,
+      { kind: 'never' },
+      strings.exportReminder.never,
+      text.neverExported,
+    ],
+    [
+      'names the last export date',
+      '2026-10-02',
+      { kind: 'stale', lastExportDay: '2026-10-02' },
+      strings.exportReminder.stale('2 October 2026'),
+      text.lastExport('2 October 2026'),
+    ],
+  ])('%s above Export data, in place of the last-export line', (_, day, reminder, note, line) => {
+    setup({ lastExportDay: day, reminder })
+    expectAbove(screen.getByText(note), exportButton())
+    expect(screen.queryByText(line)).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('shows neither the line nor the note while the reminder loads', () => {
     setup({ lastExportDay: null, reminder: undefined })
     expect(screen.queryByText(text.neverExported)).toBeNull()
     expect(screen.queryByText(strings.exportReminder.never)).toBeNull()
-  })
-
-  it('shows only the last-export line when no backup is due', () => {
-    setup({ lastExportDay: '2026-11-20', reminder: null })
-    expect(screen.getByText(text.lastExport('20 November 2026'))).toBeVisible()
-    expect(screen.queryByText(strings.exportReminder.stale('20 November 2026'))).toBeNull()
   })
 })

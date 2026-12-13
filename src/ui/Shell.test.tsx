@@ -1,24 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-import type { SignOutControls, SignOutState } from '@/data/DataProvider'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { strings } from '@/strings'
 
 import { HeaderAction } from './kit/ScreenHeader'
-import { Shell } from './Shell'
-
-const controls = (state: SignOutState, overrides: Partial<SignOutControls> = {}) => ({
-  state,
-  start: vi.fn(async () => {}),
-  confirm: vi.fn(),
-  cancel: vi.fn(),
-  unsentFile: vi.fn(() => ({ name: 'calorithm-unsent-changes-2026-11-20.json', contents: '{}' })),
-  deleteAccount: vi.fn(async () => ({ ok: true as const })),
-  ...overrides,
-})
-
-const renderShell = (signOut: SignOutControls) =>
-  render(<Shell email="seed.user@calorithm.test" signOut={signOut} />)
+import { renderShell, type ShellProps } from './testing'
 
 describe('Shell settings', () => {
   beforeEach(() => {
@@ -27,7 +12,7 @@ describe('Shell settings', () => {
 
   it('draws About itself: the version, each data source with its licence, and privacy', () => {
     window.location.hash = '#/settings/about'
-    renderShell(controls({ step: 'idle' }))
+    renderShell()
     const main = screen.getByRole('main')
     const about = strings.about
     expect(screen.getByRole('heading', { level: 1, name: 'About' })).toBeVisible()
@@ -75,13 +60,7 @@ describe('Shell settings', () => {
 
   it('draws each other section from the signed-in app', () => {
     window.location.hash = '#/settings/units'
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        settings={(section) => <p>Section {section}</p>}
-      />,
-    )
+    renderShell({ settings: (section) => <p>Section {section}</p> })
     expect(screen.getByText('Section units')).toBeInTheDocument()
   })
 })
@@ -89,7 +68,7 @@ describe('Shell settings', () => {
 describe('Shell header', () => {
   const header = (hash: string) => {
     window.location.hash = hash
-    renderShell(controls({ step: 'idle' }))
+    renderShell()
     return screen.getByRole('banner')
   }
   const id = 'a0000000-0000-4000-8000-000000000001'
@@ -164,42 +143,21 @@ describe('Shell header', () => {
     if (action) expect(within(banner).getByRole('link', { name: action })).toBeInTheDocument()
   })
 
-  // Phase 25: the log screen puts its day menu into the header's action slot.
-  it.each(['#/log', '#/log/day/2026-11-20'])('gives the log at %s a header slot', (hash) => {
+  // Phase 25: the log screen puts its day menu into the header's action slot. Phase 34 (decision
+  // 0081): the weight screen's + opens its own sheet.
+  const slotted = (name: string) => (
+    <HeaderAction>
+      <button type="button">{name}</button>
+    </HeaderAction>
+  )
+  it.each<[string, string, () => Partial<ShellProps>]>([
+    ['#/log', 'Day options', () => ({ logScreen: () => slotted('Day options') })],
+    ['#/log/day/2026-11-20', 'Day options', () => ({ logScreen: () => slotted('Day options') })],
+    ['#/weight', 'Weigh in', () => ({ weightScreen: slotted('Weigh in') })],
+  ])('gives the screen at %s a header slot for its %s', (hash, name, screens) => {
     window.location.hash = hash
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        logScreen={() => (
-          <HeaderAction>
-            <button type="button">Day options</button>
-          </HeaderAction>
-        )}
-      />,
-    )
-    expect(
-      within(screen.getByRole('banner')).getByRole('button', { name: 'Day options' }),
-    ).toBeInTheDocument()
-  })
-
-  // Phase 34 (decision 0081): the weight screen's + opens its own sheet.
-  it('gives the weight screen a header slot', () => {
-    window.location.hash = '#/weight'
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        weightScreen={
-          <HeaderAction>
-            <button type="button">Weigh in</button>
-          </HeaderAction>
-        }
-      />,
-    )
-    expect(
-      within(screen.getByRole('banner')).getByRole('button', { name: 'Weigh in' }),
-    ).toBeInTheDocument()
+    renderShell(screens())
+    expect(within(screen.getByRole('banner')).getByRole('button', { name })).toBeInTheDocument()
   })
 
   // Phase 32 (decision 0078): the food screens belong to Settings.
@@ -221,13 +179,7 @@ describe('Shell header', () => {
   // Phase 37 (decision 0090): the setup is a full screen with its own header and no tab bar.
   it('draws the setup alone, without the header or the tab bar', () => {
     window.location.hash = '#/setup'
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        setupScreen={<h1>Setup</h1>}
-      />,
-    )
+    renderShell({ setupScreen: <h1>Setup</h1> })
     expect(screen.getByRole('heading', { level: 1, name: 'Setup' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
@@ -250,13 +202,7 @@ describe('Shell header', () => {
 describe('Plan tab badge', () => {
   const nav = (checkinDue?: boolean) => {
     window.location.hash = '#/log'
-    render(
-      <Shell
-        email="seed.user@calorithm.test"
-        signOut={controls({ step: 'idle' })}
-        {...(checkinDue !== undefined && { checkinDue })}
-      />,
-    )
+    renderShell(checkinDue === undefined ? {} : { checkinDue })
     return screen.getByRole('navigation', { name: strings.navigation })
   }
 
@@ -278,7 +224,7 @@ describe('Plan tab badge', () => {
     window.history.replaceState(null, '', '/#/log')
     window.history.pushState(null, '', '/#/checkin')
     const length = window.history.length
-    renderShell(controls({ step: 'idle' }))
+    renderShell()
     expect(window.location.hash).toBe('#/plan')
     expect(window.history.length).toBe(length)
     const banner = screen.getByRole('banner')
@@ -289,7 +235,7 @@ describe('Plan tab badge', () => {
 
   it('replaces the old address when a link opens it', () => {
     window.location.hash = '#/log'
-    renderShell(controls({ step: 'idle' }))
+    renderShell()
     window.history.pushState(null, '', '/#/checkin')
     fireEvent(window, new HashChangeEvent('hashchange'))
     expect(window.location.hash).toBe('#/plan')
