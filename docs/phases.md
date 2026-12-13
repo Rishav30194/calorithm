@@ -509,8 +509,8 @@ warning.
 
 ## Phase 40 — Tests for domain, data, sync, and the database
 
-**Status:** In progress. PR 1 (domain, #225) merged 2026-12-12; PR 2 (data and sync, #227)
-merged 2026-12-13; PR 3 (the database) in review.
+**Status:** Done (2026-12-13). PR 1 (domain, #225), PR 2 (data and sync, #227), and PR 3
+(the database, #228), tests only, no version bump.
 
 **Goal:** fewer and clearer tests, with the same protection.
 
@@ -521,12 +521,12 @@ merged 2026-12-13; PR 3 (the database) in review.
 - **Deleting:** a test goes only when another named test checks the same behavior.
 
 **Acceptance criteria:**
-- [ ] Each PR lists every removed test and the test that covers it.
-- [ ] Coverage per file across `src/` doesn't drop, for lines or branches. It's measured
+- [x] Each PR lists every removed test and the test that covers it.
+- [x] Coverage per file across `src/` doesn't drop, for lines or branches. It's measured
       before and after with `--coverage.include` and `--coverage.reporter=json-summary`, with
       no config change.
-- [ ] Every sync case in `docs/testing.md` and every property test still has its test.
-- [ ] Each PR reports test counts, lines, and runtime before and after.
+- [x] Every sync case in `docs/testing.md` and every property test still has its test.
+- [x] Each PR reports test counts, lines, and runtime before and after.
 
 **Plan (approved 2026-12-12):** three PRs, with no version bump: domain; data and sync; and
 the database. The written plan had two; the user approved splitting data and sync from the
