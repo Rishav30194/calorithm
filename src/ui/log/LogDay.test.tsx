@@ -132,6 +132,7 @@ describe('LogDay', () => {
     render(<LogDay {...dayProps({ date: '2026-11-20', targets })} />)
     expect(summary()).toHaveTextContent('300 kcal')
     expect(summary()).not.toHaveTextContent(text.summary.target('1,550 kcal'))
+    expect(summary()).not.toHaveTextContent(strings.targets.trimmed)
     expect(summary().querySelector('[data-fill]')).toBeNull()
   })
 

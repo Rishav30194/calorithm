@@ -268,15 +268,16 @@ describe('BarcodePanel', () => {
     )
   })
 
+  // Each run builds its own camera, so no mock carries over from the last.
+  const deniedCamera = () => ({
+    getUserMedia: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')),
+  })
+  const noCamera = () => undefined
   it.each([
-    [
-      'the camera is denied',
-      { getUserMedia: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')) },
-      text.denied,
-    ],
-    ['there’s no camera', undefined, text.noCamera],
+    ['the camera is denied', deniedCamera, text.denied],
+    ['there’s no camera', noCamera, text.noCamera],
   ])('offers typing the code when %s', async (_, mediaDevices, message) => {
-    vi.stubGlobal('navigator', { ...navigator, mediaDevices })
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: mediaDevices() })
     renderPanel({ kind: 'not_found', barcode: '96385074' }, 'scan')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
