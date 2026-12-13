@@ -8,12 +8,6 @@ const at = (points: ReturnType<typeof trend>, date: string) =>
   points.find((point) => point.date === date)
 
 describe('trend', () => {
-  it('starts at the first weigh-in', () => {
-    expect(trend([{ date: '2026-11-01', kg: 80 }], '2026-11-01', '2026-11-01')).toEqual([
-      { date: '2026-11-01', trendKg: 80, weighInKg: 80 },
-    ])
-  })
-
   // Hand-computed: each weigh-in moves the trend 10% of the way toward it.
   // 11-02: 80 + 0.1 × (81 − 80) = 80.1
   // 11-03: no weigh-in, carried forward at 80.1

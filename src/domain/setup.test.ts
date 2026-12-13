@@ -4,31 +4,35 @@ import { describe, expect, it } from 'vitest'
 import { opensSetup, setupStatus } from './setup'
 
 describe('setupStatus', () => {
-  it('is done once a check-in exists, pulled or not', () => {
-    expect(setupStatus({ pulled: true, hasCheckin: true, skipped: false })).toEqual({
-      kind: 'done',
-    })
-    // A check-in saved here before the first pull still counts.
-    expect(setupStatus({ pulled: false, hasCheckin: true, skipped: true })).toEqual({
-      kind: 'done',
-    })
-  })
-
-  it('waits for the first pull before saying the setup is needed', () => {
-    expect(setupStatus({ pulled: false, hasCheckin: false, skipped: false })).toEqual({
-      kind: 'waiting',
-    })
-  })
-
-  it('is needed after the first pull finds no check-in, skipped or not', () => {
-    expect(setupStatus({ pulled: true, hasCheckin: false, skipped: false })).toEqual({
-      kind: 'needed',
-      skipped: false,
-    })
-    expect(setupStatus({ pulled: true, hasCheckin: false, skipped: true })).toEqual({
-      kind: 'needed',
-      skipped: true,
-    })
+  it.each([
+    {
+      rule: 'is done once a check-in exists, pulled',
+      state: { pulled: true, hasCheckin: true, skipped: false },
+      status: { kind: 'done' },
+    },
+    {
+      // A check-in saved here before the first pull still counts.
+      rule: 'is done once a check-in exists, not pulled',
+      state: { pulled: false, hasCheckin: true, skipped: true },
+      status: { kind: 'done' },
+    },
+    {
+      rule: 'waits for the first pull before saying the setup is needed',
+      state: { pulled: false, hasCheckin: false, skipped: false },
+      status: { kind: 'waiting' },
+    },
+    {
+      rule: 'is needed after the first pull finds no check-in',
+      state: { pulled: true, hasCheckin: false, skipped: false },
+      status: { kind: 'needed', skipped: false },
+    },
+    {
+      rule: 'is needed after the first pull finds no check-in, skipped',
+      state: { pulled: true, hasCheckin: false, skipped: true },
+      status: { kind: 'needed', skipped: true },
+    },
+  ])('$rule', ({ state, status }) => {
+    expect(setupStatus(state)).toEqual(status)
   })
 
   it('is needed exactly when pulled with no check-in', () => {

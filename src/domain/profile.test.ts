@@ -77,51 +77,24 @@ describe('goal rate', () => {
 })
 
 describe('profileErrors', () => {
-  // Phase 18: the database's range (decision 0035).
-  it('accepts a target weight from 20 to 400 kg in hundredths, or none', () => {
-    for (const targetWeightKg of [20, 75.25, 400, null]) {
-      expect(profileErrors({ ...valid, targetWeightKg }, today)).toEqual([])
-    }
+  // Each matches a check in the profile migration. Target weights are from phase 18 (decision
+  // 0035) and higher-calorie days from phase 19 (decision 0033).
+  it.each([
+    {},
+    { heightCm: null, birthDate: null, sex: null, activityLevel: null },
+    { targetWeightKg: 20 },
+    { targetWeightKg: 75.25 },
+    { targetWeightKg: 400 },
+    { targetWeightKg: null },
+    { calorieDays: { days: 0, extraKcal: 0 } },
+    { calorieDays: { days: 126, extraKcal: 5000 } },
+    { calorieDays: null },
+    { heightCm: 100, birthDate: '2026-11-20', goalRateKgPerWeek: 2, calorieFloorKcal: 3000 },
+    { heightCm: 250, birthDate: '1900-01-01', goalRateKgPerWeek: -2, calorieFloorKcal: 1000 },
+  ] as const)('accepts %o', (change) => {
+    expect(profileErrors({ ...valid, ...change }, today)).toEqual([])
   })
 
-  it('refuses a target weight out of range or finer than hundredths', () => {
-    for (const targetWeightKg of [19.99, 400.01, 75.255]) {
-      expect(profileErrors({ ...valid, targetWeightKg }, today)).toEqual(['targetWeightKg'])
-    }
-  })
-
-  // Phase 19: the database's ranges (decision 0033).
-  it('accepts higher-calorie days in range, none, or not set', () => {
-    expect(profileErrors({ ...valid, calorieDays: { days: 0, extraKcal: 0 } }, today)).toEqual([])
-    expect(profileErrors({ ...valid, calorieDays: { days: 126, extraKcal: 5000 } }, today)).toEqual(
-      [],
-    )
-    expect(profileErrors({ ...valid, calorieDays: null }, today)).toEqual([])
-  })
-
-  it('refuses all seven days, a fractional or negative extra, or one over 5000', () => {
-    for (const calorieDays of [
-      { days: 127, extraKcal: 400 },
-      { days: -1, extraKcal: 400 },
-      { days: 96, extraKcal: 400.5 },
-      { days: 96, extraKcal: -1 },
-      { days: 96, extraKcal: 5001 },
-    ]) {
-      expect(profileErrors({ ...valid, calorieDays }, today)).toEqual(['calorieDays'])
-    }
-  })
-
-  it('accepts a complete, valid profile, and one with the body fields left empty', () => {
-    expect(profileErrors(valid, today)).toEqual([])
-    expect(
-      profileErrors(
-        { ...valid, heightCm: null, birthDate: null, sex: null, activityLevel: null },
-        today,
-      ),
-    ).toEqual([])
-  })
-
-  // Each matches a check in the profile migration.
   it.each([
     ['heightCm', { heightCm: 99.9 }],
     ['heightCm', { heightCm: 250.1 }],
@@ -138,35 +111,17 @@ describe('profileErrors', () => {
     ['calorieFloorKcal', { calorieFloorKcal: 999 }],
     ['calorieFloorKcal', { calorieFloorKcal: 3001 }],
     ['calorieFloorKcal', { calorieFloorKcal: 1200.5 }],
+    ['targetWeightKg', { targetWeightKg: 19.99 }],
+    ['targetWeightKg', { targetWeightKg: 400.01 }],
+    ['targetWeightKg', { targetWeightKg: 75.255 }],
+    // All seven days, a negative mask, or a fractional, negative, or too-large extra.
+    ['calorieDays', { calorieDays: { days: 127, extraKcal: 400 } }],
+    ['calorieDays', { calorieDays: { days: -1, extraKcal: 400 } }],
+    ['calorieDays', { calorieDays: { days: 96, extraKcal: 400.5 } }],
+    ['calorieDays', { calorieDays: { days: 96, extraKcal: -1 } }],
+    ['calorieDays', { calorieDays: { days: 96, extraKcal: 5001 } }],
   ] as const)('flags %s for %o', (field, change) => {
     expect(profileErrors({ ...valid, ...change }, today)).toEqual([field])
-  })
-
-  it('accepts the ends of each range, and yesterday as a birth date', () => {
-    expect(
-      profileErrors(
-        {
-          ...valid,
-          heightCm: 100,
-          birthDate: '2026-11-20',
-          goalRateKgPerWeek: 2,
-          calorieFloorKcal: 3000,
-        },
-        today,
-      ),
-    ).toEqual([])
-    expect(
-      profileErrors(
-        {
-          ...valid,
-          heightCm: 250,
-          birthDate: '1900-01-01',
-          goalRateKgPerWeek: -2,
-          calorieFloorKcal: 1000,
-        },
-        today,
-      ),
-    ).toEqual([])
   })
 
   it('offers each protein setting the profile accepts', () => {

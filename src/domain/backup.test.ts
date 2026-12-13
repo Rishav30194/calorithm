@@ -11,26 +11,39 @@ const day = fc
 const today = '2026-11-21'
 
 describe('exportReminder', () => {
-  it('is quiet on a device with no data and no export', () => {
-    expect(exportReminder({ lastExportDay: null, firstDataDay: null, today })).toBeNull()
-  })
-
-  it('counts from the last export', () => {
-    expect(
-      exportReminder({ lastExportDay: addDays(today, -30), firstDataDay: '2020-01-01', today }),
-    ).toBeNull()
-    expect(
-      exportReminder({ lastExportDay: addDays(today, -31), firstDataDay: '2020-01-01', today }),
-    ).toEqual({ kind: 'stale', lastExportDay: addDays(today, -31) })
-  })
-
-  it('counts from the oldest data when nothing was ever exported', () => {
-    expect(
-      exportReminder({ lastExportDay: null, firstDataDay: addDays(today, -30), today }),
-    ).toBeNull()
-    expect(
-      exportReminder({ lastExportDay: null, firstDataDay: addDays(today, -31), today }),
-    ).toEqual({ kind: 'never' })
+  it.each([
+    {
+      rule: 'is quiet on a device with no data and no export',
+      lastExportDay: null,
+      firstDataDay: null,
+      reminder: null,
+    },
+    {
+      rule: 'is quiet 30 days after the last export',
+      lastExportDay: addDays(today, -30),
+      firstDataDay: '2020-01-01',
+      reminder: null,
+    },
+    {
+      rule: 'counts from the last export',
+      lastExportDay: addDays(today, -31),
+      firstDataDay: '2020-01-01',
+      reminder: { kind: 'stale', lastExportDay: addDays(today, -31) },
+    },
+    {
+      rule: 'is quiet 30 days after the oldest data when nothing was ever exported',
+      lastExportDay: null,
+      firstDataDay: addDays(today, -30),
+      reminder: null,
+    },
+    {
+      rule: 'counts from the oldest data when nothing was ever exported',
+      lastExportDay: null,
+      firstDataDay: addDays(today, -31),
+      reminder: { kind: 'never' },
+    },
+  ])('$rule', ({ lastExportDay, firstDataDay, reminder }) => {
+    expect(exportReminder({ lastExportDay, firstDataDay, today })).toEqual(reminder)
   })
 
   it('shows exactly when more than the reminder period has passed', () => {

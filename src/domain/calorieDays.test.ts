@@ -32,20 +32,29 @@ describe('weekTargets', () => {
     expect(result.kcal).toEqual([1983, 1983, 1983, 1983, 1984, 2100, 1984])
   })
 
-  it('leaves every day at the target when no day is chosen or the extra is 0', () => {
-    expect(weekTargets(2000, 1200, none).kcal).toEqual(Array(7).fill(2000))
-    expect(weekTargets(2000, 1200, { days: weekend.days, extraKcal: 0 }).kcal).toEqual(
-      Array(7).fill(2000),
-    )
+  it.each([
+    { rule: 'when no day is chosen', calorieDays: none },
+    { rule: 'when the extra is 0', calorieDays: { days: weekend.days, extraKcal: 0 } },
+    // All seven would leave no day to give.
+    { rule: 'when all seven days are chosen', calorieDays: { days: 127, extraKcal: 300 } },
+  ])('leaves every day at the target $rule', ({ calorieDays }) => {
+    expect(weekTargets(2000, 1200, calorieDays).kcal).toEqual(Array(7).fill(2000))
   })
 
-  it('trims an extra the floor no longer allows, and says so', () => {
-    // At 1300 kcal with a 1200 floor, five lower days can give 500 in all: 250 to each of two.
-    expect(weekTargets(1300, 1200, weekend)).toEqual({
-      kcal: [1200, 1200, 1200, 1200, 1200, 1550, 1550],
-      extraKcal: 250,
-      trimmed: true,
-    })
+  it.each([
+    {
+      // At 1300 kcal with a 1200 floor, five lower days can give 500 in all: 250 to each of two.
+      rule: 'trims an extra the floor no longer allows, and says so',
+      target: 1300,
+      expected: { kcal: [1200, 1200, 1200, 1200, 1200, 1550, 1550], extraKcal: 250, trimmed: true },
+    },
+    {
+      rule: 'says the extra was trimmed to nothing when the target sits on the floor',
+      target: 1200,
+      expected: { kcal: Array(7).fill(1200), extraKcal: 0, trimmed: true },
+    },
+  ])('$rule', ({ target, expected }) => {
+    expect(weekTargets(target, 1200, weekend)).toEqual(expected)
   })
 
   it('keeps the week’s total and the floor for any setting', () => {
@@ -66,10 +75,6 @@ describe('weekTargets', () => {
         },
       ),
     )
-  })
-
-  it('ignores a choice of all seven days, which would leave no day to give', () => {
-    expect(weekTargets(2000, 1200, { days: 127, extraKcal: 300 }).kcal).toEqual(Array(7).fill(2000))
   })
 })
 
@@ -123,16 +128,6 @@ describe('kcalTargetOn', () => {
   })
 })
 
-describe('trimming at the floor', () => {
-  it('says the extra was trimmed to nothing when the target sits on the floor', () => {
-    expect(weekTargets(1200, 1200, weekend)).toEqual({
-      kcal: Array(7).fill(1200),
-      extraKcal: 0,
-      trimmed: true,
-    })
-  })
-})
-
 describe('the stored setting’s ranges', () => {
   it('allows any six days but never all seven', () => {
     expect(higherDayCount(MAX_HIGHER_DAYS_MASK)).toBe(MAX_HIGHER_DAYS)
@@ -148,24 +143,32 @@ describe('the stored setting’s ranges', () => {
 describe('dayTargets', () => {
   const plan = { kcalTarget: 2000, proteinTargetG: 150, floorKcal: 1200, calorieDays: weekend }
 
-  it('gives a day its weekday’s kcal and the same protein every day', () => {
-    expect(dayTargets(plan, '2026-11-28')).toEqual({ kcal: 2400, proteinG: 150, trimmed: false })
-    expect(dayTargets(plan, '2026-11-23')).toEqual({ kcal: 1840, proteinG: 150, trimmed: false })
-  })
-
-  it('says when the floor trimmed the week', () => {
-    expect(dayTargets({ ...plan, kcalTarget: 1300 }, '2026-11-28')).toEqual({
-      kcal: 1550,
-      proteinG: 150,
-      trimmed: true,
-    })
-  })
-
-  it('gives every day the check-in’s target with no days chosen', () => {
-    expect(dayTargets({ ...plan, calorieDays: none }, '2026-11-28')).toEqual({
-      kcal: 2000,
-      proteinG: 150,
-      trimmed: false,
-    })
+  it.each([
+    {
+      rule: 'gives a Saturday its weekday’s kcal and the same protein',
+      change: {},
+      day: '2026-11-28',
+      expected: { kcal: 2400, proteinG: 150, trimmed: false },
+    },
+    {
+      rule: 'gives a Monday its weekday’s kcal and the same protein',
+      change: {},
+      day: '2026-11-23',
+      expected: { kcal: 1840, proteinG: 150, trimmed: false },
+    },
+    {
+      rule: 'says when the floor trimmed the week',
+      change: { kcalTarget: 1300 },
+      day: '2026-11-28',
+      expected: { kcal: 1550, proteinG: 150, trimmed: true },
+    },
+    {
+      rule: 'gives every day the check-in’s target with no days chosen',
+      change: { calorieDays: none },
+      day: '2026-11-28',
+      expected: { kcal: 2000, proteinG: 150, trimmed: false },
+    },
+  ])('$rule', ({ change, day, expected }) => {
+    expect(dayTargets({ ...plan, ...change }, day)).toEqual(expected)
   })
 })

@@ -12,12 +12,16 @@ import {
 } from './format'
 
 describe('formatKcal', () => {
-  it('rounds to a whole number with grouping', () => {
-    expect(formatKcal(2150.4, 'en-GB')).toBe('2,150 kcal')
-  })
-
-  it('follows the locale grouping', () => {
-    expect(formatKcal(2150, 'de-DE')).toBe('2.150 kcal')
+  it.each([
+    {
+      rule: 'rounds to a whole number with grouping',
+      kcal: 2150.4,
+      locale: 'en-GB',
+      text: '2,150 kcal',
+    },
+    { rule: 'follows the locale grouping', kcal: 2150, locale: 'de-DE', text: '2.150 kcal' },
+  ])('$rule', ({ kcal, locale, text }) => {
+    expect(formatKcal(kcal, locale)).toBe(text)
   })
 })
 
@@ -38,21 +42,15 @@ describe('formatProtein', () => {
 })
 
 describe('formatWeight', () => {
-  it('shows kilograms with one decimal', () => {
-    expect(formatWeight(82.46, 'kg', 'en-GB')).toBe('82.5 kg')
-  })
-
-  it('converts to pounds for display only', () => {
-    expect(formatWeight(82.5, 'lb', 'en-GB')).toBe('181.9 lb')
-  })
-
-  it('rounds losses and gains of the same size to the same number', () => {
-    expect(formatWeight(0.25, 'kg', 'en-GB')).toBe('0.3 kg')
-    expect(formatWeight(-0.25, 'kg', 'en-GB')).toBe('-0.3 kg')
-  })
-
-  it('never shows a negative zero', () => {
-    expect(formatWeight(-0.01, 'kg', 'en-GB')).toBe('0 kg')
+  it.each([
+    { rule: 'shows kilograms with one decimal', kg: 82.46, unit: 'kg', text: '82.5 kg' },
+    { rule: 'converts to pounds for display only', kg: 82.5, unit: 'lb', text: '181.9 lb' },
+    // Losses and gains of the same size round to the same number.
+    { rule: 'rounds a gain half away from zero', kg: 0.25, unit: 'kg', text: '0.3 kg' },
+    { rule: 'rounds a loss half away from zero', kg: -0.25, unit: 'kg', text: '-0.3 kg' },
+    { rule: 'never shows a negative zero', kg: -0.01, unit: 'kg', text: '0 kg' },
+  ] as const)('$rule', ({ kg, unit, text }) => {
+    expect(formatWeight(kg, unit, 'en-GB')).toBe(text)
   })
 
   it('always ends in its unit', () => {
@@ -71,20 +69,17 @@ describe('formatWeight', () => {
 describe('formatAgo', () => {
   const minute = 60_000
 
-  it('says now for under a minute', () => {
-    expect(formatAgo(0, 'en-GB')).toBe('now')
-    expect(formatAgo(59_000, 'en-GB')).toBe('now')
-  })
-
-  it('uses the largest whole unit', () => {
-    expect(formatAgo(5 * minute, 'en-GB')).toBe('5 minutes ago')
-    expect(formatAgo(2 * 60 * minute, 'en-GB')).toBe('2 hours ago')
-    expect(formatAgo(26 * 60 * minute, 'en-GB')).toBe('yesterday')
-    expect(formatAgo(3 * 24 * 60 * minute, 'en-GB')).toBe('3 days ago')
-  })
-
-  it('treats a time in the future as now', () => {
-    expect(formatAgo(-5 * minute, 'en-GB')).toBe('now')
+  // Now for under a minute or a time in the future, then the largest whole unit.
+  it.each([
+    [0, 'now'],
+    [59_000, 'now'],
+    [-5 * minute, 'now'],
+    [5 * minute, '5 minutes ago'],
+    [2 * 60 * minute, '2 hours ago'],
+    [26 * 60 * minute, 'yesterday'],
+    [3 * 24 * 60 * minute, '3 days ago'],
+  ])('shows %i ms ago as %s', (elapsed, text) => {
+    expect(formatAgo(elapsed, 'en-GB')).toBe(text)
   })
 
   it('always formats, and never shows a larger number for a shorter time in the same unit', () => {

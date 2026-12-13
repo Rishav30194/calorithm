@@ -8,16 +8,16 @@ const version = fc
   .map(([major, minor, patch]) => `${major}.${minor}.${patch}`)
 
 describe('compareVersions', () => {
-  it('compares numerically, not as text', () => {
-    expect(compareVersions('0.10.0', '0.9.0')).toBe(1)
-    expect(compareVersions('1.0.0', '1.0.0')).toBe(0)
-    expect(compareVersions('1.2.3', '1.3.0')).toBe(-1)
-  })
-
-  it('rejects anything that is not MAJOR.MINOR.PATCH', () => {
-    expect(compareVersions('1.0', '1.0.0')).toBeNull()
-    expect(compareVersions('1.0.0', 'v1.0.0')).toBeNull()
-    expect(compareVersions('1.0.0-beta', '1.0.0')).toBeNull()
+  // Numerically, not as text; null for anything that isn't MAJOR.MINOR.PATCH.
+  it.each([
+    ['0.10.0', '0.9.0', 1],
+    ['1.0.0', '1.0.0', 0],
+    ['1.2.3', '1.3.0', -1],
+    ['1.0', '1.0.0', null],
+    ['1.0.0', 'v1.0.0', null],
+    ['1.0.0-beta', '1.0.0', null],
+  ])('compares %s with %s as %s', (a, b, order) => {
+    expect(compareVersions(a, b)).toBe(order)
   })
 
   it('is reflexive and antisymmetric', () => {
@@ -31,13 +31,13 @@ describe('compareVersions', () => {
 })
 
 describe('isBelowMinimum', () => {
-  it('is true only when the app is older than the minimum', () => {
-    expect(isBelowMinimum('0.1.0', '0.2.0')).toBe(true)
-    expect(isBelowMinimum('0.2.0', '0.2.0')).toBe(false)
-    expect(isBelowMinimum('0.3.0', '0.2.0')).toBe(false)
-  })
-
-  it('never blocks the app over a malformed minimum', () => {
-    expect(isBelowMinimum('0.1.0', 'garbage')).toBe(false)
+  // Only when the app is older than the minimum; never over a malformed minimum.
+  it.each([
+    ['0.1.0', '0.2.0', true],
+    ['0.2.0', '0.2.0', false],
+    ['0.3.0', '0.2.0', false],
+    ['0.1.0', 'garbage', false],
+  ])('finds %s below a minimum of %s: %s', (app, minimum, below) => {
+    expect(isBelowMinimum(app, minimum)).toBe(below)
   })
 })
