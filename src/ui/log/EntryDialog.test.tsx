@@ -4,8 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { strings } from '@/strings'
 import { EntryDialog } from './EntryDialog'
-import { LogPicker } from './LogPicker'
-import { chili, entry, oats, picks } from './testing'
+import { entry } from './testing'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
 beforeAll(() => {
@@ -119,25 +118,6 @@ describe('EntryDialog', () => {
     )
   })
 
-  it('starts a counted entry in servings, as its row shows it', () => {
-    render(
-      <EntryDialog
-        entry={entry({
-          servings: 3,
-          serving: { size: 1, unit: 'medium (118 g)' },
-          portion: { amount: 118, unit: 'g' },
-        })}
-        locale="en-US"
-        units="metric"
-        onSave={vi.fn()}
-        onRemove={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    )
-    expect(screen.getByLabelText(text.amount.servings)).toHaveValue('3')
-    expect(screen.getByRole('radio', { name: text.amount.units.g })).not.toBeChecked()
-  })
-
   it('offers ml or fl oz for an entry measured by volume, never g or oz', async () => {
     const onSave = vi.fn(async () => true)
     const milk = entry({
@@ -220,39 +200,6 @@ describe('EntryDialog', () => {
 
     expect(onSave).not.toHaveBeenCalled()
     expect(field).toHaveAccessibleDescription(text.amount.cannotKeep)
-  })
-
-  it('refuses a one-tap recipe whose serving is past what an entry holds', async () => {
-    const onPick = vi.fn(async () => true)
-    render(
-      <LogPicker
-        onMealChange={vi.fn()}
-        meal="breakfast"
-        picks={picks}
-        foods={[oats]}
-        recipes={[
-          { ...chili, perServing: { kcal: 150_000, proteinG: 1, carbsG: null, fatG: null } },
-        ]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPick={onPick}
-        onPickBuiltIn={vi.fn(async () => true)}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn(async () => true)}
-        onLogNew={vi.fn(async () => true)}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    )
-    await userEvent.type(screen.getByLabelText(text.picker.search), 'Chili')
-    await userEvent.click(screen.getByRole('button', { name: /^Chili/ }))
-
-    expect(onPick).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toHaveTextContent(text.amount.tooLarge)
   })
 
   it('offers servings only for an entry without a weight', () => {

@@ -76,24 +76,22 @@ describe('AmountFields', () => {
     expect(servings).toHaveValue('0.5')
   })
 
-  it('steps oz and fl oz by halves', async () => {
-    renderFields({ units: 'imperial' })
-    // 2 servings of 40 g: 80 g, 2.82 oz.
-    const oz = screen.getByLabelText(text.amount('oz'))
-    expect(oz).toHaveValue('2.82')
-    await userEvent.click(screen.getByRole('button', { name: text.more('0.5 oz') }))
-    expect(oz).toHaveValue('3')
-    await userEvent.click(screen.getByRole('button', { name: text.less('0.5 oz') }))
-    expect(oz).toHaveValue('2.5')
-  })
-
-  it('steps fl oz by halves for a drink', async () => {
-    renderFields({ units: 'imperial', portion: { amount: 250, unit: 'ml' } })
-    // 2 servings of 250 ml: 500 ml, 16.91 fl oz.
-    const flOz = screen.getByLabelText(text.amount('fl oz'))
-    await userEvent.click(screen.getByRole('button', { name: text.more('0.5 fl oz') }))
-    expect(flOz).toHaveValue('17')
-  })
+  // 2 servings of 40 g are 80 g, 2.82 oz; of 250 ml, 500 ml, 16.91 fl oz.
+  it.each([
+    ['oz', grams, '2.82', '3', '2.5'],
+    ['fl oz', { amount: 250, unit: 'ml' }, '16.91', '17', '16.5'],
+  ] satisfies [string, Portion, string, string, string][])(
+    'steps %s by halves',
+    async (unit, portion, start, up, down) => {
+      renderFields({ units: 'imperial', portion })
+      const field = screen.getByLabelText(text.amount(unit))
+      expect(field).toHaveValue(start)
+      await userEvent.click(screen.getByRole('button', { name: text.more(`0.5 ${unit}`) }))
+      expect(field).toHaveValue(up)
+      await userEvent.click(screen.getByRole('button', { name: text.less(`0.5 ${unit}`) }))
+      expect(field).toHaveValue(down)
+    },
+  )
 
   it('stops − at one step, and + at the 1,000 servings an entry holds', async () => {
     // Light enough that 1,000 servings stays inside the entry's kcal and gram limits.
@@ -164,38 +162,43 @@ describe('AmountFields', () => {
     expect(lastServings()).toBe(0.25)
   })
 
-  it('starts a weighed food in its amount, with servings, g, and oz to choose from', () => {
-    const { unit } = renderFields()
-    const field = screen.getByLabelText(text.amount('g'))
-    expect(field).toHaveValue('80')
-    expect(field).toHaveAccessibleDescription(text.perServing('40 g'))
-    const choices = within(unit()).getAllByRole('radio')
-    expect(choices.map((choice) => choice.getAttribute('value'))).toEqual(['servings', 'g', 'oz'])
-    expect(within(unit()).getByRole('radio', { name: 'g' })).toBeChecked()
-    // Only one field: the servings show when chosen.
-    expect(screen.queryByLabelText(text.servings)).toBeNull()
-  })
-
-  it('starts in oz with imperial units', () => {
-    renderFields({ units: 'imperial' })
-    const field = screen.getByLabelText(text.amount('oz'))
-    expect(field).toHaveValue('2.82')
-    expect(field).toHaveAccessibleDescription(text.perServing('1.41 oz'))
-  })
+  // Only one field: the servings show when chosen.
+  it.each([
+    ['a weighed food in g', {}, 'g', '80', '40 g', ['servings', 'g', 'oz']],
+    [
+      'in oz with imperial units',
+      { units: 'imperial' },
+      'oz',
+      '2.82',
+      '1.41 oz',
+      ['servings', 'g', 'oz'],
+    ],
+    [
+      'a drink in ml',
+      { portion: { amount: 250, unit: 'ml' }, servings: 1 },
+      'ml',
+      '250',
+      '250 ml',
+      ['servings', 'ml', 'fl oz'],
+    ],
+  ] satisfies [string, Parameters<typeof renderFields>[0], string, string, string, string[]][])(
+    'starts %s, with its units to choose from',
+    (_, props, unit, value, perServing, choices) => {
+      const { unit: group } = renderFields(props)
+      const field = screen.getByLabelText(text.amount(unit))
+      expect(field).toHaveValue(value)
+      expect(field).toHaveAccessibleDescription(text.perServing(perServing))
+      const radios = within(group()).getAllByRole('radio')
+      expect(radios.map((choice) => choice.getAttribute('value'))).toEqual(choices)
+      expect(within(group()).getByRole('radio', { name: unit })).toBeChecked()
+      expect(screen.queryByLabelText(text.servings)).toBeNull()
+    },
+  )
 
   it('starts a counted food in servings, as its row counts it', () => {
     const { unit } = renderFields({ measured: false })
     expect(screen.getByLabelText(text.servings)).toHaveValue('2')
     expect(within(unit()).getByRole('radio', { name: text.servingsUnit })).toBeChecked()
-  })
-
-  it('offers ml and fl oz for a food measured by volume', () => {
-    const { unit } = renderFields({ portion: { amount: 250, unit: 'ml' }, servings: 1 })
-    expect(screen.getByLabelText(text.amount('ml'))).toHaveValue('250')
-    const values = within(unit())
-      .getAllByRole('radio')
-      .map((choice) => choice.getAttribute('value'))
-    expect(values).toEqual(['servings', 'ml', 'fl oz'])
   })
 
   it('has servings alone, with no unit to choose, for a food without a weight', () => {
@@ -269,24 +272,27 @@ describe('AmountFields', () => {
     expect(lastServings()).toBeNull()
   })
 
-  it('focuses the field when it has a weight, and not for servings alone', () => {
-    renderFields()
-    expect(screen.getByLabelText(text.amount('g'))).toHaveFocus()
-  })
-
   // Opening a recipe's entry to remove it shouldn't bring up the phone's keyboard.
-  it('leaves a servings-only field unfocused', () => {
-    renderFields({ portion: null, measured: false })
-    expect(screen.getByLabelText(text.servings)).not.toHaveFocus()
-  })
+  it.each([
+    ['focuses the amount for a food with a weight', {}, text.amount('g'), true],
+    ['leaves servings alone unfocused', { portion: null, measured: false }, text.servings, false],
+  ] satisfies [string, Parameters<typeof renderFields>[0], string, boolean][])(
+    '%s',
+    (_, props, label, focused) => {
+      renderFields(props)
+      if (focused) expect(screen.getByLabelText(label)).toHaveFocus()
+      else expect(screen.getByLabelText(label)).not.toHaveFocus()
+    },
+  )
 
   // Decision 0070: the unit choice's equal segments need a row of their own.
   // Phase 33 (decision 0080): the stepper's own layout, its hint over the field and its error
   // under it, then the unit choice on a row of its own (decision 0070).
-  it('puts the hint over the input, the error under it, and the unit choice under both', () => {
+  it('shows an error on the field, with the hint over it and the unit choice under both', () => {
     renderFields({ error: text.error })
     const field = screen.getByLabelText(text.amount('g'))
     expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription(expect.stringContaining(text.error))
     const units = screen.getByRole('group', { name: text.unit })
     const hint = screen.getByText(text.perServing('40 g'))
     const error = screen.getByText(text.error)
@@ -296,13 +302,6 @@ describe('AmountFields', () => {
     expect(follows(field, error)).toBe(true)
     expect(follows(error, units)).toBe(true)
     expect(units.contains(field)).toBe(false)
-  })
-
-  it('shows an error on the field', () => {
-    renderFields({ error: text.error })
-    expect(screen.getByLabelText(text.amount('g'))).toHaveAccessibleDescription(
-      expect.stringContaining(text.error),
-    )
   })
 
   it('previews kcal and protein for the amount, then carbs and fat', async () => {
@@ -319,38 +318,41 @@ describe('AmountFields', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('previews what’s left of today’s targets after the amount', () => {
-    renderFields({
-      budget: { eaten: { kcal: 1200, proteinG: 80.4 }, targets: { kcal: 2000, proteinG: 140 } },
-    })
-    // 2000 − 1200 − 300 kcal; 140 − 80.4 − 10 g.
-    expect(screen.getByRole('status')).toHaveTextContent(
-      text.leftAfter(strings.log.summary.kcalLeft('500 kcal'), text.proteinLeft('49.6 g')),
-    )
-  })
-
-  // Phase 30: protein past its target is met, never over (decision 0067).
+  // The amount is 2 servings: 300 kcal and 10 g protein, against 2,000 kcal and 140 g.
+  // Phase 30: protein past its target is met, never over (decision 0067), and up to 5% past
+  // the kcal target reads as on target (decision 0066).
   it.each([
-    [136, 'past'],
-    [130, 'exactly at'],
-  ])('says how far past the kcal target, and protein met, from %i g (%s)', (proteinG) => {
-    renderFields({
-      budget: { eaten: { kcal: 1900, proteinG }, targets: { kcal: 2000, proteinG: 140 } },
-    })
-    expect(screen.getByRole('status')).toHaveTextContent(
-      text.leftAfter(strings.log.summary.kcalOver('200 kcal'), text.proteinMet),
-    )
-  })
-
-  // Phase 30: up to 5% past the target reads as on target (decision 0066).
-  it('says on target when the amount ends up to 5% past it', () => {
-    renderFields({
-      budget: { eaten: { kcal: 1750, proteinG: 80.4 }, targets: { kcal: 2000, proteinG: 140 } },
-    })
-    // 1750 + 300 = 2,050 kcal, 2.5% past 2,000.
-    expect(screen.getByRole('status')).toHaveTextContent(
-      text.leftAfter(strings.log.summary.onTarget, text.proteinLeft('49.6 g')),
-    )
+    [
+      'what’s left',
+      1200,
+      80.4,
+      strings.log.summary.kcalLeft('500 kcal'),
+      text.proteinLeft('49.6 g'),
+    ],
+    [
+      'kcal over, and protein met past it',
+      1900,
+      136,
+      strings.log.summary.kcalOver('200 kcal'),
+      text.proteinMet,
+    ],
+    [
+      'kcal over, and protein met exactly at it',
+      1900,
+      130,
+      strings.log.summary.kcalOver('200 kcal'),
+      text.proteinMet,
+    ],
+    [
+      'on target up to 5% past it',
+      1750,
+      80.4,
+      strings.log.summary.onTarget,
+      text.proteinLeft('49.6 g'),
+    ],
+  ])('previews %s after the amount', (_, kcal, proteinG, kcalText, proteinText) => {
+    renderFields({ budget: { eaten: { kcal, proteinG }, targets: { kcal: 2000, proteinG: 140 } } })
+    expect(screen.getByRole('status')).toHaveTextContent(text.leftAfter(kcalText, proteinText))
   })
 })
 

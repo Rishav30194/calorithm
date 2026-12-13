@@ -51,9 +51,17 @@ describe('CopyDialog', () => {
     expect(onCopy).toHaveBeenCalledWith({ date: '2026-11-20', meal: 'lunch' })
   })
 
-  it('explains why the chosen day and meal can’t be copied, and disables Copy', () => {
-    renderCopy(3, undefined, text.copy.sameMeal)
-    expect(screen.getByText(text.copy.sameMeal)).toBeInTheDocument()
+  it.each([
+    [
+      'explains why the chosen day and meal can’t be copied',
+      3,
+      text.copy.sameMeal,
+      text.copy.sameMeal,
+    ],
+    ['says the meal is empty', 0, null, text.copy.none],
+  ])('%s, and disables Copy', (_, count, problem, message) => {
+    renderCopy(count, undefined, problem)
+    expect(screen.getByText(message)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: text.copy.copy })).toBeDisabled()
   })
 
@@ -66,12 +74,6 @@ describe('CopyDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: text.copy.copy }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(text.copy.none)
-  })
-
-  it('disables Copy when the meal is empty', () => {
-    renderCopy(0)
-    expect(screen.getByText(text.copy.none)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: text.copy.copy })).toBeDisabled()
   })
 })
 
@@ -118,9 +120,7 @@ describe('ToDialog', () => {
     await user.click(screen.getByRole('button', { name: text.to.copy }))
     expect(await screen.findByRole('alert')).toHaveTextContent(text.selectionChanged)
   })
-})
 
-describe('ToDialog moving in place', () => {
   it('refuses to move entries into the meal they’re all in', async () => {
     const user = userEvent.setup()
     render(

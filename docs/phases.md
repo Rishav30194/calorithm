@@ -558,7 +558,7 @@ database, so no PR asks for a review of about 10,100 lines of tests.
 
 ## Phase 41 — Screen tests and browser tests
 
-**Status:** Not started
+**Status:** In progress. PR 1 (the log screen's tests) in review.
 
 **Goal:** screen tests check how things are connected and shown, and browser tests check
 journeys, each without repeating a lower layer.
@@ -577,5 +577,23 @@ journeys, each without repeating a lower layer.
 - [ ] Every screen keeps its axe scan in both themes, and every journey in `docs/testing.md`
       keeps a browser test.
 
-**Plan:** two or three PRs, with no version bump: the log screen's tests; the kit, theme, and
-other screens; and the browser tests.
+**Plan (approved 2026-12-13):** three PRs, with no version bump: the log screen's tests
+(`src/ui/log/`); the kit, theme, and other screens, split in two if it passes about 5,000
+lines of review; and the browser tests, with the desktop evidence.
+- **Method:** phase 40's, with its whole-suite coverage command. `src/ui` also runs alone, and
+  no file in `src/ui/` may drop there; a `src/domain/` file may, since the layer rule moves
+  arithmetic checks down. A screen test that checks arithmetic goes only when a named
+  `src/domain/` test checks the same numbers, and the screen keeps one test that shows the
+  value.
+- **Browser tests:** coverage can't be measured, so each removed test names its cover, and an
+  inventory of axe scans and `docs/testing.md` journeys is taken before and after.
+- **Desktop size:** the evidence (desktop-only checks, the time desktop runs add, and failures
+  only desktop caught) goes to the user with a recommendation before any change to
+  `playwright.config.ts`, with a decision record.
+- **App unchanged:** `npm run build:local` output is byte-identical before and after.
+- **Baseline on `main` (`6667c91`):** 42 screen test files, 13,780 lines, 1,172 runs in
+  6.2 seconds; 20 browser specs, 4,702 lines, 266 runs listed (132 phone, 134 desktop) in
+  2.9 minutes.
+- **PR 1 (log screen):** 198 test definitions in 3,959 lines become 175 in 3,441; runs go
+  from 208 to 201, at about 2.1 seconds. `pickerProps` in `src/ui/log/testing.ts` holds the
+  picker's props, so a test names only what it checks.

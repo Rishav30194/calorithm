@@ -8,7 +8,7 @@ import type { PlateOutcome } from '@/data/logHooks'
 import type { Meal } from '@/domain/nutrition'
 import { strings } from '@/strings'
 import { LogPicker } from './LogPicker'
-import { chili, emptyMeals, oats, picks } from './testing'
+import { noPicks, oats, pickerProps } from './testing'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
 beforeAll(() => {
@@ -33,27 +33,14 @@ const MealSwitchingPicker = ({
   const [meal, setMeal] = useState<Meal>('lunch')
   return (
     <LogPicker
-      meal={meal}
-      onMealChange={(next) => {
-        onMealChange(next)
-        setMeal(next)
-      }}
-      picks={picks}
-      foods={[oats, roti]}
-      recipes={[chili]}
-      builtIn={undefined}
-      locale="en-US"
-      units="metric"
-      onPickBuiltIn={vi.fn()}
-      onSearch={vi.fn()}
-      onRetryBuiltIn={vi.fn()}
-      onLookup={vi.fn()}
-      onLogScanned={vi.fn()}
-      onLogNew={vi.fn()}
-      onLogPlate={vi.fn()}
-      onQuickAdd={vi.fn()}
-      onPick={vi.fn()}
-      onClose={vi.fn()}
+      {...pickerProps({
+        meal,
+        onMealChange: (next) => {
+          onMealChange(next)
+          setMeal(next)
+        },
+        foods: [oats, roti],
+      })}
     />
   )
 }
@@ -63,29 +50,13 @@ describe('LogPicker plate', () => {
   const roti: FoodView = { ...oats, id: 'f9', name: 'Roti', servingSize: 1, servingUnit: 'roti' }
   const renderPlate = (
     onLogPlate = vi.fn(async (): Promise<PlateOutcome> => ({ kind: 'logged' })),
+    foods: FoodView[] = [oats, roti],
   ) => {
     const onClose = vi.fn()
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
-        onMealChange={vi.fn()}
-        meal="lunch"
-        picks={{ recent: [], mostUsed: [], byMeal: emptyMeals, scores: new Map() }}
-        foods={[oats, roti]}
-        recipes={[chili]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={onLogPlate}
-        onQuickAdd={vi.fn()}
-        onPick={onPick}
-        onClose={onClose}
+        {...pickerProps({ meal: 'lunch', picks: noPicks, foods, onLogPlate, onPick, onClose })}
       />,
     )
     const add = (name: string) =>
@@ -177,11 +148,14 @@ describe('LogPicker plate', () => {
     expect(screen.getByRole('region', { name: text.plate.title })).toBeInTheDocument()
   })
 
-  it('stays on the list when an emptied plate gets a new item', async () => {
+  it('goes back to the list once the last item is removed, and stays there for a new item', async () => {
     const { add } = renderPlate()
     await add('Oats')
     const plate = await openPlate()
     await userEvent.click(within(plate).getByRole('button', { name: text.plate.remove('Oats') }))
+    expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Plate, / })).toBeNull()
+
     await add('Roti')
     expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: text.plate.title })).toBeNull()
@@ -217,15 +191,6 @@ describe('LogPicker plate', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: strings.log.addTo('Lunch') }),
     ).toHaveFocus()
-  })
-
-  it('goes back to the list once the last item is removed', async () => {
-    const { add } = renderPlate()
-    await add('Oats')
-    const plate = await openPlate()
-    await userEvent.click(within(plate).getByRole('button', { name: text.plate.remove('Oats') }))
-    expect(screen.getByLabelText(text.picker.search)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Plate, / })).toBeNull()
   })
 
   it('builds a plate, changes an amount in grams, totals it, and logs it all', async () => {
@@ -277,30 +242,9 @@ describe('LogPicker plate', () => {
   })
 
   it('keeps a recipe whose foods are all gone, and says why', async () => {
-    render(
-      <LogPicker
-        onMealChange={vi.fn()}
-        meal="lunch"
-        picks={{ recent: [], mostUsed: [], byMeal: emptyMeals, scores: new Map() }}
-        foods={[]}
-        recipes={[chili]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    )
+    const { add } = renderPlate(undefined, [])
     // Chili's foods are Oats and Roti, and neither is loaded here.
-    await userEvent.click(screen.getByRole('button', { name: text.plate.add('Chili') }))
+    await add('Chili')
     await openPlate()
     await userEvent.click(screen.getByRole('button', { name: text.plate.edit('Chili') }))
     await userEvent.click(screen.getByRole('button', { name: text.plate.useIngredients }))
@@ -367,17 +311,6 @@ describe('LogPicker plate', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('names the item that stopped the plate', async () => {
-    const { add } = renderPlate(
-      vi.fn(async (): Promise<PlateOutcome> => ({ kind: 'not_found', index: 1 })),
-    )
-    await add('Oats')
-    await add('Roti')
-    await userEvent.click(screen.getByRole('button', { name: text.plate.logAll }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.plate.missing('Roti'))
-  })
-
   it('asks before closing even while an amount is being changed', async () => {
     const { onClose, add } = renderPlate()
     await add('Oats')
@@ -389,14 +322,19 @@ describe('LogPicker plate', () => {
     expect(screen.getByText(text.plate.discardPrompt)).toBeInTheDocument()
   })
 
-  it('stays open and says so when the plate fails to log', async () => {
-    const { onClose, add } = renderPlate(
-      vi.fn(async (): Promise<PlateOutcome> => ({ kind: 'failed' })),
-    )
-    await add('Oats')
-    await userEvent.click(screen.getByRole('button', { name: text.plate.logAll }))
+  it.each([
+    ['names the item that stopped it', { kind: 'not_found', index: 1 }, text.plate.missing('Roti')],
+    ['says it failed', { kind: 'failed' }, text.picker.failed],
+  ] satisfies [string, PlateOutcome, string][])(
+    'stays open when the plate doesn’t log, and %s',
+    async (_, outcome, message) => {
+      const { onClose, add } = renderPlate(vi.fn(async () => outcome))
+      await add('Oats')
+      await add('Roti')
+      await userEvent.click(screen.getByRole('button', { name: text.plate.logAll }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.picker.failed)
-    expect(onClose).not.toHaveBeenCalled()
-  })
+      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+      expect(onClose).not.toHaveBeenCalled()
+    },
+  )
 })

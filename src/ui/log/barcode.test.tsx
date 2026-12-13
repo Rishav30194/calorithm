@@ -42,6 +42,17 @@ const lookUp = async (code: string) => {
   await userEvent.click(screen.getByRole('button', { name: text.lookUp }))
 }
 
+// Types a food by hand into the empty form, then saves it.
+const saveTypedFood = async () => {
+  await userEvent.type(screen.getByLabelText(editor.name), 'Biscuits')
+  await userEvent.type(screen.getByLabelText(editor.servingSize), '1')
+  await userEvent.type(screen.getByLabelText(editor.servingUnit), 'pack')
+  for (const label of [editor.kcal, editor.proteinG, editor.carbsG, editor.fatG]) {
+    await userEvent.type(screen.getByLabelText(label), '1')
+  }
+  await userEvent.click(screen.getByRole('button', { name: text.saveAndLog }))
+}
+
 describe('BarcodePanel', () => {
   it('logs your saved food for a known barcode, then closes', async () => {
     const handlers = renderPanel({
@@ -201,13 +212,7 @@ describe('BarcodePanel', () => {
     await lookUp('96385074')
     expect(screen.getByText(text.unreachable)).toBeInTheDocument()
 
-    await userEvent.type(screen.getByLabelText(editor.name), 'Biscuits')
-    await userEvent.type(screen.getByLabelText(editor.servingSize), '1')
-    await userEvent.type(screen.getByLabelText(editor.servingUnit), 'pack')
-    for (const label of [editor.kcal, editor.proteinG, editor.carbsG, editor.fatG]) {
-      await userEvent.type(screen.getByLabelText(label), '1')
-    }
-    await userEvent.click(screen.getByRole('button', { name: text.saveAndLog }))
+    await saveTypedFood()
     expect(handlers.onLogNew).toHaveBeenCalledWith(
       expect.not.objectContaining({ catalogId: expect.anything() }),
     )
@@ -249,13 +254,7 @@ describe('BarcodePanel', () => {
     const handlers = renderPanel({ kind: 'not_found', barcode: '96385074' })
     handlers.onLogNew.mockResolvedValue(false)
     await lookUp('96385074')
-    await userEvent.type(screen.getByLabelText(editor.name), 'Biscuits')
-    await userEvent.type(screen.getByLabelText(editor.servingSize), '1')
-    await userEvent.type(screen.getByLabelText(editor.servingUnit), 'pack')
-    for (const label of [editor.kcal, editor.proteinG, editor.carbsG, editor.fatG]) {
-      await userEvent.type(screen.getByLabelText(label), '1')
-    }
-    await userEvent.click(screen.getByRole('button', { name: text.saveAndLog }))
+    await saveTypedFood()
 
     expect(await screen.findAllByRole('alert')).toHaveLength(1)
     expect(handlers.onDone).not.toHaveBeenCalled()
@@ -269,23 +268,18 @@ describe('BarcodePanel', () => {
     )
   })
 
-  it('offers typing the code when the camera is denied', async () => {
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      mediaDevices: {
-        getUserMedia: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')),
-      },
-    })
+  it.each([
+    [
+      'the camera is denied',
+      { getUserMedia: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')) },
+      text.denied,
+    ],
+    ['there’s no camera', undefined, text.noCamera],
+  ])('offers typing the code when %s', async (_, mediaDevices, message) => {
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices })
     renderPanel({ kind: 'not_found', barcode: '96385074' }, 'scan')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.denied)
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.getByLabelText(text.code)).toBeInTheDocument()
-  })
-
-  it('offers typing the code when there’s no camera', async () => {
-    vi.stubGlobal('navigator', { ...navigator, mediaDevices: undefined })
-    renderPanel({ kind: 'not_found', barcode: '96385074' }, 'scan')
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.noCamera)
   })
 })

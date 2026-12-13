@@ -5,7 +5,7 @@ import type { FoodView } from '@/data/foods'
 import type { CatalogState } from '@/data/logHooks'
 import { strings } from '@/strings'
 import { LogPicker } from './LogPicker'
-import { butter, chili, emptyMeals, oats, picks } from './testing'
+import { chili, noPicks, oats, pickerProps, picks } from './testing'
 
 // jsdom has no modal dialogs; the browser tests cover the real focus handling.
 beforeAll(() => {
@@ -21,30 +21,21 @@ const text = strings.log
 
 describe('LogPicker', () => {
   const renderPicker = (onPick = vi.fn(async () => true), onClose = vi.fn()) => {
-    render(
-      <LogPicker
-        onMealChange={vi.fn()}
-        meal="breakfast"
-        picks={picks}
-        foods={[oats, butter]}
-        recipes={[chili]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={onPick}
-        onClose={onClose}
-      />,
-    )
+    render(<LogPicker {...pickerProps({ onPick, onClose })} />)
     return { onPick, onClose }
   }
+  const recentRow = (name: RegExp) => {
+    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
+    if (!recent) throw new Error('no recent section')
+    return within(recent).getByRole('button', { name })
+  }
+  // A picks list holding only this food, last logged at these servings.
+  const onlyRecent = (food: FoodView, servings: number) => ({
+    ...noPicks,
+    recent: [
+      { source: { kind: 'food' as const, id: food.id }, name: food.name, servings, count: 1 },
+    ],
+  })
 
   // Phase 26: search first, then the four sources as one row, then the suggestions.
   it('puts the search at the top, the four sources under it, and the suggestions after', () => {
@@ -100,10 +91,8 @@ describe('LogPicker', () => {
   // Phase 14: a food measured by weight asks for the amount, starting from the last one.
   it('opens the amount step for a weighed quick pick, with the servings last logged', async () => {
     const { onPick, onClose } = renderPicker()
-    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
-    if (!recent) throw new Error('no recent section')
 
-    await userEvent.click(within(recent).getByRole('button', { name: /^Oats/ }))
+    await userEvent.click(recentRow(/^Oats/))
     expect(onPick).not.toHaveBeenCalled()
     const grams = screen.getByLabelText(text.amount.amount('g'))
     expect(grams).toHaveValue('80')
@@ -120,34 +109,10 @@ describe('LogPicker', () => {
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
-        onMealChange={vi.fn()}
-        meal="breakfast"
-        picks={{
-          recent: [{ source: { kind: 'food', id: 'f9' }, name: 'Roti', servings: 2, count: 1 }],
-          mostUsed: [],
-          byMeal: { breakfast: [], lunch: [], dinner: [], snacks: [] },
-          scores: new Map(),
-        }}
-        foods={[roti]}
-        recipes={[]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={onPick}
-        onClose={vi.fn()}
+        {...pickerProps({ picks: onlyRecent(roti, 2), foods: [roti], recipes: [], onPick })}
       />,
     )
-    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
-    if (!recent) throw new Error('no recent section')
-    await userEvent.click(within(recent).getByRole('button', { name: /^Roti/ }))
+    await userEvent.click(recentRow(/^Roti/))
 
     expect(onPick).toHaveBeenCalledWith({ kind: 'food', id: 'f9' }, 2)
     expect(screen.queryByLabelText(/^Amount/)).toBeNull()
@@ -166,82 +131,32 @@ describe('LogPicker', () => {
     const onPick = vi.fn(async () => true)
     render(
       <LogPicker
-        onMealChange={vi.fn()}
-        meal="breakfast"
-        picks={{
-          recent: [{ source: { kind: 'food', id: 'f8' }, name: 'Juice', servings: 1, count: 1 }],
-          mostUsed: [],
-          byMeal: { breakfast: [], lunch: [], dinner: [], snacks: [] },
-          scores: new Map(),
-        }}
-        foods={[juice]}
-        recipes={[]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={onPick}
-        onClose={vi.fn()}
+        {...pickerProps({ picks: onlyRecent(juice, 1), foods: [juice], recipes: [], onPick })}
       />,
     )
-    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
-    if (!recent) throw new Error('no recent section')
-    await userEvent.click(within(recent).getByRole('button', { name: /^Juice/ }))
+    await userEvent.click(recentRow(/^Juice/))
 
     expect(onPick).not.toHaveBeenCalled()
     expect(screen.getByLabelText(text.amount.amount('ml'))).toHaveValue('29.6')
   })
 
-  // Phase 22: the amount can be typed in ounces, starting on the Units setting.
-  it('starts the amount step in oz for imperial units, and switches to g keeping the servings', async () => {
+  // Phase 22: the amount can be typed in ounces, starting on the Units setting. The amounts
+  // themselves are AmountFields' tests; this checks the setting and the servings reach them.
+  it('starts the amount step in oz for imperial units, and logs the servings typed', async () => {
     const onPick = vi.fn(async () => true)
     render(
-      <LogPicker
-        onMealChange={vi.fn()}
-        meal="breakfast"
-        picks={picks}
-        foods={[oats]}
-        recipes={[]}
-        builtIn={undefined}
-        locale="en-US"
-        units="imperial"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={onPick}
-        onClose={vi.fn()}
-      />,
+      <LogPicker {...pickerProps({ foods: [oats], recipes: [], units: 'imperial', onPick })} />,
     )
-    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
-    if (!recent) throw new Error('no recent section')
-    await userEvent.click(within(recent).getByRole('button', { name: /^Oats/ }))
+    await userEvent.click(recentRow(/^Oats/))
 
     const unit = screen.getByRole('group', { name: text.amount.unit })
     expect(within(unit).getByRole('radio', { name: text.amount.units.oz })).toBeChecked()
-    expect(within(unit).queryByRole('radio', { name: text.amount.units.ml })).toBeNull()
-    // 2 servings of 40 g are 80 g, 2.82 oz.
     const ounces = screen.getByLabelText(text.amount.amount(text.amount.units.oz))
-    expect(ounces).toHaveValue('2.82')
-    expect(ounces).toHaveAccessibleDescription(text.amount.perServing('1.41 oz'))
-
     await userEvent.clear(ounces)
     await userEvent.type(ounces, '5')
     await userEvent.click(within(unit).getByRole('radio', { name: text.amount.units.g }))
-    // The amount typed converts itself, not the rounded servings: 5 oz is 141.7 g.
-    expect(screen.getByLabelText(text.amount.amount(text.amount.units.g))).toHaveValue('141.7')
     await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
+    // 5 oz of 40 g servings.
     expect(onPick).toHaveBeenCalledWith({ kind: 'food', id: 'f1' }, 3.54)
   })
 
@@ -249,30 +164,14 @@ describe('LogPicker', () => {
   it('previews what’s left today in the amount step', async () => {
     render(
       <LogPicker
-        onMealChange={vi.fn()}
-        meal="breakfast"
-        picks={picks}
-        foods={[oats]}
-        recipes={[]}
-        budget={{ eaten: { kcal: 1000, proteinG: 60 }, targets: { kcal: 2000, proteinG: 140 } }}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={vi.fn()}
-        onClose={vi.fn()}
+        {...pickerProps({
+          foods: [oats],
+          recipes: [],
+          budget: { eaten: { kcal: 1000, proteinG: 60 }, targets: { kcal: 2000, proteinG: 140 } },
+        })}
       />,
     )
-    const recent = screen.getByRole('heading', { name: text.picker.recent }).closest('section')
-    if (!recent) throw new Error('no recent section')
-    await userEvent.click(within(recent).getByRole('button', { name: /^Oats/ }))
+    await userEvent.click(recentRow(/^Oats/))
     // 80 g is 300 kcal and 10 g protein.
     expect(screen.getByRole('status')).toHaveTextContent(
       text.amount.leftAfter(
@@ -282,8 +181,8 @@ describe('LogPicker', () => {
     )
   })
 
-  it('logs from the amount step with Enter, and clears its error on Back', async () => {
-    const { onPick } = renderPicker(vi.fn(async () => false))
+  it('logs from the amount step with Enter, stays open when it fails, and clears its error on Back', async () => {
+    const { onPick, onClose } = renderPicker(vi.fn(async () => false))
     await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
     await userEvent.click(screen.getByRole('button', { name: /^Oats/ }))
     expect(screen.getByLabelText(text.amount.amount('g'))).toHaveFocus()
@@ -291,6 +190,7 @@ describe('LogPicker', () => {
     await userEvent.keyboard('{Enter}')
     expect(onPick).toHaveBeenCalledWith({ kind: 'food', id: 'f1' }, 1)
     expect(await screen.findByRole('alert')).toHaveTextContent(text.picker.failed)
+    expect(onClose).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: text.label.back }))
     expect(screen.queryByRole('alert')).toBeNull()
@@ -328,6 +228,17 @@ describe('LogPicker', () => {
     expect(grams).toHaveAccessibleDescription(expect.stringContaining(text.amount.tooLarge))
   })
 
+  it('refuses a one-tap recipe whose serving is past what an entry holds', async () => {
+    const onPick = vi.fn(async () => true)
+    const huge = { ...chili, perServing: { kcal: 150_000, proteinG: 1, carbsG: null, fatG: null } }
+    render(<LogPicker {...pickerProps({ foods: [oats], recipes: [huge], onPick })} />)
+    await userEvent.type(screen.getByLabelText(text.picker.search), 'Chili')
+    await userEvent.click(screen.getByRole('button', { name: /^Chili/ }))
+
+    expect(onPick).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(text.amount.tooLarge)
+  })
+
   it('goes back from the amount step to the list without logging', async () => {
     const { onPick } = renderPicker()
     await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
@@ -359,24 +270,7 @@ describe('LogPicker', () => {
         onRetryBuiltIn: vi.fn(),
       }
       render(
-        <LogPicker
-          onMealChange={vi.fn()}
-          meal="lunch"
-          picks={picks}
-          foods={foods}
-          recipes={[]}
-          builtIn={builtIn}
-          locale="en-US"
-          units="metric"
-          onPick={vi.fn()}
-          onLookup={vi.fn()}
-          onLogScanned={vi.fn()}
-          onLogNew={vi.fn()}
-          onLogPlate={vi.fn()}
-          onQuickAdd={vi.fn()}
-          onClose={vi.fn()}
-          {...handlers}
-        />,
+        <LogPicker {...pickerProps({ meal: 'lunch', foods, recipes: [], builtIn, ...handlers })} />,
       )
       return handlers
     }
@@ -473,18 +367,6 @@ describe('LogPicker', () => {
     )
   })
 
-  it('groups search results: logged before, then your other foods', async () => {
-    renderPicker()
-    // Butter is archived, so a second, unlogged food joins the search.
-    await userEvent.type(screen.getByLabelText(text.picker.search), 'o')
-    const logged = screen
-      .getByRole('heading', { name: text.picker.loggedBefore })
-      .closest('section')
-    if (!logged) throw new Error('no logged-before section')
-    expect(within(logged).getByRole('button', { name: /^Oats/ })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: text.picker.all })).toBeNull()
-  })
-
   it('logs one serving from search, and leaves archived foods out', async () => {
     const { onPick } = renderPicker()
     await userEvent.type(screen.getByLabelText(text.picker.search), 'chi')
@@ -495,47 +377,23 @@ describe('LogPicker', () => {
     expect(onPick).toHaveBeenCalledWith({ kind: 'recipe', id: 'r1' }, 1)
   })
 
-  it('reports a failed log and stays open', async () => {
-    const { onClose } = renderPicker(vi.fn(async () => false))
-    await userEvent.type(screen.getByLabelText(text.picker.search), 'Oats')
-
-    await userEvent.click(screen.getByRole('button', { name: /^Oats/ }))
-    await userEvent.click(screen.getByRole('button', { name: text.amount.log }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.picker.failed)
-    expect(onClose).not.toHaveBeenCalled()
-  })
-
-  // Phase 9 criterion: frequent matches above rare ones, then by name.
-  it('ranks search matches by how much they are used, then by name', async () => {
+  // Phase 9 criterion: frequent matches above rare ones, then by name. Phase 15: searching
+  // groups them, logged before and then your other foods.
+  it('groups search matches, ranking them by how much they are used, then by name', async () => {
     const bran: FoodView = { ...oats, id: 'f3', name: 'Oat bran' }
     const cookie: FoodView = { ...oats, id: 'f4', name: 'Oat cookie' }
+    const scores = new Map([
+      ['food:f1', 1],
+      ['food:f3', 4],
+    ])
     render(
       <LogPicker
-        onMealChange={vi.fn()}
-        meal="lunch"
-        picks={{
-          ...picks,
-          scores: new Map([
-            ['food:f1', 1],
-            ['food:f3', 4],
-          ]),
-        }}
-        foods={[cookie, oats, bran]}
-        recipes={[]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={vi.fn()}
-        onClose={vi.fn()}
+        {...pickerProps({
+          meal: 'lunch',
+          picks: { ...picks, scores },
+          foods: [cookie, oats, bran],
+          recipes: [],
+        })}
       />,
     )
     await userEvent.type(screen.getByLabelText(text.picker.search), 'oat')
@@ -555,59 +413,19 @@ describe('LogPicker', () => {
       expect.stringContaining('Oats'),
     ])
     expect(names(text.picker.yours)).toEqual([expect.stringContaining('Oat cookie')])
+    expect(screen.queryByRole('heading', { name: text.picker.all })).toBeNull()
   })
 
   it('shows loading, then the empty state when nothing is saved', () => {
     const { rerender } = render(
       <LogPicker
-        onMealChange={vi.fn()}
-        meal="lunch"
-        picks={undefined}
-        foods={undefined}
-        recipes={undefined}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={vi.fn()}
-        onClose={vi.fn()}
+        {...pickerProps({ meal: 'lunch', picks: undefined, foods: undefined, recipes: undefined })}
       />,
     )
     expect(screen.getByText(strings.loading)).toBeInTheDocument()
 
     rerender(
-      <LogPicker
-        onMealChange={vi.fn()}
-        meal="lunch"
-        picks={{
-          recent: [],
-          mostUsed: [],
-          byMeal: { breakfast: [], lunch: [], dinner: [], snacks: [] },
-          scores: new Map(),
-        }}
-        foods={[]}
-        recipes={[]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={vi.fn()}
-        onPick={vi.fn()}
-        onClose={vi.fn()}
-      />,
+      <LogPicker {...pickerProps({ meal: 'lunch', picks: noPicks, foods: [], recipes: [] })} />,
     )
     expect(screen.getByText(text.picker.empty)).toBeInTheDocument()
   })
@@ -619,24 +437,14 @@ describe('LogPicker quick add', () => {
     const onClose = vi.fn()
     render(
       <LogPicker
-        onMealChange={vi.fn()}
-        meal="dinner"
-        picks={{ recent: [], mostUsed: [], byMeal: emptyMeals, scores: new Map() }}
-        foods={[oats]}
-        recipes={[]}
-        builtIn={undefined}
-        locale="en-US"
-        units="metric"
-        onPickBuiltIn={vi.fn()}
-        onSearch={vi.fn()}
-        onRetryBuiltIn={vi.fn()}
-        onLookup={vi.fn()}
-        onLogScanned={vi.fn()}
-        onLogNew={vi.fn()}
-        onLogPlate={vi.fn()}
-        onQuickAdd={onQuickAdd}
-        onPick={vi.fn()}
-        onClose={onClose}
+        {...pickerProps({
+          meal: 'dinner',
+          picks: noPicks,
+          foods: [oats],
+          recipes: [],
+          onQuickAdd,
+          onClose,
+        })}
       />,
     )
     return { onQuickAdd, onClose }
