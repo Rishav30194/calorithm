@@ -558,7 +558,8 @@ database, so no PR asks for a review of about 10,100 lines of tests.
 
 ## Phase 41 — Screen tests and browser tests
 
-**Status:** In progress. PR 1 of 3 is the log screen's tests.
+**Status:** In progress. PR 1 (the log screen's tests, #229) merged 2026-12-13; PR 2 (the kit,
+theme, and other screens) next.
 
 **Goal:** screen tests check how things are connected and shown, and browser tests check
 journeys, each without repeating a lower layer.

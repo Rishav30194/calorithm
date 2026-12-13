@@ -14,9 +14,11 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 
 - **Cleanup phases 38 to 41:** phases 38 (docs), 39 (code structure), and 40 (tests for
   domain, data, sync, and the database; #225, #227, #228) are done. Phase 41 (screen tests
-  and browser tests) is in progress, with its plan approved 2026-12-13 as three PRs: the log
-  screen's tests, then the kit, theme, and other screens, then the browser tests with the
-  desktop evidence for the user. Retake
+  and browser tests) is in progress, with its plan approved 2026-12-13 as three PRs. PR 1
+  (the log screen's tests, #229) is merged; PR 2 (the kit, theme, and other screens) is
+  next, then the browser tests with the desktop evidence for the user. `pickerProps` in
+  `src/ui/log/testing.ts` is the pattern for a screen with many props: one helper with
+  quiet defaults, so a test names only what it checks. Retake
   the coverage baseline from `main` for each PR with the command in `docs/phases.md`: the
   comparison script lives only in a session's scratchpad. One whole-suite coverage run showed `src/ui/profile/parse.ts` one branch short
   of `main` and two reruns didn't, since its property tests draw random inputs; rerun before
