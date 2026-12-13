@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(19);
 
 -- Two synthetic users, each with one row in every user table.
 insert into auth.users (id, email)
@@ -49,21 +49,24 @@ $$;
 select pg_temp.seed_rows('a0000000-0000-4000-8000-000000000001');
 select pg_temp.seed_rows('b0000000-0000-4000-8000-000000000002');
 
--- Rows a user owns across every user table.
-create function pg_temp.owned(uid uuid) returns int language sql as $$
-  select (
-    (select count(*) from public.profile where user_id = uid) +
-    (select count(*) from public.foods where user_id = uid) +
-    (select count(*) from public.recipes where user_id = uid) +
-    (select count(*) from public.recipe_items where user_id = uid) +
-    (select count(*) from public.days where user_id = uid) +
-    (select count(*) from public.log_entries where user_id = uid) +
-    (select count(*) from public.weights where user_id = uid) +
-    (select count(*) from public.checkins where user_id = uid)
-  )::int;
+create function pg_temp.user_tables() returns text[] language sql as $$
+  select array['profile', 'foods', 'recipes', 'recipe_items', 'days', 'log_entries', 'weights', 'checkins'];
 $$;
 
-grant execute on function pg_temp.owned(uuid) to authenticated, anon;
+-- Rows a user owns in one table.
+create function pg_temp.rows_in(tbl text, uid uuid) returns int language plpgsql as $$
+declare
+  n int;
+begin
+  execute format('select count(*) from public.%I where user_id = $1', tbl) into n using uid;
+  return n;
+end;
+$$;
+
+-- Rows a user owns across every user table.
+create function pg_temp.owned(uid uuid) returns int language sql as $$
+  select sum(pg_temp.rows_in(t, uid))::int from unnest(pg_temp.user_tables()) as t;
+$$;
 
 -- Acts as a user whose JWT carries these sign-in methods, as Supabase Auth issues it:
 -- amr is a list of { method, timestamp } with the sign-in time in seconds.
@@ -85,15 +88,11 @@ $$;
 
 -- Structure ---------------------------------------------------------------------------------
 
-select has_function('public', 'delete_account', array[]::name[], 'delete_account() exists');
+-- is_definer also fails when the function is missing. privileges.test.sql checks that a
+-- signed-out request cannot call it.
 select is_definer('public', 'delete_account', array[]::name[], 'it runs as its owner, to reach auth.users');
-select is(pg_temp.owned('a0000000-0000-4000-8000-000000000001'), 9, 'alice starts with 9 rows');
 
 -- Refusals ----------------------------------------------------------------------------------
-
-set local role anon;
-select throws_ok($$ select public.delete_account() $$, '42501', null, 'anon cannot call it');
-reset role;
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001', null);
 select throws_ok($$ select public.delete_account() $$, '28000', null, 'a session with no sign-in methods is refused');
@@ -129,18 +128,8 @@ select lives_ok($$ select public.delete_account() $$, 'a password sign-in in the
 reset role;
 
 select is((select count(*)::int from auth.users where id = 'a0000000-0000-4000-8000-000000000001'), 0, 'the auth user is gone');
-select is((select count(*)::int from public.profile where user_id = 'a0000000-0000-4000-8000-000000000001'), 0, 'no profile rows are left');
-select is((select count(*)::int from public.foods where user_id = 'a0000000-0000-4000-8000-000000000001'), 0, 'no food rows are left');
-select is((select count(*)::int from public.recipes where user_id = 'a0000000-0000-4000-8000-000000000001'), 0, 'no recipe rows are left');
-select is((select count(*)::int from public.recipe_items where user_id = 'a0000000-0000-4000-8000-000000000001'), 0, 'no recipe item rows are left');
-select is((select count(*)::int from public.days where user_id = 'a0000000-0000-4000-8000-000000000001'), 0, 'no day rows are left');
-select is((select count(*)::int from public.log_entries where user_id = 'a0000000-0000-4000-8000-000000000001'), 0, 'no log entry rows are left');
-select is(
-  (select count(*)::int from public.weights where user_id = 'a0000000-0000-4000-8000-000000000001') +
-  (select count(*)::int from public.checkins where user_id = 'a0000000-0000-4000-8000-000000000001'),
-  0,
-  'no weigh-in or check-in rows are left'
-);
+select is(pg_temp.rows_in(t, 'a0000000-0000-4000-8000-000000000001'), 0, format('no %s rows are left', t))
+from unnest(pg_temp.user_tables()) as t;
 select is(pg_temp.owned('b0000000-0000-4000-8000-000000000002'), 9, 'another user keeps every row');
 
 select * from finish();

@@ -24,14 +24,12 @@ select lives_ok(
 );
 
 select throws_ok(
-  $$ update public.foods set catalog_id = '', client_updated_at = '2026-11-23 00:00+00' $$,
-  '23514', null, 'an empty catalog id is rejected'
-);
-
-select throws_ok(
-  $$ update public.foods set catalog_id = repeat('x', 61), client_updated_at = '2026-11-23 00:00+00' $$,
-  '23514', null, 'a catalog id over 60 characters is rejected'
-);
+  format('update public.foods set catalog_id = %L, client_updated_at = %L', catalog_id, '2026-11-23 00:00+00'),
+  '23514', null, description)
+from (values
+  ('', 'an empty catalog id is rejected'),
+  (repeat('x', 61), 'a catalog id over 60 characters is rejected')
+) as t(catalog_id, description);
 
 select * from finish();
 rollback;

@@ -13,8 +13,8 @@ create function pg_temp.act_as(user_id uuid) returns void language sql as $$
 $$;
 
 select col_type_is('public', 'log_entries', 'serving_size', 'numeric(7,2)', 'log_entries.serving_size is numeric(7,2)');
-select col_is_null('public', 'log_entries', 'serving_size', 'log_entries.serving_size is nullable');
-select col_is_null('public', 'log_entries', 'serving_unit', 'log_entries.serving_unit is nullable');
+select col_is_null('public', 'log_entries', col, format('log_entries.%s is nullable', col))
+from unnest(array['serving_size', 'serving_unit']) as col;
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
 
@@ -33,23 +33,16 @@ select lives_ok(
   'an entry without a serving, as older versions write, is accepted'
 );
 
+-- Each change goes to the entry that has a serving.
 select throws_ok(
-  $$ update public.log_entries set serving_unit = null, client_updated_at = '2026-11-23 00:00+00'
-     where id = 'e0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'a serving size without a unit is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set serving_size = 0, client_updated_at = '2026-11-23 00:00+00'
-     where id = 'e0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'a serving size of 0 is rejected'
-);
-
-select throws_ok(
-  $$ update public.log_entries set serving_unit = repeat('x', 21), client_updated_at = '2026-11-23 00:00+00'
-     where id = 'e0000000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'a serving unit over 20 characters is rejected'
-);
+  format('update public.log_entries set %s, client_updated_at = %L where id = %L',
+    change, '2026-11-23 00:00+00', 'e0000000-0000-4000-8000-000000000001'),
+  '23514', null, description)
+from (values
+  ('serving_unit = null', 'a serving size without a unit is rejected'),
+  ('serving_size = 0', 'a serving size of 0 is rejected'),
+  ($$serving_unit = repeat('x', 21)$$, 'a serving unit over 20 characters is rejected')
+) as t(change, description);
 
 select * from finish();
 rollback;

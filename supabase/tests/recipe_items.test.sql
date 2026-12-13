@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(13);
 
 -- Two synthetic users. Tests act as one of them by setting the JWT claims PostgREST would set.
 insert into auth.users (id, email)
@@ -23,12 +23,8 @@ values
   ('e0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000001', 'Porridge', 2, now(), 1),
   ('e0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-000000000002', 'Rice bowl', 2, now(), 1);
 
--- Structure ---------------------------------------------------------------------------------
-
-select ok(
-  (select relrowsecurity from pg_class where oid = 'public.recipe_items'::regclass),
-  'row-level security is enabled'
-);
+-- Row-level security and the privileges that block deletes and signed-out reads are checked in
+-- privileges.test.sql.
 
 -- Owner access ------------------------------------------------------------------------------
 
@@ -54,14 +50,7 @@ select throws_ok(
   'a user cannot create a recipe item row for someone else'
 );
 
-select throws_ok(
-  $$ delete from public.recipe_items $$,
-  '42501',
-  null,
-  'a user cannot hard delete; rows are soft deleted'
-);
-
--- Other users and signed-out requests -------------------------------------------------------
+-- Other users -------------------------------------------------------------------------------
 
 select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
 
@@ -80,14 +69,6 @@ select is(
   'another user cannot change the row'
 );
 
-set local role anon;
-select throws_ok(
-  $$ select * from public.recipe_items $$,
-  '42501',
-  null,
-  'a signed-out request cannot read rows'
-);
-reset role;
 
 -- Sync triggers -----------------------------------------------------------------------------
 
@@ -116,41 +97,24 @@ select is(
 -- Constraints -------------------------------------------------------------------------------
 
 select throws_ok(
-  $$ update public.recipe_items set servings = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'zero servings is rejected'
-);
+  format('update public.recipe_items set %s, client_updated_at = %L', change, '2026-11-20 00:00+00'),
+  '23514', null, description)
+from (values
+  ('servings = 0', 'zero servings is rejected'),
+  ('servings = -0.5', 'negative servings is rejected'),
+  ('schema_version = 0', 'schema_version must be positive')
+) as t(change, description);
 
+-- Alice's item may only point at her own recipe and food.
 select throws_ok(
-  $$ update public.recipe_items set servings = -0.5, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'negative servings is rejected'
-);
-
-select throws_ok(
-  $$ update public.recipe_items set schema_version = 0, client_updated_at = '2026-11-20 00:00+00' $$,
-  '23514',
-  null,
-  'schema_version must be positive'
-);
-
-select throws_ok(
-  $$ insert into public.recipe_items (id, user_id, recipe_id, food_id, servings, client_updated_at, schema_version)
-     values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-00000000000a', 'f0000000-0000-4000-8000-00000000000b', 1, now(), 1) $$,
-  '23503',
-  null,
-  'a recipe item cannot use another user''s food'
-);
-
-select throws_ok(
-  $$ insert into public.recipe_items (id, user_id, recipe_id, food_id, servings, client_updated_at, schema_version)
-     values (gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-00000000000b', 'f0000000-0000-4000-8000-00000000000a', 1, now(), 1) $$,
-  '23503',
-  null,
-  'a recipe item cannot join another user''s recipe'
-);
+  format('insert into public.recipe_items (id, user_id, recipe_id, food_id, servings, client_updated_at, schema_version)
+          values (gen_random_uuid(), %L, %L, %L, 1, now(), 1)',
+    'a0000000-0000-4000-8000-000000000001', recipe_id, food_id),
+  '23503', null, description)
+from (values
+  ('e0000000-0000-4000-8000-00000000000a', 'f0000000-0000-4000-8000-00000000000b', 'a recipe item cannot use another user''s food'),
+  ('e0000000-0000-4000-8000-00000000000b', 'f0000000-0000-4000-8000-00000000000a', 'a recipe item cannot join another user''s recipe')
+) as t(recipe_id, food_id, description);
 
 select * from finish();
 rollback;

@@ -1,11 +1,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(4);
 
-select ok(
-  (select relrowsecurity from pg_class where oid = 'public.app_config'::regclass),
-  'row-level security is enabled'
-);
+-- Row-level security and privileges, which keep signed-in users from changing the config, are
+-- checked in privileges.test.sql.
 
 set local role anon;
 select is(
@@ -13,24 +11,6 @@ select is(
   '0.19.0',
   'a signed-out request can read the minimum app version'
 );
-
-select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-set local role authenticated;
-
-select throws_ok(
-  $$ update public.app_config set min_app_version = '9.9.9' $$,
-  '42501',
-  null,
-  'a signed-in user cannot change the app config'
-);
-
-select throws_ok(
-  $$ insert into public.app_config (id, min_app_version) values (1, '9.9.9') $$,
-  '42501',
-  null,
-  'a signed-in user cannot insert app config'
-);
-
 reset role;
 
 select throws_ok(
