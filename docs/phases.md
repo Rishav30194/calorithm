@@ -549,11 +549,12 @@ database, so no PR asks for a review of about 10,100 lines of tests.
   4,977 lines; data and sync 882 tests in 7,428 lines, plus 19 integration tests in 457;
   291 pgTAP assertions in 2,236 lines. Coverage across `src/`: 84.1% of lines, 85.0% of
   branches.
-- **PR 3 (database):** 291 assertions in 2,236 lines become 268 in 1,692. The 16 per-table
+- **PR 3 (database):** 291 assertions in 2,236 lines become 268 in 1,670. The 16 per-table
   checks for hard deletes and signed-out reads go, since `privileges.test.sql` checks the
   effective privileges that cause both; the 9 row-level security checks move there as one
-  table. Each removed assertion is listed in the PR with the one that covers it. Each merged
-  table was checked by making one row valid: only that row failed.
+  table read from the catalog, so a new table without it fails. Each removed assertion is
+  listed in the PR with the one that covers it. Each merged table was checked by making one
+  row valid: only that row failed.
 
 ## Phase 41 — Screen tests and browser tests
 

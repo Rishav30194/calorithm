@@ -114,7 +114,6 @@ select is(
   'another user cannot change the check-in'
 );
 
-
 -- Sync triggers -----------------------------------------------------------------------------
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
@@ -163,7 +162,8 @@ reset role;
 delete from public.checkins where id = '154fce82-1848-52c7-8c94-a7a415cb670e';
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
 
--- A skipped week has no method or window and carries the previous estimate of 2500 kcal.
+-- Each case uses the 2026-11-27 id unless it sets its own. A skipped week has no method or
+-- window and carries the previous estimate of 2500 kcal.
 select throws_ok(
   format('select pg_temp.insert_checkin(%L)',
     '{"id": "154fce82-1848-52c7-8c94-a7a415cb670e", "date": "2026-11-27"}'::jsonb || overrides),
@@ -203,22 +203,12 @@ lateral (values
   ('{"complete_days_in_week": 8}', 'complete_days_in_week_range', 'a week has at most 7 complete days'),
   ('{"trend_weight_kg": 19.99, "goal_rate_requested_kg_per_week": 0, "goal_rate_applied_kg_per_week": 0}',
    'trend_weight_range', 'a trend weight below 20 kg is rejected'),
-  ('{"schema_version": 0}', 'schema_version_positive', 'schema_version must be positive')
+  ('{"schema_version": 0}', 'schema_version_positive', 'schema_version must be positive'),
+  ('{"id": "5f5127f9-3b68-5635-a1f5-950aad1e4c04", "date": "1999-12-31"}', 'date_range',
+   'a date before 2000 is rejected'),
+  (jsonb_build_object('id', gen_random_uuid()), 'id_from_user_and_date',
+   'a check-in id that isn''t derived from the user and date is rejected')
 ) as t(overrides, constraint_name, description);
-
-select throws_ok(
-  $$ select pg_temp.insert_checkin('{"id": "5f5127f9-3b68-5635-a1f5-950aad1e4c04", "date": "1999-12-31"}') $$,
-  '23514',
-  'new row for relation "checkins" violates check constraint "checkins_date_range"',
-  'a date before 2000 is rejected'
-);
-
-select throws_ok(
-  $$ select pg_temp.insert_checkin(jsonb_build_object('id', gen_random_uuid(), 'date', '2026-11-27')) $$,
-  '23514',
-  'new row for relation "checkins" violates check constraint "checkins_id_from_user_and_date"',
-  'a check-in id that isn''t derived from the user and date is rejected'
-);
 
 select pg_temp.act_as('b0000000-0000-4000-8000-000000000002');
 

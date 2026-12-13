@@ -71,7 +71,6 @@ select is(
   'another user cannot change the weigh-in'
 );
 
-
 -- Sync triggers -----------------------------------------------------------------------------
 
 select pg_temp.act_as('a0000000-0000-4000-8000-000000000001');

@@ -8,11 +8,12 @@ select plan(29);
 -- through deleted_at, so no role may delete. These checks read effective privileges, so a
 -- missing grant here is what makes a delete or a signed-out read fail with 42501.
 
-select ok(
-  (select relrowsecurity from pg_class where oid = format('public.%I', t)::regclass),
-  format('row-level security is enabled on %s', t))
-from unnest(array['app_config', 'profile', 'foods', 'recipes', 'recipe_items', 'days',
-  'log_entries', 'weights', 'checkins']) as t;
+-- Read from the catalog, so a new table without row-level security fails here, and the plan
+-- count fails until its other checks are added.
+select ok(relrowsecurity, format('row-level security is enabled on %s', relname))
+from pg_class
+where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')
+order by relname;
 
 select table_privs_are('public', 'app_config', 'anon', array['SELECT'],
   'a signed-out request can only read app_config');

@@ -13,19 +13,13 @@ select is(
 );
 reset role;
 
-select throws_ok(
-  $$ insert into public.app_config (id, min_app_version) values (2, '1.0.0') $$,
-  '23514',
-  null,
-  'the table holds a single row'
-);
-
-select throws_ok(
-  $$ update public.app_config set min_app_version = '1.0' $$,
-  '23514',
-  null,
-  'the minimum app version must be MAJOR.MINOR.PATCH'
-);
+select throws_ok(statement, '23514', null, description)
+from (values
+  ($$ insert into public.app_config (id, min_app_version) values (2, '1.0.0') $$,
+   'the table holds a single row'),
+  ($$ update public.app_config set min_app_version = '1.0' $$,
+   'the minimum app version must be MAJOR.MINOR.PATCH')
+) as t(statement, description);
 
 update public.app_config set min_app_version = '0.0.1';
 select is(

@@ -80,8 +80,8 @@ Plus: `app_config` is readable by everyone and writable by no client, and accoun
 removes every row the user owns.
 
 `privileges.test.sql` checks row-level security and each role's privileges for every table in
-one place, so a table's own file holds only behavior: owner access, other users, triggers,
-and constraints. Checks that each expect an error form one table, `select throws_ok(...) from
+one place, so a table's own file holds the rest: column types, unique keys, owner access,
+other users, triggers, and constraints. Checks that each expect an error form one table, `select throws_ok(...) from
 (values ...)`, with one named row per case. Checks that expect success stay single
 statements, since each changes rows the next one reads.
 
