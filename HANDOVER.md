@@ -13,8 +13,12 @@ Where things stand (2026-12-12): the app is live at
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
 - **Cleanup phases 38 to 41:** phases 38 (docs) and 39 (code structure) are done. Phase 40
-  (domain, data, sync, and database tests) is next and needs its plan approved first. Status
-  is in `docs/phases.md`. The README and `docs/architecture.md` match 0.92.1 (checked
+  (tests for domain, data, sync, and the database) is in progress, with its plan approved
+  2026-12-12 as three PRs. PR 1 (domain) is on `chore/phase-40-domain-tests`, committed with
+  `check:full` passing and waiting for the user's approval to push. PR 2 (data and sync) and
+  PR 3 (the database) follow. The coverage baseline and comparison script were in the
+  session's scratchpad, so retake the baseline from `main` for PR 2 with the command in
+  `docs/phases.md`. Status is in `docs/phases.md`. The README and `docs/architecture.md` match 0.92.1 (checked
   2026-12-12); update them when a change alters what users get. The session-start hook
   names phase 12 as current, since it's the first phase not done, so look up the first
   cleanup phase not done instead.
@@ -45,6 +49,9 @@ Follow-ups, none scheduled; each needs the user's yes:
   it moved to Settings (decision 0085). Fix it with the next change there that has a test.
 - `RETIRED_CACHES` in `src/ui/pwa.ts`, and its browser test, can go once no device can still
   hold the old `label-reader` cache.
+- Unit test coverage prints a parse error for `src/data/openFoodFacts/fixtures/README.md`,
+  since the coverage include `src/data/**` takes in a Markdown file. It's harmless: the file
+  is left out. Excluding it needs a config change.
 - The picker's search could carry into a new food's name.
 - Progress doesn't remember the chosen weight range between visits.
 
