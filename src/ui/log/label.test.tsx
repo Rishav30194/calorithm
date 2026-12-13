@@ -79,6 +79,14 @@ describe('LabelPanel', () => {
     expect(screen.getByLabelText(editor.name)).toHaveValue('')
     expect(screen.getByLabelText(editor.barcode)).toHaveValue('96385074')
   })
+
+  it('clears the nothing-read message once the text changes', async () => {
+    renderPanel()
+    await paste('Best before 12/2027')
+    await userEvent.type(screen.getByLabelText(text.text), 'x')
+    expect(screen.getByLabelText(text.text)).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByRole('button', { name: text.enterByHand })).toBeNull()
+  })
 })
 
 describe('reading the label after an unknown barcode', () => {
@@ -141,16 +149,6 @@ describe('reading the label after an unknown barcode', () => {
   })
 })
 
-describe('LabelPanel errors', () => {
-  it('clears the nothing-read message once the text changes', async () => {
-    renderPanel()
-    await paste('Best before 12/2027')
-    await userEvent.type(screen.getByLabelText(text.text), 'x')
-    expect(screen.getByLabelText(text.text)).not.toHaveAttribute('aria-invalid')
-    expect(screen.queryByRole('button', { name: text.enterByHand })).toBeNull()
-  })
-})
-
 // Decision 0040: the label's text, copied with Live Text, pasted in one tap.
 describe('LabelPanel paste', () => {
   const renderWith = (readClipboard: () => Promise<string>) =>
@@ -185,11 +183,18 @@ describe('LabelPanel paste', () => {
     expect(await screen.findByLabelText(editor.kcal)).toHaveValue('373')
   })
 
-  it('says to paste by hand when the browser refuses the clipboard', async () => {
-    renderWith(vi.fn(async () => Promise.reject(new Error('denied'))))
+  it.each([
+    [
+      'to paste by hand when the browser refuses it',
+      () => Promise.reject(new Error('denied')),
+      text.pasteFailed,
+    ],
+    ['nothing is copied yet when it’s empty', () => Promise.resolve('  \n'), text.pasteEmpty],
+  ])('says %s, leaving the box to type in', async (_, readClipboard, message) => {
+    renderWith(vi.fn(readClipboard))
     await userEvent.click(screen.getByRole('button', { name: text.paste }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.pasteFailed)
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.getByLabelText(text.text)).toBeEnabled()
   })
 
@@ -212,12 +217,6 @@ describe('LabelPanel paste', () => {
 
     await userEvent.type(screen.getByLabelText(text.text), 'Protein')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('says nothing is copied yet for an empty clipboard', async () => {
-    renderWith(vi.fn(async () => '  \n'))
-    await userEvent.click(screen.getByRole('button', { name: text.paste }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.pasteEmpty)
   })
 
   it('puts copied text that holds no values in the box, for correcting', async () => {

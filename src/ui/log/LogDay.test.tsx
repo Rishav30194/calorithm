@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -26,54 +26,52 @@ beforeAll(() => {
 
 const text = strings.log
 
+// Today, 2026-11-21, with oats at breakfast.
+const oatsDay: DayView = {
+  byMeal: { ...emptyMeals, breakfast: [entry()] },
+  mealTotals: {
+    breakfast: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
+    lunch: zero,
+    dinner: zero,
+    snacks: zero,
+  },
+  total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
+  complete: false,
+}
+
+type DayProps = ComponentProps<typeof LogDay>
+
+// Every prop the log day needs; a test overrides what it checks.
+const dayProps = (overrides: Partial<DayProps> = {}): DayProps => ({
+  date: '2026-11-21',
+  today: '2026-11-21',
+  day: oatsDay,
+  locale: 'en-US',
+  units: 'metric',
+  onAdd: vi.fn(),
+  onCopy: vi.fn(),
+  onOpenEntry: vi.fn(),
+  onSetComplete: vi.fn(() => Promise.resolve()),
+  ...overrides,
+})
+
+const selection = (ids: ReadonlySet<string> | null) => ({
+  ids,
+  onStart: vi.fn(),
+  onDone: vi.fn(),
+  onToggle: vi.fn(),
+  onCopy: vi.fn(),
+  onMove: vi.fn(),
+  onRemove: vi.fn(async () => true),
+  onMakeRecipe: vi.fn(),
+})
+
 describe('LogDay', () => {
-  const day: DayView = {
-    byMeal: { ...emptyMeals, breakfast: [entry()] },
-    mealTotals: {
-      breakfast: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
-      lunch: zero,
-      dinner: zero,
-      snacks: zero,
-    },
-    total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
-    complete: false,
-  }
-
   const renderDay = (onSetComplete = vi.fn(async () => {})) => {
-    const handlers = { onAdd: vi.fn(), onCopy: vi.fn(), onOpenEntry: vi.fn(), onSetComplete }
-    render(
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        locale="en-US"
-        units="metric"
-        {...handlers}
-      />,
-    )
-    return handlers
+    const props = dayProps({ onSetComplete })
+    render(<LogDay {...props} />)
+    return props
   }
-
-  it('offers no day before 2000-01-01, which the database doesn’t keep', () => {
-    const handlers = {
-      onAdd: vi.fn(),
-      onCopy: vi.fn(),
-      onOpenEntry: vi.fn(),
-      onSetComplete: vi.fn(),
-    }
-    render(
-      <LogDay
-        date="2000-01-01"
-        today="2026-11-21"
-        day={day}
-        locale="en-US"
-        units="metric"
-        {...handlers}
-      />,
-    )
-    expect(screen.queryByRole('link', { name: text.previousDay })).toBeNull()
-    expect(screen.getByRole('link', { name: text.nextDay })).toBeInTheDocument()
-  })
 
   it('shows the day and meal totals, and every meal', () => {
     renderDay()
@@ -103,24 +101,15 @@ describe('LogDay', () => {
 
   it('says when some entries have carbs or fat not set, and shows the known part', () => {
     const old = entry({ id: 'e2', name: 'Old toast', carbsG: null, fatG: null })
-    const handlers = {
-      onAdd: vi.fn(),
-      onCopy: vi.fn(),
-      onOpenEntry: vi.fn(),
-      onSetComplete: vi.fn(),
-    }
     render(
       <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={{
-          ...day,
-          byMeal: { ...emptyMeals, breakfast: [entry(), old] },
-          total: { kcal: 600, proteinG: 20, carbsG: 54, fatG: 5 },
-        }}
-        locale="en-US"
-        units="metric"
-        {...handlers}
+        {...dayProps({
+          day: {
+            ...oatsDay,
+            byMeal: { ...emptyMeals, breakfast: [entry(), old] },
+            total: { kcal: 600, proteinG: 20, carbsG: 54, fatG: 5 },
+          },
+        })}
       />,
     )
     expect(screen.getByRole('region', { name: text.dayTotal })).toHaveTextContent(
@@ -130,65 +119,21 @@ describe('LogDay', () => {
     expect(screen.getByRole('button', { name: /^Old toast/ })).not.toHaveTextContent('carbs')
   })
 
+  // Phase 19: a floor that trims the higher-calorie days says so where the target shows.
   it('measures today against the targets, in the day total, and no other day', () => {
-    const handlers = {
-      onAdd: vi.fn(),
-      onCopy: vi.fn(),
-      onOpenEntry: vi.fn(),
-      onSetComplete: vi.fn(async () => {}),
-    }
-    const targets = { kcal: 1900, proteinG: 147.6 }
-    const { unmount } = render(
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        targets={targets}
-        locale="en-US"
-        units="metric"
-        {...handlers}
-      />,
-    )
+    const targets = { kcal: 1550, proteinG: 147.6, trimmed: true }
+    const { unmount } = render(<LogDay {...dayProps({ targets })} />)
     const summary = () => screen.getByRole('region', { name: text.dayTotal })
-    expect(summary()).toHaveTextContent(text.summary.target('1,900 kcal'))
+    expect(summary()).toHaveTextContent(text.summary.target('1,550 kcal'))
     expect(summary()).toHaveTextContent(strings.targets.progress('10 g', '147.6 g'))
+    expect(summary()).toHaveTextContent(strings.targets.trimmed)
     unmount()
 
-    render(
-      <LogDay
-        date="2026-11-20"
-        today="2026-11-21"
-        day={day}
-        targets={targets}
-        locale="en-US"
-        units="metric"
-        {...handlers}
-      />,
-    )
+    render(<LogDay {...dayProps({ date: '2026-11-20', targets })} />)
     expect(summary()).toHaveTextContent('300 kcal')
-    expect(summary()).not.toHaveTextContent(text.summary.target('1,900 kcal'))
+    expect(summary()).not.toHaveTextContent(text.summary.target('1,550 kcal'))
+    expect(summary()).not.toHaveTextContent(strings.targets.trimmed)
     expect(summary().querySelector('[data-fill]')).toBeNull()
-  })
-
-  // Phase 19: a floor that trims the higher-calorie days says so where the target shows.
-  it('says when the calorie floor trims today’s higher-calorie days', () => {
-    render(
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        targets={{ kcal: 1550, proteinG: 147.6, trimmed: true }}
-        locale="en-US"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn(async () => {})}
-      />,
-    )
-    expect(screen.getByRole('region', { name: text.dayTotal })).toHaveTextContent(
-      strings.targets.trimmed,
-    )
   })
 
   it('adds to, copies into, and opens entries of a meal', async () => {
@@ -281,34 +226,10 @@ describe('LogDay day menu', () => {
     complete: false,
   }
   const empty: DayView = { ...full, byMeal: emptyMeals, total: zero }
-  const selection = (ids: ReadonlySet<string> | null) => ({
-    ids,
-    onStart: vi.fn(),
-    onDone: vi.fn(),
-    onToggle: vi.fn(),
-    onCopy: vi.fn(),
-    onMove: vi.fn(),
-    onRemove: vi.fn(async () => true),
-    onMakeRecipe: vi.fn(),
-  })
-  const renderMenu = (day: DayView, ids: ReadonlySet<string> | null = null) => {
-    const state = selection(ids)
+  const renderMenu = (day: DayView) => {
+    const state = selection(null)
     const onCopyDay = vi.fn()
-    render(
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        locale="en-US"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onCopyDay={onCopyDay}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
-        selection={state}
-      />,
-    )
+    render(<LogDay {...dayProps({ day, onCopyDay, selection: state })} />)
     return { state, onCopyDay }
   }
   const openMenu = () => userEvent.click(screen.getByRole('button', { name: text.dayMenu }))
@@ -341,13 +262,6 @@ describe('LogDay day menu', () => {
     await openMenu()
     expect(screen.queryByRole('button', { name: text.select })).toBeNull()
     expect(screen.getByRole('button', { name: text.copyDay })).toBeInTheDocument()
-  })
-
-  // Phase 32 (decision 0077): Done takes the menu's place.
-  it('gives way to Done while selecting', () => {
-    renderMenu(full, new Set())
-    expect(screen.queryByRole('button', { name: text.dayMenu })).toBeNull()
-    expect(screen.getByRole('button', { name: text.selectDone })).toBeInTheDocument()
   })
 })
 
@@ -382,18 +296,7 @@ describe('LogDay week strip', () => {
   }
   const renderStrip = (date = '2026-11-21') =>
     render(
-      <LogDay
-        date={date}
-        today="2026-11-21"
-        day={day}
-        week={{ days: week, rings: true }}
-        locale="en-GB"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
-      />,
+      <LogDay {...dayProps({ date, day, week: { days: week, rings: true }, locale: 'en-GB' })} />,
     )
 
   it('names each day with its kcal against its target, and marks today', () => {
@@ -496,14 +399,16 @@ describe('LogDay week strip', () => {
       expect(fireEvent.keyDown(field(), { key: 'Escape' })).toBe(true)
     })
 
-    // iOS's Reset clears the field; a cleared or out-of-range pick leaves the field on the day
-    // shown, so the picker opens there next time.
-    it('puts the field back on the day shown after a pick that doesn’t load', () => {
+    // iOS's Reset clears the field; a cleared or out-of-range pick loads nothing and leaves
+    // the field on the day shown, so the picker opens there next time.
+    it.each([
+      ['a cleared day', ''],
+      ['a day before 2000', '1999-12-31'],
+    ])('ignores %s, keeping the field on the day shown', (_, value) => {
       renderStrip()
-      fireEvent.change(field(), { target: { value: '' } })
+      fireEvent.change(field(), { target: { value } })
       expect(field()).toHaveValue('2026-11-21')
-      fireEvent.change(field(), { target: { value: '1999-12-31' } })
-      expect(field()).toHaveValue('2026-11-21')
+      expect(window.location.hash).toBe('')
     })
 
     // A tap focuses a field as :focus-visible in most browsers, so the title's ring follows
@@ -538,13 +443,6 @@ describe('LogDay week strip', () => {
       fireEvent.input(field(), { target: { value: '2026-10-02' } })
       expect(window.location.hash).toBe('')
     })
-
-    it('ignores a cleared day and one before 2000', () => {
-      renderStrip()
-      fireEvent.change(field(), { target: { value: '' } })
-      fireEvent.change(field(), { target: { value: '1999-12-31' } })
-      expect(window.location.hash).toBe('')
-    })
   })
 
   it('shows Today only on another day, leading to today', () => {
@@ -555,35 +453,29 @@ describe('LogDay week strip', () => {
     expect(screen.getByRole('link', { name: text.today })).toHaveAttribute('href', '#/log')
   })
 
-  it('offers no day before 2000-01-01 as a link', () => {
+  it('offers no day before 2000-01-01, which the database doesn’t keep, as a link', () => {
+    const days = ['1999-12-27', '1999-12-28', '1999-12-29', '1999-12-30', '1999-12-31'].concat(
+      '2000-01-01',
+      '2000-01-02',
+    )
     render(
       <LogDay
-        date="2000-01-01"
-        today="2026-11-21"
-        day={day}
-        week={{
-          rings: false,
-          days: [
-            { date: '1999-12-27', kcal: 0, targetKcal: null, logged: false },
-            { date: '1999-12-28', kcal: 0, targetKcal: null, logged: false },
-            { date: '1999-12-29', kcal: 0, targetKcal: null, logged: false },
-            { date: '1999-12-30', kcal: 0, targetKcal: null, logged: false },
-            { date: '1999-12-31', kcal: 0, targetKcal: null, logged: false },
-            { date: '2000-01-01', kcal: 0, targetKcal: null, logged: false },
-            { date: '2000-01-02', kcal: 0, targetKcal: null, logged: false },
-          ],
-        }}
-        locale="en-GB"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
+        {...dayProps({
+          date: '2000-01-01',
+          day,
+          week: {
+            rings: false,
+            days: days.map((date) => ({ date, kcal: 0, targetKcal: null, logged: false })),
+          },
+          locale: 'en-GB',
+        })}
       />,
     )
     expect(
       within(screen.getByRole('navigation', { name: text.week })).getAllByRole('link'),
     ).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: text.previousDay })).toBeNull()
+    expect(screen.getByRole('link', { name: text.nextDay })).toBeInTheDocument()
   })
 })
 
@@ -693,67 +585,22 @@ describe('LogDay selection', () => {
     total: { kcal: 300, proteinG: 10, carbsG: 54, fatG: 5 },
     complete: false,
   }
-  const selection = (ids: ReadonlySet<string> | null) => ({
-    ids,
-    onStart: vi.fn(),
-    onDone: vi.fn(),
-    onToggle: vi.fn(),
-    onCopy: vi.fn(),
-    onMove: vi.fn(),
-    onRemove: vi.fn(async () => true),
-    onMakeRecipe: vi.fn(),
-  })
-  const renderSelecting = (state: ReturnType<typeof selection>) =>
-    render(
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        locale="en-GB"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
-        selection={state}
-      />,
-    )
-
-  it('starts selecting from the Select action', async () => {
-    const state = selection(null)
-    renderSelecting(state)
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: text.dayMenu }))
-    await user.click(screen.getByRole('button', { name: text.select }))
-    expect(state.onStart).toHaveBeenCalled()
-  })
+  const view = (state: ReturnType<typeof selection>, date = '2026-11-21') => (
+    <LogDay {...dayProps({ date, day, locale: 'en-GB', selection: state })} />
+  )
 
   // Phase 32 (decision 0077): Done in the header, alone, and focus moving with it.
   it('puts Done in the header in place of Today and the day menu, and moves focus', async () => {
     const user = userEvent.setup()
     const state = selection(null)
-    const view = (ids: ReadonlySet<string> | null) => (
-      <LogDay
-        date="2026-11-19"
-        today="2026-11-21"
-        day={day}
-        locale="en-GB"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
-        selection={{ ...state, ids }}
-      />
-    )
-    const { rerender } = render(view(null))
+    const { rerender } = render(view(state, '2026-11-19'))
     expect(screen.getByRole('link', { name: text.today })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.selectDone })).toBeNull()
     await user.click(screen.getByRole('button', { name: text.dayMenu }))
     await user.click(screen.getByRole('button', { name: text.select }))
     expect(state.onStart).toHaveBeenCalled()
 
-    rerender(view(new Set()))
+    rerender(view({ ...state, ids: new Set() }, '2026-11-19'))
     const done = screen.getByRole('button', { name: text.selectDone })
     expect(done).toHaveFocus()
     expect(screen.queryByRole('link', { name: text.today })).toBeNull()
@@ -763,7 +610,7 @@ describe('LogDay selection', () => {
     await user.click(done)
     expect(state.onDone).toHaveBeenCalled()
 
-    rerender(view(null))
+    rerender(view(state, '2026-11-19'))
     expect(screen.getByRole('button', { name: text.dayMenu })).toHaveFocus()
     expect(screen.queryByRole('region', { name: text.selection })).toBeNull()
   })
@@ -772,54 +619,26 @@ describe('LogDay selection', () => {
   // Done hands focus back to the header's menu, which would scroll a long day to its top.
   it('keeps focus off the header when an action ends selecting', () => {
     const state = selection(new Set(['e1']))
-    const view = (ids: ReadonlySet<string> | null) => (
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        locale="en-GB"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
-        selection={{ ...state, ids }}
-      />
-    )
-    const { rerender } = render(view(new Set(['e1'])))
-    rerender(view(null))
+    const { rerender } = render(view(state))
+    rerender(view({ ...state, ids: null }))
     expect(screen.getByRole('button', { name: text.dayMenu })).not.toHaveFocus()
   })
 
   it('keeps saying an entry changed elsewhere after the count drops', async () => {
     const user = userEvent.setup()
     const state = { ...selection(new Set(['e1', 'e2'])), onRemove: vi.fn(async () => false) }
-    const view = (ids: ReadonlySet<string>) => (
-      <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={day}
-        locale="en-GB"
-        units="metric"
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn()}
-        selection={{ ...state, ids }}
-      />
-    )
-    const { rerender } = render(view(new Set(['e1', 'e2'])))
+    const { rerender } = render(view(state))
     await user.click(screen.getByRole('button', { name: text.remove }))
     await user.click(screen.getByRole('button', { name: text.remove }))
     expect(await screen.findByRole('alert')).toHaveTextContent(text.selectionChanged)
     // The sync that removed one of them drops it from the selection.
-    rerender(view(new Set(['e1'])))
+    rerender(view({ ...state, ids: new Set(['e1']) }))
     expect(screen.getByRole('alert')).toHaveTextContent(text.selectionChanged)
   })
 
   it('turns entries into checkboxes, with the actions off until one is ticked', async () => {
     const state = selection(new Set())
-    renderSelecting(state)
+    render(view(state))
     expect(screen.queryByRole('button', { name: /^Oats/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.addTo(text.meals.breakfast) })).toBeNull()
     expect(screen.queryByRole('button', { name: text.mealMenu(text.meals.breakfast) })).toBeNull()
@@ -832,7 +651,7 @@ describe('LogDay selection', () => {
   it('copies and moves, and asks before removing', async () => {
     const user = userEvent.setup()
     const state = selection(new Set(['e1', 'e2']))
-    renderSelecting(state)
+    render(view(state))
     const bar = screen.getByRole('region', { name: text.selection })
     expect(bar).toHaveTextContent(text.selected('2', false))
     expect(screen.getByRole('checkbox', { name: /^Tea/ })).toBeChecked()
@@ -848,12 +667,14 @@ describe('LogDay selection', () => {
     expect(state.onRemove).toHaveBeenCalled()
   })
 
-  it('says when an entry changed elsewhere before removing', async () => {
+  it('asks before removing one entry, and says when it changed elsewhere', async () => {
     const user = userEvent.setup()
     const state = { ...selection(new Set(['e1'])), onRemove: vi.fn(async () => false) }
-    renderSelecting(state)
-    await user.click(screen.getByRole('button', { name: text.remove }))
-    await user.click(screen.getByRole('button', { name: text.remove }))
+    render(view(state))
+    const bar = screen.getByRole('region', { name: text.selection })
+    await user.click(within(bar).getByRole('button', { name: text.remove }))
+    expect(bar).toHaveTextContent(text.removeConfirm('1', true))
+    await user.click(within(bar).getByRole('button', { name: text.remove }))
     expect(await screen.findByRole('alert')).toHaveTextContent(text.selectionChanged)
   })
 })
@@ -869,33 +690,13 @@ describe('Make a recipe', () => {
   }
   const view = (ids: ReadonlySet<string>, onMakeRecipe = vi.fn()) => (
     <LogDay
-      date="2026-11-21"
-      today="2026-11-21"
-      day={day}
-      locale="en-GB"
-      units="metric"
-      onAdd={vi.fn()}
-      onCopy={vi.fn()}
-      onOpenEntry={vi.fn()}
-      onSetComplete={vi.fn()}
-      selection={{
-        ids,
-        onStart: vi.fn(),
-        onDone: vi.fn(),
-        onToggle: vi.fn(),
-        onCopy: vi.fn(),
-        onMove: vi.fn(),
-        onRemove: vi.fn(async () => true),
-        onMakeRecipe,
-      }}
+      {...dayProps({ day, locale: 'en-GB', selection: { ...selection(ids), onMakeRecipe } })}
     />
   )
-  const renderWith = (ids: ReadonlySet<string>, onMakeRecipe = vi.fn()) =>
-    render(view(ids, onMakeRecipe))
 
   it('makes a recipe from food entries', async () => {
     const onMakeRecipe = vi.fn()
-    renderWith(new Set(['e1']), onMakeRecipe)
+    render(view(new Set(['e1']), onMakeRecipe))
     await userEvent.setup().click(screen.getByRole('button', { name: text.makeRecipe }))
     expect(onMakeRecipe).toHaveBeenCalled()
   })
@@ -903,7 +704,7 @@ describe('Make a recipe', () => {
   // Phase 32 (decision 0077): only on a tap, so ticking never grows the bar over a row.
   it('says why a quick add can’t go in a recipe when Make a recipe is tapped', async () => {
     const onMakeRecipe = vi.fn()
-    const { rerender } = renderWith(new Set(['e1', 'e3']), onMakeRecipe)
+    const { rerender } = render(view(new Set(['e1', 'e3']), onMakeRecipe))
     expect(screen.queryByText(text.makeRecipeFoodsOnly)).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: text.makeRecipe }))
     expect(onMakeRecipe).not.toHaveBeenCalled()
@@ -920,20 +721,15 @@ describe('entry amounts', () => {
   const renderRow = (one: LoggedEntry, units: 'metric' | 'imperial') =>
     render(
       <LogDay
-        date="2026-11-21"
-        today="2026-11-21"
-        day={{
-          byMeal: { ...emptyMeals, breakfast: [one] },
-          mealTotals: { breakfast: one, lunch: zero, dinner: zero, snacks: zero },
-          total: one,
-          complete: false,
-        }}
-        locale="en-US"
-        units={units}
-        onAdd={vi.fn()}
-        onCopy={vi.fn()}
-        onOpenEntry={vi.fn()}
-        onSetComplete={vi.fn(async () => {})}
+        {...dayProps({
+          day: {
+            byMeal: { ...emptyMeals, breakfast: [one] },
+            mealTotals: { breakfast: one, lunch: zero, dinner: zero, snacks: zero },
+            total: one,
+            complete: false,
+          },
+          units,
+        })}
       />,
     )
 
@@ -949,39 +745,36 @@ describe('entry amounts', () => {
       />,
     )
 
+  const chicken = entry({
+    name: 'Chicken',
+    servings: 0.8,
+    serving: { size: 100, unit: 'g' },
+    portion: { amount: 100, unit: 'g' },
+  })
+  const milk = entry({
+    name: 'Milk',
+    servings: 1,
+    serving: { size: 250, unit: 'ml' },
+    portion: { amount: 250, unit: 'ml' },
+  })
+
   it.each([
-    ['metric', '80 g', 'Amount (g)', '80'],
-    ['imperial', '2.82 oz', 'Amount (oz)', '2.82'],
+    ['a weighed food', 'metric', chicken, '80 g', 'Amount (g)', '80'],
+    ['a weighed food', 'imperial', chicken, '2.82 oz', 'Amount (oz)', '2.82'],
+    ['a drink', 'metric', milk, '250 ml', 'Amount (ml)', '250'],
+    ['a drink', 'imperial', milk, '8.45 fl oz', 'Amount (fl oz)', '8.45'],
   ] as const)(
-    'shows a weighed food in %s units as the dialog’s amount',
-    (units, shown, label, value) => {
-      const chicken = entry({
-        name: 'Chicken',
-        servings: 0.8,
-        serving: { size: 100, unit: 'g' },
-        portion: { amount: 100, unit: 'g' },
-      })
-      const { unmount } = renderRow(chicken, units)
-      expect(screen.getByRole('button', { name: /^Chicken/ })).toHaveTextContent(shown)
+    'shows %s in %s units as the dialog’s amount',
+    (_, units, one, shown, label, value) => {
+      const { unmount } = renderRow(one, units)
+      expect(screen.getByRole('button', { name: new RegExp(`^${one.name}`) })).toHaveTextContent(
+        shown,
+      )
       unmount()
-      renderDialog(chicken, units)
+      renderDialog(one, units)
       expect(screen.getByLabelText(label)).toHaveValue(value)
     },
   )
-
-  it('shows a drink in ml, or fl oz for imperial', () => {
-    const milk = entry({
-      name: 'Milk',
-      servings: 1,
-      serving: { size: 250, unit: 'ml' },
-      portion: { amount: 250, unit: 'ml' },
-    })
-    const { unmount } = renderRow(milk, 'metric')
-    expect(screen.getByRole('button', { name: /^Milk/ })).toHaveTextContent('250 ml')
-    unmount()
-    renderRow(milk, 'imperial')
-    expect(screen.getByRole('button', { name: /^Milk/ })).toHaveTextContent('8.45 fl oz')
-  })
 
   it.each([
     [{ size: 1, unit: 'piece' }, 3, '3 × piece', '3'],
@@ -1000,12 +793,23 @@ describe('entry amounts', () => {
     expect(screen.getByLabelText(strings.log.amount.servings)).toHaveValue(dialogServings)
   })
 
-  it('keeps servings for quick adds, recipes, and older entries', () => {
-    const quick = entry({ name: 'Snack bar', source: null, servings: 1, serving: null })
-    const { unmount } = renderRow(quick, 'imperial')
-    expect(screen.getByRole('button', { name: /^Snack bar/ })).toHaveTextContent('1 serving')
-    unmount()
-    renderRow(entry({ name: 'Porridge', servings: 1.5, serving: null }), 'metric')
-    expect(screen.getByRole('button', { name: /^Porridge/ })).toHaveTextContent('1.5 servings')
+  it.each([
+    [
+      'a quick add',
+      entry({ name: 'Snack bar', source: null, servings: 1, serving: null }),
+      'imperial',
+      '1 serving',
+    ],
+    [
+      'an older entry',
+      entry({ name: 'Porridge', servings: 1.5, serving: null }),
+      'metric',
+      '1.5 servings',
+    ],
+  ] as const)('keeps servings for %s', (_, one, units, shown) => {
+    renderRow(one, units)
+    expect(screen.getByRole('button', { name: new RegExp(`^${one.name}`) })).toHaveTextContent(
+      shown,
+    )
   })
 })

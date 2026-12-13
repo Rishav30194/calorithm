@@ -39,11 +39,16 @@ const arcs = (ring: SVGElement, name: string) => ring.querySelectorAll(`[data-ar
 // Phase 30: the ring is never red; past the target it runs to the amount eaten, with a gap at
 // the target and the arc past it in the text color (decision 0066).
 describe('WeekStrip ring', () => {
-  it('fills the share eaten under the target', () => {
-    const ring = renderMonday(1000)
+  it.each([
+    ['fills the share eaten under the target', 1000, 0],
+    ['is full and unmarked up to 5% past the target', 2100, 0],
+    ['marks the target with a gap, and draws the arc past it in the text color', 2500, 1],
+  ])('%s', (_, kcal, past) => {
+    const ring = renderMonday(kcal)
     expect(arcs(ring, 'eaten')).toHaveLength(1)
     expect(arcs(ring, 'eaten')[0]).toHaveClass('stroke-kcal')
-    expect(arcs(ring, 'past')).toHaveLength(0)
+    expect(arcs(ring, 'past')).toHaveLength(past)
+    for (const arc of arcs(ring, 'past')) expect(arc).toHaveClass('stroke-text')
   })
 
   // Round caps add half the stroke at each end, so a ring just under its target would close
@@ -54,20 +59,6 @@ describe('WeekStrip ring', () => {
     const [length = 0] = (arc?.getAttribute('stroke-dasharray') ?? '').split(' ').map(Number)
     // Circumference 2π × 15 ≈ 94.25; the caps add 4 and the gap is 2.
     expect(length).toBeLessThanOrEqual(2 * Math.PI * 15 - 6)
-  })
-
-  it('is full and unmarked up to 5% past the target', () => {
-    const ring = renderMonday(2100)
-    expect(arcs(ring, 'eaten')).toHaveLength(1)
-    expect(arcs(ring, 'past')).toHaveLength(0)
-  })
-
-  it('marks the target with a gap, and draws the arc past it in the text color', () => {
-    const ring = renderMonday(2500)
-    expect(arcs(ring, 'eaten')).toHaveLength(1)
-    expect(arcs(ring, 'eaten')[0]).toHaveClass('stroke-kcal')
-    expect(arcs(ring, 'past')).toHaveLength(1)
-    expect(arcs(ring, 'past')[0]).toHaveClass('stroke-text')
   })
 
   it.each([1000, 2100, 2500, 6000])('is never red at %i kcal', (kcal) => {

@@ -1,6 +1,9 @@
 // Sample foods, recipes, picks, and entries shared by the log screen's tests.
+import type { ComponentProps } from 'react'
+import { vi } from 'vitest'
 import type { FoodView, RecipeView } from '@/data/foods'
 import type { LoggedEntry, QuickPicks } from '@/data/log'
+import type { LogPicker } from './LogPicker'
 
 export const oats: FoodView = {
   id: 'f1',
@@ -63,3 +66,34 @@ export const entry = (overrides: Partial<LoggedEntry> = {}): LoggedEntry => ({
 
 export const emptyMeals = { breakfast: [], lunch: [], dinner: [], snacks: [] }
 export const zero = { kcal: 0, proteinG: 0, carbsG: null, fatG: null }
+export const noPicks: QuickPicks = {
+  recent: [],
+  mostUsed: [],
+  byMeal: emptyMeals,
+  scores: new Map(),
+}
+
+type PickerProps = ComponentProps<typeof LogPicker>
+
+// Every prop the picker needs, with handlers that succeed; a test overrides what it checks.
+export const pickerProps = (overrides: Partial<PickerProps> = {}): PickerProps => ({
+  meal: 'breakfast',
+  onMealChange: vi.fn(),
+  picks,
+  foods: [oats, butter],
+  recipes: [chili],
+  builtIn: undefined,
+  locale: 'en-US',
+  units: 'metric',
+  onPick: vi.fn(() => Promise.resolve(true)),
+  onPickBuiltIn: vi.fn(() => Promise.resolve(true)),
+  onSearch: vi.fn(),
+  onRetryBuiltIn: vi.fn(),
+  onLookup: vi.fn(),
+  onLogScanned: vi.fn(() => Promise.resolve(true)),
+  onLogNew: vi.fn(() => Promise.resolve(true)),
+  onLogPlate: vi.fn(),
+  onQuickAdd: vi.fn(() => Promise.resolve(true)),
+  onClose: vi.fn(),
+  ...overrides,
+})
