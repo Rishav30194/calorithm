@@ -390,6 +390,8 @@ describe('copyCatalogFood (phase 14)', () => {
     ])
   })
 
+  // The picker offers the item again once its copy is archived; picking it brings the copy
+  // back rather than logging a food you can no longer see.
   it('brings an archived copy back instead of making another', async () => {
     const copy = await copyCatalogFood(db, time.clock, userId, onion)
     await setFoodArchived(db, time.clock, copy.id, true)

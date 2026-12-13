@@ -314,27 +314,24 @@ describe('importData', () => {
   })
 
   it.each([
-    ['not JSON', 'not json', 'not_json'],
-    ['another format', '{"format":"other","version":1}', 'not_export'],
-    ['a newer version', '{"format":"calorithm-export","version":2}', 'newer_version'],
-  ])('writes nothing for a file that is %s', async (_case, text, reason) => {
+    ['not JSON', 'not_json', async () => 'not json'],
+    ['another format', 'not_export', async () => '{"format":"other","version":1}'],
+    ['a newer version', 'newer_version', async () => '{"format":"calorithm-export","version":2}'],
+    [
+      'good but for one invalid row',
+      'invalid',
+      async () => {
+        const file: ExportFile = JSON.parse(await exportText(await sampleDb(), userId))
+        const checkin = file.tables.checkins[0]
+        if (!checkin) throw new Error('the sample has no check-in')
+        Object.assign(checkin, { kcal_target: 1 })
+        return JSON.stringify(file)
+      },
+    ],
+  ])('writes nothing for a file that is %s', async (_case, reason, text) => {
+    const contents = await text()
     const db = freshDb()
-    expect(await importData(db, text, userId, context)).toEqual({ ok: false, reason })
-    expect(Object.values(await allRows(db)).flat()).toEqual([])
-    expect(await db.outbox.count()).toBe(0)
-  })
-
-  it('writes nothing when one row in an otherwise good file is invalid', async () => {
-    const file: ExportFile = JSON.parse(await exportText(await sampleDb(), userId))
-    const last = file.tables.checkins[0]
-    if (!last) throw new Error('the sample has no check-in')
-    Object.assign(last, { kcal_target: 1 })
-
-    const db = freshDb()
-    expect(await importData(db, JSON.stringify(file), userId, context)).toEqual({
-      ok: false,
-      reason: 'invalid',
-    })
+    expect(await importData(db, contents, userId, context)).toEqual({ ok: false, reason })
     expect(Object.values(await allRows(db)).flat()).toEqual([])
     expect(await db.outbox.count()).toBe(0)
   })

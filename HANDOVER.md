@@ -14,10 +14,13 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 
 - **Cleanup phases 38 to 41:** phases 38 (docs) and 39 (code structure) are done. Phase 40
   (tests for domain, data, sync, and the database) is in progress, with its plan approved
-  2026-12-12 as three PRs. PR 1 (domain, #225) is merged. PR 2 (data and sync) is next,
-  then PR 3 (the database). The coverage baseline and comparison script from PR 1 were in
-  that session's scratchpad, so retake the baseline from `main` for PR 2 with the command
-  in `docs/phases.md`. Status is in `docs/phases.md`. The README and
+  2026-12-12 as three PRs. PR 1 (domain, #225) is merged. PR 2 (data and sync) is written
+  on `chore/phase-40-data-sync-tests` (2026-12-13) and awaits review before it's pushed;
+  PR 3 (the database) is next. Retake the coverage baseline from `main` for each PR with
+  the command in `docs/phases.md`: the comparison script lives only in a session's
+  scratchpad. One whole-suite coverage run showed `src/ui/profile/parse.ts` one branch short
+  of `main` and two reruns didn't, since its property tests draw random inputs; rerun before
+  reading a drop in a file the PR doesn't touch as real. Status is in `docs/phases.md`. The README and
   `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update them when a change
   alters what users get. The session-start hook
   names phase 12 as current, since it's the first phase not done, so look up the first

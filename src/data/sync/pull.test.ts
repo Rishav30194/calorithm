@@ -188,30 +188,22 @@ describe('pull', () => {
     expect(await db.rows('parent').get(id)).toBeDefined()
   })
 
-  it('falls back to a full pull when the saved cursor can’t be read', async () => {
+  it.each([
+    ['timestamp can’t be read', () => ({ updatedAt: 'not a time', id: crypto.randomUUID() })],
+    [
+      'id isn’t a UUID',
+      () => ({ updatedAt: '2026-11-20T10:00:00.000001+00:00', id: 'x,user_id.neq.y' }),
+    ],
+  ])('falls back to a full pull when the saved cursor’s %s', async (_case, cursor) => {
     await serverWrite('a')
     await db.sync_state.put({
       table: 'parent',
-      cursor: { updatedAt: 'not a time', id: 'x' },
+      cursor: cursor(),
       lastPullAt: time.clock().getTime(),
       unreadable: [],
     })
 
-    expect(await pull(ctx)).toMatchObject({ status: 'done', applied: 1 })
-  })
-
-  it('falls back to a full pull when the saved cursor’s id isn’t a UUID', async () => {
-    await serverWrite('a')
-    await pull(ctx)
-    const state = await db.sync_state.get('parent')
-    await db.sync_state.put({
-      table: 'parent',
-      cursor: { updatedAt: state?.cursor?.updatedAt ?? '', id: 'x,user_id.neq.y' },
-      lastPullAt: time.clock().getTime(),
-      unreadable: [],
-    })
-
-    expect(await pull(ctx)).toMatchObject({ status: 'done', resynced: ['parent'] })
+    expect(await pull(ctx)).toMatchObject({ status: 'done', applied: 1, resynced: ['parent'] })
   })
 
   it('decides a full resync for each table on its own', async () => {

@@ -17,6 +17,7 @@ import {
   recipeItemsSpec,
   recipesSpec,
   syncedTables,
+  type TableSpec,
   type WeightRow,
   weightsSpec,
 } from './tables'
@@ -40,71 +41,6 @@ const profile: ProfileRow = {
   deleted_at: null,
   schema_version: 2,
 }
-
-describe('profileSpec', () => {
-  it('parses to exactly the generated row type', () => {
-    // Fails the type check if a migration changes the table without the schema following.
-    expectTypeOf<ProfileRow>().toEqualTypeOf<Tables<'profile'>>()
-  })
-
-  it('accepts a valid row', () => {
-    expect(profileSpec.parse(profile)).toEqual(profile)
-  })
-
-  it('rejects a row with a missing or mistyped column', () => {
-    const { units: _, ...missing } = profile
-    expect(profileSpec.parse(missing)).toBeNull()
-    expect(profileSpec.parse({ ...profile, height_cm: '180' })).toBeNull()
-  })
-
-  it('drops columns the table does not have', () => {
-    expect(profileSpec.parse({ ...profile, extra: true })).toEqual(profile)
-  })
-  // Higher-calorie days (phase 19): the database's ranges, set together, not set when absent.
-  it('reads a profile saved before higher-calorie days as not set', () => {
-    const { higher_kcal_days: _, higher_kcal_extra: __, ...older } = profile
-    expect(profileSpec.parse(older)).toEqual({
-      ...profile,
-      higher_kcal_days: null,
-      higher_kcal_extra: null,
-      target_weight_kg: null,
-    })
-  })
-
-  it('rejects higher-calorie days outside the database’s ranges or set alone', () => {
-    expect(profileSpec.parse({ ...profile, higher_kcal_days: 127 })).toBeNull()
-    expect(profileSpec.parse({ ...profile, higher_kcal_days: -1 })).toBeNull()
-    expect(profileSpec.parse({ ...profile, higher_kcal_days: 1.5 })).toBeNull()
-    expect(profileSpec.parse({ ...profile, higher_kcal_extra: 5001 })).toBeNull()
-    expect(profileSpec.parse({ ...profile, higher_kcal_extra: null })).toBeNull()
-  })
-
-  // Goal weight (phase 18, decision 0035).
-  it('accepts a target weight from 20 to 400 kg, and reads none as not set', () => {
-    for (const target_weight_kg of [20, 75.25, 400, null]) {
-      expect(profileSpec.parse({ ...profile, target_weight_kg })).toEqual({
-        ...profile,
-        target_weight_kg,
-      })
-    }
-    const { target_weight_kg: _, ...older } = profile
-    expect(profileSpec.parse(older)).toEqual({ ...profile, target_weight_kg: null })
-  })
-
-  it('rejects a target weight outside the database’s range or finer than hundredths', () => {
-    for (const target_weight_kg of [19.99, 400.01, 75.255]) {
-      expect(profileSpec.parse({ ...profile, target_weight_kg })).toBeNull()
-    }
-  })
-
-  it('declares the columns each version added, so older outbox entries leave them out', () => {
-    expect(profileSpec.schemaVersion).toBe(3)
-    expect(profileSpec.addedColumns).toEqual({
-      2: ['higher_kcal_days', 'higher_kcal_extra'],
-      3: ['target_weight_kg'],
-    })
-  })
-})
 
 const syncColumns = {
   user_id: 'a0000000-0000-4000-8000-000000000001',
@@ -222,8 +158,10 @@ const skipped: CheckinRow = {
   average_intake_kcal: null,
 }
 
-describe('food and log table specs', () => {
+describe('table specs', () => {
   it('parse to exactly the generated row types', () => {
+    // Fails the type check if a migration changes a table without its schema following.
+    expectTypeOf<ProfileRow>().toEqualTypeOf<Tables<'profile'>>()
     expectTypeOf<FoodRow>().toEqualTypeOf<Tables<'foods'>>()
     expectTypeOf<RecipeRow>().toEqualTypeOf<Tables<'recipes'>>()
     expectTypeOf<RecipeItemRow>().toEqualTypeOf<Tables<'recipe_items'>>()
@@ -234,6 +172,7 @@ describe('food and log table specs', () => {
   })
 
   const cases = [
+    { spec: profileSpec, row: profile, column: 'units' },
     { spec: foodsSpec, row: food, column: 'kcal' },
     { spec: recipesSpec, row: recipe, column: 'servings' },
     { spec: recipeItemsSpec, row: recipeItem, column: 'food_id' },
@@ -252,108 +191,37 @@ describe('food and log table specs', () => {
     delete missing[column]
     expect(spec.parse(missing)).toBeNull()
   })
-})
 
-describe('carbs and fat (decision 0025)', () => {
-  it('reads a food or log entry saved before carbs and fat with them not set', () => {
-    const { carbs_g: _carbs, fat_g: _fat, ...oldFood } = food
-    const {
-      carbs_g: _entryCarbs,
-      fat_g: _entryFat,
-      carbs_g_per_serving: _carbsPerServing,
-      fat_g_per_serving: _fatPerServing,
-      ...oldEntry
-    } = logEntry
+  // Older outbox entries leave out the columns added after them. None for checkins: null is a
+  // check-in without a goal mode, so push must always send the goal columns (decision 0035).
+  it.each([
+    {
+      spec: profileSpec,
+      version: 3,
+      added: { 2: ['higher_kcal_days', 'higher_kcal_extra'], 3: ['target_weight_kg'] },
+    },
+    {
+      spec: foodsSpec,
+      version: 4,
+      added: { 2: ['carbs_g', 'fat_g'], 3: ['catalog_id'], 4: ['barcode'] },
+    },
+    {
+      spec: logEntriesSpec,
+      version: 3,
+      added: {
+        2: ['carbs_g', 'fat_g', 'carbs_g_per_serving', 'fat_g_per_serving'],
+        3: ['serving_size', 'serving_unit'],
+      },
+    },
+    { spec: checkinsSpec, version: 2, added: undefined },
+  ])(
+    '$spec.name is version $version and names the columns each version added',
+    ({ spec, version, added }) => {
+      expect(spec.schemaVersion).toBe(version)
+      expect(spec.addedColumns).toEqual(added)
+    },
+  )
 
-    expect(foodsSpec.parse(oldFood)).toEqual({ ...oldFood, carbs_g: null, fat_g: null })
-    const { catalog_id: _catalogId, ...beforeCatalog } = food
-    expect(foodsSpec.parse(beforeCatalog)).toEqual({ ...beforeCatalog, catalog_id: null })
-    expect(logEntriesSpec.parse(oldEntry)).toEqual({
-      ...oldEntry,
-      carbs_g: null,
-      fat_g: null,
-      carbs_g_per_serving: null,
-      fat_g_per_serving: null,
-    })
-  })
-
-  it('names the columns each version added', () => {
-    expect(foodsSpec.schemaVersion).toBe(4)
-    expect(foodsSpec.addedColumns).toEqual({
-      2: ['carbs_g', 'fat_g'],
-      3: ['catalog_id'],
-      4: ['barcode'],
-    })
-    expect(logEntriesSpec.schemaVersion).toBe(3)
-    expect(logEntriesSpec.addedColumns).toEqual({
-      2: ['carbs_g', 'fat_g', 'carbs_g_per_serving', 'fat_g_per_serving'],
-      3: ['serving_size', 'serving_unit'],
-    })
-  })
-
-  it('rejects carbs or fat with more than one decimal or out of range, as the database does', () => {
-    expect(foodsSpec.parse({ ...food, carbs_g: 1.25 })).toBeNull()
-    expect(foodsSpec.parse({ ...food, fat_g: -1 })).toBeNull()
-    expect(foodsSpec.parse({ ...food, fat_g: 1000.1 })).toBeNull()
-    expect(logEntriesSpec.parse({ ...logEntry, carbs_g: 1.25 })).toBeNull()
-    expect(logEntriesSpec.parse({ ...logEntry, fat_g: -0.1 })).toBeNull()
-    // Like protein, a large logged total is left for the database to refuse.
-    expect(logEntriesSpec.parse({ ...logEntry, carbs_g: 16000 })).not.toBeNull()
-  })
-})
-
-describe('catalog_id (decision 0027)', () => {
-  it('accepts a built-in item id, and refuses an empty or over-long one, as the database does', () => {
-    expect(foodsSpec.parse({ ...food, catalog_id: 'turmeric' })).toMatchObject({
-      catalog_id: 'turmeric',
-    })
-    expect(foodsSpec.parse({ ...food, catalog_id: '' })).toBeNull()
-    expect(foodsSpec.parse({ ...food, catalog_id: 'x'.repeat(61) })).toBeNull()
-  })
-})
-
-describe('barcode (phase 11)', () => {
-  it('reads a row without the column as having no barcode', () => {
-    const { barcode: _barcode, ...beforeBarcode } = food
-    expect(foodsSpec.parse(beforeBarcode)).toEqual({ ...beforeBarcode, barcode: null })
-  })
-
-  it('accepts the stored forms, and refuses others, as the database does', () => {
-    for (const barcode of ['96385074', '6291041500213', '10012345678902']) {
-      expect(foodsSpec.parse({ ...food, barcode })).toMatchObject({ barcode })
-    }
-    for (const barcode of ['', '036000291452', '62910415002a3', '123456789']) {
-      expect(foodsSpec.parse({ ...food, barcode })).toBeNull()
-    }
-  })
-})
-
-describe('log entry serving (phase 14)', () => {
-  it('reads an entry without the columns as having no serving', () => {
-    const { serving_size: _size, serving_unit: _unit, ...before } = logEntry
-    expect(logEntriesSpec.parse(before)).toEqual({
-      ...before,
-      serving_size: null,
-      serving_unit: null,
-    })
-  })
-
-  it('accepts a serving, and refuses what the database refuses', () => {
-    const served = { ...logEntry, serving_size: 100, serving_unit: 'g' }
-    expect(logEntriesSpec.parse(served)).toMatchObject({ serving_size: 100, serving_unit: 'g' })
-    expect(logEntriesSpec.parse({ ...served, serving_unit: null })).toBeNull()
-    expect(logEntriesSpec.parse({ ...served, serving_size: null })).toBeNull()
-    expect(logEntriesSpec.parse({ ...served, serving_size: 0 })).toBeNull()
-    expect(logEntriesSpec.parse({ ...served, serving_size: 10000.01 })).toBeNull()
-    expect(logEntriesSpec.parse({ ...served, serving_size: 1.005 })).toBeNull()
-    expect(logEntriesSpec.parse({ ...served, serving_unit: ' ' })).toBeNull()
-    expect(logEntriesSpec.parse({ ...served, serving_unit: 'x'.repeat(21) })).toBeNull()
-    // 12 emoji are 24 UTF-16 units but 12 characters, which the database accepts.
-    expect(logEntriesSpec.parse({ ...served, serving_unit: '🍗'.repeat(12) })).not.toBeNull()
-  })
-})
-
-describe('parents', () => {
   it('names the rows a recipe item or log entry references', () => {
     expect(recipeItemsSpec.parents?.(recipeItem)).toEqual([
       { table: 'recipes', id: recipe.id },
@@ -366,137 +234,151 @@ describe('parents', () => {
   })
 })
 
-describe('values the columns can’t store', () => {
-  // Rejected here rather than by the server, where the change would fail for good.
-  it('rejects a fractional kcal', () => {
-    expect(foodsSpec.parse({ ...food, kcal: 150.5 })).toBeNull()
-    expect(logEntriesSpec.parse({ ...logEntry, kcal: 195.00000000000003 })).toBeNull()
-  })
+type Case = { what: string; spec: TableSpec; row: unknown }
 
-  it('rejects a date that isn’t YYYY-MM-DD', () => {
-    expect(daysSpec.parse({ ...day, date: '20/11/2026' })).toBeNull()
-    expect(logEntriesSpec.parse({ ...logEntry, date: '2026-11-20T00:30:00' })).toBeNull()
-    expect(weightsSpec.parse({ ...weight, date: '20/11/2026' })).toBeNull()
-  })
+const without = (row: object, ...columns: string[]): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(row).filter(([column]) => !columns.includes(column)))
 
-  it('rejects a day or log entry dated before 2000, as the database does', () => {
-    expect(daysSpec.parse({ ...day, date: '1999-12-31' })).toBeNull()
-    expect(logEntriesSpec.parse({ ...logEntry, date: '1999-12-31' })).toBeNull()
-    expect(daysSpec.parse({ ...day, date: '2000-01-01' })).toMatchObject({ date: '2000-01-01' })
-    expect(logEntriesSpec.parse({ ...logEntry, date: '2000-01-01' })).toMatchObject({
-      date: '2000-01-01',
-    })
-  })
-
-  it('rejects a weigh-in dated before 2000, as the database does', () => {
-    expect(weightsSpec.parse({ ...weight, date: '1999-12-31' })).toBeNull()
-    expect(weightsSpec.parse({ ...weight, date: '2000-01-01' })).toEqual({
-      ...weight,
-      date: '2000-01-01',
-    })
-  })
-
-  it('rejects a weight outside 20 to 400 kg', () => {
-    expect(weightsSpec.parse({ ...weight, weight_kg: 19.99 })).toBeNull()
-    expect(weightsSpec.parse({ ...weight, weight_kg: 400.01 })).toBeNull()
-    expect(weightsSpec.parse({ ...weight, weight_kg: 20 })).toEqual({ ...weight, weight_kg: 20 })
-    expect(weightsSpec.parse({ ...weight, weight_kg: 400 })).toEqual({ ...weight, weight_kg: 400 })
-  })
-
-  it('rejects a weight that isn’t a finite number with at most 2 decimals', () => {
-    for (const weight_kg of [Number.NaN, Number.POSITIVE_INFINITY, '82.4', null, 82.345]) {
-      expect(weightsSpec.parse({ ...weight, weight_kg })).toBeNull()
-    }
-    expect(weightsSpec.parse({ ...weight, weight_kg: 82.35 })).toEqual({
-      ...weight,
-      weight_kg: 82.35,
-    })
-  })
-})
-
-describe('checkinsSpec', () => {
-  it('accepts an updated and a skipped check-in', () => {
-    expect(checkinsSpec.parse(checkin)).toEqual(checkin)
-    expect(checkinsSpec.parse(skipped)).toEqual(skipped)
-  })
-
-  it('accepts a goal mode with its target weight, and reads none as not set', () => {
-    const towardGoal = { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 75 }
-    expect(checkinsSpec.parse(towardGoal)).toEqual(towardGoal)
-    const { goal_mode: _, target_weight_kg: __, ...older } = checkin
-    expect(checkinsSpec.parse(older)).toEqual(checkin)
-  })
-
-  // Null is a check-in without a goal mode, so push must send it (decision 0035).
-  it('is version 2, and always sends the goal columns', () => {
-    expect(checkinsSpec.schemaVersion).toBe(2)
-    expect(checkinsSpec.addedColumns).toBeUndefined()
-  })
-
-  it('rejects a status, skip reason, or method the database doesn’t allow', () => {
-    expect(checkinsSpec.parse({ ...checkin, status: 'done' })).toBeNull()
-    expect(checkinsSpec.parse({ ...skipped, skip_reason: 'no_weigh_ins' })).toBeNull()
-    expect(checkinsSpec.parse({ ...checkin, method: 'guess' })).toBeNull()
-  })
-
-  it('rejects an updated check-in without a method, or a skipped one without a reason', () => {
-    expect(checkinsSpec.parse({ ...checkin, method: null })).toBeNull()
-    expect(checkinsSpec.parse({ ...skipped, skip_reason: null })).toBeNull()
-    expect(checkinsSpec.parse({ ...checkin, skip_reason: 'too_few_complete_days' })).toBeNull()
-  })
-
-  // Each mirrors a CHECK constraint in the migration, so a bad row fails here, not on push.
-  it.each([
-    ['a skipped week without a previous estimate', { ...skipped, previous_maintenance_kcal: null }],
-    ['a skipped week that changes the estimate', { ...skipped, maintenance_kcal: 2450 }],
-    ['an updated week without a raw estimate', { ...checkin, raw_maintenance_kcal: null }],
-    ['an adaptive week without its window', { ...checkin, window_days: null }],
-    ['a formula week with a window', { ...checkin, method: 'formula' }],
-    ['a move of more than 150 kcal', { ...checkin, maintenance_kcal: 2349 }],
-    ['a target below the floor', { ...checkin, kcal_target: 1199 }],
-    ['the floor reported but not applied', { ...checkin, floor_applied: true }],
-    ['an applied rate faster than requested', { ...checkin, goal_rate_applied_kg_per_week: -0.6 }],
-    ['an applied rate of the opposite sign', { ...checkin, goal_rate_applied_kg_per_week: 0.3 }],
-    ['an applied rate above 1% of trend weight', { ...checkin, trend_weight_kg: 40 }],
-    ['a lowered rate not reported', { ...checkin, goal_rate_applied_kg_per_week: -0.4 }],
-    ['an unchanged rate reported as capped', { ...checkin, rate_capped: true }],
-    ['more complete days than the window', { ...checkin, complete_days_in_window: 29 }],
-    ['more than 7 complete days in a week', { ...checkin, complete_days_in_week: 8 }],
-    ['a window longer than 28 days', { ...checkin, window_days: 29 }],
-    [
-      'an estimate above 20,000 kcal',
-      { ...checkin, maintenance_kcal: 20001, previous_maintenance_kcal: null },
-    ],
-    ['a target above 25,000 kcal', { ...checkin, kcal_target: 25001 }],
-    [
-      'a trend weight below 20 kg',
-      {
-        ...checkin,
-        trend_weight_kg: 19.99,
-        goal_rate_requested_kg_per_week: 0,
-        goal_rate_applied_kg_per_week: 0,
-      },
-    ],
-    ['a protein setting outside 1.6 to 2.2', { ...checkin, protein_g_per_kg: 2.3 }],
-    ['a calorie floor above 3,000', { ...checkin, calorie_floor_kcal: 3001, kcal_target: 3001 }],
-    ['a requested rate above 2 kg a week', { ...checkin, goal_rate_requested_kg_per_week: 2.01 }],
-    // Goal modes (decision 0035); the trend is 82 kg and the requested rate −0.5.
-    ['an unknown goal mode', { ...checkin, goal_mode: 'holding', target_weight_kg: 75 }],
-    ['a goal mode without a target weight', { ...checkin, goal_mode: 'toward_goal' }],
-    ['a target weight without a goal mode', { ...checkin, target_weight_kg: 75 }],
-    ['maintaining with a rate', { ...checkin, goal_mode: 'maintaining', target_weight_kg: 82 }],
-    ['a reached goal with a rate', { ...checkin, goal_mode: 'goal_reached', target_weight_kg: 82 }],
-    ['a rate away from the goal', { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 85 }],
-    [
-      'a target weight above 400 kg',
-      { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 400.01 },
-    ],
-  ])('rejects %s', (_, row) => {
-    expect(checkinsSpec.parse(row)).toBeNull()
-  })
-
-  it('accepts a first check-in by the formula, with no previous estimate', () => {
-    const first = {
+// Rows from before a column existed read it as not set; other rows read back as they are.
+const accepted: (Case & { expected: unknown })[] = [
+  // Profile: higher-calorie days (phase 19) and goal weight (phase 18, decision 0035).
+  {
+    what: 'a row with a column the table lacks, dropping it',
+    spec: profileSpec,
+    row: { ...profile, extra: true },
+    expected: profile,
+  },
+  {
+    what: 'a row from before higher-calorie days',
+    spec: profileSpec,
+    row: without(profile, 'higher_kcal_days', 'higher_kcal_extra'),
+    expected: { ...profile, higher_kcal_days: null, higher_kcal_extra: null },
+  },
+  {
+    what: 'a row from before target weights',
+    spec: profileSpec,
+    row: without(profile, 'target_weight_kg'),
+    expected: { ...profile, target_weight_kg: null },
+  },
+  ...[20, 75.25, 400, null].map((target_weight_kg) => ({
+    what: `a target weight of ${target_weight_kg}`,
+    spec: profileSpec,
+    row: { ...profile, target_weight_kg },
+    expected: { ...profile, target_weight_kg },
+  })),
+  // Foods and log entries: carbs and fat (decision 0025), catalog_id (decision 0027),
+  // barcodes (phase 11), and the serving logged (phase 14).
+  {
+    what: 'a row from before carbs and fat',
+    spec: foodsSpec,
+    row: without(food, 'carbs_g', 'fat_g'),
+    expected: { ...food, carbs_g: null, fat_g: null },
+  },
+  {
+    what: 'a row from before catalog_id',
+    spec: foodsSpec,
+    row: without(food, 'catalog_id'),
+    expected: { ...food, catalog_id: null },
+  },
+  {
+    what: 'a built-in item id',
+    spec: foodsSpec,
+    row: { ...food, catalog_id: 'turmeric' },
+    expected: { ...food, catalog_id: 'turmeric' },
+  },
+  {
+    what: 'a row from before barcodes',
+    spec: foodsSpec,
+    row: without(food, 'barcode'),
+    expected: { ...food, barcode: null },
+  },
+  ...['96385074', '6291041500213', '10012345678902'].map((barcode) => ({
+    what: `the stored barcode ${barcode}`,
+    spec: foodsSpec,
+    row: { ...food, barcode },
+    expected: { ...food, barcode },
+  })),
+  {
+    what: 'a row from before carbs and fat',
+    spec: logEntriesSpec,
+    row: without(logEntry, 'carbs_g', 'fat_g', 'carbs_g_per_serving', 'fat_g_per_serving'),
+    expected: {
+      ...logEntry,
+      carbs_g: null,
+      fat_g: null,
+      carbs_g_per_serving: null,
+      fat_g_per_serving: null,
+    },
+  },
+  // Like protein, a large logged total is left for the database to refuse.
+  {
+    what: '16,000 g of carbs',
+    spec: logEntriesSpec,
+    row: { ...logEntry, carbs_g: 16000 },
+    expected: { ...logEntry, carbs_g: 16000 },
+  },
+  {
+    what: 'a row from before servings',
+    spec: logEntriesSpec,
+    row: without(logEntry, 'serving_size', 'serving_unit'),
+    expected: { ...logEntry, serving_size: null, serving_unit: null },
+  },
+  {
+    what: 'a serving',
+    spec: logEntriesSpec,
+    row: { ...logEntry, serving_size: 100, serving_unit: 'g' },
+    expected: { ...logEntry, serving_size: 100, serving_unit: 'g' },
+  },
+  // 12 emoji are 24 UTF-16 units but 12 characters, which the database accepts.
+  {
+    what: 'a serving unit of 12 emoji',
+    spec: logEntriesSpec,
+    row: { ...logEntry, serving_size: 100, serving_unit: '🍗'.repeat(12) },
+    expected: { ...logEntry, serving_size: 100, serving_unit: '🍗'.repeat(12) },
+  },
+  // The database's first day and weight range.
+  {
+    what: 'the date 2000-01-01',
+    spec: daysSpec,
+    row: { ...day, date: '2000-01-01' },
+    expected: { ...day, date: '2000-01-01' },
+  },
+  {
+    what: 'the date 2000-01-01',
+    spec: logEntriesSpec,
+    row: { ...logEntry, date: '2000-01-01' },
+    expected: { ...logEntry, date: '2000-01-01' },
+  },
+  {
+    what: 'the date 2000-01-01',
+    spec: weightsSpec,
+    row: { ...weight, date: '2000-01-01' },
+    expected: { ...weight, date: '2000-01-01' },
+  },
+  ...[20, 400, 82.35].map((weight_kg) => ({
+    what: `a weight of ${weight_kg} kg`,
+    spec: weightsSpec,
+    row: { ...weight, weight_kg },
+    expected: { ...weight, weight_kg },
+  })),
+  // Check-ins.
+  { what: 'a skipped week', spec: checkinsSpec, row: skipped, expected: skipped },
+  {
+    what: 'a goal mode with its target weight',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 75 },
+    expected: { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 75 },
+  },
+  {
+    what: 'a row from before goal modes',
+    spec: checkinsSpec,
+    row: without(checkin, 'goal_mode', 'target_weight_kg'),
+    expected: checkin,
+  },
+  {
+    what: 'a first check-in by the formula, with no previous estimate',
+    spec: checkinsSpec,
+    row: {
       ...checkin,
       method: 'formula',
       previous_maintenance_kcal: null,
@@ -506,18 +388,309 @@ describe('checkinsSpec', () => {
       window_days: null,
       complete_days_in_window: null,
       average_intake_kcal: null,
-    }
-    expect(checkinsSpec.parse(first)).toEqual(first)
-  })
+    },
+    expected: {
+      ...checkin,
+      method: 'formula',
+      previous_maintenance_kcal: null,
+      raw_maintenance_kcal: 2600,
+      maintenance_kcal: 2600,
+      trend_change_kg: null,
+      window_days: null,
+      complete_days_in_window: null,
+      average_intake_kcal: null,
+    },
+  },
+]
 
-  it('rejects values the columns can’t store', () => {
-    expect(checkinsSpec.parse({ ...checkin, kcal_target: 1900.5 })).toBeNull()
-    expect(checkinsSpec.parse({ ...checkin, maintenance_kcal: 2450.5 })).toBeNull()
-    expect(checkinsSpec.parse({ ...checkin, protein_target_g: 147.65 })).toBeNull()
-    expect(checkinsSpec.parse({ ...checkin, trend_weight_kg: 82.005 })).toBeNull()
-    expect(checkinsSpec.parse({ ...checkin, complete_days_in_week: 6.5 })).toBeNull()
-    expect(checkinsSpec.parse({ ...checkin, date: '1999-12-31' })).toBeNull()
-  })
+it.each(accepted)('$spec.name reads $what', ({ spec, row, expected }) => {
+  expect(spec.parse(row)).toEqual(expected)
+})
+
+// Each mirrors a column type or CHECK constraint in the migrations, so a bad row is refused
+// here rather than by the server, where the change would fail for good.
+const refused: Case[] = [
+  // Profile.
+  { what: 'a mistyped column', spec: profileSpec, row: { ...profile, height_cm: '180' } },
+  ...[127, -1, 1.5].map((higher_kcal_days) => ({
+    what: `higher-calorie days of ${higher_kcal_days}`,
+    spec: profileSpec,
+    row: { ...profile, higher_kcal_days },
+  })),
+  {
+    what: '5,001 extra kcal on higher-calorie days',
+    spec: profileSpec,
+    row: { ...profile, higher_kcal_extra: 5001 },
+  },
+  {
+    what: 'higher-calorie days without their extra kcal',
+    spec: profileSpec,
+    row: { ...profile, higher_kcal_extra: null },
+  },
+  ...[19.99, 400.01, 75.255].map((target_weight_kg) => ({
+    what: `a target weight of ${target_weight_kg}`,
+    spec: profileSpec,
+    row: { ...profile, target_weight_kg },
+  })),
+  // Foods.
+  { what: 'a fractional kcal', spec: foodsSpec, row: { ...food, kcal: 150.5 } },
+  { what: 'carbs with two decimals', spec: foodsSpec, row: { ...food, carbs_g: 1.25 } },
+  { what: 'negative fat', spec: foodsSpec, row: { ...food, fat_g: -1 } },
+  { what: 'fat over 1,000 g', spec: foodsSpec, row: { ...food, fat_g: 1000.1 } },
+  { what: 'an empty catalog_id', spec: foodsSpec, row: { ...food, catalog_id: '' } },
+  {
+    what: 'a catalog_id over 60 characters',
+    spec: foodsSpec,
+    row: { ...food, catalog_id: 'x'.repeat(61) },
+  },
+  ...['', '036000291452', '62910415002a3', '123456789'].map((barcode) => ({
+    what: `the barcode "${barcode}", not in a stored form`,
+    spec: foodsSpec,
+    row: { ...food, barcode },
+  })),
+  // Log entries.
+  {
+    what: 'a kcal total with float drift',
+    spec: logEntriesSpec,
+    row: { ...logEntry, kcal: 195.00000000000003 },
+  },
+  { what: 'carbs with two decimals', spec: logEntriesSpec, row: { ...logEntry, carbs_g: 1.25 } },
+  { what: 'negative fat', spec: logEntriesSpec, row: { ...logEntry, fat_g: -0.1 } },
+  ...(
+    [
+      ['a serving unit without a size', { serving_unit: null }],
+      ['a serving size without a unit', { serving_size: null }],
+      ['a serving size of 0', { serving_size: 0 }],
+      ['a serving size over 10,000', { serving_size: 10000.01 }],
+      ['a serving size with three decimals', { serving_size: 1.005 }],
+      ['a blank serving unit', { serving_unit: ' ' }],
+      ['a serving unit over 20 characters', { serving_unit: 'x'.repeat(21) }],
+    ] as const
+  ).map(([what, change]) => ({
+    what,
+    spec: logEntriesSpec,
+    row: { ...logEntry, serving_size: 100, serving_unit: 'g', ...change },
+  })),
+  // Dates: YYYY-MM-DD, from 2000-01-01.
+  { what: 'a date in another format', spec: daysSpec, row: { ...day, date: '20/11/2026' } },
+  {
+    what: 'a date with a time',
+    spec: logEntriesSpec,
+    row: { ...logEntry, date: '2026-11-20T00:30:00' },
+  },
+  { what: 'a date in another format', spec: weightsSpec, row: { ...weight, date: '20/11/2026' } },
+  { what: 'a date before 2000', spec: daysSpec, row: { ...day, date: '1999-12-31' } },
+  { what: 'a date before 2000', spec: logEntriesSpec, row: { ...logEntry, date: '1999-12-31' } },
+  { what: 'a date before 2000', spec: weightsSpec, row: { ...weight, date: '1999-12-31' } },
+  // Weights: a finite number from 20 to 400 kg, with at most 2 decimals.
+  ...[19.99, 400.01, Number.NaN, Number.POSITIVE_INFINITY, '82.4', null, 82.345].map(
+    (weight_kg) => ({
+      what: `a weight of ${typeof weight_kg === 'string' ? `"${weight_kg}"` : weight_kg}`,
+      spec: weightsSpec,
+      row: { ...weight, weight_kg },
+    }),
+  ),
+  // Check-ins.
+  { what: 'an unknown status', spec: checkinsSpec, row: { ...checkin, status: 'done' } },
+  {
+    what: 'an unknown skip reason',
+    spec: checkinsSpec,
+    row: { ...skipped, skip_reason: 'no_weigh_ins' },
+  },
+  { what: 'an unknown method', spec: checkinsSpec, row: { ...checkin, method: 'guess' } },
+  {
+    what: 'an updated week without a method',
+    spec: checkinsSpec,
+    row: { ...checkin, method: null },
+  },
+  {
+    what: 'a skipped week without a reason',
+    spec: checkinsSpec,
+    row: { ...skipped, skip_reason: null },
+  },
+  {
+    what: 'an updated week with a skip reason',
+    spec: checkinsSpec,
+    row: { ...checkin, skip_reason: 'too_few_complete_days' },
+  },
+  {
+    what: 'a skipped week without a previous estimate',
+    spec: checkinsSpec,
+    row: { ...skipped, previous_maintenance_kcal: null },
+  },
+  {
+    what: 'a skipped week that changes the estimate',
+    spec: checkinsSpec,
+    row: { ...skipped, maintenance_kcal: 2450 },
+  },
+  {
+    what: 'an updated week without a raw estimate',
+    spec: checkinsSpec,
+    row: { ...checkin, raw_maintenance_kcal: null },
+  },
+  {
+    what: 'an adaptive week without its window',
+    spec: checkinsSpec,
+    row: { ...checkin, window_days: null },
+  },
+  {
+    what: 'a formula week with a window',
+    spec: checkinsSpec,
+    row: { ...checkin, method: 'formula' },
+  },
+  {
+    what: 'a move of more than 150 kcal',
+    spec: checkinsSpec,
+    row: { ...checkin, maintenance_kcal: 2349 },
+  },
+  { what: 'a target below the floor', spec: checkinsSpec, row: { ...checkin, kcal_target: 1199 } },
+  {
+    what: 'the floor reported but not applied',
+    spec: checkinsSpec,
+    row: { ...checkin, floor_applied: true },
+  },
+  {
+    what: 'an applied rate faster than requested',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_rate_applied_kg_per_week: -0.6 },
+  },
+  {
+    what: 'an applied rate of the opposite sign',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_rate_applied_kg_per_week: 0.3 },
+  },
+  {
+    what: 'an applied rate above 1% of trend weight',
+    spec: checkinsSpec,
+    row: { ...checkin, trend_weight_kg: 40 },
+  },
+  {
+    what: 'a lowered rate not reported',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_rate_applied_kg_per_week: -0.4 },
+  },
+  {
+    what: 'an unchanged rate reported as capped',
+    spec: checkinsSpec,
+    row: { ...checkin, rate_capped: true },
+  },
+  {
+    what: 'more complete days than the window',
+    spec: checkinsSpec,
+    row: { ...checkin, complete_days_in_window: 29 },
+  },
+  {
+    what: 'more than 7 complete days in a week',
+    spec: checkinsSpec,
+    row: { ...checkin, complete_days_in_week: 8 },
+  },
+  {
+    what: 'a window longer than 28 days',
+    spec: checkinsSpec,
+    row: { ...checkin, window_days: 29 },
+  },
+  {
+    what: 'an estimate above 20,000 kcal',
+    spec: checkinsSpec,
+    row: { ...checkin, maintenance_kcal: 20001, previous_maintenance_kcal: null },
+  },
+  {
+    what: 'a target above 25,000 kcal',
+    spec: checkinsSpec,
+    row: { ...checkin, kcal_target: 25001 },
+  },
+  {
+    what: 'a trend weight below 20 kg',
+    spec: checkinsSpec,
+    row: {
+      ...checkin,
+      trend_weight_kg: 19.99,
+      goal_rate_requested_kg_per_week: 0,
+      goal_rate_applied_kg_per_week: 0,
+    },
+  },
+  {
+    what: 'a protein setting outside 1.6 to 2.2',
+    spec: checkinsSpec,
+    row: { ...checkin, protein_g_per_kg: 2.3 },
+  },
+  {
+    what: 'a calorie floor above 3,000',
+    spec: checkinsSpec,
+    row: { ...checkin, calorie_floor_kcal: 3001, kcal_target: 3001 },
+  },
+  {
+    what: 'a requested rate above 2 kg a week',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_rate_requested_kg_per_week: 2.01 },
+  },
+  // Goal modes (decision 0035); the trend is 82 kg and the requested rate −0.5.
+  {
+    what: 'an unknown goal mode',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_mode: 'holding', target_weight_kg: 75 },
+  },
+  {
+    what: 'a goal mode without a target weight',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_mode: 'toward_goal' },
+  },
+  {
+    what: 'a target weight without a goal mode',
+    spec: checkinsSpec,
+    row: { ...checkin, target_weight_kg: 75 },
+  },
+  {
+    what: 'maintaining with a rate',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_mode: 'maintaining', target_weight_kg: 82 },
+  },
+  {
+    what: 'a reached goal with a rate',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_mode: 'goal_reached', target_weight_kg: 82 },
+  },
+  {
+    what: 'a rate away from the goal',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 85 },
+  },
+  {
+    what: 'a target weight above 400 kg',
+    spec: checkinsSpec,
+    row: { ...checkin, goal_mode: 'toward_goal', target_weight_kg: 400.01 },
+  },
+  // Values the columns can't store.
+  {
+    what: 'a fractional kcal target',
+    spec: checkinsSpec,
+    row: { ...checkin, kcal_target: 1900.5 },
+  },
+  {
+    what: 'a fractional estimate',
+    spec: checkinsSpec,
+    row: { ...checkin, maintenance_kcal: 2450.5 },
+  },
+  {
+    what: 'a protein target with two decimals',
+    spec: checkinsSpec,
+    row: { ...checkin, protein_target_g: 147.65 },
+  },
+  {
+    what: 'a trend weight with three decimals',
+    spec: checkinsSpec,
+    row: { ...checkin, trend_weight_kg: 82.005 },
+  },
+  {
+    what: 'a fractional count of complete days',
+    spec: checkinsSpec,
+    row: { ...checkin, complete_days_in_week: 6.5 },
+  },
+  { what: 'a date before 2000', spec: checkinsSpec, row: { ...checkin, date: '1999-12-31' } },
+]
+
+it.each(refused)('$spec.name rejects $what', ({ spec, row }) => {
+  expect(spec.parse(row)).toBeNull()
 })
 
 describe('syncedTables', () => {

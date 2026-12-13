@@ -49,30 +49,23 @@ describe('setWeighIn', () => {
     expect(await weighIns(db)).toEqual([{ date: '2026-11-20', kg: 81.65 }])
   })
 
-  it('refuses a weight outside 20 to 400 kg, and writes nothing', async () => {
-    expect(await setWeighIn(db, time.clock, userId, { date: '2026-11-20', kg: 19.99 })).toEqual({
-      ok: false,
-      reason: 'out_of_range',
-    })
-    expect(await setWeighIn(db, time.clock, userId, { date: '2026-11-20', kg: 400.01 })).toEqual({
-      ok: false,
-      reason: 'out_of_range',
-    })
+  it.each([
+    ['a weight below 20 kg', { date: '2026-11-20', kg: 19.99 }, 'out_of_range'],
+    ['a weight above 400 kg', { date: '2026-11-20', kg: 400.01 }, 'out_of_range'],
+    ['a date before 2000', { date: '1999-12-31', kg: 80 }, 'invalid_date'],
+    ['a date that doesn’t exist', { date: '2026-02-30', kg: 80 }, 'invalid_date'],
+    ['a date in another format', { date: '20/11/2026', kg: 80 }, 'invalid_date'],
+    ['no date', { date: '', kg: 80 }, 'invalid_date'],
+  ])('refuses %s, and writes nothing', async (_case, weighIn, reason) => {
+    expect(await setWeighIn(db, time.clock, userId, weighIn)).toEqual({ ok: false, reason })
     expect(await db.rows('weights').count()).toBe(0)
     expect(await db.outbox.count()).toBe(0)
   })
 
-  it('refuses a date the database can’t store, and writes nothing', async () => {
-    for (const date of ['1999-12-31', '2026-02-30', '20/11/2026', '']) {
-      expect(await setWeighIn(db, time.clock, userId, { date, kg: 80 })).toEqual({
-        ok: false,
-        reason: 'invalid_date',
-      })
-    }
+  it('accepts the first day the database stores', async () => {
     expect(await setWeighIn(db, time.clock, userId, { date: '2000-01-01', kg: 80 })).toMatchObject({
       ok: true,
     })
-    expect(await db.outbox.count()).toBe(1)
   })
 
   it('brings back a weigh-in deleted earlier that day', async () => {

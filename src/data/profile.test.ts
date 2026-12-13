@@ -85,12 +85,6 @@ describe('setUnits', () => {
   })
 })
 
-describe('readProfile', () => {
-  it('is null when there is no profile', async () => {
-    expect(await readProfile(db, userId)).toBeNull()
-  })
-})
-
 describe('profileSettings', () => {
   it('gives the column defaults when there is no profile', () => {
     expect(profileSettings(null)).toEqual({

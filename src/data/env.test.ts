@@ -15,17 +15,11 @@ describe('parseEnv', () => {
     })
   })
 
-  it('names every missing or invalid variable', () => {
-    expect(parseEnv({ VITE_SUPABASE_URL: 'not a url', VITE_SUPABASE_PUBLISHABLE_KEY: '' })).toEqual(
-      {
-        ok: false,
-        invalid: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'],
-      },
-    )
-  })
-
-  it('treats absent variables as invalid', () => {
-    expect(parseEnv({})).toEqual({
+  it.each([
+    ['invalid', { VITE_SUPABASE_URL: 'not a url', VITE_SUPABASE_PUBLISHABLE_KEY: '' }],
+    ['absent', {}],
+  ])('names every variable that is %s', (_case, env) => {
+    expect(parseEnv(env)).toEqual({
       ok: false,
       invalid: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'],
     })

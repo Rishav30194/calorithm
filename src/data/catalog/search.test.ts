@@ -15,45 +15,35 @@ describe('searchCatalog (decision 0027)', () => {
     )
   })
 
-  // Phase 10 criterion: these show before you have created any food.
-  it('finds paneer, dal, and roti', () => {
-    for (const [query, name] of [
-      ['paneer', 'Paneer'],
-      ['dal', 'Dal'],
-      ['roti', 'Roti'],
-    ] as const) {
-      expect(names(searchCatalog(foods, query, new Set()))).toContain(name)
-    }
-  })
-
   it('lists names that start with the search before names that only contain it', () => {
     const found = names(searchCatalog(foods, 'rice', new Set()))
     expect(found.indexOf('Rice, white, cooked')).toBeLessThan(found.indexOf('Puffed rice'))
   })
 
-  // Phase 14: "hing" used to find prawns through their alias "jhinga".
+  it.each([
+    // Phase 10 criterion: these show before you have created any food.
+    ['paneer', 'Paneer'],
+    ['dal', 'Dal'],
+    ['roti', 'Roti'],
+    // Phase 14: spices USDA doesn't have, from CoFID or marked as estimates.
+    ['garam masala', 'Garam masala'],
+    ['kadi patta', 'Curry leaves'],
+    ['kala namak', 'Black salt'],
+    ['amchur', 'Amchur (estimate)'],
+    ['ajwain', 'Ajwain (estimate)'],
+    ['kalonji', 'Kalonji (estimate)'],
+    ['chaat masala', 'Chaat masala (estimate)'],
+  ])('finds %s as %s', (query, name) => {
+    expect(names(searchCatalog(foods, query, new Set()))).toContain(name)
+  })
+
+  // Phase 14: "hing" used to find prawns through their alias "jhinga". No open source gives
+  // asafoetida's energy and carbs, so "hing" finds nothing at all.
   it('matches the start of a word, not the middle of one', () => {
-    expect(names(searchCatalog(foods, 'hing', new Set()))).not.toContain('Prawns, cooked')
+    expect(names(searchCatalog(foods, 'hing', new Set()))).toEqual([])
     expect(names(searchCatalog(foods, 'jhinga', new Set()))).toContain('Prawns, cooked')
     expect(names(searchCatalog(foods, 'chili powder', new Set()))).toContain('Red chili powder')
     expect(names(searchCatalog(foods, 'meric', new Set()))).toEqual([])
-  })
-
-  // Phase 14: spices USDA doesn't have, from CoFID or marked as estimates.
-  it('finds the spices added from CoFID and as estimates, by their common names', () => {
-    for (const [query, name] of [
-      ['garam masala', 'Garam masala'],
-      ['kadi patta', 'Curry leaves'],
-      ['kala namak', 'Black salt'],
-      ['amchur', 'Amchur (estimate)'],
-      ['ajwain', 'Ajwain (estimate)'],
-      ['kalonji', 'Kalonji (estimate)'],
-      ['chaat masala', 'Chaat masala (estimate)'],
-    ] as const) {
-      expect(names(searchCatalog(foods, query, new Set()))).toContain(name)
-    }
-    // No open source gives asafoetida's energy and carbs, so it isn't offered.
-    expect(names(searchCatalog(foods, 'hing', new Set()))).toEqual([])
   })
 
   it('leaves out items already copied into your foods', () => {
