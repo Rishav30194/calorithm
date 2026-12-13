@@ -79,10 +79,13 @@ const expectStep = (sheet: HTMLElement, title: string, at: number, of: number) =
   expect(sheet).toHaveTextContent(guided.step(String(at), String(of)))
 }
 
-// Next three times, from the first step to the save step.
-const toSaveStep = async (user: ReturnType<typeof userEvent.setup>) => {
+// The sheet's Next three times, from the first step to the save step.
+const toSaveStep = async (
+  user: ReturnType<typeof userEvent.setup>,
+  sheet = screen.getByRole('dialog', { name: guided.title }),
+) => {
   for (let step = 1; step < 4; step++) {
-    await user.click(screen.getByRole('button', { name: guided.next }))
+    await user.click(within(sheet).getByRole('button', { name: guided.next }))
   }
 }
 
@@ -130,7 +133,7 @@ describe('the guided check-in', () => {
 
   it('shows on its save step what Plan’s targets card shows for the same check-in', async () => {
     const { user, sheet } = await open(checkin)
-    await toSaveStep(user)
+    await toSaveStep(user, sheet)
     const saveStep = within(sheet).getByRole('region', { name: guided.steps.save })
     const fromSheet = within(saveStep)
       .getAllByRole('definition')
@@ -234,7 +237,7 @@ describe('the guided check-in', () => {
       throw new Error('offline')
     })
     const { user, sheet } = await open(checkin, failing)
-    await toSaveStep(user)
+    await toSaveStep(user, sheet)
     await user.click(within(sheet).getByRole('button', { name: text.save }))
     expect(await within(sheet).findByRole('alert')).toHaveTextContent(text.failed)
     expect(screen.getByRole('dialog', { name: guided.title })).toBeInTheDocument()

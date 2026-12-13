@@ -222,7 +222,7 @@ describe('WeightView', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it.each<[string, WeighIn[], WeightUnit, () => Promise<unknown>, string, string]>([
+  it.each<[string, WeighIn[], WeightUnit, () => Promise<HTMLElement>, string, string]>([
     ['a new weight', [], 'lb', openSheet, '20', 'Enter a weight between 44.1 lb and 881.8 lb.'],
     [
       'an edited weight',
@@ -236,11 +236,11 @@ describe('WeightView', () => {
     'refuses %s out of range, naming the range in the unit shown',
     async (_, weighIns, unit, open, typed, message) => {
       const { onSave } = renderView(weighIns, { unit })
-      await open()
-      const field = screen.getByLabelText(text.weight(unit))
+      const dialog = await open()
+      const field = within(dialog).getByLabelText(text.weight(unit))
       await userEvent.clear(field)
       await userEvent.type(field, typed)
-      await userEvent.click(screen.getByRole('button', { name: text.save }))
+      await userEvent.click(within(dialog).getByRole('button', { name: text.save }))
 
       expect(onSave).not.toHaveBeenCalled()
       expect(field).toHaveAccessibleDescription(message)
