@@ -38,6 +38,14 @@ beforeEach(() => {
 
 afterEach(closeAll)
 
+const ctx = (): SyncContext => ({
+  db,
+  remote: new FakeRemote(userId),
+  tables: [profileSpec],
+  clock: time.clock,
+  random: () => 0,
+})
+
 const today = '2026-11-21'
 
 const fields: CheckinFields = {
@@ -241,14 +249,6 @@ describe('checkinDue', () => {
 
 // Phase 19: what each day's targets are worked out from (decision 0033).
 describe('weekPlan', () => {
-  const ctx = (): SyncContext => ({
-    db,
-    remote: new FakeRemote(userId),
-    tables: [profileSpec],
-    clock: time.clock,
-    random: () => 0,
-  })
-
   it('is null before the first check-in', async () => {
     expect(await weekPlan(db, userId)).toBeNull()
   })
@@ -274,33 +274,28 @@ describe('weekPlan', () => {
     expect(await weekPlan(db, userId, '2026-11-13')).toBeNull()
   })
 
-  // The same floor the profile form checks against, so the two never disagree.
-  it('uses the higher of the check-in’s floor and the profile’s', async () => {
+  // The floor is the same one the profile form checks against, so the two never disagree.
+  it.each([
+    [
+      'the higher of the check-in’s floor and the profile’s',
+      { calorieFloorKcal: 1500 },
+      { floorKcal: 1500 },
+    ],
+    [
+      'the profile’s higher-calorie days',
+      { calorieDays: { days: 96, extraKcal: 300 } },
+      { calorieDays: { days: 96, extraKcal: 300 } },
+    ],
+  ])('takes %s', async (_case, settings, expected) => {
     await saveCheckin(db, time.clock, userId, fields)
-    await saveProfileSettings(ctx(), userId, { calorieFloorKcal: 1500 }, today)
+    await saveProfileSettings(ctx(), userId, settings, today)
 
-    expect(await weekPlan(db, userId)).toMatchObject({ floorKcal: 1500 })
-  })
-
-  it('takes the profile’s higher-calorie days', async () => {
-    await saveCheckin(db, time.clock, userId, fields)
-    await saveProfileSettings(ctx(), userId, { calorieDays: { days: 96, extraKcal: 300 } }, today)
-
-    expect(await weekPlan(db, userId)).toMatchObject({
-      calorieDays: { days: 96, extraKcal: 300 },
-    })
+    expect(await weekPlan(db, userId)).toMatchObject(expected)
   })
 })
 
 // Phase 18 (decision 0035).
 describe('saveCheckin at a reached goal', () => {
-  const ctx = (): SyncContext => ({
-    db,
-    remote: new FakeRemote(userId),
-    tables: [profileSpec],
-    clock: time.clock,
-    random: () => 0,
-  })
   const reached: CheckinFields = {
     ...fields,
     goalMode: 'goal_reached',
@@ -399,14 +394,6 @@ describe('goalBasis', () => {
 
 // Phase 17 (decision 0036): 2026-11-21 is a Saturday, in the week from Monday 2026-11-16.
 describe('weekSummary', () => {
-  const ctx = (): SyncContext => ({
-    db,
-    remote: new FakeRemote(userId),
-    tables: [profileSpec],
-    clock: time.clock,
-    random: () => 0,
-  })
-
   it('gives each day of the week its kcal, and no target before the first check-in', async () => {
     await logFood(db, time.clock, userId, { date: '2026-11-17', meal: 'lunch', food, servings: 2 })
     const { days: week } = await weekSummary(db, userId, today)
@@ -607,14 +594,6 @@ describe('latestCheckin with an unreadable row', () => {
 })
 
 describe('checkinState', () => {
-  const ctx = (): SyncContext => ({
-    db,
-    remote: new FakeRemote(userId),
-    tables: [profileSpec],
-    clock: time.clock,
-    random: () => 0,
-  })
-
   it('is due and ready on a first check-in, from the stored weigh-ins, log, and profile', async () => {
     await saveProfileSettings(
       ctx(),

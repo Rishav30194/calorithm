@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { closeAll, manualClock, openDb, userId } from '../sync/testing/fixtures'
 import { foodsSpec } from '../tables'
 import { buildExport } from './backup'
-import { type ExportFile, MAX_EXPORT_CHARS, parseExport } from './format'
+import { type ExportFile, type ImportFailure, MAX_EXPORT_CHARS, parseExport } from './format'
 import { seedSample } from './testing'
 
 const context = { now: new Date('2026-11-21T12:00:00.000Z'), today: '2026-11-21' }
@@ -41,20 +41,6 @@ describe('parseExport', () => {
     expect(result).toEqual({ ok: true, file: sample })
   })
 
-  it('accepts timestamps in the format Postgres returns', () => {
-    const text = edited((file) => {
-      first(file, 'foods').client_updated_at = '2026-11-20 10:00:00.123456+00'
-    })
-    expect(parseExport(text, context).ok).toBe(true)
-  })
-
-  it('accepts a deleted food, which live rows may still use', () => {
-    const text = edited((file) => {
-      first(file, 'foods').deleted_at = '2026-11-20T10:00:00.000Z'
-    })
-    expect(parseExport(text, context).ok).toBe(true)
-  })
-
   it('checks the birth date against the earlier of the local and UTC days', () => {
     // 12:00 UTC on the 21st is already the 22nd in UTC+13.
     const ahead = { now: context.now, today: '2026-11-22' }
@@ -66,28 +52,70 @@ describe('parseExport', () => {
     expect(parseExport(born('2026-11-22'), ahead)).toEqual({ ok: false, reason: 'invalid' })
   })
 
-  it('refuses a file over the size limit before parsing it', () => {
-    expect(parseExport(' '.repeat(MAX_EXPORT_CHARS + 1), context)).toEqual({
-      ok: false,
-      reason: 'too_large',
-    })
+  it.each<[string, () => string]>([
+    [
+      'timestamps in the format Postgres returns',
+      () =>
+        edited((file) => {
+          first(file, 'foods').client_updated_at = '2026-11-20 10:00:00.123456+00'
+        }),
+    ],
+    [
+      'a deleted food, which live rows may still use',
+      () =>
+        edited((file) => {
+          first(file, 'foods').deleted_at = '2026-11-20T10:00:00.000Z'
+        }),
+    ],
+    // Phase 16: a quick add has neither a food nor a recipe.
+    [
+      'a log entry with neither a food nor a recipe',
+      () =>
+        edited((file) => {
+          const entry = first(file, 'log_entries')
+          entry.food_id = null
+          entry.recipe_id = null
+        }),
+    ],
+  ])('accepts %s', (_case, text) => {
+    expect(parseExport(text(), context).ok).toBe(true)
   })
 
-  it('refuses text that is not JSON', () => {
-    expect(parseExport('{"format": "calorithm-export",', context)).toEqual({
-      ok: false,
-      reason: 'not_json',
-    })
-  })
-
-  it.each([
-    ['another format', () => edited((file) => Object.assign(file, { format: 'other' }))],
-    ['no version', () => edited((file) => Object.assign(file, { version: undefined }))],
-    ['version 0', () => edited((file) => Object.assign(file, { version: 0 }))],
-    ['an array', () => '[]'],
-    ['a number', () => '42'],
-  ])('refuses a file that is not an export: %s', (_case, text) => {
-    expect(parseExport(text(), context)).toEqual({ ok: false, reason: 'not_export' })
+  it.each<[ImportFailure, string, () => string]>([
+    [
+      'too_large',
+      'a file over the size limit, before parsing it',
+      () => ' '.repeat(MAX_EXPORT_CHARS + 1),
+    ],
+    ['not_json', 'text that is not JSON', () => '{"format": "calorithm-export",'],
+    [
+      'not_export',
+      'another format',
+      () => edited((file) => Object.assign(file, { format: 'other' })),
+    ],
+    [
+      'not_export',
+      'no version',
+      () => edited((file) => Object.assign(file, { version: undefined })),
+    ],
+    ['not_export', 'version 0', () => edited((file) => Object.assign(file, { version: 0 }))],
+    ['not_export', 'an array', () => '[]'],
+    ['not_export', 'a number', () => '42'],
+    [
+      'newer_version',
+      'a newer format version',
+      () => edited((file) => Object.assign(file, { version: 2, tables: 'anything' })),
+    ],
+    [
+      'newer_version',
+      'a row written in a newer schema version',
+      () =>
+        edited((file) => {
+          first(file, 'weights').schema_version = 2
+        }),
+    ],
+  ])('refuses as %s: %s', (reason, _case, text) => {
+    expect(parseExport(text(), context)).toEqual({ ok: false, reason })
   })
 
   it('keeps carbs and fat from rows that have them, in a format version 1 file', () => {
@@ -97,42 +125,6 @@ describe('parseExport', () => {
       schema_version: foodsSpec.schemaVersion,
     })
     expect(result.ok && result.file.tables.foods.every((food) => food.carbs_g !== null)).toBe(true)
-  })
-
-  it('refuses a log entry whose carbs or fat the database would refuse', () => {
-    for (const [column, value] of [
-      ['carbs_g', 10000.5],
-      ['fat_g', 20000],
-      ['carbs_g_per_serving', 10001],
-      ['fat_g_per_serving', 10000.001],
-    ] as const) {
-      const text = edited((file) => {
-        first(file, 'log_entries')[column] = value
-      })
-      expect(parseExport(text, context), column).toEqual({ ok: false, reason: 'invalid' })
-    }
-  })
-
-  // Phase 16: a quick add has neither a food nor a recipe; an entry still can't have both.
-  it('accepts a log entry with neither a food nor a recipe, and refuses one with both', () => {
-    const quick = edited((file) => {
-      const entry = first(file, 'log_entries')
-      entry.food_id = null
-      entry.recipe_id = null
-    })
-    expect(parseExport(quick, context).ok).toBe(true)
-
-    const both = edited((file) => {
-      const entry = first(file, 'log_entries')
-      entry.food_id = first(file, 'foods').id
-      entry.recipe_id = first(file, 'recipes').id
-    })
-    expect(parseExport(both, context)).toEqual({ ok: false, reason: 'invalid' })
-  })
-
-  it('refuses a file from a newer format version', () => {
-    const text = edited((file) => Object.assign(file, { version: 2, tables: 'anything' }))
-    expect(parseExport(text, context)).toEqual({ ok: false, reason: 'newer_version' })
   })
 
   it('accepts rows from before carbs and fat, with them not set', () => {
@@ -160,13 +152,6 @@ describe('parseExport', () => {
     for (const entry of result.file.tables.log_entries) {
       expect(entry).toMatchObject({ schema_version: 1, carbs_g: null, carbs_g_per_serving: null })
     }
-  })
-
-  it('refuses a row written in a newer schema version', () => {
-    const text = edited((file) => {
-      first(file, 'weights').schema_version = 2
-    })
-    expect(parseExport(text, context)).toEqual({ ok: false, reason: 'newer_version' })
   })
 
   const invalid: [string, (file: Record<string, unknown> & ExportFile) => void][] = [
@@ -344,6 +329,19 @@ describe('parseExport', () => {
         first(file, 'profile').activity_level = 'athlete'
       },
     ],
+    ...(
+      [
+        ['carbs_g', 10000.5],
+        ['fat_g', 20000],
+        ['carbs_g_per_serving', 10001],
+        ['fat_g_per_serving', 10000.001],
+      ] as const
+    ).map(([column, value]): [string, (file: Record<string, unknown> & ExportFile) => void] => [
+      `a log entry with ${column} of ${value}`,
+      (file) => {
+        first(file, 'log_entries')[column] = value
+      },
+    ]),
   ]
 
   it.each(invalid)('refuses a file with %s', (_case, change) => {

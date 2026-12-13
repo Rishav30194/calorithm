@@ -73,9 +73,7 @@ describe('firstDataDay', () => {
     await setWeighIn(db, time.clock, userId, { date: '2026-10-09', kg: 82 })
     expect(await firstDataDay(db)).toBe('2026-10-09')
   })
-})
 
-describe('firstDataDay with unreadable rows', () => {
   it('skips a row it cannot read and finds the oldest readable one', async () => {
     // A newer version's row: this version's spec can't read it.
     const unreadable: SyncRow & { date: string } = {

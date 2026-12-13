@@ -64,24 +64,22 @@ describe('lookupBarcode', () => {
     expect(ask).toHaveBeenCalledWith('0036000291452')
   })
 
-  it('passes on not found and unreachable with the barcode, for the form', async () => {
-    expect(await lookupBarcode(db, '96385074', remote({ kind: 'not_found' }))).toEqual({
-      kind: 'not_found',
-      barcode: '96385074',
-    })
-    expect(await lookupBarcode(db, '96385074', remote({ kind: 'unreachable' }))).toEqual({
-      kind: 'unreachable',
-      barcode: '96385074',
-    })
-  })
+  it.each(['not_found', 'unreachable'] as const)(
+    'passes on %s with the barcode, for the form',
+    async (kind) => {
+      expect(await lookupBarcode(db, '96385074', remote({ kind }))).toEqual({
+        kind,
+        barcode: '96385074',
+      })
+    },
+  )
 
-  it('refuses a code that isn’t a barcode without any lookup', async () => {
+  it.each([
+    ['a code of the wrong length', '12345', 'format'],
+    ['a wrong check digit', '6291041500214', 'check_digit'],
+  ])('refuses %s without any lookup', async (_case, code, reason) => {
     const ask = remote({ kind: 'not_found' })
-    expect(await lookupBarcode(db, '12345', ask)).toEqual({ kind: 'invalid', reason: 'format' })
-    expect(await lookupBarcode(db, '6291041500214', ask)).toEqual({
-      kind: 'invalid',
-      reason: 'check_digit',
-    })
+    expect(await lookupBarcode(db, code, ask)).toEqual({ kind: 'invalid', reason })
     expect(ask).not.toHaveBeenCalled()
   })
 })

@@ -5,90 +5,78 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-import { deleteAccountWith, refreshSession, signOut, toSignInFailure } from './auth'
+import {
+  type DeleteAccountResult,
+  deleteAccountWith,
+  refreshSession,
+  type SignInResult,
+  signOut,
+  toSignInFailure,
+} from './auth'
 
 describe('signOut', () => {
-  it('succeeds when the server accepts', async () => {
-    const client = { auth: { signOut: async () => ({ error: null }) } }
-    expect(await signOut(client)).toEqual({ ok: true })
-  })
-
-  it('reports an error the server returns', async () => {
-    const client = {
-      auth: { signOut: async () => ({ error: new AuthRetryableFetchError('Failed to fetch', 0) }) },
-    }
-    expect(await signOut(client)).toEqual({ ok: false })
-  })
-
-  it('reports a thrown error instead of rejecting', async () => {
-    const client = {
-      auth: {
-        signOut: async (): Promise<{ error: null }> => {
-          throw new Error('subscriber failed')
-        },
+  it.each([
+    ['succeeds when the server accepts', async () => ({ error: null }), { ok: true }],
+    [
+      'reports an error the server returns',
+      async () => ({ error: new AuthRetryableFetchError('Failed to fetch', 0) }),
+      { ok: false },
+    ],
+    [
+      'reports a thrown error instead of rejecting',
+      async (): Promise<{ error: null }> => {
+        throw new Error('subscriber failed')
       },
-    }
-    expect(await signOut(client)).toEqual({ ok: false })
+      { ok: false },
+    ],
+  ])('%s', async (_case, signOutCall, expected) => {
+    expect(await signOut({ auth: { signOut: signOutCall } })).toEqual(expected)
   })
 })
 
 describe('toSignInFailure', () => {
-  it('maps wrong credentials', () => {
-    const error = new AuthApiError('Invalid login credentials', 400, 'invalid_credentials')
-    expect(toSignInFailure(error)).toBe('invalid_credentials')
-  })
-
-  it('maps rate limiting', () => {
-    const error = new AuthApiError('Too many requests', 429, 'over_request_rate_limit')
-    expect(toSignInFailure(error)).toBe('rate_limited')
-  })
-
-  it('maps a failed request to a network failure', () => {
-    expect(toSignInFailure(new AuthRetryableFetchError('Failed to fetch', 0))).toBe('network')
-  })
-
-  it('maps anything else to unknown', () => {
-    expect(toSignInFailure(new Error('boom'))).toBe('unknown')
+  it.each([
+    [
+      'wrong credentials',
+      new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'),
+      'invalid_credentials',
+    ],
+    [
+      'rate limiting',
+      new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+      'rate_limited',
+    ],
+    ['a failed request', new AuthRetryableFetchError('Failed to fetch', 0), 'network'],
+    ['anything else', new Error('boom'), 'unknown'],
+  ])('maps %s to %s', (_case, error, failure) => {
+    expect(toSignInFailure(error)).toBe(failure)
   })
 })
 
 describe('refreshSession', () => {
-  const session = { access_token: 't' }
-
-  it('is true when the session was refreshed', async () => {
-    const client = { auth: { refreshSession: async () => ({ data: { session }, error: null }) } }
-    expect(await refreshSession(client)).toBe(true)
-  })
-
-  it('is false when the session can’t be refreshed', async () => {
-    const client = {
-      auth: {
-        refreshSession: async () => ({
-          data: { session: null },
-          error: new AuthApiError('Invalid Refresh Token', 400, 'refresh_token_not_found'),
-        }),
-      },
-    }
-    expect(await refreshSession(client)).toBe(false)
-  })
-
-  // Offline, the session may still be fine: let the sync retry and report offline instead.
-  it('is true when only the network failed', async () => {
-    const client = {
-      auth: {
-        refreshSession: async () => ({
-          data: { session: null },
-          error: new AuthRetryableFetchError('Failed to fetch', 0),
-        }),
-      },
-    }
-    expect(await refreshSession(client)).toBe(true)
+  it.each([
+    ['true when the session was refreshed', { session: { access_token: 't' } }, null, true],
+    [
+      'false when the session can’t be refreshed',
+      { session: null },
+      new AuthApiError('Invalid Refresh Token', 400, 'refresh_token_not_found'),
+      false,
+    ],
+    // Offline, the session may still be fine: let the sync retry and report offline instead.
+    [
+      'true when only the network failed',
+      { session: null },
+      new AuthRetryableFetchError('Failed to fetch', 0),
+      true,
+    ],
+  ])('is %s', async (_case, data, error, expected) => {
+    const client = { auth: { refreshSession: async () => ({ data, error }) } }
+    expect(await refreshSession(client)).toBe(expected)
   })
 })
 
 describe('deleteAccountWith', () => {
   const signedIn = async () => ({ ok: true as const })
-  const deleted = async () => ({ status: 204, error: null })
   const stillThere = async () => false
 
   it('signs in again with the password, then deletes the account', async () => {
@@ -153,39 +141,49 @@ describe('deleteAccountWith', () => {
     expect(result).toEqual({ ok: false, failure: 'unknown' })
   })
 
-  it('succeeds when the response was lost but the account is gone', async () => {
+  // A lost response, or a retry after the delete went through, still counts once the
+  // account is gone.
+  it.each<
+    [
+      string,
+      () => Promise<SignInResult>,
+      () => Promise<boolean | null>,
+      DeleteAccountResult,
+      boolean,
+    ]
+  >([
+    [
+      'succeeds when the response was lost but the account is gone',
+      signedIn,
+      async () => true,
+      { ok: true },
+      true,
+    ],
+    [
+      'succeeds on a retry whose sign-in fails because the account is already gone',
+      async () => ({ ok: false, failure: 'invalid_credentials' }),
+      async () => true,
+      { ok: true },
+      false,
+    ],
+    [
+      'reports the failure when it cannot tell whether the account is gone',
+      signedIn,
+      async () => null,
+      { ok: false, failure: 'network' },
+      true,
+    ],
+  ])('%s', async (_case, signIn, accountGone, expected, deletes) => {
+    let called = false
     const result = await deleteAccountWith({
-      signIn: signedIn,
-      callDelete: async () => ({ status: 0, error: { code: '', message: 'Failed to fetch' } }),
-      accountGone: async () => true,
+      signIn,
+      callDelete: async () => {
+        called = true
+        return { status: 0, error: { code: '', message: 'Failed to fetch' } }
+      },
+      accountGone,
     })('someone@example.test', 'Synthetic-Pass-1')
-    expect(result).toEqual({ ok: true })
-  })
-
-  it('succeeds on a retry whose sign-in fails because the account is already gone', async () => {
-    const result = await deleteAccountWith({
-      signIn: async () => ({ ok: false, failure: 'invalid_credentials' }),
-      callDelete: deleted,
-      accountGone: async () => true,
-    })('someone@example.test', 'Synthetic-Pass-1')
-    expect(result).toEqual({ ok: true })
-  })
-
-  it('reports the failure when it cannot tell whether the account is gone', async () => {
-    const result = await deleteAccountWith({
-      signIn: signedIn,
-      callDelete: async () => ({ status: 0, error: { code: '', message: 'Failed to fetch' } }),
-      accountGone: async () => null,
-    })('someone@example.test', 'Synthetic-Pass-1')
-    expect(result).toEqual({ ok: false, failure: 'network' })
-  })
-
-  it('succeeds with no error from the server', async () => {
-    expect(
-      await deleteAccountWith({ signIn: signedIn, callDelete: deleted, accountGone: stillThere })(
-        'a@example.test',
-        'x',
-      ),
-    ).toEqual({ ok: true })
+    expect(result).toEqual(expected)
+    expect(called).toBe(deletes)
   })
 })

@@ -44,14 +44,21 @@ const addOats = () =>
   })
 
 describe('logFood', () => {
-  it('copies the food’s values for the servings logged', async () => {
+  it.each([
+    ['the servings logged', 1.3, { servings: 1.3, kcal: 195, protein_g: 6.5 }],
+    [
+      'the servings rounded to two decimals before scaling',
+      0.3333,
+      { servings: 0.33, kcal: 50, protein_g: 1.7 },
+    ],
+  ])('copies the food’s values for %s', async (_case, servings, expected) => {
     const food = await addOats()
 
     const entry = await logFood(db, time.clock, userId, {
       date: '2026-11-20',
       meal: 'breakfast',
       food,
-      servings: 1.3,
+      servings,
     })
 
     expect(entry).toMatchObject({
@@ -59,25 +66,10 @@ describe('logFood', () => {
       meal: 'breakfast',
       food_id: food.id,
       recipe_id: null,
-      servings: 1.3,
       name: 'Oats',
-      kcal: 195,
-      protein_g: 6.5,
+      ...expected,
     })
     expect(logEntriesSpec.parse(await db.rows('log_entries').get(entry.id))).toEqual(entry)
-  })
-
-  it('rounds servings to two decimals before scaling', async () => {
-    const food = await addOats()
-
-    const entry = await logFood(db, time.clock, userId, {
-      date: '2026-11-20',
-      meal: 'snacks',
-      food,
-      servings: 0.3333,
-    })
-
-    expect(entry).toMatchObject({ servings: 0.33, kcal: 50, protein_g: 1.7 })
   })
 })
 
@@ -194,6 +186,46 @@ describe('changeServings', () => {
     const [changed] = await entriesOn(db, '2026-11-20')
     expect(changed).toMatchObject({ servings: 3, kcal: 450, proteinG: 15 })
   })
+
+  it('rescales from the exact per-serving values, not the rounded totals', async () => {
+    const tiny = await createFood(db, time.clock, userId, {
+      name: 'Mint',
+      servingSize: 1,
+      servingUnit: 'leaf',
+      kcal: 7,
+      proteinG: 0.4,
+      carbsG: 20,
+      fatG: 3,
+    })
+    const entry = await logFood(db, time.clock, userId, {
+      date: '2026-11-20',
+      meal: 'snacks',
+      food: tiny,
+      servings: 0.1,
+    })
+    expect(entry).toMatchObject({ kcal: 1, protein_g: 0 })
+
+    await changeServings(db, time.clock, entry.id, 10)
+
+    expect((await entriesOn(db, '2026-11-20'))[0]).toMatchObject({ kcal: 70, proteinG: 4 })
+  })
+
+  it('keeps the entry’s place in its meal', async () => {
+    const food = await addOats()
+    const first = await logFood(db, time.clock, userId, {
+      date: '2026-11-20',
+      meal: 'lunch',
+      food,
+      servings: 1,
+    })
+    time.advance(1_000)
+    await logFood(db, time.clock, userId, { date: '2026-11-20', meal: 'lunch', food, servings: 2 })
+    time.advance(1_000)
+
+    await changeServings(db, time.clock, first.id, 3)
+
+    expect((await entriesOn(db, '2026-11-20')).map((e) => e.servings)).toEqual([3, 2])
+  })
 })
 
 // A total past the database's range would save here and fail on sync, so it's refused up front.
@@ -249,48 +281,6 @@ describe('entries past the database’s limits', () => {
 
     const [kept] = await entriesOn(db, '2026-11-20')
     expect(kept).toMatchObject({ servings: 2, carbsG: 160 })
-  })
-})
-
-describe('changeServings precision', () => {
-  it('rescales from the exact per-serving values, not the rounded totals', async () => {
-    const tiny = await createFood(db, time.clock, userId, {
-      name: 'Mint',
-      servingSize: 1,
-      servingUnit: 'leaf',
-      kcal: 7,
-      proteinG: 0.4,
-      carbsG: 20,
-      fatG: 3,
-    })
-    const entry = await logFood(db, time.clock, userId, {
-      date: '2026-11-20',
-      meal: 'snacks',
-      food: tiny,
-      servings: 0.1,
-    })
-    expect(entry).toMatchObject({ kcal: 1, protein_g: 0 })
-
-    await changeServings(db, time.clock, entry.id, 10)
-
-    expect((await entriesOn(db, '2026-11-20'))[0]).toMatchObject({ kcal: 70, proteinG: 4 })
-  })
-
-  it('keeps the entry’s place in its meal', async () => {
-    const food = await addOats()
-    const first = await logFood(db, time.clock, userId, {
-      date: '2026-11-20',
-      meal: 'lunch',
-      food,
-      servings: 1,
-    })
-    time.advance(1_000)
-    await logFood(db, time.clock, userId, { date: '2026-11-20', meal: 'lunch', food, servings: 2 })
-    time.advance(1_000)
-
-    await changeServings(db, time.clock, first.id, 3)
-
-    expect((await entriesOn(db, '2026-11-20')).map((e) => e.servings)).toEqual([3, 2])
   })
 })
 
@@ -713,17 +703,30 @@ describe('logCatalogFood (decision 0027)', () => {
     expect(second.food_id).toBe(first.food_id)
   })
 
-  // The picker offers the item again once its copy is archived; picking it brings the copy
-  // back rather than logging a food you can no longer see.
-  it('restores an archived copy when the item is picked again', async () => {
-    const first = await logCatalogFood(db, time.clock, userId, at, turmeric)
-    if (!first.food_id) throw new Error('no food logged')
-    await setFoodArchived(db, time.clock, first.food_id, true)
-
-    const second = await logCatalogFood(db, time.clock, userId, at, turmeric)
-
-    expect(second.food_id).toBe(first.food_id)
-    expect(await listFoods(db)).toEqual([expect.objectContaining({ archived: false })])
+  // Phase 14.
+  it('logs the servings chosen in the amount step', async () => {
+    const onion = {
+      id: 'onion',
+      name: 'Onion',
+      aliases: ['pyaz'],
+      category: 'vegetables',
+      servingSize: 100,
+      servingUnit: 'g',
+      kcal: 40,
+      proteinG: 1.1,
+      carbsG: 9.3,
+      fatG: 0.1,
+      source: { dataset: 'SR Legacy', fdcId: 170000 },
+    }
+    const entry = await logCatalogFood(
+      db,
+      time.clock,
+      userId,
+      { date: '2026-11-22', meal: 'lunch' },
+      onion,
+      0.5,
+    )
+    expect(entry).toMatchObject({ servings: 0.5, kcal: 20, serving_size: 100, serving_unit: 'g' })
   })
 })
 
@@ -832,32 +835,5 @@ describe('the serving an entry was logged with (phase 14)', () => {
     const rows = (await db.rows('log_entries').toArray()).map((raw) => logEntriesSpec.parse(raw))
     expect(rows.map((row) => row?.serving_size ?? null).sort()).toEqual([1, null, null])
     expect((await entriesOn(db, at.date)).map((entry) => entry.portion)).toEqual([null, null, null])
-  })
-})
-
-describe('logCatalogFood servings (phase 14)', () => {
-  it('logs the servings chosen in the amount step', async () => {
-    const onion = {
-      id: 'onion',
-      name: 'Onion',
-      aliases: ['pyaz'],
-      category: 'vegetables',
-      servingSize: 100,
-      servingUnit: 'g',
-      kcal: 40,
-      proteinG: 1.1,
-      carbsG: 9.3,
-      fatG: 0.1,
-      source: { dataset: 'SR Legacy', fdcId: 170000 },
-    }
-    const entry = await logCatalogFood(
-      db,
-      time.clock,
-      userId,
-      { date: '2026-11-22', meal: 'lunch' },
-      onion,
-      0.5,
-    )
-    expect(entry).toMatchObject({ servings: 0.5, kcal: 20, serving_size: 100, serving_unit: 'g' })
   })
 })

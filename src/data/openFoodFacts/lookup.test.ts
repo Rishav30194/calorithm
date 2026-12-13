@@ -31,33 +31,15 @@ describe('parseProductResponse', () => {
     })
   })
 
-  it('gives a drink its values per 100 ml', () => {
-    const drink = { ...found.product, product_quantity_unit: 'ml' }
-    expect(parseProductResponse(200, { ...found, product: drink })).toMatchObject({
-      product: { servingSize: 100, servingUnit: 'ml' },
+  // A drink's values are per 100 ml; any other unit, or none, keeps g.
+  it.each([
+    ...['ml', 'mL', 'ML', 'l', 'L', 'cl', 'dl'].map((unit) => [unit, 'ml'] as const),
+    ...['g', 'G', 'kg', undefined].map((unit) => [unit, 'g'] as const),
+  ])('gives a product with the unit %s its values per 100 %s', (unit, servingUnit) => {
+    const product = { ...found.product, product_quantity_unit: unit }
+    expect(parseProductResponse(200, { ...found, product })).toMatchObject({
+      product: { servingSize: 100, servingUnit },
     })
-  })
-
-  it('reads a volume unit in any letter case, and cl, dl, and l, as ml', () => {
-    for (const unit of ['mL', 'ML', 'l', 'L', 'cl', 'dl']) {
-      const drink = { ...found.product, product_quantity_unit: unit }
-      expect(parseProductResponse(200, { ...found, product: drink })).toMatchObject({
-        product: { servingUnit: 'ml' },
-      })
-    }
-  })
-
-  it('keeps g for a weight unit or none', () => {
-    for (const unit of ['g', 'G', 'kg', undefined]) {
-      const pack = { ...found.product, product_quantity_unit: unit }
-      expect(parseProductResponse(200, { ...found, product: pack })).toMatchObject({
-        product: { servingUnit: 'g' },
-      })
-    }
-  })
-
-  it('reads a recorded unknown code as not found', () => {
-    expect(parseProductResponse(404, notFound)).toEqual({ kind: 'not_found' })
   })
 
   it('works out kcal from kJ when the label gives only kJ', () => {
@@ -94,15 +76,19 @@ describe('parseProductResponse', () => {
     })
   })
 
-  it('treats a product with no name and no values as not found', () => {
-    const empty = { code: '1', product_name: '', brands: '', nutriments: {} }
-    expect(parseProductResponse(200, { ...found, product: empty })).toEqual({ kind: 'not_found' })
-  })
-
-  it('treats any other status or shape as unreachable', () => {
-    expect(parseProductResponse(503, found)).toEqual({ kind: 'unreachable' })
-    expect(parseProductResponse(200, { status: 'success' })).toEqual({ kind: 'unreachable' })
-    expect(parseProductResponse(200, 'not json')).toEqual({ kind: 'unreachable' })
+  it.each([
+    ['a recorded unknown code', 404, notFound, 'not_found'],
+    [
+      'a product with no name and no values',
+      200,
+      { ...found, product: { code: '1', product_name: '', brands: '', nutriments: {} } },
+      'not_found',
+    ],
+    ['another status', 503, found, 'unreachable'],
+    ['another shape', 200, { status: 'success' }, 'unreachable'],
+    ['text', 200, 'not json', 'unreachable'],
+  ])('reads %s as %s', (_case, status, body, kind) => {
+    expect(parseProductResponse(status, body)).toEqual({ kind })
   })
 })
 
@@ -121,21 +107,34 @@ describe('lookupProduct', () => {
     expect(init?.credentials).toBe('omit')
   })
 
-  it('reports no network, a timeout, and a body that isn’t JSON as unreachable', async () => {
-    const offline = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'))
-    expect(await lookupProduct('1', { fetch: offline })).toEqual({ kind: 'unreachable' })
-
-    const garbled = vi.fn<typeof fetch>().mockResolvedValue(new Response('<html>', { status: 200 }))
-    expect(await lookupProduct('1', { fetch: garbled })).toEqual({ kind: 'unreachable' })
-
-    const hanging = vi.fn<typeof fetch>(
-      (_url, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
-        }),
-    )
-    expect(await lookupProduct('1', { fetch: hanging, timeoutMs: 10 })).toEqual({
+  it.each([
+    [
+      'no network',
+      {},
+      () => vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch')),
+    ],
+    [
+      'a body that isn’t JSON',
+      {},
+      () => vi.fn<typeof fetch>().mockResolvedValue(new Response('<html>', { status: 200 })),
+    ],
+    // Only this case shortens the time limit, so a hang in the others fails the test.
+    [
+      'a timeout',
+      { timeoutMs: 10 },
+      () =>
+        vi.fn<typeof fetch>(
+          (_url, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+            }),
+        ),
+    ],
+  ])('reports %s as unreachable', async (_case, options, makeFetch) => {
+    const fetchFn = makeFetch()
+    expect(await lookupProduct('1', { ...options, fetch: fetchFn })).toEqual({
       kind: 'unreachable',
     })
+    expect(fetchFn).toHaveBeenCalledOnce()
   })
 })

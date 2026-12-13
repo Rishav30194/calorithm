@@ -14,7 +14,7 @@ import {
   removeEntries,
 } from './logSelection'
 import { closeAll, manualClock, openDb, userId } from './sync/testing/fixtures'
-import type { LogEntryRow } from './tables'
+import type { FoodRow, LogEntryRow } from './tables'
 
 let db: LocalDb
 let time: ReturnType<typeof manualClock>
@@ -138,49 +138,19 @@ describe('copyMealTo', () => {
 
     expect(copies).toHaveLength(1)
     expect(copies[0]?.id).not.toBe(original.id)
+    // Carbs and fat (decision 0025) and the serving logged (phase 14) come along.
+    expect(copies[0]).toMatchObject({
+      servings: 2,
+      carbs_g: 40,
+      fat_g: 6,
+      carbs_g_per_serving: 20,
+      fat_g_per_serving: 3,
+      serving_size: 40,
+      serving_unit: 'g',
+    })
     expect(await entriesOn(db, '2026-11-20')).toEqual([
       expect.objectContaining({ meal: 'breakfast', servings: 2, kcal: 300, proteinG: 10 }),
     ])
-  })
-})
-
-describe('carbs and fat (decision 0025)', () => {
-  const at = { date: '2026-11-20', meal: 'breakfast' } as const
-
-  it('keeps them through Copy from…', async () => {
-    const food = await addOats()
-    await logFood(db, time.clock, userId, { ...at, food, servings: 2 })
-
-    const [copy] = await copyMealTo(db, time.clock, userId, {
-      from: at,
-      to: { date: '2026-11-21', meal: 'lunch' },
-    })
-
-    expect(copy).toMatchObject({ carbs_g: 40, fat_g: 6, carbs_g_per_serving: 20 })
-  })
-})
-
-describe('the serving an entry was logged with (phase 14)', () => {
-  const at = { date: '2026-11-22', meal: 'lunch' } as const
-  const chicken = {
-    name: 'Chicken breast',
-    servingSize: 100,
-    servingUnit: 'g',
-    kcal: 165,
-    proteinG: 31,
-    carbsG: 0,
-    fatG: 3.6,
-  }
-
-  it('carries the serving over when a meal is copied', async () => {
-    const food = await createFood(db, time.clock, userId, chicken)
-    await logFood(db, time.clock, userId, { ...at, food, servings: 1.5 })
-
-    const [copy] = await copyMealTo(db, time.clock, userId, {
-      from: at,
-      to: { date: '2026-11-23', meal: 'dinner' },
-    })
-    expect(copy).toMatchObject({ serving_size: 100, serving_unit: 'g', servings: 1.5 })
   })
 })
 
@@ -314,44 +284,38 @@ describe('recipeFromEntries', () => {
     expect(await entriesOn(db, '2026-11-19')).toHaveLength(3)
   })
 
-  it('refuses a recipe or quick-add entry, writing nothing', async () => {
-    const oats = await addOats()
-    const at = { date: '2026-11-19', meal: 'lunch' } as const
-    const food = await logFood(db, time.clock, userId, { ...at, food: oats, servings: 1 })
-    const quick = await logQuickAdd(db, time.clock, userId, at, {
-      name: 'Thali',
-      kcal: 850,
-      proteinG: 30,
-      carbsG: null,
-      fatG: null,
-    })
+  it.each([
+    [
+      'a quick-add entry',
+      'not_food',
+      async (oats: FoodRow, at: { date: string; meal: 'lunch' }) => {
+        const food = await logFood(db, time.clock, userId, { ...at, food: oats, servings: 1 })
+        const quick = await logQuickAdd(db, time.clock, userId, at, {
+          name: 'Thali',
+          kcal: 850,
+          proteinG: 30,
+          carbsG: null,
+          fatG: null,
+        })
+        return [food.id, quick.id]
+      },
+    ],
+    [
+      'an entry whose food was deleted',
+      'food_gone',
+      async (oats: FoodRow, at: { date: string; meal: 'lunch' }) => {
+        const entry = await logFood(db, time.clock, userId, { ...at, food: oats, servings: 1 })
+        await db.rows('foods').update(oats.id, { deleted_at: '2026-11-20T10:00:00.000Z' })
+        return [entry.id]
+      },
+    ],
+  ] as const)('refuses %s as %s, writing nothing', async (_case, reason, select) => {
+    const ids = await select(await addOats(), { date: '2026-11-19', meal: 'lunch' })
     const before = await db.outbox.count()
 
     expect(
-      await recipeFromEntries(db, time.clock, userId, [food.id, quick.id], {
-        name: 'Lunch',
-        servings: 1,
-      }),
-    ).toEqual({ ok: false, reason: 'not_food' })
-    expect(await db.outbox.count()).toBe(before)
-  })
-})
-
-describe('recipeFromEntries with a deleted food', () => {
-  it('names the deleted food as the reason, writing nothing', async () => {
-    const oats = await addOats()
-    const entry = await logFood(db, time.clock, userId, {
-      date: '2026-11-19',
-      meal: 'lunch',
-      food: oats,
-      servings: 1,
-    })
-    await db.rows('foods').update(oats.id, { deleted_at: '2026-11-20T10:00:00.000Z' })
-    const before = await db.outbox.count()
-
-    expect(
-      await recipeFromEntries(db, time.clock, userId, [entry.id], { name: 'Lunch', servings: 1 }),
-    ).toEqual({ ok: false, reason: 'food_gone' })
+      await recipeFromEntries(db, time.clock, userId, ids, { name: 'Lunch', servings: 1 }),
+    ).toEqual({ ok: false, reason })
     expect(await db.outbox.count()).toBe(before)
   })
 })
