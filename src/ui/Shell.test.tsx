@@ -1,10 +1,9 @@
 import { fireEvent, screen, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { strings } from '@/strings'
 
 import { HeaderAction } from './kit/ScreenHeader'
-import { renderShell } from './testing'
+import { renderShell, type ShellProps } from './testing'
 
 describe('Shell settings', () => {
   beforeEach(() => {
@@ -151,7 +150,7 @@ describe('Shell header', () => {
       <button type="button">{name}</button>
     </HeaderAction>
   )
-  it.each<[string, string, () => { logScreen?: () => ReactNode; weightScreen?: ReactNode }]>([
+  it.each<[string, string, () => Partial<ShellProps>]>([
     ['#/log', 'Day options', () => ({ logScreen: () => slotted('Day options') })],
     ['#/log/day/2026-11-20', 'Day options', () => ({ logScreen: () => slotted('Day options') })],
     ['#/weight', 'Weigh in', () => ({ weightScreen: slotted('Weigh in') })],

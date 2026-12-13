@@ -38,8 +38,11 @@ export const signOutControls = (
   ...overrides,
 })
 
-type ShellProps = ComponentProps<typeof Shell>
+export type ShellProps = ComponentProps<typeof Shell>
 
 // The signed-in shell with idle sign-out controls; a test passes only the props it checks.
-export const renderShell = (props: Partial<ShellProps> = {}) =>
-  render(<Shell email="seed.user@calorithm.test" signOut={signOutControls()} {...props} />)
+export const shellElement = (props: Partial<ShellProps> = {}) => (
+  <Shell email="seed.user@calorithm.test" signOut={signOutControls()} {...props} />
+)
+
+export const renderShell = (props: Partial<ShellProps> = {}) => render(shellElement(props))

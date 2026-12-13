@@ -8,8 +8,7 @@ import { strings } from '@/strings'
 
 import { longDate } from '../dates'
 import { routeHref, settingsSections } from '../routes'
-import { Shell } from '../Shell'
-import { renderShell, signOutControls, stubDialogs } from '../testing'
+import { renderShell, shellElement, signOutControls, stubDialogs } from '../testing'
 
 stubDialogs()
 
@@ -126,7 +125,7 @@ describe('Shell settings', () => {
     expect(links[0]).toHaveTextContent(`${strings.setup.row.title}${strings.setup.row.detail}`)
     expect(links[0]).toHaveAttribute('href', '#/setup')
 
-    rerender(<Shell email="seed.user@calorithm.test" signOut={signOutControls()} />)
+    rerender(shellElement())
     expect(
       screen.queryByRole('link', { name: new RegExp(strings.setup.row.title) }),
     ).not.toBeInTheDocument()
