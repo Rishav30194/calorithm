@@ -100,6 +100,9 @@ Follow-ups, none scheduled; each needs the user's yes:
   Local runs keep a trace of every failure in `test-results/`. When one recurs, keep the
   trace, open it with `npx playwright show-trace`, and fix the cause from it without
   weakening what the test asserts.
+- **Seed user shared across files.** `e2e/sync.spec.ts` flips the seed user's units while other
+  files' seed-user tests run beside it; serial mode orders only one describe block. No test
+  is known to rely on those units; a new one mustn’t (`docs/testing.md`, "Shared users").
 - **Moderate audit findings:** 4 sit in `vite-plugin-pwa`'s build-time dependencies (`glob`
   and `minimatch` through `workbox-build`). npm's only fix is a breaking downgrade. Shipped
   packages audit clean (2026-11-29), and CI audits only those.
