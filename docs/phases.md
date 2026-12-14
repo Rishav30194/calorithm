@@ -558,11 +558,11 @@ database, so no PR asks for a review of about 10,100 lines of tests.
 
 ## Phase 41 — Screen tests and browser tests
 
-**Status:** In progress. PR 1 (the log screen's tests, #229) merged 2026-12-13. PR 2 passes
-5,000 lines, so it's split: PR 2a (the kit, theme, and app-wide screens, #230) and PR 2b (the
-check-in, food, profile, progress, setup, and weight screens, #231) merged 2026-12-13. PR 3
-(the browser tests, with the desktop evidence, #232) is done, and the user chose the
-recommended desktop option on 2026-12-14 (PR 4).
+**Status:** Done (2026-12-14). PR 1 (the log screen's tests, #229), PR 2a (the kit, theme, and
+app-wide screens, #230), and PR 2b (the check-in, food, profile, progress, setup, and weight
+screens, #231) merged 2026-12-13. PR 3 (the browser tests, with the desktop evidence, #232)
+and PR 4 (the desktop project, decision 0094, #233) merged 2026-12-14. Tests only, no version
+bump.
 
 **Goal:** screen tests check how things are connected and shown, and browser tests check
 journeys, each without repeating a lower layer.
@@ -577,8 +577,8 @@ journeys, each without repeating a lower layer.
   `playwright.config.ts` needs their approval.
 
 **Acceptance criteria:**
-- [ ] The same criteria as phase 40.
-- [ ] Every screen keeps its axe scan in both themes, and every journey in `docs/testing.md`
+- [x] The same criteria as phase 40.
+- [x] Every screen keeps its axe scan in both themes, and every journey in `docs/testing.md`
       keeps a browser test.
 
 **Plan (approved 2026-12-13):** three PRs, with no version bump: the log screen's tests

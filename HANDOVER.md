@@ -12,24 +12,18 @@ Where things stand (2026-12-13): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.1** (tag `v0.92.1`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
-- **Cleanup phases 38 to 41:** phases 38 (docs), 39 (code structure), and 40 (tests for
-  domain, data, sync, and the database; #225, #227, #228) are done. Phase 41 (screen tests and
-  browser tests) is in progress, with its plan approved 2026-12-13 as three PRs. PR 1 (#229),
-  PR 2a (#230), and PR 2b (#231) are merged. PR 3, the browser tests (#232), is done. PR 4
-  makes the desktop project run only tests tagged `@desktop` (decision 0094), as the user
-  chose on 2026-12-14; it builds on #232, so it goes after it. Phase 41 is done once both
-  merge. `pickerProps` in `src/ui/log/testing.ts` is the pattern for a screen with many
-  props: one helper with quiet defaults, so a test names only
-  what it checks. `src/ui/testing.tsx` holds `stubDialogs`, `signOutControls`, and
-  `renderShell` for the screen tests outside `src/ui/log/`, which keep their own copies.
-  Retake the coverage baseline from `main` for each PR with the command in `docs/phases.md`:
-  the comparison script lives only in a session's scratchpad. One whole-suite coverage run
-  showed `src/ui/profile/parse.ts` one branch short of `main` and two reruns didn't, since its
-  property tests draw random inputs; rerun before reading a drop in a file the PR doesn't
-  touch as real. Status is in `docs/phases.md`. The README and `docs/architecture.md` match
-  0.92.1 (checked 2026-12-12); update them when a change alters what users get. The
-  session-start hook names phase 12 as current, since it's the first phase not done, so look
-  up the first cleanup phase not done instead.
+- **Cleanup phases 38 to 41 are done:** 38 (docs), 39 (code structure), 40 (tests for
+  domain, data, sync, and the database; #225, #227, #228), and 41 (screen and browser tests;
+  #229 to #233). The desktop browser project now runs only tests tagged `@desktop` (decision
+  0094). No phase is next until the user picks one: phase 12 waits for the MacroFactor
+  subscription, and the session-start hook names it as current since it's the first not done.
+- **Test helpers:** `pickerProps` in `src/ui/log/testing.ts` is the pattern for a screen with
+  many props: one helper with quiet defaults, so a test names only what it checks.
+  `src/ui/testing.tsx` holds `stubDialogs`, `signOutControls`, and `renderShell`. Coverage of
+  `src/ui/profile/parse.ts` can differ by a branch between runs, since its property tests
+  draw random inputs; rerun before reading such a drop as real.
+- **Docs:** the README and `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update
+  them when a change alters what users get.
 - **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
   deploys every push to `main`. The plan was to turn it back on once phases 30 to 37 were
   deployed, and they now are, so ask the user. Turning it on reverses #146, as #142 did.
