@@ -15,10 +15,11 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 - **Cleanup phases 38 to 41:** phases 38 (docs), 39 (code structure), and 40 (tests for
   domain, data, sync, and the database; #225, #227, #228) are done. Phase 41 (screen tests and
   browser tests) is in progress, with its plan approved 2026-12-13 as three PRs. PR 1 (#229),
-  PR 2a (#230), and PR 2b (#231) are merged. PR 3, the browser tests, is done. The desktop evidence and its recommendation are in `docs/phases.md`: the user picks whether
-  to keep both projects, keep a short desktop list, or drop desktop. Any of those changes
-  `playwright.config.ts`, so it needs their yes and a decision record, in its own PR; phase
-  41 is done once that's settled. `pickerProps` in `src/ui/log/testing.ts` is the
+  PR 2a (#230), and PR 2b (#231) are merged. PR 3, the browser tests, is done. The desktop
+  evidence and its recommendation are in `docs/phases.md`: the user picks whether to keep both
+  projects, keep a short desktop list, or drop desktop. Any of those changes
+  `playwright.config.ts`, so it needs their yes and a decision record, in its own PR; phase 41
+  is done once that's settled. `pickerProps` in `src/ui/log/testing.ts` is the
   pattern for a screen with many props: one helper with quiet defaults, so a test names only
   what it checks. `src/ui/testing.tsx` holds `stubDialogs`, `signOutControls`, and
   `renderShell` for the screen tests outside `src/ui/log/`, which keep their own copies.

@@ -743,9 +743,11 @@ test('a meal and a whole day are copied from an earlier day', async ({ page }) =
   const [mealCopy, dayCopy] = [nextDay(day), nextDay(nextDay(day))]
   const [poha, idli, dal] = [unique('Poha'), unique('Idli'), unique('Dal')]
   await signIn(page)
+  // One saved food, so a copy carries an entry linked to its food as well as quick adds.
+  await addFood(page, idli, '150')
   await openDay(page, day)
   await quickAdd(page, 'Breakfast', poha, '310')
-  await quickAdd(page, 'Breakfast', idli, '150')
+  await logFromSearch(page, 'Breakfast', idli)
   await quickAdd(page, 'Dinner', dal, '420')
 
   await openDay(page, mealCopy)

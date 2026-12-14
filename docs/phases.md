@@ -615,10 +615,10 @@ lines of review; and the browser tests, with the desktop evidence.
   shown by a test that renders the same screen.
 - **PR 3 (browser tests):** 106 test definitions in 4,046 lines of specs become 86 in 3,837;
   runs listed go from 266 (132 phone, 134 desktop) to 214 (106 phone, 108 desktop), and the
-  full run from 242 runs in 170 seconds to 193 in 150. Seven tests go, each covered by named
-  unit or browser tests: three barcode lookup cases, a newer export file, an empty Progress, a
-  refused calorie floor, and marking a day complete. Twelve merges remove 13 more that repeated
-  the same sign-in and setup. No browser test covered "Build a recipe and log half a serving",
+  full run from 242 runs in 170 seconds to 193 in 150. Six tests go, each covered by named
+  unit or browser tests: three barcode lookup cases, a newer export file, an empty Progress,
+  and marking a day complete. Thirteen merges remove 14 more that repeated the same sign-in
+  and setup. No browser test covered "Build a recipe and log half a serving",
   so the recipe test now logs half a serving. Axe scan call sites go from 69 to 68, with every
   screen and dialog still scanned in both themes.
 - **Desktop evidence:** run alone, phone takes 64 seconds and desktop 87. The desktop project

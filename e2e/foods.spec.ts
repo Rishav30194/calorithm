@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { randomDay } from './barcode'
 import { removeBuiltInCopies, serverBarcodeOf } from './database'
 import { expectNoAxeViolations, openSettingsSection, seedUser, signIn } from './helpers'
 
@@ -36,12 +37,6 @@ const addFood = async (
 }
 
 const search = (page: Page, label: string, text: string) => page.getByLabel(label).fill(text)
-
-// A far-future day of its own, as the log tests use, so other runs' entries don't count.
-const randomDay = (): string =>
-  new Date(Date.UTC(2090, 0, 1) + Math.floor(Math.random() * 3_600) * 86_400_000)
-    .toISOString()
-    .slice(0, 10)
 
 test('a food can be created, edited, archived, and restored', async ({ page }) => {
   const name = unique('Oats')

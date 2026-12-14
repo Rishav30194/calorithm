@@ -187,6 +187,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByLabel('Calorie floor (kcal)').fill('800')
       await saveButton(page).click()
       await expect(page.getByText('Enter a whole number from 1000 to 3000.')).toBeVisible()
+      await expect(page.getByRole('main').getByRole('status')).toHaveText('')
       await expectNoAxeViolations(page)
 
       await page.getByRole('link', { name: 'Back to settings' }).click()
