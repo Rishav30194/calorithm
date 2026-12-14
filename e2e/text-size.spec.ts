@@ -238,6 +238,7 @@ for (const size of sizes) {
   })
 }
 
+// Phone width only: untagged, so the desktop project doesn't run it.
 test('normal text keeps the tab labels and short day names, even 320 pixels wide', async ({
   page,
 }) => {
@@ -282,6 +283,7 @@ const rangeTops = async (page: Page): Promise<number[]> => {
   )
 }
 
+// Phone width only: untagged, so the desktop project doesn't run it.
 test('progress and weight stack at large text, and keep naming each value', async ({ page }) => {
   await page.goto('./#/progress')
   await setRoot(page, '32px')
@@ -320,6 +322,7 @@ test('progress and weight stack at large text, and keep naming each value', asyn
   expect(weight.y).toBeGreaterThanOrEqual(day.y + day.height - 1)
 })
 
+// Phone width only: untagged, so the desktop project doesn't run it.
 test('the tab labels give way to icons at large text, and keep naming the tabs', async ({
   page,
 }) => {
@@ -333,6 +336,7 @@ test('the tab labels give way to icons at large text, and keep naming the tabs',
   await expect(tab).toHaveAccessibleName('Progress')
 })
 
+// Phone width only: untagged, so the desktop project doesn't run it.
 test('the week strip shows one letter per day at large text, and still says each day', async ({
   page,
 }) => {
@@ -343,6 +347,7 @@ test('the week strip shows one letter per day at large text, and still says each
   await expect(monday.getByRole('link')).toHaveAccessibleName(/^Mon /)
 })
 
+// Phone width only: untagged, so the desktop project doesn't run it.
 // Phase 33 review: at large text a menu's panel is wider than the room beside its button, so
 // it moves in from the screen's edge rather than hiding its end, such as the current meal's
 // check. Fixed layers are left out of layoutProblems, so the panels are measured here.

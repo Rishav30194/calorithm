@@ -139,9 +139,10 @@ Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local data
 - **Shared users:**
   - Tests that change a user's profile, or remove the seed user's copies of built-in items
     (`removeBuiltInCopies`; a built-in item hides once copied), run only in the phone
-    project, untagged. Tests that change the same user run in turn, with
-    `test.describe.configure({ mode: 'serial' })`. The sign-out tests change
-    `second.user`'s profile.
+    project, untagged. `test.describe.configure({ mode: 'serial' })` runs a describe
+    block's tests in turn, but other files still run beside them, so a test never relies on
+    a value another file changes, such as the seed user's units, which `e2e/sync.spec.ts`
+    flips. The sign-out tests change `second.user`'s profile.
   - The units tests run one at a time (`mode: 'default'`). A weight test checks its own
     day's row.
   - The setup user is emptied by `resetSetupUser` before each of its tests. The layout
