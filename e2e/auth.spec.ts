@@ -2,13 +2,6 @@ import { expect, test } from '@playwright/test'
 
 import { expectNoAxeViolations, signIn } from './helpers'
 
-test('a wrong password shows an error and stays on sign-in', async ({ page }) => {
-  await signIn(page, 'Not-The-Password-1')
-
-  await expect(page.getByRole('alert')).toContainText('don’t match')
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled()
-})
-
 test('signing in shows the shell, tabs navigate, and sign-out returns to sign-in', async ({
   page,
 }) => {
@@ -38,15 +31,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`accessibility in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('the sign-in screen has no axe violations', async ({ page }) => {
+    test('a wrong password shows an error and stays on sign-in, with no axe violations before or after', async ({
+      page,
+    }) => {
       await page.goto('./')
       await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
       await expectNoAxeViolations(page)
-    })
 
-    test('the failed sign-in message has no axe violations', async ({ page }) => {
       await signIn(page, 'Not-The-Password-1')
-      await expect(page.getByRole('alert')).toBeVisible()
+      await expect(page.getByRole('alert')).toContainText('don’t match')
+      await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled()
       await expectNoAxeViolations(page)
     })
 

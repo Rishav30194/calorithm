@@ -137,21 +137,15 @@ test.describe('the profile form', () => {
     await expect(fresh.getByLabel('Calorie floor (kcal)')).toHaveValue(floor)
     await other.close()
   })
-
-  test('names a value the database would refuse, and saves nothing', async ({ page }) => {
-    await openSection(page, 'goal')
-    await page.getByLabel('Calorie floor (kcal)').fill('800')
-    await saveButton(page).click()
-    await expect(page.getByText('Enter a whole number from 1000 to 3000.')).toBeVisible()
-    await expect(page.getByRole('main').getByRole('status')).toHaveText('')
-  })
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`the settings screens in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('have no axe violations, with the forms’ errors showing', async ({ page }) => {
+    test('have no axe violations, nor does the delete account dialog, with the forms’ errors showing', async ({
+      page,
+    }) => {
       await signInAs(page, profileUser)
       await page.goto('./#/settings')
       await expect(page.getByRole('link', { name: /^Account/ })).toBeVisible()
@@ -167,6 +161,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
         await expectNoAxeViolations(page)
       }
+      // Account, the last, opens the delete dialog; Cancel closes it.
+      await page.getByRole('button', { name: 'Delete account' }).click()
+      const deleteDialog = page.getByRole('dialog', { name: 'Delete your account?' })
+      await expect(deleteDialog).toBeVisible()
+      await expectNoAxeViolations(page)
+      await deleteDialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(deleteDialog).toHaveCount(0)
 
       // Nothing is saved: each form shows an error instead.
       await openSection(page, 'profile', false)
@@ -186,6 +187,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByLabel('Calorie floor (kcal)').fill('800')
       await saveButton(page).click()
       await expect(page.getByText('Enter a whole number from 1000 to 3000.')).toBeVisible()
+      await expect(page.getByRole('main').getByRole('status')).toHaveText('')
       await expectNoAxeViolations(page)
 
       await page.getByRole('link', { name: 'Back to settings' }).click()

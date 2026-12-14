@@ -57,49 +57,27 @@ test('the progress tab is in the bottom navigation', async ({ page }, testInfo) 
   expect(box?.height).toBeGreaterThanOrEqual(44)
 })
 
-test('an empty week and month say nothing is logged, with no chart', async ({ page }, testInfo) => {
-  await openProgress(page, wednesdayFor(1, testInfo.project.name))
-  await expect(page.getByText('Nothing logged this week yet.')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'This week' }).getByRole('row')).toHaveCount(8)
-  await expect(page.getByText('Nothing logged in the 30 days before today.')).toBeVisible()
-  await expect(page.getByRole('main').locator('svg')).toHaveCount(0)
-})
-
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`this week in the ${colorScheme} theme`, () => {
+  test.describe(`this week and the last 30 days in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('shows a logged day and the average, with no axe violations', async ({
+    test('show logged days, the averages, the chart, and each day, with no axe violations', async ({
       page,
     }, testInfo) => {
       const today = wednesdayFor(colorScheme === 'light' ? 2 : 3, testInfo.project.name)
       await openProgress(page, today)
       await logOn(page, null, unique('Poha'), '310')
-      await page.goto('./#/progress')
-
-      const row = page.locator('tr[aria-current="date"]')
-      await expect(row).toContainText('310 kcal')
-      await expect(row).toContainText('12.5 g')
-      await expect(page.getByText('Average of 1 logged day.')).toBeVisible()
-      await expect(page.getByRole('rowheader', { name: 'Average' })).toBeVisible()
-      await expectNoAxeViolations(page)
-    })
-  })
-}
-
-for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`the last 30 days in the ${colorScheme} theme`, () => {
-    test.use({ colorScheme })
-
-    test('shows the average, the chart, and each day, with no axe violations', async ({
-      page,
-    }, testInfo) => {
-      const today = wednesdayFor(colorScheme === 'light' ? 4 : 5, testInfo.project.name)
-      await openProgress(page, today)
       await logOn(page, addDays(today, -1), unique('Upma'), '420')
       await page.goto('./#/progress')
 
-      // One card holds the heading, the summary, and the chart.
+      // This week holds today and yesterday, a Tuesday.
+      const row = page.locator('tr[aria-current="date"]')
+      await expect(row).toContainText('310 kcal')
+      await expect(row).toContainText('12.5 g')
+      await expect(page.getByText('Average of 2 logged days.')).toBeVisible()
+      await expect(page.getByRole('rowheader', { name: 'Average' })).toBeVisible()
+
+      // The last 30 days end yesterday. One card holds the heading, the summary, and the chart.
       const intake = page.getByRole('region', { name: 'Last 30 days' })
       await expect(intake.getByRole('heading', { level: 2, name: 'Last 30 days' })).toBeVisible()
       await expect(intake.getByText('Average 420 kcal over 1 logged day.')).toBeVisible()

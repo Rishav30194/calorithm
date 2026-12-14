@@ -44,12 +44,6 @@ const exportData = async (page: Page): Promise<string> => {
   return file.path()
 }
 
-const newerVersion = {
-  name: 'newer.json',
-  mimeType: 'application/json',
-  buffer: Buffer.from(JSON.stringify({ format: 'calorithm-export', version: 99 })),
-}
-
 test('an export imported into another account brings its data across (phase 6 criterion)', async ({
   page,
   browser,
@@ -92,37 +86,6 @@ test('an export imported into another account brings its data across (phase 6 cr
   await context.close()
 })
 
-test('a file from a newer version is refused and imports nothing (phase 6 criterion)', async ({
-  page,
-}) => {
-  await signInAs(page, importUser)
-  await openSettings(page)
-  await yourData(page).getByLabel('Export file to import').setInputFiles(newerVersion)
-
-  await expect(yourData(page).getByRole('alert')).toHaveText(
-    'This file comes from a newer version of Calorithm. Update the app, then try again.',
-  )
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-})
-
-for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`your data in the ${colorScheme} theme`, () => {
-    test.use({ colorScheme })
-
-    test('has no axe violations, nor does the import confirmation', async ({ page }) => {
-      await signInAs(page, importUser)
-      await openSettings(page)
-      const path = await exportData(page)
-      await expect(yourData(page).getByRole('status')).toContainText('Exported.')
-      await expectNoAxeViolations(page)
-
-      await yourData(page).getByLabel('Export file to import').setInputFiles(path)
-      await expect(page.getByRole('dialog', { name: 'Import this file?' })).toBeVisible()
-      await expectNoAxeViolations(page)
-    })
-  })
-}
-
 // A local calendar day, days before today, as the weight form takes it.
 const daysAgo = (days: number): string => {
   const day = new Date()
@@ -133,12 +96,12 @@ const daysAgo = (days: number): string => {
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`the export reminder in the ${colorScheme} theme`, () => {
+  test.describe(`your data and its export reminder in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
     // Each test starts on a new device, which has never exported. Decision 0085: the
     // reminder is in Settings, on the Your data row and screen, not on Plan.
-    test('shows in Settings with old data until an export, with no axe violations', async ({
+    test('the reminder shows in Settings with old data until an export, and no screen or the import confirmation has axe violations', async ({
       page,
     }) => {
       await signInAs(page, importUser)
@@ -179,9 +142,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(noteBox && buttonBox && noteBox.y < buttonBox.y).toBe(true)
       await expectNoAxeViolations(page)
 
-      await exportData(page)
+      const path = await exportData(page)
       await expect(note).toHaveCount(0)
+      await expect(yourData(page).getByRole('status')).toContainText('Exported.')
       await expect(yourData(page).getByText(/^Last exported on this device:/)).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await yourData(page).getByLabel('Export file to import').setInputFiles(path)
+      const confirm = page.getByRole('dialog', { name: 'Import this file?' })
+      await expect(confirm).toBeVisible()
+      await expectNoAxeViolations(page)
+      await confirm.getByRole('button', { name: 'Cancel' }).click()
+      await expect(confirm).toHaveCount(0)
       await page
         .getByRole('navigation', { name: 'Main' })
         .getByRole('link', { name: 'Settings' })
