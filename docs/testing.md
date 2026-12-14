@@ -24,6 +24,15 @@ never weaken a failing test. Beyond those, unit tests make no real network calls
 use `fake-indexeddb` for Dexie and a stub of the Supabase client, and browser tests use local
 Supabase.
 
+- **Each layer tests its own job** (phase 41): calculations in `src/domain/`; wiring and what's
+  shown in screen tests, which show a value but don't check its arithmetic; journeys and axe
+  scans in browser tests, which leave field validation to the screen tests.
+- **Removing a test:** only when another named test checks the same behavior; matching
+  coverage alone isn't enough. Property tests stay.
+- **Merging tests:** near-identical tests become one `it.each` table, with the case in each
+  title. A table value is built once and shared by every row, so build a mock inside the test
+  body or from a factory in the row, never as a `vi.fn()` in the table.
+
 ## Calculations
 
 Example tests use hand-computed histories. Property tests check these invariants:

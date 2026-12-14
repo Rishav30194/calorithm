@@ -7,7 +7,8 @@ A phase not yet done keeps its full scope, criteria, and plan. Once done, it shr
 summary: what it delivered, its versions, PRs, and decisions, and any lesson still worth
 knowing. Lasting rules move to `docs/architecture.md`, `docs/testing.md`, or
 `docs/development.md`. The full text of phases 1 to 37, with every plan and implementation
-note, is in commit `bd2fb35`: run `git show bd2fb35:docs/phases.md`.
+note, is in commit `bd2fb35`, and of phases 38 to 41 in `071f226`: run, for example,
+`git show 071f226:docs/phases.md`.
 
 The session-start hook reads the **Status** lines, so keep the format: `Not started`,
 `In progress`, or `Done (YYYY-MM-DD)`.
@@ -406,231 +407,55 @@ ends offer **Continue setup** (0.90.0 to 0.92.0, #209, #212, and #215). Decision
 
 ## Cleanup phases (38 to 41)
 
-After phase 37, the code was in good shape, but the docs and tests had grown faster than the
-code. Measured on 2026-12-12 at 0.92.0:
-- **Source:** about 23,000 lines. The domain, data, and interface layers still hold: no
-  screen imports Dexie or Supabase, and every screen but the shell loads on demand.
-- **Docs:** `docs/phases.md` is 3,429 lines and `HANDOVER.md` is 472, mostly the history of
-  finished work.
-- **Tests:** 32,800 lines: 2,431 unit tests, 106 browser tests run at both phone and desktop
-  size (242 runs), and 18 pgTAP files.
-- **Large files:** `src/ui/log/LogPicker.tsx` (847 lines, one component), `src/data/log.ts`
-  (779 lines, 25 exports), and `src/ui/Shell.tsx`, which holds the whole Settings list.
-
-The user approved this plan on 2026-12-12, after a second pass that dropped these ideas:
-- **Rewriting the 93 decision records.** They aren't on the read-first list,
-  `docs/decisions/README.md` already indexes them, and accepted records aren't edited.
-- **Splitting `src/strings.ts`.** One developer's PRs land one at a time, so it causes no
-  merge conflicts.
-- **Mutation testing**, and a decision record for the cleanup.
-
-Rules for every phase here:
-- **No change users can see.** No schema change and no new stored data.
-- **Workflow:** `/code-review` and `check:full` on each PR, and the user's approval to push.
-- **Deletes and renames:** only the ones this plan names.
-- **Phase 12** stays where it is, waiting for the user's MacroFactor subscription.
+After phase 37 the docs and tests had grown faster than the code: on 2026-12-12 at 0.92.0,
+`docs/phases.md` was 3,429 lines, `HANDOVER.md` 472, and the tests 32,800 lines. The user
+approved four phases with no change users can see: no schema change, no new stored data, and
+only the deletes and renames each plan named.
 
 ## Phase 38 — Docs
 
-**Status:** Done (2026-12-12). PR 1 (#219) and PR 2, docs only, no version bump.
+**Status:** Done (2026-12-12)
 
-**Goal:** a session starts from short, current docs, with each fact in one place.
-
-**Scope:**
-- **`HANDOVER.md`:**
-  - **Next:** this section is 335 lines. It shrinks to what's next.
-  - **Watch out for:** each of its 42 warnings stays if it still applies, moves to
-    `CLAUDE.md` or `docs/development.md` if it's a permanent rule, or goes if it's resolved.
-- **`docs/phases.md`:**
-  - **Finished phases:** each becomes a short summary: what it delivered, versions, PRs,
-    decisions, and any lesson still worth knowing. Notes that are still true move to
-    `docs/architecture.md`.
-  - **Old text:** the file links to the last commit with the full old text.
-- **Other docs:** remove what's repeated across `CLAUDE.md`, `docs/ai-workflow.md`,
-  `docs/testing.md`, `docs/development.md`, `PLAN.md`, and `docs/architecture.md`, and fix
-  anything out of date.
-- **`docs/decisions/template.md`:** shortened, so new records come out shorter. Existing
-  records stay as they are.
-- **Parent `Projects/CLAUDE.md`:** the calorithm row becomes one line that points here. That
-  folder isn't a git repository, so this is a direct edit with no PR.
-
-**Acceptance criteria:**
-- [x] `HANDOVER.md` holds only next steps, open questions, and warnings that still apply.
-- [x] Each finished phase in `docs/phases.md` is a short summary, and the file links to the
-      full old text.
-- [x] No rule or description appears in two docs.
-- [x] The session-start hook still reads every phase's **Status** line.
-
-**Plan (approved 2026-12-12):** two docs PRs, with no version bump. Each PR lists every
-warning and note it moved or dropped, and where it went or why it went.
-1. **`HANDOVER.md` and the parent `CLAUDE.md` row.** The handover keeps three sections: next
-   steps, open questions, and warnings still current, each checked by a search before it's
-   kept. Its lasting rules move where a reader looks for them, a wider set of places than
-   the scope named, which the user approved: browser and unit test conventions to
-   `docs/testing.md`, interface conventions to `docs/architecture.md`, process to
-   `docs/development.md`, and the user's preferences to `PLAN.md` and
-   `docs/ai-workflow.md`.
-2. **`docs/phases.md`, the overlap, and the template.** Finished phases become summaries;
-   `CLAUDE.md` keeps the rules and other docs link to it; `PLAN.md` loses the sections other
-   docs repeat; the README and `docs/architecture.md` catch up to 0.92.0; the template gets
-   length guidance. `session-context.sh` must still read every **Status** line.
+`HANDOVER.md` keeps only next steps, open questions, and warnings that still apply; finished
+phases here became summaries; rules repeated across docs now live in one place, with
+`CLAUDE.md` holding the rules; and the decision template asks for shorter records (#219 and
+#220, docs only).
 
 ## Phase 39 — Code structure
 
-**Status:** Done (2026-12-12). #221 (`src/data/log.ts` split), #222 (`LogPicker` split), and
-#223 (Settings out of `Shell.tsx`), deployed as 0.92.1 (tag `v0.92.1`). The user's iPhone
-check of the picker and plate passed.
+**Status:** Done (2026-12-12)
 
-**Goal:** the three largest files split along the jobs they already do, with no change in
-behavior.
-
-**Scope:**
-- **`src/data/log.ts`:** splits into flat files beside it, matching the rest of `src/data/`:
-  - logging and reading entries
-  - selection: copy, move, remove, a recipe from entries, and copying a day
-  - the plate and quick add
-
-  `src/data/log.test.ts` splits to match.
-- **`src/ui/log/LogPicker.tsx`:** the plate and the amount step become their own components.
-  The state stays in `LogPicker`. `src/ui/log/log.test.tsx` (2,641 lines) splits to match.
-- **`src/ui/Shell.tsx`:** the Settings list and the account section move to
-  `src/ui/settings/`.
-
-**Acceptance criteria:**
-- [x] Screenshots match before and after each PR, apart from run-to-run noise in
-      `npm run screenshots` (see `HANDOVER.md`).
-- [x] No test is weakened. Tests move with the code they cover.
-- [x] `npm run check:full` passes on each PR, and the user's iPhone check passes after PR 2.
-
-**Plan (approved 2026-12-12):** three PRs, in the order of the scope list. No version bump
-until PR 3, which bumps to 0.92.1 so the finished refactor has a tag; `v0.92.0` stays the
-rollback point. The deploys of PRs 1 and 2 have no tag, and their runs show the expected
-warning.
+The three largest files split along the jobs they already did, with no change in behavior:
+`src/data/log.ts` into flat files beside it (#221), the plate and amount step out of
+`LogPicker` (#222), and the Settings list out of `Shell.tsx` into `src/ui/settings/` (#223).
+Deployed as 0.92.1 (tag `v0.92.1`); `v0.92.0` was the rollback point. The user's iPhone check
+of the picker and plate passed.
 
 ## Phase 40 — Tests for domain, data, sync, and the database
 
-**Status:** Done (2026-12-13). PR 1 (domain, #225), PR 2 (data and sync, #227), and PR 3
-(the database, #228), tests only, no version bump.
+**Status:** Done (2026-12-13)
 
-**Goal:** fewer and clearer tests, with the same protection.
-
-**Scope:**
-- **Sorting:** read each test in `src/domain/`, `src/data/` (with `src/data/sync/`), and
-  `supabase/tests/`, and mark it keep, merge, or delete.
-- **Merging:** near-identical tests merge into one table-driven test (`it.each`).
-- **Deleting:** a test goes only when another named test checks the same behavior.
-
-**Acceptance criteria:**
-- [x] Each PR lists every removed test and the test that covers it.
-- [x] Coverage per file across `src/` doesn't drop, for lines or branches. It's measured
-      before and after with `--coverage.include` and `--coverage.reporter=json-summary`, with
-      no config change.
-- [x] Every sync case in `docs/testing.md` and every property test still has its test.
-- [x] Each PR reports test counts, lines, and runtime before and after.
-
-**Plan (approved 2026-12-12):** three PRs, with no version bump: domain; data and sync; and
-the database. The written plan had two; the user approved splitting data and sync from the
-database, so no PR asks for a review of about 10,100 lines of tests.
-- **Measurement:** the same command before and after, on the whole unit suite:
-  `npx vitest run --coverage --coverage.include='src/**/*.{ts,tsx}'
-  --coverage.reporter=json-summary`. A per-file drop in lines or branches fails. Each
-  layer's tests also run on their own, so a screen test that happens to run the same code
-  can't stand in for a deleted lower-layer test.
-- **App unchanged:** `npm run build:local` output is byte-identical before and after, in
-  place of an in-app check, since no app code changes.
-- **Sorting:** each test is marked keep, merge, or delete. Merges become `it.each` tables
-  with the case in the title. A delete names the test that checks the same behavior;
-  matching coverage alone isn't enough. Property tests all stay.
-- **Database:** coverage can't be measured for pgTAP, so every table and policy keeps a
-  test, and each removed assertion names the one that covers it.
-- **Counting:** each `it.each` row runs as its own test, so merging tests into tables lowers
-  the test definitions and raises the test runs. PRs report both, with lines and runtime.
-- **Baseline on `main` (`ab5232c`):** 2,453 unit tests in 15 seconds; domain 399 tests in
-  4,977 lines; data and sync 882 tests in 7,428 lines, plus 19 integration tests in 457;
-  291 pgTAP assertions in 2,236 lines. Coverage across `src/`: 84.1% of lines, 85.0% of
-  branches.
-- **PR 3 (database):** 291 assertions in 2,236 lines become 268 in 1,670. The 16 per-table
-  checks for hard deletes and signed-out reads go, since `privileges.test.sql` checks the
-  effective privileges that cause both; the 9 row-level security checks move there as one
-  table read from the catalog, so a new table without it fails. Each removed assertion is
-  listed in the PR with the one that covers it. Each merged table was checked by making one
-  row valid: only that row failed.
+Fewer and clearer tests with the same protection, tests only (#225, #227, #228). Near-identical
+tests became `it.each` tables, and a test went only when a named test checked the same
+behavior. Coverage per file across `src/` didn't drop, measured before and after each PR with
+`npx vitest run --coverage --coverage.include='src/**/*.{ts,tsx}'
+--coverage.reporter=json-summary`. pgTAP went from 291 assertions to 268: the 16 per-table
+checks for hard deletes and signed-out reads went, since `privileges.test.sql` checks the
+privileges behind both, and the row-level security checks became one catalog read there, so a
+new table without it fails.
 
 ## Phase 41 — Screen tests and browser tests
 
-**Status:** Done (2026-12-14). PR 1 (the log screen's tests, #229), PR 2a (the kit, theme, and
-app-wide screens, #230), and PR 2b (the check-in, food, profile, progress, setup, and weight
-screens, #231) merged 2026-12-13. PR 3 (the browser tests, with the desktop evidence, #232)
-and PR 4 (the desktop project, decision 0094, #233) merged 2026-12-14. Tests only, no version
-bump.
+**Status:** Done (2026-12-14)
 
-**Goal:** screen tests check how things are connected and shown, and browser tests check
-journeys, each without repeating a lower layer.
-
-**Scope:**
-- **Same method as phase 40**, for `src/ui/` and `e2e/`.
-- **Layer rule:** calculations are tested in `src/domain/`. Screen tests check wiring and
-  what's shown, not the arithmetic. Browser tests check user journeys and run the axe scans,
-  not field validation that a screen test already covers.
-- **Desktop size:** whether every browser test needs to run at desktop size too, since the
-  app is built for phones first. The evidence goes to the user first, because changing
-  `playwright.config.ts` needs their approval.
-
-**Acceptance criteria:**
-- [x] The same criteria as phase 40.
-- [x] Every screen keeps its axe scan in both themes, and every journey in `docs/testing.md`
-      keeps a browser test.
-
-**Plan (approved 2026-12-13):** three PRs, with no version bump: the log screen's tests
-(`src/ui/log/`); the kit, theme, and other screens, split in two if it passes about 5,000
-lines of review; and the browser tests, with the desktop evidence.
-- **Method:** phase 40's, with its whole-suite coverage command. `src/ui` also runs alone, and
-  no file in `src/ui/` may drop there; a `src/domain/` file may, since the layer rule moves
-  arithmetic checks down. A screen test that checks arithmetic goes only when a named
-  `src/domain/` test checks the same numbers, and the screen keeps one test that shows the
-  value.
-- **Browser tests:** coverage can't be measured, so each removed test names its cover, and an
-  inventory of axe scans and `docs/testing.md` journeys is taken before and after.
-- **Desktop size:** the evidence (desktop-only checks, the time desktop runs add, and failures
-  only desktop caught) goes to the user with a recommendation before any change to
-  `playwright.config.ts`, with a decision record.
-- **App unchanged:** `npm run build:local` output is byte-identical before and after.
-- **Baseline on `main` (`6667c91`):** 42 screen test files, 13,780 lines, 1,172 runs in
-  6.2 seconds; 20 browser specs, 4,702 lines, 266 runs listed (132 phone, 134 desktop) in
-  2.9 minutes.
-- **PR 1 (log screen):** 198 test definitions in 3,959 lines become 175 in 3,441; runs go
-  from 208 to 201, at about 2.1 seconds. `pickerProps` in `src/ui/log/testing.ts` holds the
-  picker's props, so a test names only what it checks.
-- **PR 2 split:** the 31 screen test files outside `src/ui/log/` hold 9,821 lines, so PR 2
-  becomes 2a (15 files, 4,892 lines: `src/ui/kit/`, `theme.node.test.ts`, the tests at the top
-  of `src/ui/`, `chart/`, `backup/`, and `settings/`) and 2b (16 files, 4,929 lines: `checkin/`,
-  `food/`, `profile/`, `progress/`, `setup/`, and `weight/`).
-- **PR 2a (kit, theme, and app-wide screens):** 294 test definitions in 4,892 lines become 247
-  in 4,536; runs go from 638 to 639, at about 1.8 seconds. `src/ui/testing.tsx` holds
-  `stubDialogs`, `signOutControls`, and `renderShell`, so a test names only the props it
-  checks; PR 2b uses them too.
-- **PR 2b (check-in, food, profile, progress, setup, and weight screens):** 277 test
-  definitions in 4,929 lines become 258 in 4,684; runs go from 326 to 315, at about 4.1
-  seconds. No arithmetic check left a screen: each number a removed test checked is still
-  shown by a test that renders the same screen.
-- **PR 3 (browser tests):** 106 test definitions in 4,046 lines of specs become 86 in 3,837;
-  runs listed go from 266 (132 phone, 134 desktop) to 214 (106 phone, 108 desktop), and the
-  full run from 242 runs in 170 seconds to 193 in 150. Six tests go, each covered by named
-  unit or browser tests: three barcode lookup cases, a newer export file, an empty Progress,
-  and marking a day complete. Thirteen merges remove 14 more that repeated the same sign-in
-  and setup. No browser test covered "Build a recipe and log half a serving",
-  so the recipe test now logs half a serving. Axe scan call sites go from 69 to 68, with every
-  screen and dialog still scanned in both themes.
-- **Desktop evidence:** run alone, phone takes 64 seconds and desktop 87. The desktop project
-  holds 18 tests that skip the phone project only because they change a shared user (about
-  90 seconds of test time), so dropping it means moving them. Only two kinds of test check
-  something a wide window or a mouse changes: the text-size layout sweep (sheets become
-  centered dialogs from 640 pixels) and the tap outside the day menu (a mouse click). No
-  recorded failure that only desktop caught was a bug: each was a known flaky test or data
-  left by earlier runs. Recommended: run every test in the phone project, and in the desktop
-  project only those two.
-- **PR 4 (desktop project, decision 0094):** the user chose the recommendation. The desktop
-  project runs only tests tagged `@desktop`: the 6 text-size sweeps and the tap outside the
-  day menu. The 18 shared-user tests, and the 5 phone-width text-size tests, lose their
-  skips. A full run goes from 193 runs (21 skipped) in 150 seconds to 115 (none skipped) in
-  about 102, measured twice.
+The same method for `src/ui/` and `e2e/`, under the layer rule in `docs/testing.md` (#229 to
+#233, tests only).
+- **Screen tests:** 769 test definitions in 13,780 lines became 680 in 12,661, with no drop in
+  coverage for any file in `src/ui/`. `pickerProps` in `src/ui/log/testing.ts` and the
+  helpers in `src/ui/testing.tsx` let a test name only the props it checks.
+- **Browser tests:** 106 tests became 86. Each removed one names its cover in #232, and every
+  screen keeps its axe scan in both themes. The journey "Build a recipe and log half a
+  serving" had no browser test, and now has one.
+- **Desktop (decision 0094):** the desktop project runs only tests tagged `@desktop`, which
+  check what a wide window or a mouse changes; no failure only desktop caught had been a bug.
+  A full run went from 242 runs in 170 seconds to 115 in about 102.

@@ -8,7 +8,7 @@ conventions in `docs/testing.md`, and interface conventions in `docs/architectur
 
 ## Next
 
-Where things stand (2026-12-13): the app is live at
+Where things stand (2026-12-14): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.1** (tag `v0.92.1`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
@@ -76,7 +76,9 @@ Follow-ups, none scheduled; each needs the user's yes:
 
 ## Watch out for
 
-- **Flaky browser tests.** Each failed once or twice in a full run and passed on its own:
+- **Flaky tests.** Each failed once or twice in a full run and passed on its own. Those
+  marked desktop failed there; since decision 0094 they run in the phone project only, and
+  whether they flake there isn't measured, so read a phone failure from its own trace:
   - `e2e/log.spec.ts`, the log screen's 360 by 780 fit test (twice on 2026-12-12, desktop,
     Breakfast 37 pixels lower each time; 20 runs on its own then passed). Likely cause,
     unconfirmed: a name's random suffix in wide letters wraps a row's amount onto a second
@@ -90,6 +92,9 @@ Follow-ups, none scheduled; each needs the user's yes:
     (2026-12-04, desktop: the update region never appeared).
   - `e2e/checkin.spec.ts`, "saves targets that the log screen then shows" (2026-12-08,
     desktop, at UTC midnight: the page stayed on Weight after the weigh-in).
+  - A unit test: `src/ui/setup/setup.test.tsx`, "needs a weight while none is saved"
+    (2026-12-14, in the commit hook's `check:fast`: focus stayed on **Next** instead of the
+    step heading). It passed 10 runs on its own and 3 full runs after.
 
   Local runs keep a trace of every failure in `test-results/`. When one recurs, keep the
   trace, open it with `npx playwright show-trace`, and fix the cause from it without
