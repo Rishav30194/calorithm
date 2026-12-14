@@ -130,8 +130,7 @@ const targetsShown = (page: Page) =>
   page.getByRole('region', { name: 'Daily targets' }).getByRole('definition').first()
 
 test.describe('the weekly check-in', () => {
-  // The tests share the user's check-ins, so they run in one project, in turn.
-  test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
+  // The tests share the user's check-ins, so they run in turn.
   test.describe.configure({ mode: 'serial' })
 
   test('saves targets that the log screen then shows', async ({ page }) => {

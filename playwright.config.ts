@@ -20,13 +20,13 @@ export default defineConfig({
     {
       name: 'phone',
       use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } },
-      // These tests change the seed user's profile; running them in both projects at once
-      // would race on the same row, so only the desktop project runs them.
-      testIgnore: /sync\.spec\.ts/,
     },
     {
+      // Only what a wide window or a mouse changes (decision 0094): tests tagged @desktop.
+      // They must not change a shared user's profile, since the phone project runs them too.
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+      grep: /@desktop/,
     },
   ],
   webServer: {

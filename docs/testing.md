@@ -128,16 +128,20 @@ Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local data
 - **Dialogs:** before measuring a size or running axe in a dialog, wait for `entrancesDone`,
   since a dialog mid-entrance is scaled down and a panel part transparent.
   `expectNoAxeViolations` waits by itself.
-- **Data that outlives a run:** the local database keeps rows between runs, and the phone and
-  desktop projects share users. Tests that write food or log rows use unique names and
+- **Desktop:** the desktop project runs only tests tagged `@desktop` (decision 0094): what a
+  1280-pixel window or a mouse changes. Tag a test with `{ tag: '@desktop' }` only when it
+  checks such a change, and never when it changes a shared user's profile, since the phone
+  project runs it too.
+- **Data that outlives a run:** the local database keeps rows between runs, and tests that
+  run in parallel share users. Tests that write food or log rows use unique names and
   random far-future days, which collide after many runs; `docs/development.md`, "Working
   notes", says when to reset them. A test that needs an exact trend uses a day in 2000.
 - **Shared users:**
   - Tests that change a user's profile, or remove the seed user's copies of built-in items
-    (`removeBuiltInCopies`; a built-in item hides once copied), run in the desktop project
-    only: a test with `test.skip(({ isMobile }) => isMobile, …)`, a whole file with
-    `testIgnore` in `playwright.config.ts`, as `e2e/sync.spec.ts` is. The sign-out tests
-    change `second.user`'s profile.
+    (`removeBuiltInCopies`; a built-in item hides once copied), run only in the phone
+    project, untagged. Tests that change the same user run in turn, with
+    `test.describe.configure({ mode: 'serial' })`. The sign-out tests change
+    `second.user`'s profile.
   - The units tests run one at a time (`mode: 'default'`). A weight test checks its own
     day's row.
   - The setup user is emptied by `resetSetupUser` before each of its tests. The layout

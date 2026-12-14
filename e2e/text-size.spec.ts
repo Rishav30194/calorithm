@@ -172,7 +172,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 for (const size of sizes) {
-  test(`every screen holds its layout with ${size} text`, async ({ page }) => {
+  test(`every screen holds its layout with ${size} text`, { tag: '@desktop' }, async ({ page }) => {
     const found: string[] = []
     const check = async (where: string) => {
       await entrancesDone(page)
@@ -240,8 +240,7 @@ for (const size of sizes) {
 
 test('normal text keeps the tab labels and short day names, even 320 pixels wide', async ({
   page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'phone width only')
+}) => {
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: 740 })
     await page.goto('./#/log')
@@ -283,10 +282,7 @@ const rangeTops = async (page: Page): Promise<number[]> => {
   )
 }
 
-test('progress and weight stack at large text, and keep naming each value', async ({
-  page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'phone width only')
+test('progress and weight stack at large text, and keep naming each value', async ({ page }) => {
   await page.goto('./#/progress')
   await setRoot(page, '32px')
   const week = page.getByRole('region', { name: 'This week' })
@@ -326,9 +322,7 @@ test('progress and weight stack at large text, and keep naming each value', asyn
 
 test('the tab labels give way to icons at large text, and keep naming the tabs', async ({
   page,
-}, testInfo) => {
-  // A desktop window fits the labels even at 200%.
-  test.skip(testInfo.project.name !== 'phone', 'phone width only')
+}) => {
   await page.goto('./#/log')
   const tab = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Progress' })
   await setRoot(page, '32px')
@@ -341,8 +335,7 @@ test('the tab labels give way to icons at large text, and keep naming the tabs',
 
 test('the week strip shows one letter per day at large text, and still says each day', async ({
   page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'phone width only')
+}) => {
   await page.goto('./#/log')
   const monday = page.getByRole('navigation', { name: 'This week' }).getByRole('listitem').first()
   await setRoot(page, '32px')
@@ -353,8 +346,7 @@ test('the week strip shows one letter per day at large text, and still says each
 // Phase 33 review: at large text a menu's panel is wider than the room beside its button, so
 // it moves in from the screen's edge rather than hiding its end, such as the current meal's
 // check. Fixed layers are left out of layoutProblems, so the panels are measured here.
-test('open menus stay on the screen at large text', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'phone width only')
+test('open menus stay on the screen at large text', async ({ page }) => {
   const panelOf = async (button: Locator) =>
     page.locator(`[id="${await button.getAttribute('aria-controls')}"]`)
   const onScreen = (panel: Locator) =>

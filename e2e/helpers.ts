@@ -21,21 +21,21 @@ export const weightUser = {
   password: 'Local-Seed-Pass-2026',
 }
 
-// The units switch test only, in the desktop project.
+// The units tests only.
 export const unitsUser = {
   id: 'd0000000-0000-4000-8000-000000000004',
   email: 'units.user@calorithm.test',
   password: 'Local-Seed-Pass-2026',
 }
 
-// The profile form test only, in the desktop project; other projects only read its profile.
+// The profile form tests only; other tests only read its profile.
 export const profileUser = {
   id: 'd0000000-0000-4000-8000-000000000005',
   email: 'profile.user@calorithm.test',
   password: 'Local-Seed-Pass-2026',
 }
 
-// The check-in tests only, in the desktop project; its check-ins pile up between local runs.
+// The check-in tests only; its check-ins pile up between local runs.
 export const checkinUser = {
   id: 'd0000000-0000-4000-8000-000000000006',
   email: 'checkin.user@calorithm.test',
@@ -49,7 +49,7 @@ export const importUser = {
   password: 'Local-Seed-Pass-2026',
 }
 
-// The account deletion test only, in the desktop project: it deletes this user, and
+// The account deletion test only: it deletes this user, and
 // e2e/database.ts puts it back before each run.
 export const deleteMeUser = {
   id: 'd0000000-0000-4000-8000-000000000008',
@@ -67,7 +67,7 @@ export const layoutUser = {
 }
 
 // The setup tests only (phase 37): an empty profile and no check-in, so the first-run setup
-// opens at sign-in. Its profile and units change in the desktop project only.
+// opens at sign-in. Only the setup's own tests change its profile and units.
 export const setupUser = {
   id: 'd0000000-0000-4000-8000-000000000012',
   email: 'setup.user@calorithm.test',

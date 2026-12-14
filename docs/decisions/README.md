@@ -113,3 +113,4 @@ change a decision, write a new record that supersedes the old one.
 | [0091](0091-setup-done-and-skip.md) | The setup is done at the first check-in, and a skip stays on the device | Accepted |
 | [0092](0092-setup-weigh-in-before-goal.md) | The setup asks for a weigh-in before the goal, and only the goal's own fields | Accepted |
 | [0093](0093-setup-ends-in-first-targets.md) | The setup ends by saving the first targets on Log, and Continue setup starts at Units | Accepted |
+| [0094](0094-desktop-browser-tests.md) | Browser tests run on the phone project, and on desktop only for what a wide window changes | Accepted |

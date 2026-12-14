@@ -86,8 +86,7 @@ test('sign-out deletes the local database, and a second user on the same device 
 })
 
 test.describe('unsent changes at sign-out', () => {
-  // These change the second user's profile; the phone project would race on the same row.
-  test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
+  // These change the second user's profile, so they run in turn.
   test.describe.configure({ mode: 'serial' })
 
   // Signs in as the second user, goes offline, and changes units, leaving one unsent change.

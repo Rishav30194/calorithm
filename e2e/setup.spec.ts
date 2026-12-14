@@ -23,11 +23,9 @@ const fillProfile = async (page: Page) => {
 }
 
 // Each test here changes the setup user's profile or the device's skip, so they run one at a
-// time, and in the desktop project only, as the profile test does.
+// time, as the profile tests do.
 test.describe('the first-run setup', () => {
   test.describe.configure({ mode: 'serial' })
-
-  test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
 
   test.beforeEach(() => {
     resetSetupUser()
