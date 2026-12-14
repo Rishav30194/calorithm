@@ -3,13 +3,13 @@ import { expect, type Page, test } from '@playwright/test'
 import { clearDaysOf } from './database'
 import { expectNoAxeViolations, seedUser, signIn, weighInThroughSheet } from './helpers'
 
-// The local database keeps rows between runs, and the phone and desktop projects share the
-// seed user. Each test gets its own past Wednesday, apart for each project, and clears the 35
-// days before it to the end of its week first, so earlier runs never show up in its counts. A
-// past moment never makes the session look expired.
-const wednesdayFor = (slot: number, project: string): string => {
-  // 2001-01-03 was a Wednesday; slots sit 10 weeks apart, and the projects 500 weeks apart.
-  const weeks = (project === 'desktop' ? 500 : 0) + slot * 10
+// The local database keeps rows between runs, and tests that run in parallel share the seed
+// user. Each test gets its own past Wednesday, and clears the 35 days before it to the end of
+// its week first, so earlier runs never show up in its counts. A past moment never makes the
+// session look expired.
+const wednesdayFor = (slot: number): string => {
+  // 2001-01-03 was a Wednesday; slots sit 10 weeks apart.
+  const weeks = slot * 10
   const day = new Date(Date.UTC(2001, 0, 3) + weeks * 7 * 86_400_000).toISOString().slice(0, 10)
   clearDaysOf(seedUser.id, addDays(day, -35), addDays(day, 7))
   return day
@@ -47,8 +47,8 @@ const logOn = async (page: Page, day: string | null, name: string, kcal: string)
   await expect(picker).toHaveCount(0)
 }
 
-test('the progress tab is in the bottom navigation', async ({ page }, testInfo) => {
-  await openProgress(page, wednesdayFor(0, testInfo.project.name))
+test('the progress tab is in the bottom navigation', async ({ page }) => {
+  await openProgress(page, wednesdayFor(0))
   const tab = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Progress' })
   await expect(tab).toHaveAttribute('aria-current', 'page')
   // Five tabs at 360 pixels still give each at least 44 by 44.
@@ -63,8 +63,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test('show logged days, the averages, the chart, and each day, with no axe violations', async ({
       page,
-    }, testInfo) => {
-      const today = wednesdayFor(colorScheme === 'light' ? 2 : 3, testInfo.project.name)
+    }) => {
+      const today = wednesdayFor(colorScheme === 'light' ? 2 : 3)
       await openProgress(page, today)
       await logOn(page, null, unique('Poha'), '310')
       await logOn(page, addDays(today, -1), unique('Upma'), '420')
@@ -106,10 +106,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`habits in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('show today weighed in and marked complete, with no axe violations', async ({
-      page,
-    }, testInfo) => {
-      const today = wednesdayFor(colorScheme === 'light' ? 6 : 7, testInfo.project.name)
+    test('show today weighed in and marked complete, with no axe violations', async ({ page }) => {
+      const today = wednesdayFor(colorScheme === 'light' ? 6 : 7)
       await openProgress(page, today)
       const weighIns = page.getByRole('region', { name: 'Weigh-ins' })
       const complete = page.getByRole('region', { name: 'Days marked complete' })

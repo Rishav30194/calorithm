@@ -130,8 +130,7 @@ const targetsShown = (page: Page) =>
   page.getByRole('region', { name: 'Daily targets' }).getByRole('definition').first()
 
 test.describe('the weekly check-in', () => {
-  // The tests share the user's check-ins, so they run in one project, in turn.
-  test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
+  // The tests share the user's check-ins, so they run in turn.
   test.describe.configure({ mode: 'serial' })
 
   test('saves targets that the log screen then shows', async ({ page }) => {
@@ -227,7 +226,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`the check-in screen in the ${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    // Reads only, so it runs in both projects.
+    // Reads only, so it needs no order with the tests that write.
     test('has no axe violations, nor does the log screen’s target area', async ({ page }) => {
       await signInAs(page, checkinUser)
       // Phase 35 (decision 0083): the old address opens Plan, and the address bar shows the new.

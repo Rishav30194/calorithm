@@ -9,7 +9,7 @@ import {
   weightUser,
 } from './helpers'
 
-// The local database keeps rows between runs, and the phone and desktop projects share the
+// The local database keeps rows between runs, and tests that run in parallel share the
 // weight user, so each test fixes the clock to its own random past day and deletes its
 // weigh-ins at the end. A past moment never makes the session look expired.
 const randomDayBetween = (from: number, days: number): string =>
@@ -307,8 +307,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test.describe('units', () => {
-  // Changes the units user's profile, so only one project runs it, one test at a time.
-  test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
+  // Changes the units user's profile, so one test at a time.
   test.describe.configure({ mode: 'default' })
 
   const chooseUnits = async (page: Page, name: 'Metric (kg)' | 'Imperial (lb)') => {

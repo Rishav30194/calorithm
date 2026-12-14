@@ -258,9 +258,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test.describe('built-in foods wherever a food is picked (phase 14)', () => {
-  // Both projects share the seed user, so one project resets and copies the items.
-  test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
-
   test('a built-in grocery goes straight into a recipe', async ({ page }) => {
     removeBuiltInCopies(seedUser.id, 'garlic')
     const recipe = unique('Tadka')

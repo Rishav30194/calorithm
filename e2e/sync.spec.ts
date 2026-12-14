@@ -2,8 +2,7 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import { openSettingsSection, pickSegment, signIn } from './helpers'
 
-// The phone project skips this file (playwright.config.ts): both tests change the seed
-// user's profile, and the two projects run in parallel.
+// Both tests change the seed user's profile, so they run in turn.
 test.describe.configure({ mode: 'serial' })
 
 const openUnits = (page: Page) => openSettingsSection(page, 'Units')

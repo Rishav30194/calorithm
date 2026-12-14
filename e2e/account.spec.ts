@@ -15,9 +15,6 @@ const localDatabases = (page: Page): Promise<string[]> =>
 const deleteDialog = (page: Page) => page.getByRole('dialog', { name: 'Delete your account?' })
 
 test.describe('deleting the account', () => {
-  // Both projects would race to delete the same user.
-  test.skip(({ isMobile }) => isMobile, 'Runs in the desktop project only')
-
   test('removes every row from the server and this device (phase 6)', async ({ page }) => {
     restoreDeleteMeUser()
     await signInAs(page, deleteMeUser)

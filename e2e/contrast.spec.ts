@@ -32,7 +32,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`increased contrast in the ${colorScheme} theme`, () => {
     test.use({ colorScheme, contrast: 'more' })
 
-    // Reads only, so it runs in both projects.
+    // Reads only, so it needs no order with the tests that write.
     test('strengthens the colors, keeps the page color, passes axe, and goes back without it', async ({
       page,
     }) => {

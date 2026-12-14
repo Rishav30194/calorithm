@@ -15,12 +15,11 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 - **Cleanup phases 38 to 41:** phases 38 (docs), 39 (code structure), and 40 (tests for
   domain, data, sync, and the database; #225, #227, #228) are done. Phase 41 (screen tests and
   browser tests) is in progress, with its plan approved 2026-12-13 as three PRs. PR 1 (#229),
-  PR 2a (#230), and PR 2b (#231) are merged. PR 3, the browser tests, is done. The desktop
-  evidence and its recommendation are in `docs/phases.md`: the user picks whether to keep both
-  projects, keep a short desktop list, or drop desktop. Any of those changes
-  `playwright.config.ts`, so it needs their yes and a decision record, in its own PR; phase 41
-  is done once that's settled. `pickerProps` in `src/ui/log/testing.ts` is the
-  pattern for a screen with many props: one helper with quiet defaults, so a test names only
+  PR 2a (#230), and PR 2b (#231) are merged. PR 3, the browser tests (#232), is done. PR 4
+  makes the desktop project run only tests tagged `@desktop` (decision 0094), as the user
+  chose on 2026-12-14; it builds on #232, so it goes after it. Phase 41 is done once both
+  merge. `pickerProps` in `src/ui/log/testing.ts` is the pattern for a screen with many
+  props: one helper with quiet defaults, so a test names only
   what it checks. `src/ui/testing.tsx` holds `stubDialogs`, `signOutControls`, and
   `renderShell` for the screen tests outside `src/ui/log/`, which keep their own copies.
   Retake the coverage baseline from `main` for each PR with the command in `docs/phases.md`:
@@ -101,6 +100,9 @@ Follow-ups, none scheduled; each needs the user's yes:
   Local runs keep a trace of every failure in `test-results/`. When one recurs, keep the
   trace, open it with `npx playwright show-trace`, and fix the cause from it without
   weakening what the test asserts.
+- **Seed user shared across files.** `e2e/sync.spec.ts` flips the seed user's units while other
+  files' seed-user tests run beside it; serial mode orders only one describe block. No test
+  is known to rely on those units; a new one mustn’t (`docs/testing.md`, "Shared users").
 - **Moderate audit findings:** 4 sit in `vite-plugin-pwa`'s build-time dependencies (`glob`
   and `minimatch` through `workbox-build`). npm's only fix is a breaking downgrade. Shipped
   packages audit clean (2026-11-29), and CI audits only those.

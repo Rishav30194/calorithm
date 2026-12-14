@@ -561,8 +561,8 @@ database, so no PR asks for a review of about 10,100 lines of tests.
 **Status:** In progress. PR 1 (the log screen's tests, #229) merged 2026-12-13. PR 2 passes
 5,000 lines, so it's split: PR 2a (the kit, theme, and app-wide screens, #230) and PR 2b (the
 check-in, food, profile, progress, setup, and weight screens, #231) merged 2026-12-13. PR 3
-(the browser tests, with the desktop evidence) is done; the desktop size choice waits for the
-user.
+(the browser tests, with the desktop evidence, #232) is done, and the user chose the
+recommended desktop option on 2026-12-14 (PR 4).
 
 **Goal:** screen tests check how things are connected and shown, and browser tests check
 journeys, each without repeating a lower layer.
@@ -628,5 +628,9 @@ lines of review; and the browser tests, with the desktop evidence.
   centered dialogs from 640 pixels) and the tap outside the day menu (a mouse click). No
   recorded failure that only desktop caught was a bug: each was a known flaky test or data
   left by earlier runs. Recommended: run every test in the phone project, and in the desktop
-  project only those two; this changes `playwright.config.ts`, so it waits for the user, with
-  a decision record.
+  project only those two.
+- **PR 4 (desktop project, decision 0094):** the user chose the recommendation. The desktop
+  project runs only tests tagged `@desktop`: the 6 text-size sweeps and the tap outside the
+  day menu. The 18 shared-user tests, and the 5 phone-width text-size tests, lose their
+  skips. A full run goes from 193 runs (21 skipped) in 150 seconds to 115 (none skipped) in
+  about 102, measured twice.
