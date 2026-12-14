@@ -33,7 +33,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme, contrast: 'more' })
 
     // Reads only, so it runs in both projects.
-    test('strengthens the colors, keeps the page color, and passes axe', async ({ page }) => {
+    test('strengthens the colors, keeps the page color, passes axe, and goes back without it', async ({
+      page,
+    }) => {
       await signInAs(page, checkinUser)
       await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
       expect(await token(page, 'muted')).toBe(expected[colorScheme].more)
@@ -49,11 +51,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ).toBeVisible()
         await expectNoAxeViolations(page)
       }
-    })
 
-    test('goes back to the usual colors without it', async ({ page }) => {
-      await signInAs(page, checkinUser)
-      await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
       await page.emulateMedia({ contrast: 'no-preference' })
       expect(await token(page, 'muted')).toBe(expected[colorScheme].normal)
     })

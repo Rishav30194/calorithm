@@ -3,8 +3,6 @@ import { expect, type Page, test } from '@playwright/test'
 import { restoreDeleteMeUser, serverRowsOf } from './database'
 import {
   deleteMeUser,
-  expectNoAxeViolations,
-  importUser,
   openSettingsSection,
   openSyncScreen,
   signInAs,
@@ -53,21 +51,3 @@ test.describe('deleting the account', () => {
     await expect(page.getByRole('alert')).toContainText('don’t match')
   })
 })
-
-for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`the delete account dialog in the ${colorScheme} theme`, () => {
-    test.use({ colorScheme })
-
-    test('has no axe violations, and Cancel deletes nothing', async ({ page }) => {
-      await signInAs(page, importUser)
-      await openSettingsSection(page, 'Account')
-      await page.getByRole('button', { name: 'Delete account' }).click()
-      await expect(deleteDialog(page)).toBeVisible()
-      await expectNoAxeViolations(page)
-
-      await deleteDialog(page).getByRole('button', { name: 'Cancel' }).click()
-      await expect(deleteDialog(page)).toHaveCount(0)
-      await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible()
-    })
-  })
-}

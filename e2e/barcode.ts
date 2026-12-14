@@ -8,7 +8,6 @@ import { expect, type Page, type Route } from '@playwright/test'
 const fixture = (name: string) =>
   readFileSync(new URL(`../src/data/openFoodFacts/fixtures/${name}`, import.meta.url), 'utf8')
 export const found = fixture('product-found.json')
-export const notFound = fixture('product-not-found.json')
 const OFF_API = 'https://world.openfoodfacts.org/api/**'
 
 const checkDigit = (body: string): string => {

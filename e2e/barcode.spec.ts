@@ -4,7 +4,6 @@ import {
   enterBarcode,
   found,
   json,
-  notFound,
   openDay,
   openPicker,
   randomBarcode,
@@ -47,39 +46,11 @@ test('a pack found on Open Food Facts is checked, saved, and logged; a second lo
   await context.setOffline(false)
 })
 
-test('a pack Open Food Facts lists in g can be saved in ml with the same values', async ({
-  page,
-}) => {
-  await answer(page, json(200, found))
-  await signIn(page)
-  await openDay(page, randomDay())
-
-  const picker = await enterBarcode(page, randomBarcode())
-  const measuredBy = picker.getByRole('group', { name: 'Measured by' })
-  await expect(measuredBy.getByRole('radio', { name: 'Weight (g)' })).toBeChecked()
-  const volume = measuredBy.getByRole('radio', { name: 'Volume (ml)' })
-  await entrancesDone(page)
-  const target = await measuredBy.locator('label', { hasText: 'Volume (ml)' }).boundingBox()
-  expect(target?.height).toBeGreaterThanOrEqual(44)
-  await volume.check()
-  await expect(picker.getByLabel('Serving unit')).toHaveValue('ml')
-  await expect(picker.getByLabel('kcal', { exact: true })).toHaveValue('539')
-  await picker.getByRole('button', { name: 'Save and log' }).click()
-  await expect(picker).toHaveCount(0)
-  await page
-    .getByRole('region', { name: 'Lunch' })
-    .getByRole('button', { name: /^Nutella/ })
-    .click()
-  await expect(page.getByRole('dialog', { name: 'Nutella' }).getByLabel('Amount (ml)')).toHaveValue(
-    '100',
-  )
-})
-
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`the unit choice in the ${scheme} theme`, () => {
     test.use({ colorScheme: scheme })
 
-    test(`an entry measured in ml can be changed in fl oz, and keeps the same servings (${scheme})`, async ({
+    test(`a pack listed in g is saved in ml, then changed in fl oz with the same servings (${scheme})`, async ({
       page,
     }) => {
       await answer(page, json(200, found))
@@ -87,13 +58,21 @@ for (const scheme of ['light', 'dark'] as const) {
       await openDay(page, randomDay())
 
       const picker = await enterBarcode(page, randomBarcode())
-      await picker.getByRole('radio', { name: 'Volume (ml)' }).check()
+      const measuredBy = picker.getByRole('group', { name: 'Measured by' })
+      await expect(measuredBy.getByRole('radio', { name: 'Weight (g)' })).toBeChecked()
+      await entrancesDone(page)
+      const volume = await measuredBy.locator('label', { hasText: 'Volume (ml)' }).boundingBox()
+      expect(volume?.height).toBeGreaterThanOrEqual(44)
+      await measuredBy.getByRole('radio', { name: 'Volume (ml)' }).check()
+      await expect(picker.getByLabel('Serving unit')).toHaveValue('ml')
+      await expect(picker.getByLabel('kcal', { exact: true })).toHaveValue('539')
       await picker.getByRole('button', { name: 'Save and log' }).click()
       await expect(picker).toHaveCount(0)
 
       const lunch = page.getByRole('region', { name: 'Lunch' })
       await lunch.getByRole('button', { name: /^Nutella/ }).click()
       const entry = page.getByRole('dialog', { name: 'Nutella' })
+      await expect(entry.getByLabel('Amount (ml)')).toHaveValue('100')
       const unit = entry.getByRole('group', { name: 'Unit' })
       await expect(unit.getByRole('radio', { name: 'ml', exact: true })).toBeChecked()
       await expect(unit.getByRole('radio', { name: 'g', exact: true })).toHaveCount(0)
@@ -115,40 +94,6 @@ for (const scheme of ['light', 'dark'] as const) {
     })
   })
 }
-
-test('an unknown barcode opens an empty form with the barcode filled in', async ({ page }) => {
-  const code = randomBarcode()
-  await answer(page, json(404, notFound))
-  await signIn(page)
-  await openDay(page, randomDay())
-
-  const picker = await enterBarcode(page, code)
-  await expect(picker.getByText(/^Open Food Facts doesn’t have this barcode/)).toBeVisible()
-  await expect(picker.getByLabel('Name')).toHaveValue('')
-  await expect(picker.getByLabel('Barcode (optional)')).toHaveValue(code)
-})
-
-test('no network says so and offers entering the food by hand', async ({ page }) => {
-  await answer(page, (route) => route.abort('internetdisconnected'))
-  await signIn(page)
-  await openDay(page, randomDay())
-
-  const picker = await enterBarcode(page, randomBarcode())
-  await expect(picker.getByText(/^Couldn’t reach Open Food Facts/)).toBeVisible()
-  await expect(picker.getByRole('button', { name: 'Save and log' })).toBeVisible()
-})
-
-test('a mistyped barcode is caught before any lookup', async ({ page }) => {
-  const calls = await answer(page, json(200, found))
-  await signIn(page)
-  await openDay(page, randomDay())
-
-  const picker = await enterBarcode(page, '6291041500214')
-  await expect(picker.getByLabel('Barcode', { exact: true })).toHaveAccessibleDescription(
-    /last digit doesn’t match/,
-  )
-  expect(calls).toHaveLength(0)
-})
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`barcode screens in the ${scheme} theme`, () => {

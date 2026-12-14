@@ -186,8 +186,11 @@ test('today’s summary and a breakfast of three fit a 360 by 780 screen (phase 
   expect(breakfast.y + breakfast.height).toBeLessThanOrEqual(nav.y)
 })
 
-// Phase 14: 70 g of a 100 g food is 0.7 servings, set when picked and again when edited.
-test('a weighed food is logged and edited by its weight', async ({ page }) => {
+// Phase 14: 70 g of a 100 g food is 0.7 servings, set when picked and again when edited. Phase 33
+// criterion (decision 0080): an amount changes in steps of 10 g without the keyboard.
+test('a weighed food is logged and edited by its weight, in 10 g steps or typed', async ({
+  page,
+}) => {
   const chicken = unique('Chicken breast')
   await signIn(page)
   await page.goto('./#/log/foods/new')
@@ -206,7 +209,14 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
   const picker = page.getByRole('dialog', { name: 'Add to Lunch' })
   await picker.getByLabel('Search foods and recipes').fill(chicken)
   await picker.getByRole('button', { name: new RegExp(`^${chicken}`) }).click()
-  await picker.getByLabel('Amount (g)').fill('70')
+  const amount = picker.getByLabel('Amount (g)')
+  await expect(amount).toHaveValue('100')
+  await picker.getByRole('button', { name: '10 g more' }).click()
+  await picker.getByRole('button', { name: '10 g more' }).click()
+  await expect(amount).toHaveValue('120')
+  await expect(picker.getByRole('status')).toContainText('198 kcal')
+  await expectNoAxeViolations(page)
+  await amount.fill('70')
   await expect(picker.getByRole('status')).toContainText('116 kcal · 21.7 g protein')
   // One field, its unit chosen under it (decision 0070): the same amount in servings. The label
   // is tapped, as a person does; the radio under it is visually hidden.
@@ -215,7 +225,7 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
     .locator('label', { hasText: /^servings$/ })
     .click()
   await expect(picker.getByLabel('Servings', { exact: true })).toHaveValue('0.7')
-  await picker.getByRole('button', { name: 'Log' }).click()
+  await picker.getByRole('button', { name: 'Log', exact: true }).click()
   await expect(picker).toHaveCount(0)
   await expect(meal(page, 'Lunch')).toContainText('70 g, 116 kcal')
 
@@ -224,49 +234,11 @@ test('a weighed food is logged and edited by its weight', async ({ page }) => {
     .click()
   const entry = page.getByRole('dialog', { name: chicken })
   await expect(entry.getByLabel('Amount (g)')).toHaveValue('70')
+  await entry.getByRole('button', { name: '10 g less' }).click()
+  await expect(entry.getByLabel('Amount (g)')).toHaveValue('60')
   await entry.getByLabel('Amount (g)').fill('150')
   await entry.getByRole('button', { name: 'Save' }).click()
   await expect(meal(page, 'Lunch')).toContainText('150 g, 248 kcal')
-})
-
-// Phase 33 criterion (decision 0080): an amount changes in steps without the keyboard.
-test('an amount steps by 10 g in the picker and the entry dialog', async ({ page }) => {
-  const rice = unique('Rice')
-  await signIn(page)
-  await page.goto('./#/log/foods/new')
-  await page.getByLabel('Name').fill(rice)
-  await page.getByLabel('Serving size').fill('100')
-  await page.getByLabel('Serving unit').fill('g')
-  await page.getByLabel('kcal', { exact: true }).fill('130')
-  await page.getByLabel('Protein (g)').fill('2.7')
-  await page.getByLabel('Carbs (g)').fill('28')
-  await page.getByLabel('Fat (g)').fill('0.3')
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Foods', level: 1 })).toBeVisible()
-  await openDay(page, randomDay())
-
-  await page.getByRole('button', { name: 'Add to Dinner' }).click()
-  const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
-  await picker.getByLabel('Search foods and recipes').fill(rice)
-  await picker.getByRole('button', { name: new RegExp(`^${rice}`) }).click()
-  const amount = picker.getByLabel('Amount (g)')
-  await expect(amount).toHaveValue('100')
-  await picker.getByRole('button', { name: '10 g more' }).click()
-  await picker.getByRole('button', { name: '10 g more' }).click()
-  await expect(amount).toHaveValue('120')
-  await expect(picker.getByRole('status')).toContainText('156 kcal')
-  await expectNoAxeViolations(page)
-  await picker.getByRole('button', { name: 'Log', exact: true }).click()
-  await expect(meal(page, 'Dinner')).toContainText('120 g, 156 kcal')
-
-  await meal(page, 'Dinner')
-    .getByRole('button', { name: new RegExp(`^${rice}`) })
-    .click()
-  const entry = page.getByRole('dialog', { name: rice })
-  await entry.getByRole('button', { name: '10 g less' }).click()
-  await expect(entry.getByLabel('Amount (g)')).toHaveValue('110')
-  await entry.getByRole('button', { name: 'Save' }).click()
-  await expect(meal(page, 'Dinner')).toContainText('110 g, 143 kcal')
 })
 
 test('yesterday’s food is re-logged in one tap, and editing the food leaves the past alone (phase 3 criterion)', async ({
@@ -334,50 +306,6 @@ test('the picker offers recent foods with the servings last logged', async ({ pa
   await expect(
     meal(page, 'Dinner').getByRole('button', { name: new RegExp(`^${rice}`) }),
   ).toContainText('1.5 × 40 bowl')
-})
-
-test('a meal is copied from an earlier day', async ({ page }) => {
-  const toast = unique('Toast')
-  const egg = unique('Egg')
-  const day = randomDay()
-  await signIn(page)
-  await addFood(page, toast, '80')
-  await addFood(page, egg, '70')
-  await openDay(page, day)
-  await logFromSearch(page, 'Breakfast', toast)
-  await logFromSearch(page, 'Breakfast', egg)
-
-  await openDay(page, nextDay(day))
-  await page.getByRole('button', { name: 'Breakfast options' }).click()
-  await page.getByRole('button', { name: 'Copy from… into Breakfast' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Copy into Breakfast' })
-  await dialog.getByLabel('From date').fill(day)
-  await expect(dialog.getByText('2 entries to copy')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Copy' }).click()
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Copied 2 entries.')
-
-  await expect(meal(page, 'Breakfast')).toContainText(toast)
-  await expect(meal(page, 'Breakfast')).toContainText(egg)
-  await expectDayKcal(page, '150 kcal')
-})
-
-test('a day is marked complete and stays so after a reload', async ({ page }) => {
-  const day = randomDay()
-  await signIn(page)
-  await openDay(page, day)
-
-  // A switch row since phase 32 (decision 0076). Its checkbox is visually hidden, so
-  // check() times out on it; a tap on the row's title turns it on.
-  const complete = page.getByRole('switch', { name: 'I logged everything I ate this day' })
-  await page.getByText('I logged everything I ate this day', { exact: true }).click()
-  await expect(complete).toBeChecked()
-  // Disabled while the local write runs; enabled again once it's stored.
-  await expect(complete).toBeEnabled()
-  await page.reload()
-
-  await expect(
-    page.getByRole('switch', { name: 'I logged everything I ate this day' }),
-  ).toBeChecked()
 })
 
 // Phase 15 criterion: a meal built on the plate, one item changed to grams, logs at once.
@@ -452,32 +380,6 @@ test('the picker’s Sources opens About, and holds the link while the plate has
   await picker.getByRole('link', link).click()
   await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Food data' })).toBeVisible()
-})
-
-// Phase 16: a meal logged by its numbers counts in the day and never shows in search.
-test('a quick add counts in the meal and the day, and is not offered again', async ({ page }) => {
-  const name = unique('Thali')
-  const day = randomDay()
-  await signIn(page)
-  await openDay(page, day)
-
-  await page.getByRole('button', { name: 'Add to Dinner' }).click()
-  const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
-  await picker.getByRole('button', { name: 'Quick add' }).click()
-  await expectNoAxeViolations(page)
-  await picker.getByLabel('Name').fill(name)
-  await picker.getByLabel('kcal').fill('850')
-  await picker.getByLabel('Protein (g)').fill('30')
-  await picker.getByRole('button', { name: 'Log', exact: true }).click()
-  await expect(picker).toHaveCount(0)
-
-  await expect(meal(page, 'Dinner')).toContainText(name)
-  await expect(meal(page, 'Dinner')).toContainText('850 kcal')
-
-  await page.getByRole('button', { name: 'Add to Lunch' }).click()
-  const lunch = page.getByRole('dialog', { name: 'Add to Lunch' })
-  await lunch.getByLabel('Search foods and recipes').fill(name)
-  await expect(lunch.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0)
 })
 
 test.describe('a log made at 00:30', () => {
@@ -608,20 +510,33 @@ test.describe('built-in foods (phase 10)', () => {
   })
 })
 
-// Phase 17: the strip's numbers match the day total, a tap opens a day, and the title opens
-// any day.
-test('the week strip shows each day’s kcal and opens a day', async ({ page }) => {
+// Phase 16: a meal logged by its numbers counts in the day and never shows in search. Phase 17:
+// the strip's numbers match the day total, a tap opens a day, and the title opens any day.
+test('a quick add counts in its meal, the day, and the week strip, and isn’t offered again; the strip opens a day', async ({
+  page,
+}) => {
+  const name = unique('Thali')
   const day = randomDay()
   await signIn(page)
   await openDay(page, day)
   await page.getByRole('button', { name: 'Add to Dinner' }).click()
   const picker = page.getByRole('dialog', { name: 'Add to Dinner' })
   await picker.getByRole('button', { name: 'Quick add' }).click()
-  await picker.getByLabel('Name').fill(unique('Thali'))
+  await expectNoAxeViolations(page)
+  await picker.getByLabel('Name').fill(name)
   await picker.getByLabel('kcal').fill('850')
   await picker.getByLabel('Protein (g)').fill('30')
   await picker.getByRole('button', { name: 'Log', exact: true }).click()
   await expect(picker).toHaveCount(0)
+  await expect(meal(page, 'Dinner')).toContainText(name)
+  await expect(meal(page, 'Dinner')).toContainText('850 kcal')
+
+  await page.getByRole('button', { name: 'Add to Lunch' }).click()
+  const lunch = page.getByRole('dialog', { name: 'Add to Lunch' })
+  await lunch.getByLabel('Search foods and recipes').fill(name)
+  await expect(lunch.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0)
+  await lunch.getByRole('button', { name: 'Close' }).click()
+  await expect(lunch).toHaveCount(0)
 
   const strip = page.getByRole('navigation', { name: 'This week' })
   await expect(strip.getByRole('link')).toHaveCount(7)
@@ -705,7 +620,7 @@ test('three selected entries move to the next day’s dinner', async ({ page }) 
 
 // Phase 32 criterion: Select mode's actions stay visible while ticking rows anywhere on the
 // page, and at the page's end the bar covers nothing (decision 0077).
-test('the selection bar stays in view while ticking, and covers nothing at the end', async ({
+test('the selection bar stays in view while ticking, covers nothing at the end, and sticks only while it takes at most a third of the window', async ({
   page,
 }) => {
   const day = randomDay()
@@ -722,6 +637,8 @@ test('the selection bar stays in view while ticking, and covers nothing at the e
   await expect(done).toBeFocused()
   await expect(page.getByRole('button', { name: 'Day options' })).toHaveCount(0)
   const bar = page.getByRole('region', { name: 'Selected entries' })
+  const position = () => bar.evaluate((element) => getComputedStyle(element).position)
+  await expect.poll(position).toBe('sticky')
   // check() taps each box only where nothing covers it, so a tick under the bar fails here.
   for (const [index, name] of names.entries()) {
     await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
@@ -741,32 +658,18 @@ test('the selection bar stays in view while ticking, and covers nothing at the e
   expect(barBox).not.toBeNull()
   if (lastBox && barBox) expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(barBox.y)
 
-  await done.click()
-  await expect(bar).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Day options' })).toBeFocused()
-})
-
-// Phase 32 (decision 0077): at 200% text the bar would take most of a phone's screen, so it
-// stops sticking and waits at the page's end.
-test('the selection bar sticks only while it takes at most a third of the window', async ({
-  page,
-}) => {
-  const day = randomDay()
-  await signIn(page)
-  await openDay(page, day)
-  await quickAdd(page, 'Breakfast', unique('Upma'), '250')
-  await page.getByRole('button', { name: 'Day options' }).click()
-  await page.getByRole('button', { name: 'Select', exact: true }).click()
-  const bar = page.getByRole('region', { name: 'Selected entries' })
-  const position = () => bar.evaluate((element) => getComputedStyle(element).position)
-  await expect.poll(position).toBe('sticky')
-
+  // Phase 32 (decision 0077): at 200% text the bar would take most of a phone's screen, so it
+  // stops sticking and waits at the page's end. Its buttons' height is in rem, so it outgrows a
+  // third of the desktop window too.
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%'
   })
-  // Its buttons' height is in rem, so it outgrows a third of the desktop window too.
   await expect.poll(position).toBe('static')
   await expectNoAxeViolations(page)
+
+  await done.click()
+  await expect(bar).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Day options' })).toBeFocused()
 })
 
 // Phase 17 criterion: Make a recipe from two food entries uses those foods and servings.
@@ -833,31 +736,47 @@ test('a tap outside the day menu only closes it', async ({ page }, testInfo) => 
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
 })
 
-// Phase 17 criterion: copying a day copies each meal into the same meal on the other day.
-test('a day is copied meal by meal into another day', async ({ page }) => {
+// Phase 17 criterion: copying a day copies each meal into the same meal on the other day. A meal
+// copies on its own from its options menu.
+test('a meal and a whole day are copied from an earlier day', async ({ page }) => {
   const day = randomDay()
-  const [poha, dal] = [unique('Poha'), unique('Dal')]
+  const [mealCopy, dayCopy] = [nextDay(day), nextDay(nextDay(day))]
+  const [poha, idli, dal] = [unique('Poha'), unique('Idli'), unique('Dal')]
   await signIn(page)
   await openDay(page, day)
   await quickAdd(page, 'Breakfast', poha, '310')
+  await quickAdd(page, 'Breakfast', idli, '150')
   await quickAdd(page, 'Dinner', dal, '420')
 
-  await openDay(page, nextDay(day))
+  await openDay(page, mealCopy)
+  await page.getByRole('button', { name: 'Breakfast options' }).click()
+  await page.getByRole('button', { name: 'Copy from… into Breakfast' }).click()
+  const mealDialog = page.getByRole('dialog', { name: 'Copy into Breakfast' })
+  await mealDialog.getByLabel('From date').fill(day)
+  await expect(mealDialog.getByText('2 entries to copy')).toBeVisible()
+  await mealDialog.getByRole('button', { name: 'Copy' }).click()
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Copied 2 entries.')
+  await expect(meal(page, 'Breakfast')).toContainText(poha)
+  await expect(meal(page, 'Breakfast')).toContainText(idli)
+  await expect(meal(page, 'Dinner')).not.toContainText(dal)
+  await expectDayKcal(page, '460 kcal')
+
+  await openDay(page, dayCopy)
   await page.getByRole('button', { name: 'Day options' }).click()
   // Phase 25: the day menu passes axe while open (decision 0048).
   await expectNoAxeViolations(page)
   await page.getByRole('button', { name: 'Copy a day from…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Copy a day into this one' })
   await dialog.getByLabel('From date').fill(day)
-  await expect(dialog).toContainText('2 entries to copy')
+  await expect(dialog).toContainText('3 entries to copy')
   await expectNoAxeViolations(page)
   await dialog.getByRole('button', { name: 'Copy', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Copied 2 entries.')
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Copied 3 entries.')
 
   await expect(meal(page, 'Breakfast')).toContainText(poha)
   await expect(meal(page, 'Dinner')).toContainText(dal)
   // An empty meal shows its add row (phase 32).
   await expect(meal(page, 'Lunch').getByRole('button', { name: 'Add food to Lunch' })).toBeVisible()
-  await expectDayKcal(page, '730 kcal')
+  await expectDayKcal(page, '880 kcal')
 })

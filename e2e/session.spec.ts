@@ -42,20 +42,6 @@ const storedUnits = (page: Page, user: { id: string }) =>
 const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true })
 const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in' })
 
-// Sync case 14.
-test('sign-out deletes the local database', async ({ page }) => {
-  await signInAs(page, seedUser)
-  await openSync(page)
-  await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
-  expect(await localDatabases(page)).toContain(dbName(seedUser))
-
-  await openAccount(page)
-  await signOutButton(page).click()
-
-  await expect(signInButton(page)).toBeVisible()
-  expect(await localDatabases(page)).not.toContain(dbName(seedUser))
-})
-
 // Another tab holds the database open; the delete must still go through.
 test('sign-out deletes the database while another tab has it open', async ({ page }) => {
   await signInAs(page, seedUser)
@@ -78,14 +64,18 @@ test('sign-out deletes the database while another tab has it open', async ({ pag
   expect(errors).toEqual([])
 })
 
-// Sync case 17.
-test('a second user on the same device gets only their own database', async ({ page }) => {
+// Sync cases 14 and 17.
+test('sign-out deletes the local database, and a second user on the same device gets only their own', async ({
+  page,
+}) => {
   await signInAs(page, seedUser)
   await openSync(page)
   await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
+  expect(await localDatabases(page)).toContain(dbName(seedUser))
   await openAccount(page)
   await signOutButton(page).click()
   await expect(signInButton(page)).toBeVisible()
+  expect(await localDatabases(page)).not.toContain(dbName(seedUser))
 
   await signInAs(page, secondUser)
   await openAccount(page)
@@ -132,12 +122,18 @@ test.describe('unsent changes at sign-out', () => {
     page.getByRole('dialog', { name: 'Sign out and lose unsent changes?' })
 
   // Sync case 15.
-  test('warns, exports, and keeps everything on cancel', async ({ page }) => {
+  test('warns, with no axe violations in either theme, exports, and keeps everything on cancel', async ({
+    page,
+  }) => {
     await leaveUnsentChange(page)
 
     await signOutButton(page).click()
     await expect(warning(page)).toBeVisible()
     await expect(warning(page)).toContainText('1 change hasn’t reached the server')
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await expectNoAxeViolations(page)
+    }
 
     const downloading = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Export changes' }).click()
@@ -172,20 +168,4 @@ test.describe('unsent changes at sign-out', () => {
     await expect(signInButton(page)).toBeVisible()
     expect(await localDatabases(page)).not.toContain(dbName(secondUser))
   })
-
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`the warning has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme })
-      await leaveUnsentChange(page)
-
-      await signOutButton(page).click()
-      await expect(warning(page)).toBeVisible()
-      await expectNoAxeViolations(page)
-
-      await page.getByRole('button', { name: 'Cancel' }).click()
-      await page.context().setOffline(false)
-      await openSync(page)
-      await expect(page.getByText('Everything is synced')).toBeVisible({ timeout: 15_000 })
-    })
-  }
 })

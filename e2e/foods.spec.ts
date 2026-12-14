@@ -37,6 +37,12 @@ const addFood = async (
 
 const search = (page: Page, label: string, text: string) => page.getByLabel(label).fill(text)
 
+// A far-future day of its own, as the log tests use, so other runs' entries don't count.
+const randomDay = (): string =>
+  new Date(Date.UTC(2090, 0, 1) + Math.floor(Math.random() * 3_600) * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+
 test('a food can be created, edited, archived, and restored', async ({ page }) => {
   const name = unique('Oats')
   await signIn(page)
@@ -144,7 +150,7 @@ test('a food keeps a barcode in its stored form, and the server gets it', async 
   await expect(barcode).toHaveAccessibleDescription(/can be changed but not removed/)
 })
 
-test('a recipe totals its ingredients', async ({ page }) => {
+test('a recipe totals its ingredients, and half a serving of it is logged', async ({ page }) => {
   const oats = unique('Oats')
   const milk = unique('Milk')
   const porridge = unique('Porridge')
@@ -193,6 +199,24 @@ test('a recipe totals its ingredients', async ({ page }) => {
   await expect(page.getByRole('link', { name: new RegExp(`^${porridge}`) })).toContainText(
     '1 serving · 91 kcal · 3.4 g protein',
   )
+
+  // A recipe logs one serving in one tap; the entry then takes half of one: 365 ÷ 4 ÷ 2 kcal.
+  await page.goto(`./#/log/day/${randomDay()}`)
+  await page.getByRole('button', { name: 'Add to Breakfast' }).click()
+  const picker = page.getByRole('dialog', { name: 'Add to Breakfast' })
+  await picker.getByLabel('Search foods and recipes').fill(porridge)
+  await picker.getByRole('button', { name: new RegExp(`^${porridge}`) }).click()
+  await expect(picker).toHaveCount(0)
+  const breakfast = page.getByRole('region', { name: 'Breakfast' })
+  await breakfast.getByRole('button', { name: new RegExp(`^${porridge}`) }).click()
+  const entry = page.getByRole('dialog', { name: porridge })
+  await entry.getByLabel('Servings', { exact: true }).fill('0.5')
+  await entry.getByRole('button', { name: 'Save' }).click()
+  await expect(entry).toHaveCount(0)
+  await expect(breakfast).toContainText('46 kcal')
+  await expect(
+    page.getByRole('region', { name: 'Day total' }).getByText('46 kcal', { exact: true }),
+  ).toBeVisible()
 })
 
 test('an editor link to a row that isn’t stored says so', async ({ page }) => {

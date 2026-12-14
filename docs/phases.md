@@ -559,9 +559,10 @@ database, so no PR asks for a review of about 10,100 lines of tests.
 ## Phase 41 — Screen tests and browser tests
 
 **Status:** In progress. PR 1 (the log screen's tests, #229) merged 2026-12-13. PR 2 passes
-5,000 lines, so it's split: PR 2a (the kit, theme, and app-wide screens, #230) merged
-2026-12-13, and PR 2b (the check-in, food, profile, progress, setup, and weight screens) is
-done. PR 3 (the browser tests, with the desktop evidence) is next.
+5,000 lines, so it's split: PR 2a (the kit, theme, and app-wide screens, #230) and PR 2b (the
+check-in, food, profile, progress, setup, and weight screens, #231) merged 2026-12-13. PR 3
+(the browser tests, with the desktop evidence) is done; the desktop size choice waits for the
+user.
 
 **Goal:** screen tests check how things are connected and shown, and browser tests check
 journeys, each without repeating a lower layer.
@@ -612,3 +613,20 @@ lines of review; and the browser tests, with the desktop evidence.
   definitions in 4,929 lines become 258 in 4,684; runs go from 326 to 315, at about 4.1
   seconds. No arithmetic check left a screen: each number a removed test checked is still
   shown by a test that renders the same screen.
+- **PR 3 (browser tests):** 106 test definitions in 4,046 lines of specs become 86 in 3,837;
+  runs listed go from 266 (132 phone, 134 desktop) to 214 (106 phone, 108 desktop), and the
+  full run from 242 runs in 170 seconds to 193 in 150. Seven tests go, each covered by named
+  unit or browser tests: three barcode lookup cases, a newer export file, an empty Progress, a
+  refused calorie floor, and marking a day complete. Twelve merges remove 13 more that repeated
+  the same sign-in and setup. No browser test covered "Build a recipe and log half a serving",
+  so the recipe test now logs half a serving. Axe scan call sites go from 69 to 68, with every
+  screen and dialog still scanned in both themes.
+- **Desktop evidence:** run alone, phone takes 64 seconds and desktop 87. The desktop project
+  holds 18 tests that skip the phone project only because they change a shared user (about
+  90 seconds of test time), so dropping it means moving them. Only two kinds of test check
+  something a wide window or a mouse changes: the text-size layout sweep (sheets become
+  centered dialogs from 640 pixels) and the tap outside the day menu (a mouse click). No
+  recorded failure that only desktop caught was a bug: each was a known flaky test or data
+  left by earlier runs. Recommended: run every test in the phone project, and in the desktop
+  project only those two; this changes `playwright.config.ts`, so it waits for the user, with
+  a decision record.
