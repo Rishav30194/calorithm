@@ -34,6 +34,27 @@ jobs:
       - name: Install the browser the end-to-end tests use
         run: npx playwright install --with-deps chromium
 
+      # The app's font is system-ui: San Francisco on macOS and the iPhone. Ubuntu's default is
+      # wider, so two layout tests at 360 pixels failed here while passing on macOS (phase 42).
+      # Inter's widths are close to San Francisco's, so it stands in for it.
+      - name: Use Inter as the system font
+        run: |
+          echo "Before: $(fc-match system-ui) / $(fc-match sans-serif)"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-inter
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'EOF'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+          <fontconfig>
+            <alias binding="strong"><family>system-ui</family><prefer><family>Inter</family></prefer></alias>
+            <alias binding="strong"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>
+          </fontconfig>
+          EOF
+          fc-cache -f
+          echo "After: $(fc-match system-ui) / $(fc-match sans-serif)"
+          fc-match system-ui | grep -q Inter
+
       # Only the services the tests use: Postgres, Auth, the REST API, its gateway, and
       # postgres-meta for type generation.
       - name: Start local Supabase
