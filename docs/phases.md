@@ -459,3 +459,333 @@ The same method for `src/ui/` and `e2e/`, under the layer rule in `docs/testing.
 - **Desktop (decision 0094):** the desktop project runs only tests tagged `@desktop`, which
   check what a wide window or a mouse changes; no failure only desktop caught had been a bug.
   A full run went from 242 runs in 170 seconds to 115 in about 102.
+
+## Review phases (42 to 55)
+
+From a product review on 2026-12-20 at 0.92.1: every screen in the screenshot gallery in both
+themes, and the code behind each finding. The review found the build sound but daily logging
+slower and less forgiving than it could be: recipes take ingredients only in servings, nothing
+undoes a log, the **Day complete** switch that feeds the estimate sits below every meal, and
+the picker's **+** adds to a plate where most apps would log. The user added every
+recommendation as a phase on 2026-12-21. The order is the review's suggested order; the user
+picks which phase starts next. Phase 12 stays open.
+
+Each phase keeps the rules in `CLAUDE.md`: a plan approved before code, a decision record for
+each choice between real alternatives, screenshots before and after a screen change, and a
+version bump when users get something new. The open questions in each phase are the user's
+to answer before its plan is approved.
+
+## Phase 42 — CI back on, and the flaky tests
+
+**Status:** Not started
+
+**Goal:** no commit reaches users without passing CI.
+
+**Scope:**
+- Restore `ci.yml`'s `pull_request` and `push` triggers, and switch `deploy.yml` from `push`
+  back to `workflow_run`, as both files' comments say. This reverses #146, as #142 did.
+  Changes to `.github/workflows/` need the user's approval.
+- Fix the flaky tests listed in `HANDOVER.md`, "Watch out for", from their traces, starting
+  with the two most likely to block a deploy: the log screen's 360 by 780 fit test and the
+  check-in test that fails at UTC midnight. Never weaken what a test asserts.
+
+**Acceptance criteria:**
+- [ ] A PR runs CI, and a push to `main` deploys only after CI passes on it.
+- [ ] Each flaky test fixed has its cause named in the PR, and 20 runs of it in a row pass.
+- [ ] Any flaky test left has an entry in `HANDOVER.md` saying why.
+
+## Phase 43 — Display fixes
+
+**Status:** Not started
+
+**Goal:** numbers and labels read the same way everywhere, with no false precision.
+
+**Scope:**
+- **Weights:** always one decimal, so `77.0 kg` sits beside `77.7 kg`, not `77 kg`
+  (`formatWeight` in `src/domain/format.ts` sets only a maximum). Pounds follow the same rule.
+- **Protein targets:** shown in whole grams (`140 g`, not `139.9 g`) on Log, Plan, the
+  check-in, setup, and Progress. Stored values keep one decimal.
+- **The picker's **Enter** caption** becomes **Type barcode**; its accessible name is already
+  "Enter barcode".
+- **The estimate's label** says where the number came from, such as "From your logs" or "From
+  the formula", in place of "First estimate" on an adaptive first check-in (Plan's card, the
+  guided check-in's step 2, and setup's last step).
+- **The goal bar on Plan and the check-in** fills from start to trend, with the rest of the
+  track faint, so an empty bar no longer reads as a full grey one.
+- **Recipe totals** in the recipe editor laid out as a small grid, not a sentence that wraps
+  mid-phrase.
+- **Settings' account row:** no "Account" title under an "Account" heading.
+
+**Open questions:**
+- Does protein eaten round to whole grams as well, or keep one decimal beside a whole-gram
+  target?
+
+**Acceptance criteria:**
+- [ ] Each fix has a screen test, and the formatting rules have property tests.
+- [ ] Screenshots before and after show each change and nothing else.
+- [ ] `npm run check:full` passes.
+
+## Phase 44 — Undo after logging and removing
+
+**Status:** Not started
+
+**Goal:** a wrong tap costs one tap to reverse, so one-tap logging stays safe.
+
+**Scope:**
+- After a log from the picker, a plate, quick add, a copy, or a scan, a toast names what was
+  logged and offers **Undo**. For example: "Logged Roti, 2 × piece · **Undo**".
+- After **Remove** in select mode, the toast offers **Undo**, which restores the entries.
+- Undo goes through the repositories and the outbox, as every write does. The entry dialog's
+  **Remove** stays as the other way to undo a log, since a toast can't be the only one
+  (`src/ui/kit/Toast.tsx`).
+
+**Open questions:**
+- How long does the toast stay? WCAG 2.2's timing rule (2.2.1) applies to a time-limited
+  action.
+- Does undoing a removal restore the same rows (clearing `deleted_at`) or write copies? Sync's
+  delete rules in `docs/architecture.md` decide which is safe.
+
+**Acceptance criteria:**
+- [ ] Undo after each kind of log removes exactly the entries that log wrote, on this device
+  and, after sync, on another.
+- [ ] Undo after a removal brings back the entries with their values, meal, and order.
+- [ ] Sync tests cover undo while offline and undo of an entry already pushed.
+- [ ] Browser test with axe on the toast in both themes; `npm run check:full` passes.
+
+## Phase 45 — Asking about yesterday
+
+**Status:** Not started
+
+**Goal:** more days marked complete, so the maintenance estimate settles sooner.
+
+**Scope:**
+- On the first open of a day, when yesterday has entries and isn't marked complete, Log shows
+  a card at the top: "Was yesterday fully logged?" with **Yes** and **Not quite**.
+- **Yes** marks yesterday complete through the existing `days` table. **Not quite** dismisses
+  the card for that day. No schema change.
+
+**Open questions:**
+- Where is a dismissal remembered? The device-only `meta` table holds setup's **Skip**, which
+  the user allowed as an exception to "no new stored data"; this needs the user's yes too.
+- Does the card ask only about yesterday, or about the latest unmarked day with entries?
+
+**Acceptance criteria:**
+- [ ] Domain tests for when the card shows, with property tests across day boundaries.
+- [ ] Screen tests for **Yes**, **Not quite**, and a day already marked on another device.
+- [ ] Browser test with axe in both themes; `npm run check:full` passes.
+
+## Phase 46 — One meaning for the picker's +
+
+**Status:** Not started
+
+**Goal:** **+** does what it looks like, and logging a meal of several foods takes no more
+taps than today.
+
+**Scope:**
+- Today a row's tap logs and closes the picker, and its **+** adds to a plate. Two saved foods
+  take four taps either way (on a plate: **+** on the meal, **+**, **+**, **Log all**), so the
+  plate saves no taps; what it adds is a total before logging and a way to change amounts. A
+  user who reads **+** as "log" builds a plate without meaning to.
+- Choose one of:
+  - **Keep the picker open** after each log, with a running total ("Dinner: 2 added · 540
+    kcal · **Done**"), and drop the plate.
+  - **Make + log**, and build a plate with **Add several** and checkboxes.
+- What the plate does that must survive: **Use the ingredients instead** on a recipe (phase
+  16), changing an amount before logging, and the total before logging.
+
+**Open questions:**
+- Which option? The review recommends keeping the picker open, the smaller change.
+
+**Acceptance criteria:**
+- [ ] A decision record replaces phase 15's plate, with the tap counts for one, two, and four
+  foods before and after.
+- [ ] Every journey the plate's browser tests cover still has a browser test.
+- [ ] Screenshots before and after; `npm run check:full` passes; the user's iPhone check.
+
+## Phase 47 — Recipes by weight, and cooked weight
+
+**Status:** Not started
+
+**Goal:** home-cooked food logs as it's cooked and served: ingredients by weight, and a
+portion by its cooked weight.
+
+**Scope:**
+- **Ingredients in g or ml** in the recipe editor, beside servings, as the amount step offers
+  for logging (phase 22).
+- **The cooked weight** of the whole recipe, optional. With it, logging a recipe asks for the
+  grams eaten. For example: the pot weighed 1,400 g, and you ate 320 g.
+- A schema change that clients see, so it ships in two releases (`docs/architecture.md`,
+  "Schema versions"), with pgTAP tests, the export format, and import of older files.
+- Log entries keep copying their values at log time, so editing a recipe's cooked weight never
+  changes past days.
+
+**Open questions:**
+- Do ingredients store grams, or servings converted from grams with `weightPerServing`, as
+  `recipe_items.servings` does today?
+- How does a log entry record a portion by cooked weight? A serving written in the bracket
+  form `portion.ts` already reads, such as `serving (350 g)`, may need no new column.
+
+**Acceptance criteria:**
+- [ ] Domain tests and property tests for the per-gram values and the rounding at the
+  boundary.
+- [ ] pgTAP tests for the new columns and their checks; sync tests for both releases' shapes.
+- [ ] A browser test: build a recipe by weight with a cooked weight, then log 320 g of it.
+- [ ] `PLAN.md`'s data model and `docs/architecture.md` updated; `npm run check:full` passes.
+
+## Phase 48 — The check-in as one sheet
+
+**Status:** Not started
+
+**Goal:** a check-in reads in one screen and says what changed since last week.
+
+**Scope:**
+- One scrolling sheet in place of four steps: the new targets with their change since last
+  week at the top (for example "2,060 kcal, −40"), then why, then **Save check-in**. Step 4
+  today repeats step 3.
+- A "What changed" line from the inputs `estimateMaintenance` already returns. For example:
+  "Maintenance up 80 kcal: you ate 2,040 a day and the trend fell 2.1 kg, slower than
+  expected."
+- The goal choice and the safety-limit notes keep their place.
+
+**Acceptance criteria:**
+- [ ] Domain tests for the "What changed" wording's inputs: up, down, unchanged, capped, and
+  the first check-in, which has no previous one.
+- [ ] A decision record replaces decision 0084's four steps.
+- [ ] Screenshots before and after; axe in both themes; `npm run check:full` passes.
+
+## Phase 49 — Keeping last week's targets
+
+**Status:** Not started
+
+**Goal:** a check-in after an unusual week can keep the targets you have.
+
+**Scope:**
+- **Keep last week's targets** at the check-in's save. Check-ins can't be deleted (phase 5),
+  so today a bad week's targets stand until the next check-in.
+- The estimate still updates and is stored, so the next check-in starts from it.
+
+**Open questions:**
+- Does keeping fit the `checkins` table's rules (`status` is `updated` or `skipped`), or need
+  a schema change? A schema change ships in two releases.
+
+**Acceptance criteria:**
+- [ ] Domain tests: keeping leaves targets as they were and stores the new estimate.
+- [ ] pgTAP tests if the schema changes; `npm run check:full` passes.
+
+## Phase 50 — Progress and weight charts
+
+**Status:** Not started
+
+**Goal:** each chart shows the comparison it exists for.
+
+**Scope:**
+- **Last 30 days:** each day's distance from its target, above and below a zero line, or a
+  y-axis that starts near the lowest day. From 0, every bar looks the same height.
+- **Weight chart:** the goal weight as a line, and the projected path from the latest
+  check-in as a dashed line.
+- **Habits:** one calendar with two marks a day, weigh-in and complete, in place of two full
+  calendars.
+
+**Open questions:**
+- Bars from a zero line, or a cropped axis?
+
+**Acceptance criteria:**
+- [ ] Unit tests for each chart's scale and the projected path.
+- [ ] Each chart keeps a text alternative a screen reader can use.
+- [ ] Screenshots before and after; axe in both themes; `npm run check:full` passes.
+
+## Phase 51 — A compact select bar
+
+**Status:** Not started
+
+**Goal:** select mode leaves the entries in view.
+
+**Scope:**
+- At 360 by 780 pixels the bar's instruction and four buttons leave one entry visible. One
+  row of labelled icon buttons (Copy, Move, Remove, Recipe) under a count such as "2
+  selected" replaces them (`src/ui/log/SelectionBar.tsx`).
+- Touch targets stay at least 44 pixels, and the layout holds at 200% text.
+
+**Acceptance criteria:**
+- [ ] At 360 by 780 pixels, at least four entries stay in view with the bar open (browser
+  test).
+- [ ] Screenshots before and after, including 200% text; `npm run check:full` passes.
+
+## Phase 52 — A piece's weight on your own foods
+
+**Status:** Not started
+
+**Goal:** your own foods counted in pieces can also be logged by weight.
+
+**Scope:**
+- An optional field on the food form: "One serving weighs ___ g". It writes the serving's
+  unit in the bracket form `piece (45 g)`, which `weightPerServing` already reads, so built-in
+  foods and your own work the same way and the schema doesn't change.
+- Foods whose unit is already a weight don't show the field.
+
+**Acceptance criteria:**
+- [ ] Parse tests for the field and the unit it writes, with property tests.
+- [ ] A browser test: a food in pieces, given a weight, logs by grams.
+- [ ] `npm run check:full` passes.
+
+## Phase 53 — The usual meal as one row
+
+**Status:** Not started
+
+**Goal:** a meal you eat the same way most days logs in one tap.
+
+**Scope:**
+- When the same foods appear together in a meal on most days in the 180-day window, the
+  picker's **Usually for …** section shows one row for the set. For example: "Usual dinner:
+  Chicken curry + 2 roti · 540 kcal". One tap logs all of it.
+- Works from the history `QuickPicks` already reads (`src/data/log.ts`,
+  `src/domain/nutrition.ts`). No new stored data.
+
+**Open questions:**
+- What counts as "most days": a share of the meal's logged days, a minimum count, or both?
+
+**Acceptance criteria:**
+- [ ] Domain tests and property tests for finding the set, including foods since archived.
+- [ ] A browser test logs the usual meal in one tap; `npm run check:full` passes.
+
+## Phase 54 — What fits the rest of the day
+
+**Status:** Not started
+
+**Goal:** the **Left** number tells you what to eat, from your own history.
+
+**Scope:**
+- With **Left** showing kcal and protein remaining, three foods or usual meals from your own
+  history that fit, ranked by protein per kcal against what's left, each one tap to log.
+- Your own data only: no AI and no outside food data, as `PLAN.md`'s scope says.
+- Today only; no list once the kcal target is reached.
+
+**Acceptance criteria:**
+- [ ] A pure domain function with example and property tests: nothing listed exceeds what's
+  left, and the ranking is stable.
+- [ ] Screen tests for the empty, loaded, and target-reached states; axe in both themes.
+- [ ] `npm run check:full` passes.
+
+## Phase 55 — First load and dead code
+
+**Status:** Not started
+
+**Goal:** room under the 250 kB first-load budget for the phases before it, and no code that
+nothing uses.
+
+**Scope:**
+- Measure what the Supabase clients the app never uses (realtime, storage, and functions)
+  add to first-load JavaScript (about 26 kB by phase 29's figure; 212.1 kB gzip in all at
+  0.92.1), and leave them out if the installed version allows it without changing the sign-in
+  or sync code paths.
+- Delete `SectionHeader` from the kit, unused by screens since phase 25 (needs the user's
+  approval).
+- Remove `RETIRED_CACHES` in `src/ui/pwa.ts` and its browser test, once no device can still
+  hold the old `label-reader` cache.
+- Fix the comment in `src/domain/backup.ts` that places the backup reminder on the check-in
+  screen; it moved to Settings (decision 0085).
+
+**Acceptance criteria:**
+- [ ] First-load size before and after, from `npm run bundle:check`, in the PR.
+- [ ] Sign-in, sync, and account deletion pass their browser tests unchanged.
+- [ ] `npm run check:full` passes.
