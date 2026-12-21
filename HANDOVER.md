@@ -29,10 +29,19 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
   draw random inputs; rerun before reading such a drop as real.
 - **Docs:** the README and `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update
   them when a change alters what users get.
-- **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
-  deploys every push to `main`. Phase 42 turns it back on. Until then, the local
-  `check:full` is the only gate, and `npm audit --omit=dev` doesn't run on its own: run it
-  before each PR that changes `package-lock.json`.
+- **Phase 42 is in progress.** PR 1 (`chore/turn-ci-back-on`) turns CI back on: it runs on
+  every PR and push to `main`, and `deploy.yml` deploys only a commit that passed it
+  (`workflow_run`). A manual CI run (2026-12-21) failed two layout tests that pass on macOS:
+  the log screen's 360 by 780 fit test (Breakfast ended at 740, past the tab bar at 723) and
+  the weight chart's one-line test. The app's font is `system-ui`, San Francisco on the
+  iPhone; CI's Ubuntu draws DejaVu Sans, and a second run with Inter as its system font failed
+  both the same way. The user chose (2026-12-21) to run both only on macOS:
+  `needsAppleFont()` in `e2e/helpers.ts` skips them elsewhere (`docs/testing.md`). No flaky
+  test failed again, so the phase has no second PR.
+- **Little room at 360 pixels with a wider font:** the same two layouts wrap with DejaVu Sans
+  and Inter. A phone whose system font is wider than San Francisco, such as an Android phone
+  at a larger text size, may wrap them too. Not measured; worth checking before friends with
+  Android phones join.
 - **Packages** (decision 0038): the next routine update is early March 2027. The monthly
   `npm audit --omit=dev` is next due early January 2027; the baseline on 2026-11-29 was 0
   vulnerabilities.
@@ -72,25 +81,27 @@ unused Supabase clients, the "First estimate" label, the `backup.ts` comment, an
 
 ## Watch out for
 
-- **Flaky tests.** Each failed once or twice in a full run and passed on its own. Those
-  marked desktop failed there; since decision 0094 they run in the phone project only, and
-  whether they flake there isn't measured, so read a phone failure from its own trace:
+- **Flaky tests.** Each failed once or twice in a full run and passed on its own. On
+  2026-12-21 (phase 42) none failed again: each browser test passed 20 runs in a row on the
+  phone project, the setup unit test file passed 10 runs, and three full browser runs passed
+  115 of 115. The log fit, update, and check-in failures were all on the desktop project, which
+  since decision 0094 runs none of them. The log fit test also passed 3 runs with a suffix of
+  six wide letters, so the random suffix doesn't explain a phone failure. If one recurs, read
+  its own trace:
   - `e2e/log.spec.ts`, the log screen's 360 by 780 fit test (twice on 2026-12-12, desktop,
-    Breakfast 37 pixels lower each time; 20 runs on its own then passed). Likely cause,
-    unconfirmed: a name's random suffix in wide letters wraps a row's amount onto a second
-    line. The trace has no images, only DOM snapshots.
+    Breakfast 37 pixels lower each time).
   - `e2e/weight.spec.ts`, "switch without changing stored values" (2026-11-22).
-  - `npm run screenshots` isn't byte-for-byte stable: `settings-account-first-screen.png`
-    differed in a 2 by 32 pixel strip between two runs of the same code, and the goal
-    screen's select chevron moved 2 pixels on `main` too (2026-12-12). Compare against a run
-    of `main` taken the same session, not an older one.
   - `e2e/update.spec.ts`, "Later hides the prompt until a newer deployment or the next start"
     (2026-12-04, desktop: the update region never appeared).
   - `e2e/checkin.spec.ts`, "saves targets that the log screen then shows" (2026-12-08,
     desktop, at UTC midnight: the page stayed on Weight after the weigh-in).
   - A unit test: `src/ui/setup/setup.test.tsx`, "needs a weight while none is saved"
     (2026-12-14, in the commit hook's `check:fast`: focus stayed on **Next** instead of the
-    step heading). It passed 10 runs on its own and 3 full runs after.
+    step heading).
+- **Screenshots aren't byte-for-byte stable:** `settings-account-first-screen.png` differed in
+  a 2 by 32 pixel strip between two runs of the same code, and the goal screen's select
+  chevron moved 2 pixels on `main` too (2026-12-12). Compare against a run of `main` taken the
+  same session, not an older one.
 
   Local runs keep a trace of every failure in `test-results/`. When one recurs, keep the
   trace, open it with `npx playwright show-trace`, and fix the cause from it without

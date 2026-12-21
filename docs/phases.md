@@ -477,7 +477,7 @@ to answer before its plan is approved.
 
 ## Phase 42 — CI back on, and the flaky tests
 
-**Status:** Not started
+**Status:** In progress
 
 **Goal:** no commit reaches users without passing CI.
 

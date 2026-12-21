@@ -1,5 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
+
+// Tests that measure text against a 360-pixel screen need the iPhone's font, San Francisco,
+// which only macOS has. CI's Linux machine draws wider text, with DejaVu Sans or Inter alike,
+// and wraps lines that fit on the iPhone (phase 42). The local `check:full` runs these tests
+// before every PR. Call it first in the test.
+export const needsAppleFont = () =>
+  test.skip(process.platform !== 'darwin', 'Measures text in San Francisco, which only macOS has')
 
 // The synthetic users from supabase/seed.sql.
 export const seedUser = {
