@@ -51,13 +51,13 @@ Commands, database changes, branches, PRs, releases, and working notes.
   the hook runs it.
 - One PR is one phase or a clear part of one, ideally under 400 changed lines excluding
   generated files and lockfiles. Fill in `.github/pull_request_template.md`.
-- `npm run check:full` must pass; the hook runs it before the PR opens. When CI runs, it must
-  pass too; `HANDOVER.md` says whether it's paused. The user reviews and squash-merges.
+- `npm run check:full` must pass; the hook runs it before the PR opens. CI runs the same
+  checks on every PR and must pass too. The user reviews and squash-merges.
 
 ## Releases
 
-- Every merge to `main` deploys to GitHub Pages. Once CI is back on and `deploy.yml` uses its `workflow_run` trigger, a deploy waits for CI to pass. The hosted setup is in
-  `docs/production.md`.
+- Every merge to `main` deploys to GitHub Pages, only after CI passes on it. The hosted setup
+  is in `docs/production.md`.
 - The user applies hosted migrations before merging a PR that needs them, and only migrations
   that work with the app version already deployed. See `docs/architecture.md`, "Schema
   versions".

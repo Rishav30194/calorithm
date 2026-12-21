@@ -29,10 +29,11 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
   draw random inputs; rerun before reading such a drop as real.
 - **Docs:** the README and `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update
   them when a change alters what users get.
-- **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
-  deploys every push to `main`. Phase 42 turns it back on. Until then, the local
-  `check:full` is the only gate, and `npm audit --omit=dev` doesn't run on its own: run it
-  before each PR that changes `package-lock.json`.
+- **Phase 42 is in progress.** PR 1 turns CI back on: it runs on every PR and push to `main`,
+  and `deploy.yml` deploys only a commit that passed it (`workflow_run`), with the shipped
+  packages audited on each run. PR 2 is the flaky tests under "Watch out for", each run 20
+  times in a row, fixed from its trace, or recorded here with its run counts if it doesn't
+  fail.
 - **Packages** (decision 0038): the next routine update is early March 2027. The monthly
   `npm audit --omit=dev` is next due early January 2027; the baseline on 2026-11-29 was 0
   vulnerabilities.
