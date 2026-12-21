@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import {
   expectNoAxeViolations,
+  needsAppleFont,
   pickSegment,
   signInAs,
   unitsUser,
@@ -346,6 +347,7 @@ test.describe('units', () => {
   // wide day ("Wed, May 31") and three-digit weights. The trend must equal the weigh-in, so
   // the day is in 2000, before any day the switch test writes, as the trend test's are.
   test('the chart reads one day on one line at 360 pixels', async ({ page }) => {
+    needsAppleFont()
     await page.setViewportSize({ width: 360, height: 740 })
     const today = '2000-05-31'
     await openWeight(page, today, unitsUser)

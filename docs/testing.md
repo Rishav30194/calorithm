@@ -141,6 +141,11 @@ Helpers live in `e2e/helpers.ts` (the app) and `e2e/database.ts` (the local data
   1280-pixel window or a mouse changes. Tag a test with `{ tag: '@desktop' }` only when it
   checks such a change, and never when it changes a shared user's profile, since the phone
   project runs it too.
+- **Text measured at 360 pixels:** a test that checks whether text fits or wraps calls
+  `needsAppleFont()` first, so it runs only on macOS, with San Francisco, the iPhone's font.
+  CI's Linux machine draws wider text and skips it; the local `check:full` runs it before
+  every PR (phase 42). Two tests do: the log screen's 360 by 780 fit test and the weight
+  chart's one-line test.
 - **Data that outlives a run:** the local database keeps rows between runs, and tests that
   run in parallel share users. Tests that write food or log rows use unique names and
   random far-future days, which collide after many runs; `docs/development.md`, "Working

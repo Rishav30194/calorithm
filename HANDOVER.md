@@ -29,19 +29,19 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
   draw random inputs; rerun before reading such a drop as real.
 - **Docs:** the README and `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update
   them when a change alters what users get.
-- **Phase 42 is in progress, and PR 1 is blocked.** Branch `chore/turn-ci-back-on` turns CI
-  back on (`ci.yml` triggers, `deploy.yml` on `workflow_run`); it's pushed, with no PR yet.
-  A manual CI run on it (2026-12-21, run 50873514807) failed two layout tests on both tries,
-  while all 115 browser tests pass on macOS:
-  - `e2e/log.spec.ts`, the 360 by 780 fit test: Breakfast ends at 740, past the tab bar at 723.
-  - `e2e/weight.spec.ts`, "the chart reads one day on one line at 360 pixels": two lines.
-
-  The app's font is `system-ui`: San Francisco on macOS and the iPhone, but another font on
-  CI's Ubuntu runner, so text there is wider (which font isn't confirmed; the CI traces have no
-  images). Merging PR 1 while they fail would stop every deploy. The user chose (2026-12-21)
-  to try Inter as CI's system font: `ci.yml` installs `fonts-inter` and makes it fontconfig's
-  `system-ui` and `sans-serif`. If the two tests still fail with it, the fallback the user
-  named is running them only on macOS (the local `check:full`), which needs the user's yes.
+- **Phase 42 is in progress.** PR 1 (`chore/turn-ci-back-on`) turns CI back on: it runs on
+  every PR and push to `main`, and `deploy.yml` deploys only a commit that passed it
+  (`workflow_run`). A manual CI run (2026-12-21) failed two layout tests that pass on macOS:
+  the log screen's 360 by 780 fit test (Breakfast ended at 740, past the tab bar at 723) and
+  the weight chart's one-line test. The app's font is `system-ui`, San Francisco on the
+  iPhone; CI's Ubuntu draws DejaVu Sans, and a second run with Inter as its system font failed
+  both the same way. The user chose (2026-12-21) to run both only on macOS:
+  `needsAppleFont()` in `e2e/helpers.ts` skips them elsewhere (`docs/testing.md`). No flaky
+  test failed again, so the phase has no second PR.
+- **Little room at 360 pixels with a wider font:** the same two layouts wrap with DejaVu Sans
+  and Inter. A phone whose system font is wider than San Francisco, such as an Android phone
+  at a larger text size, may wrap them too. Not measured; worth checking before friends with
+  Android phones join.
 - **Packages** (decision 0038): the next routine update is early March 2027. The monthly
   `npm audit --omit=dev` is next due early January 2027; the baseline on 2026-11-29 was 0
   vulnerabilities.

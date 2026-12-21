@@ -1,7 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { clearDaysOf, removeBuiltInCopies } from './database'
-import { expectNoAxeViolations, layoutUser, seedUser, signIn, signInAs } from './helpers'
+import {
+  expectNoAxeViolations,
+  layoutUser,
+  needsAppleFont,
+  seedUser,
+  signIn,
+  signInAs,
+} from './helpers'
 
 // The local database keeps rows between runs, and tests that run in parallel share the seed
 // user, so each test works on its own far-future day with uniquely named foods.
@@ -155,6 +162,7 @@ test('logging from an empty meal’s add row puts focus on the meal’s +', asyn
 test('today’s summary and a breakfast of three fit a 360 by 780 screen (phase 25 criterion)', async ({
   page,
 }) => {
+  needsAppleFont()
   const first = Date.UTC(2013, 0, 1)
   const today = new Date(first + Math.floor(Math.random() * 4_000) * 86_400_000)
     .toISOString()
