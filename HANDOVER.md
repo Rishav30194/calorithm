@@ -38,8 +38,10 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 
   The app's font is `system-ui`: San Francisco on macOS and the iPhone, but another font on
   CI's Ubuntu runner, so text there is wider (which font isn't confirmed; the CI traces have no
-  images). The user chooses how CI handles this before PR 1 opens; merging it as it is would
-  stop every deploy.
+  images). Merging PR 1 while they fail would stop every deploy. The user chose (2026-12-21)
+  to try Inter as CI's system font: `ci.yml` installs `fonts-inter` and makes it fontconfig's
+  `system-ui` and `sans-serif`. If the two tests still fail with it, the fallback the user
+  named is running them only on macOS (the local `check:full`), which needs the user's yes.
 - **Packages** (decision 0038): the next routine update is early March 2027. The monthly
   `npm audit --omit=dev` is next due early January 2027; the baseline on 2026-11-29 was 0
   vulnerabilities.
