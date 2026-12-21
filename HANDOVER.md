@@ -8,15 +8,20 @@ conventions in `docs/testing.md`, and interface conventions in `docs/architectur
 
 ## Next
 
-Where things stand (2026-12-14): the app is live at
+Where things stand (2026-12-21): the app is live at
 `https://rishav30194.github.io/calorithm/` as **0.92.1** (tag `v0.92.1`). The hosted
 project has migrations through `20261129020000`, and `min_app_version` is 0.19.0.
 
+- **Review phases 42 to 55 are planned** (added 2026-12-21, from the product review of
+  2026-12-20 at 0.92.1; `docs/phases.md`, "Review phases"). The user starts with phase 42 (CI
+  back on and the flaky tests), then phase 43 (display fixes). Each phase's open questions
+  are the user's to answer before its plan is approved. Phase 12 still waits for the
+  MacroFactor subscription, and the session-start hook names it as current since it's the
+  first not done.
 - **Cleanup phases 38 to 41 are done:** 38 (docs), 39 (code structure), 40 (tests for
   domain, data, sync, and the database; #225, #227, #228), and 41 (screen and browser tests;
   #229 to #233). The desktop browser project now runs only tests tagged `@desktop` (decision
-  0094). No phase is next until the user picks one: phase 12 waits for the MacroFactor
-  subscription, and the session-start hook names it as current since it's the first not done.
+  0094).
 - **Test helpers:** `pickerProps` in `src/ui/log/testing.ts` is the pattern for a screen with
   many props: one helper with quiet defaults, so a test names only what it checks.
   `src/ui/testing.tsx` holds `stubDialogs`, `signOutControls`, and `renderShell`. Coverage of
@@ -25,10 +30,9 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 - **Docs:** the README and `docs/architecture.md` match 0.92.1 (checked 2026-12-12); update
   them when a change alters what users get.
 - **CI is paused** (since 2026-12-07, #146): `ci.yml` runs only by hand, and `deploy.yml`
-  deploys every push to `main`. The plan was to turn it back on once phases 30 to 37 were
-  deployed, and they now are, so ask the user. Turning it on reverses #146, as #142 did.
-  Until then, the local `check:full` is the only gate, and `npm audit --omit=dev` doesn't run
-  on its own: run it before each PR that changes `package-lock.json`.
+  deploys every push to `main`. Phase 42 turns it back on. Until then, the local
+  `check:full` is the only gate, and `npm audit --omit=dev` doesn't run on its own: run it
+  before each PR that changes `package-lock.json`.
 - **Packages** (decision 0038): the next routine update is early March 2027. The monthly
   `npm audit --omit=dev` is next due early January 2027; the baseline on 2026-11-29 was 0
   vulnerabilities.
@@ -38,19 +42,11 @@ project has migrations through `20261129020000`, and `min_app_version` is 0.19.0
 - **For the user, if not done yet:** delete the old Keychain item with
   `security delete-generic-password -s calorithm-supabase-db`.
 
-Follow-ups, none scheduled; each needs the user's yes:
-- `SectionHeader` in the kit has been unused by screens since phase 25; only the kit's tests
-  use it. Deleting it needs approval.
-- About 26 kB of Supabase clients the app never uses (realtime, storage, functions) could
-  leave the first load. The figure is from phase 29; measure before acting.
+Follow-ups, none scheduled; each needs the user's yes. The unused `SectionHeader`, the
+unused Supabase clients, the "First estimate" label, the `backup.ts` comment, and
+`RETIRED_CACHES` moved into phases 43 and 55.
 - `SegmentedControl`'s selected segment may show no visible focus outline (its text color on
   the page). Fix it as `ChipGroup` does when a change touches it.
-- An adaptive first check-in reads "First estimate" while its text says it came from intake,
-  on Plan's card and the guided check-in's step 2.
-- `src/domain/backup.ts`'s comment still says the check-in screen shows the backup reminder;
-  it moved to Settings (decision 0085). Fix it with the next change there that has a test.
-- `RETIRED_CACHES` in `src/ui/pwa.ts`, and its browser test, can go once no device can still
-  hold the old `label-reader` cache.
 - Unit test coverage prints a parse error for `src/data/openFoodFacts/fixtures/README.md`,
   since the coverage include `src/data/**` takes in a Markdown file. It's harmless: the file
   is left out. Excluding it needs a config change.
